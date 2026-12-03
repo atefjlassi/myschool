@@ -1,0 +1,42 @@
+# Domain glossary (EN code name / FR / AR)
+
+Code uses the **English** name. UI uses FR/AR. Add new terms here before using them.
+
+| Code (EN) | Français | العربية | Notes |
+|---|---|---|---|
+| Tenant / Organization | Organisation / Promoteur | المؤسسة / الباعث | The paying customer; may own several establishments |
+| Establishment | Établissement | مؤسسة تربوية | A physical school |
+| AcademicYear | Année scolaire | السنة الدراسية | e.g. 2026-2027 |
+| Term | Trimestre | الثلاثي | 3 per year |
+| Cycle | Cycle | المرحلة | Préscolaire, Primaire, Préparatoire (collège), Secondaire |
+| Level | Niveau / Année | المستوى / السنة | 1ère année de base … 4ème année secondaire |
+| Section | Section / Filière | الشعبة | Lycée: Lettres, Mathématiques, Sciences expérimentales, Sciences techniques, Sciences de l'informatique, Économie et gestion, Sport… |
+| SchoolClass | Classe | القسم | e.g. 7B1 — `Class` is a Java keyword-ish name, hence `SchoolClass` |
+| Subject | Matière | المادة | |
+| Coefficient | Coefficient | الضارب | Per subject × level × section |
+| Student | Élève | التلميذ | |
+| Guardian | Tuteur / Parent | الولي | |
+| Family | Famille / Foyer | العائلة | Billing account; groups siblings and guardians (ADR-0005) |
+| Membership | Rôle / Affectation | الصلاحية | User × role × establishment (or all) within a tenant |
+| OfferedLevel | Niveau ouvert | المستوى المفتوح | A catalog level the establishment offers this year |
+| Service | Service / Prestation | خدمة | Cantine, transport, garderie, étude, club |
+| Subscription | Abonnement | اشتراك | Student × service × period |
+| Matricule | Matricule | المعرف | Student number, unique per organization |
+| OpeningBalance | Solde d'ouverture | الرصيد الافتتاحي | Paid/owed amounts before onboarding mid-year |
+| TaxId | Matricule fiscal | المعرف الجبائي | Organization's tax identifier |
+| Enrollment | Inscription | الترسيم | Student × class × academic year |
+| Evaluation | Devoir | فرض | Types below |
+| ContinuousAssessment | Devoir de contrôle | فرض مراقبة | |
+| SummativeExam | Devoir de synthèse | فرض تأليفي | |
+| Mark | Note | العدد | /20, `BigDecimal` scale 2 |
+| TermAverage | Moyenne trimestrielle | المعدل الثلاثي | |
+| AnnualAverage | Moyenne annuelle | المعدل السنوي | Secondaire commonly (T1 + 2·T2 + 2·T3)/5 — **verify, keep configurable** |
+| ReportCard | Bulletin | بطاقة الأعداد | |
+| FeePlan | Grille tarifaire | تعريفة | |
+| Invoice | Facture / Échéance | فاتورة / قسط | |
+| Payment | Paiement / Règlement | دفع / خلاص | |
+| Cheque | Chèque | صك | Often post-dated: track bank, number, due date, status |
+| Receipt | Reçu | وصل خلاص | |
+| Absence | Absence | غياب | |
+| Lateness | Retard | تأخير | |
+| CIN | CIN | بطاقة التعريف الوطنية | Sensitive PII |
