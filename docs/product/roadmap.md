@@ -6,7 +6,7 @@ Each feature has a spec in `docs/features/<id>-<slug>.md` once it reaches `spec`
 ## R0 — Foundation (no customer-visible value)
 | ID | Feature | Status |
 |---|---|---|
-| F-001 | Monorepo, Docker Compose (Postgres, Keycloak), CI | approved |
+| F-001 | Monorepo, Docker Compose (Postgres, Keycloak), CI | in-progress |
 | F-002 | Multi-tenancy plumbing + tenant isolation test harness | idea |
 | F-003 | Auth (Keycloak), roles, Angular shell with FR/AR + RTL switch | idea |
 | F-004 | Platform console: organizations, plan & lifecycle, owner invitation | approved |

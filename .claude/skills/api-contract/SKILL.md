@@ -6,7 +6,7 @@ argument-hint: <short description of the change>
 
 # API contract change: $ARGUMENTS
 
-Source of truth: `docs/api/openapi.yaml` (OpenAPI 3.1).
+Source of truth: `docs/api/openapi.yaml` (OpenAPI 3.0.3 — see ADR-0006).
 
 ## Conventions
 - Paths: `/api/v1/<plural-kebab>`; ids are `format: uuid`.

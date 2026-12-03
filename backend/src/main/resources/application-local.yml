@@ -1,0 +1,13 @@
+# Local development profile: connects to the docker-compose PostgreSQL.
+# Values come from the environment (see /.env.example); the defaults below are
+# local-only throwaway credentials, never used outside a developer machine.
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:myschool}
+    username: ${POSTGRES_USER:myschool}
+    password: ${POSTGRES_PASSWORD:myschool}
+
+management:
+  endpoint:
+    health:
+      show-details: always

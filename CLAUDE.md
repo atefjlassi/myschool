@@ -3,7 +3,7 @@
 SaaS for **private school owners in Tunisia**. One platform, many schools. UI in **French and Arabic (RTL)**.
 
 ## Repo map
-- `backend/` — Spring Boot 4.1, Java 21, Maven, PostgreSQL, Flyway. See `backend/CLAUDE.md`.
+- `backend/` — Spring Boot 4.2, Java 21, Maven, PostgreSQL, Flyway. See `backend/CLAUDE.md`.
 - `frontend/` — Angular (latest stable), standalone + signals, Transloco, Angular Material. See `frontend/CLAUDE.md`.
 - `docs/product/` — vision, roadmap, glossary (FR/AR/EN). **Read the glossary before naming anything.**
 - `docs/features/` — one spec per feature. Code is written only from an approved spec.

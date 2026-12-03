@@ -1,0 +1,8 @@
+extends:
+  - recommended
+
+rules:
+  # Every business operation will return ProblemDetail 4xx responses; technical
+  # endpoints like system/info have none. Re-evaluate once ProblemDetail exists (F-002).
+  operation-4xx-response: off
+  info-license-strict: off

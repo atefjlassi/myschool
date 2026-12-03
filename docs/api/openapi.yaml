@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info:
+  title: MySchool API
+  version: 0.1.0
+  description: |
+    Multi-tenant school management API (Tunisia, FR/AR).
+    Conventions: see `.claude/skills/api-contract/SKILL.md`.
+    Each operation declares `x-roles` (allowed membership roles, or `PUBLIC`).
+  license:
+    name: Proprietary
+servers:
+  - url: /
+tags:
+  - name: system
+    description: Technical endpoints
+paths:
+  /api/v1/system/info:
+    get:
+      operationId: getSystemInfo
+      summary: Application name, version and build time
+      tags: [system]
+      security: []
+      x-roles: [PUBLIC]
+      responses:
+        '200':
+          description: Build information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemInfo'
+components:
+  schemas:
+    SystemInfo:
+      type: object
+      required: [name, version, buildTime]
+      properties:
+        name:
+          type: string
+          example: myschool-backend
+        version:
+          type: string
+          example: 0.1.0-SNAPSHOT
+        buildTime:
+          type: string
+          format: date-time
