@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded runs on PRs only; every push to main must be verified.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -15,10 +16,11 @@ permissions:
 jobs:
   api-lint:
     name: API contract lint
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Redocly lint
@@ -26,13 +28,14 @@ jobs:
 
   backend:
     name: Backend (mvn verify)
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -43,13 +46,58 @@ jobs:
         run: ./mvnw -B verify
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-test-reports
           path: |
             backend/target/surefire-reports
             backend/target/failsafe-reports
 
-  # frontend:
-  #   TODO(F-001 Phase 4): Node 24 + Temurin 21 (client generator), npm ci, api:generate,
-  #   lint, format:check, test, build, Playwright (chromium) e2e.
+  frontend:
+    name: Frontend (lint, test, build, e2e)
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Java runs openapi-generator (typescript-angular) for the API client (ADR-0006).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies
+        run: npm ci
+      # Cache the openapi-generator jar (~32 MB) restored after npm ci recreated node_modules.
+      - uses: actions/cache@v6
+        with:
+          path: frontend/node_modules/@openapitools/openapi-generator-cli/versions
+          key: openapi-generator-${{ hashFiles('frontend/openapitools.json') }}
+      # Generate the client once; the steps below call the tools directly to skip the
+      # pre* npm hooks that would regenerate it each time.
+      - name: Generate API client
+        run: npm run api:generate
+      - name: Lint
+        run: npm run lint
+      - name: Format check
+        run: npm run format:check
+      - name: Unit tests (Vitest)
+        run: npx ng test --watch=false
+      - name: Build
+        run: npx ng build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: E2E smoke (Playwright)
+        run: npx playwright test
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report

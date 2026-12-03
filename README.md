@@ -53,8 +53,25 @@ From the repo root you can also use `mvn -f backend/pom.xml …` (or `backend/mv
 
 ### 3. Frontend
 
-> **TODO (F-001 Phase 4):** Angular workspace, `npm run api:generate`, `npm start` (dev proxy to the backend),
-> lint / format / test / build / Playwright commands.
+Angular 22 workspace (standalone, zoneless, signals). Needs Node.js 24 and JDK 21 (`java` on `PATH`, used by the API client generator).
+
+```bash
+cd frontend
+npm ci
+npm start                     # http://localhost:4200 (backend must be running on :8080)
+```
+
+`npm start` first regenerates the API client, then runs `ng serve` with `proxy.conf.json`:
+`/api` and `/actuator` are proxied to `http://localhost:8080`, so the app calls the backend same-origin.
+The home page shows the backend name and version from `GET /api/v1/system/info`.
+
+The API client is generated from `docs/api/openapi.yaml` (openapi-generator `typescript-angular` 7.28.0, pinned in
+`frontend/openapitools.json`) into `frontend/src/app/api/`. It is git-ignored and never edited by hand;
+`npm start`, `npm test`, `npm run build` and `npm run e2e` regenerate it automatically.
+
+```bash
+npm run api:generate          # regenerate the client manually
+```
 
 ## Tests and checks
 
@@ -69,13 +86,22 @@ cd backend
 npx @redocly/cli@2 lint docs/api/openapi.yaml
 ```
 
-Frontend: see the TODO above (Phase 4).
+```bash
+# Frontend (from frontend/)
+npm run lint                  # angular-eslint
+npm run format:check          # Prettier (npm run format to fix)
+npm test                      # Vitest via ng test, single run
+npm run build                 # production build -> dist/
+npx playwright install chromium   # once per machine
+npm run e2e                   # Playwright smoke test; starts ng serve itself, backend calls are mocked
+```
 
 ## Contract-first workflow
 
 1. Change `docs/api/openapi.yaml` and lint it.
 2. Backend: `./mvnw compile` regenerates the Spring interfaces/DTOs (`com.myschool.api`, `com.myschool.api.model`)
    into `backend/target/generated-sources/openapi`; controllers implement them. Generated code is never committed.
-3. Frontend: regenerate the Angular client (Phase 4).
+3. Frontend: `npm run api:generate` (also run by `npm start` / `test` / `build` / `e2e`) regenerates the Angular client
+   (`SystemService`, `SystemInfo`, ...) into `frontend/src/app/api/`. Generated code is never committed.
 
-CI (`.github/workflows/ci.yml`) runs the API lint and the backend build on every pull request and on push to `main`.
+CI (`.github/workflows/ci.yml`) runs the API lint, the backend build and the frontend checks (lint, format, Vitest, build, Playwright smoke) on every pull request and on push to `main`.

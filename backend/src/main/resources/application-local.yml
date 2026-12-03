@@ -1,7 +1,9 @@
 # Local development profile: connects to the docker-compose PostgreSQL.
-# Values come from the environment (see /.env.example); the defaults below are
-# local-only throwaway credentials, never used outside a developer machine.
+# Values come from the repo-root .env (same file docker compose reads; run from backend/)
+# or the environment; the defaults below are local-only throwaway credentials.
 spring:
+  config:
+    import: optional:file:../.env[.properties]
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:myschool}
     username: ${POSTGRES_USER:myschool}

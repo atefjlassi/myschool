@@ -3,8 +3,8 @@ package com.myschool;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -17,16 +17,12 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@RequiredArgsConstructor
 class ApplicationIT {
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    private MockMvcTester mvc;
-
-    @Autowired
-    private BuildProperties buildProperties;
+    private final JdbcTemplate jdbcTemplate;
+    private final MockMvcTester mvc;
+    private final BuildProperties buildProperties;
 
     // AC-2: Flyway applied the baseline migration
     @Test

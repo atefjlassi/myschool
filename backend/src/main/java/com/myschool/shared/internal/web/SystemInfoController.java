@@ -2,9 +2,12 @@ package com.myschool.shared.internal.web;
 
 import com.myschool.api.SystemApi;
 import com.myschool.api.model.SystemInfo;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
+import org.springframework.core.env.Environment;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -13,19 +16,29 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>No {@code @PreAuthorize}: Spring Security is introduced in F-003; the operation is declared
  * {@code security: []} in the contract.
+ *
+ * <p>{@link BuildProperties} only exists when the Maven {@code build-info} goal ran; when the app
+ * is started from an IDE without it, development fallbacks are returned instead of failing startup.
  */
 @RestController
 @RequiredArgsConstructor
 class SystemInfoController implements SystemApi {
 
-    private final BuildProperties buildProperties;
+    static final String DEV_VERSION = "dev";
+
+    private final ObjectProvider<BuildProperties> buildProperties;
+    private final Environment environment;
 
     @Override
     public ResponseEntity<SystemInfo> getSystemInfo() {
-        SystemInfo body = new SystemInfo(
-                buildProperties.getName(),
-                buildProperties.getVersion(),
-                buildProperties.getTime().atOffset(ZoneOffset.UTC));
+        BuildProperties build = buildProperties.getIfAvailable();
+        SystemInfo body = build != null
+                ? new SystemInfo(
+                        build.getName(), build.getVersion(), build.getTime().atOffset(ZoneOffset.UTC))
+                : new SystemInfo(
+                        environment.getProperty("spring.application.name", "myschool-backend"),
+                        DEV_VERSION,
+                        Instant.now().atOffset(ZoneOffset.UTC));
         return ResponseEntity.ok(body);
     }
 }
