@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: myschool-backend
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  modulith:
+    # Only packages annotated with @ApplicationModule (package-info.java) are modules.
+    # Keeps the generated OpenAPI packages (com.myschool.api, com.myschool.api.model)
+    # out of module detection so every module can implement generated interfaces.
+    detection-strategy: explicitly-annotated
+
+server:
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    build:
+      enabled: true

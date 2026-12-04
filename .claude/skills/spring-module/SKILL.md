@@ -9,8 +9,10 @@ argument-hint: <module> <Aggregate>  e.g. finance Payment
 Base package `com.myschool`. Module layout and rules: `backend/CLAUDE.md`.
 
 ## Files to produce
+A **new module** needs `package-info.java` annotated with `@org.springframework.modulith.ApplicationModule` — module detection is `explicitly-annotated`, so an unannotated package is NOT a module and boundaries won't be checked.
 ```
 com/myschool/<module>/
+  package-info.java                      # @ApplicationModule (new module only)
   <Module>Api.java                       # only if other modules need it
   internal/domain/<Aggregate>.java
   internal/domain/<Aggregate>Repository.java

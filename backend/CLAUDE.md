@@ -1,6 +1,6 @@
 # Backend conventions
 
-Stack: Java 21, Spring Boot 4.1 (Spring Framework 7, Hibernate 7, Jackson 3), Maven, PostgreSQL, Flyway, Spring Modulith, MapStruct, Lombok, Keycloak (OAuth2 resource server).
+Stack: Java 21, Spring Boot 4.2 (Spring Framework 7, Hibernate 7, Jackson 3), Maven, PostgreSQL, Flyway, Spring Modulith, MapStruct, Lombok, Keycloak (OAuth2 resource server).
 
 ## Architecture: modular monolith (ADR-0001)
 Base package `com.myschool`. One top-level package per module; other modules access it only through its public API (root package) or events.

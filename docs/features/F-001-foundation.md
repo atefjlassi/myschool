@@ -47,3 +47,86 @@ Multi-tenancy (F-002); Keycloak realm, login, roles, Angular shell, FR/AR & RTL 
 
 ## Prerequisite
 Node ≥ 24 LTS before Phase 4 (machine currently on v20.11.1).
+
+## Design
+*(architect, 2026-12-03)*
+
+### Versions (checked on Maven Central / npm / registries, 2026-12-03)
+| Item | Version | Note |
+|---|---|---|
+| Spring Boot | **4.2.0** | Decided at Gate 2 (2026-12-03) |
+| Java | 21 | `maven.compiler.release=21` |
+| Spring Modulith BOM | 2.2.0 | 2.2.x line pairs with Boot 4.2 |
+| openapi-generator (Maven + npm CLI) | 7.28.0 / cli 2.44.0 | same generator version pinned in `frontend/openapitools.json` |
+| MapStruct | 1.6.3 | + `lombok-mapstruct-binding` 0.2.0 (used from F-002 on) |
+| Lombok | Boot-managed | annotation processor path declared explicitly |
+| Spotless Maven | 3.12.0 | palantir-java-format |
+| Testcontainers | Boot-managed (2.x) | artifact `testcontainers-postgresql` |
+| Angular CLI | 22.x | requires Node ≥ 24 LTS locally |
+| Playwright | 1.65.x | chromium only |
+| Redocly CLI | 2.x | |
+| PostgreSQL image | `postgres:18-alpine` | PG 18 image: mount volume at `/var/lib/postgresql` (not `/data`) |
+| Keycloak image | `quay.io/keycloak/keycloak:26.8.2` | `start-dev`, own `keycloak` database |
+| Mailpit | `axllent/mailpit:v1.34` | SMTP 1025, UI 8025 |
+
+### Repo layout
+```
+myschool/
+├── .gitattributes                 # * text=auto eol=lf ; *.cmd/*.bat eol=crlf
+├── .editorconfig
+├── .env.example                   # ports + local credentials
+├── docker-compose.yml
+├── docker/postgres/init/01-databases.sql   # creates `keycloak` DB + user
+├── redocly.yaml
+├── README.md
+├── .github/workflows/ci.yml
+├── docs/api/openapi.yaml
+├── backend/   (standalone Maven project, mvnw included)
+└── frontend/  (Angular CLI workspace)
+```
+
+### Backend
+- Parent `spring-boot-starter-parent:4.2.0`; groupId `com.myschool`, artifactId `myschool-backend`, main class `com.myschool.MySchoolApplication`.
+- Boot 4 modular starters: `spring-boot-starter-webmvc`, `-data-jpa`, `-validation`, `-actuator`, `-flyway` (+ `flyway-database-postgresql`), `postgresql` (runtime), `spring-modulith-starter-core`, Lombok, MapStruct. Test: `spring-boot-starter-test`, `spring-boot-starter-webmvc-test` (MockMvc slice), `spring-boot-testcontainers`, `testcontainers-postgresql`, `spring-modulith-starter-test`.
+- **No Spring Security yet** (F-003).
+- `openapi-generator-maven-plugin` (generator `spring`) reads `${project.basedir}/../docs/api/openapi.yaml` into `target/generated-sources/openapi`: `interfaceOnly=true`, `useSpringBoot4=true`, `useJackson3=true` (native Boot 4 / Jackson 3 support in 7.28; `generateJsonIncludeAnnotations=false`, `generateJsonSetterNullsAnnotations=false`; supporting files, docs and tests not generated), `useTags=true`, `skipDefaultInterface=true`, `openApiNullable=false` (avoid the Jackson-2 nullable module under Boot 4's Jackson 3), `useBeanValidation=true`, `documentationProvider=none`, `annotationLibrary=none`. Packages: `com.myschool.api` (interfaces), `com.myschool.api.model` (DTOs).
+- `spring-boot-maven-plugin` goal `build-info` → `BuildProperties` feeds `system/info` (`name`, `version`, `buildTime`).
+- Spotless `check` bound to `verify`; `spotless:apply` for fixing. Generated sources excluded.
+- Modules: package per module with `package-info.java` + `@ApplicationModule`; `shared` is `Type.OPEN`. `com.myschool.api*` (generated) is excluded from module detection or treated as shared — backend-dev picks the option that makes `verify()` pass cleanly and notes it.
+- Config: `application.yml` (common, `spring.jpa.open-in-view=false`, `ddl-auto=validate`), `application-local.yml` (compose DB from env with defaults). Tests use `@ServiceConnection` on a `PostgreSQLContainer("postgres:18-alpine")` defined once in `TestcontainersConfiguration`.
+- Flyway: `V202612031200__baseline.sql` (comment-only baseline).
+- Tests:
+  - `ModularityTest` — `ApplicationModules.of(MySchoolApplication.class).verify()` (AC-5)
+  - `SystemInfoControllerTest` — `@WebMvcTest`, AssertJ on JSON (AC-4)
+  - `ApplicationIT` — `@SpringBootTest` + Testcontainers: context loads, Flyway history has baseline, `/actuator/health` UP (AC-2, AC-3). Failsafe runs `*IT`.
+
+### Frontend
+- `ng new frontend --routing --style=scss --ssr=false --skip-git` (standalone, zoneless defaults of the CLI version).
+- Tooling: angular-eslint (`npm run lint`), Prettier (`format`, `format:check`), Vitest via `ng test` (`npm test` non-watch), Playwright (`npm run e2e`, chromium).
+- API client: `@openapitools/openapi-generator-cli` generator `typescript-angular` → `src/app/api/` (git-ignored, generated in `prestart`/`pretest`/`prebuild`), options `providedIn=root`, `withInterfaces=true`. Needs Java on the machine/CI (already required).
+- `proxy.conf.json`: `/api` and `/actuator` → `http://localhost:8080`.
+- Placeholder `HomeComponent` calls `SystemApi.getSystemInfo()` and shows name + version; Vitest test with a mocked service; Playwright smoke intercepts `/api/v1/system/info` with `page.route` so it doesn't need the backend (AC-7).
+
+### Docker Compose (AC-1)
+| Service | Image | Host port | Healthcheck |
+|---|---|---|---|
+| postgres | postgres:18-alpine | 5432 | `pg_isready` |
+| keycloak | keycloak 26.8.2 `start-dev` | 8180 (mgmt 9000 internal) | `/health/ready` on 9000 via bash `/dev/tcp` (image has no curl) |
+| mailpit | axllent/mailpit:v1.34 | 1025, 8025 | `/livez` |
+Keycloak uses DB `keycloak` on the same Postgres (init script). Admin bootstrap credentials from `.env`.
+
+### CI (`.github/workflows/ci.yml`, AC-9)
+Triggers: `pull_request`, `push` to `main`. Jobs (parallel):
+1. `api-lint` — Node 24, `npx @redocly/cli lint docs/api/openapi.yaml`
+2. `backend` — Temurin 21, Maven cache, `./mvnw -B verify` in `backend/` (Testcontainers uses the runner's Docker)
+3. `frontend` — Node 24 + Temurin 21 (generator), `npm ci`, `api:generate`, `lint`, `format:check`, `test`, `build`, `npx playwright install --with-deps chromium`, `e2e`
+
+### Contract
+- New file `docs/api/openapi.yaml` (see ADR-0006). Public operations declare `security: []` and `x-roles: [PUBLIC]`.
+
+| Method | Path | operationId | Roles |
+|---|---|---|---|
+| GET | `/api/v1/system/info` | `getSystemInfo` | PUBLIC |
+
+### Entities
+None (baseline migration only).
