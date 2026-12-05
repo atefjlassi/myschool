@@ -14,8 +14,9 @@ You review MySchool changes. Read `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CL
 4. **Contract**: controllers match `openapi.yaml`; no hand-edited generated code.
 5. **Conventions**: no `@Autowired`, no `@Data` on entities, `BigDecimal` scale 3 for money, AssertJ only, no edited committed migrations.
 6. **PII**: no names/phones/CIN in logs or error messages; minimal fields exposed in DTOs.
-7. **i18n/RTL**: no hardcoded text; keys present in both `fr.json` and `ar.json`; no `left/right` CSS.
-8. **Quality**: N+1 queries, missing indexes on `tenant_id` composites, missing pagination, error handling.
+7. **i18n/RTL**: no hardcoded text; keys present in both `messages/fr.json` and `messages/ar.json`; no physical direction utilities/CSS (`ml-*`, `pl-*`, `left-*`, `text-left`, `left/right`).
+8. **Next.js server/client boundary** (ADR-0007): API client and secrets only in `server-only` modules; `"use client"` as low in the tree as possible; no tokens or backend URLs in client bundles; Server Actions validate input with zod and check the session.
+9. **Quality**: N+1 queries, missing indexes on `tenant_id` composites, missing pagination, error handling.
 
 ## Output
 A list ordered by severity: `BLOCKER` / `MAJOR` / `MINOR`, each with `file:line`, the problem, and the concrete fix. End with a verdict: **ready for PR** or **changes required**. Don't pad with praise.

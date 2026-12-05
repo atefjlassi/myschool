@@ -8,9 +8,15 @@ backend/target/
 
 # Frontend
 frontend/node_modules/
-frontend/dist/
-frontend/.angular/
-frontend/src/app/api/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
+frontend/coverage/
+frontend/src/lib/api/schema.d.ts
+frontend/playwright-report/
+frontend/test-results/
+frontend/.env*.local
 
 # Env & secrets
 .env

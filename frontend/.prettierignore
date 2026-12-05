@@ -1,11 +1,9 @@
-# Generated API client (docs/api/openapi.yaml -> npm run api:generate)
-src/app/api/
-dist/
-.angular/
-coverage/
+.next/
+out/
 node_modules/
 playwright-report/
 test-results/
-blob-report/
+next-env.d.ts
 package-lock.json
+src/lib/api/schema.d.ts
 CLAUDE.md

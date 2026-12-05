@@ -1,6 +1,6 @@
 ---
 name: api-contract
-description: Change the OpenAPI contract in docs/api/openapi.yaml safely, regenerate backend interfaces and the Angular client, and detect breaking changes. Use whenever an endpoint or API schema is added or modified.
+description: Change the OpenAPI contract in docs/api/openapi.yaml safely, regenerate backend interfaces and the frontend TypeScript types, and detect breaking changes. Use whenever an endpoint or API schema is added or modified.
 argument-hint: <short description of the change>
 ---
 

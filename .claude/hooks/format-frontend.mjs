@@ -11,8 +11,9 @@ const filePath = JSON.parse(raw || '{}')?.tool_input?.file_path ?? '';
 const projectDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const frontendDir = join(projectDir, 'frontend');
 
-const inFrontend = /[\\/]frontend[\\/]src[\\/]/.test(filePath);
-const formattable = /\.(ts|html|scss|css|json)$/.test(filePath);
+const inFrontend = /[\\/]frontend[\\/](?!node_modules[\\/]|\.next[\\/])/.test(filePath);
+// .prettierignore handles the remaining exclusions (generated schema, CLAUDE.md, …)
+const formattable = /\.(ts|tsx|mts|cts|js|mjs|css|json|md)$/.test(filePath);
 const prettierBin = join(frontendDir, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
 
 if (!inFrontend || !formattable || !existsSync(prettierBin)) process.exit(0);
