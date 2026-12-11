@@ -5,14 +5,14 @@ Multi-tenant school management SaaS for private schools in Tunisia (FR/AR).
 | Path | Content |
 |---|---|
 | `backend/` | Spring Boot 4.2 / Java 21 / Maven (standalone project, Maven wrapper included) |
-| `frontend/` | Angular workspace |
+| `frontend/` | Next.js app (Next.js 16 / React 19 / TypeScript — ADR-0007) |
 | `docs/api/openapi.yaml` | API contract (source of truth, contract-first — ADR-0006) |
 | `docs/` | Product, feature specs, ADRs |
 | `docker-compose.yml` | Local infrastructure: PostgreSQL, Keycloak, Mailpit |
 
 ## Prerequisites
 
-- **JDK 21** (Temurin recommended) — also needed by the frontend API client generator
+- **JDK 21** (Temurin recommended) — backend only
 - **Node.js 24 LTS** (with npm)
 - **Docker** with Docker Compose v2 (local stack and Testcontainers integration tests)
 
@@ -53,24 +53,27 @@ From the repo root you can also use `mvn -f backend/pom.xml …` (or `backend/mv
 
 ### 3. Frontend
 
-Angular 22 workspace (standalone, zoneless, signals). Needs Node.js 24 and JDK 21 (`java` on `PATH`, used by the API client generator).
+Next.js 16 (App Router, React 19, TypeScript, Tailwind CSS). Needs Node.js 24; no Java.
 
 ```bash
 cd frontend
 npm ci
-npm start                     # http://localhost:4200 (backend must be running on :8080)
+npm run dev                   # http://localhost:3000 (backend must be running at BACKEND_URL)
 ```
 
-`npm start` first regenerates the API client, then runs `ng serve` with `proxy.conf.json`:
-`/api` and `/actuator` are proxied to `http://localhost:8080`, so the app calls the backend same-origin.
+Next.js is the backend-for-frontend (ADR-0007): the browser talks only to Next, and Next calls the Spring API
+from the server. The backend address comes from `BACKEND_URL` (server-side only, never sent to the browser);
+`frontend/.env.development` sets it to `http://localhost:8080` for `npm run dev`, `frontend/.env.example`
+documents it, and local overrides go in `frontend/.env.local` (git-ignored).
 The home page shows the backend name and version from `GET /api/v1/system/info`.
 
-The API client is generated from `docs/api/openapi.yaml` (openapi-generator `typescript-angular` 7.28.0, pinned in
-`frontend/openapitools.json`) into `frontend/src/app/api/`. It is git-ignored and never edited by hand;
-`npm start`, `npm test`, `npm run build` and `npm run e2e` regenerate it automatically.
+The API types are generated from `docs/api/openapi.yaml` (openapi-typescript) into
+`frontend/src/lib/api/schema.d.ts` and used by the typed openapi-fetch client (`src/lib/api/client.ts`, server-only).
+The file is git-ignored and never edited by hand; `npm run dev`, `npm test`, `npm run build` and `npm run e2e`
+regenerate it automatically.
 
 ```bash
-npm run api:generate          # regenerate the client manually
+npm run api:generate          # regenerate the API types manually
 ```
 
 ## Tests and checks
@@ -88,12 +91,12 @@ npx @redocly/cli@2 lint docs/api/openapi.yaml
 
 ```bash
 # Frontend (from frontend/)
-npm run lint                  # angular-eslint
+npm run lint                  # ESLint (eslint-config-next)
 npm run format:check          # Prettier (npm run format to fix)
-npm test                      # Vitest via ng test, single run
-npm run build                 # production build -> dist/
+npm test                      # Vitest + Testing Library, single run
+npm run build                 # production build -> .next/ (standalone output)
 npx playwright install chromium   # once per machine
-npm run e2e                   # Playwright smoke test; starts ng serve itself, backend calls are mocked
+npm run e2e                   # Playwright smoke test: builds, starts `next start` on :3100 against a stub backend on :4010
 ```
 
 ## Contract-first workflow
@@ -101,7 +104,8 @@ npm run e2e                   # Playwright smoke test; starts ng serve itself, b
 1. Change `docs/api/openapi.yaml` and lint it.
 2. Backend: `./mvnw compile` regenerates the Spring interfaces/DTOs (`com.myschool.api`, `com.myschool.api.model`)
    into `backend/target/generated-sources/openapi`; controllers implement them. Generated code is never committed.
-3. Frontend: `npm run api:generate` (also run by `npm start` / `test` / `build` / `e2e`) regenerates the Angular client
-   (`SystemService`, `SystemInfo`, ...) into `frontend/src/app/api/`. Generated code is never committed.
+3. Frontend: `npm run api:generate` (also run by `npm run dev` / `test` / `build` / `e2e`) regenerates the TypeScript
+   types (`paths`, `components['schemas']['SystemInfo']`, ...) into `frontend/src/lib/api/schema.d.ts`, used by the
+   typed openapi-fetch client. Generated code is never committed.
 
 CI (`.github/workflows/ci.yml`) runs the API lint, the backend build and the frontend checks (lint, format, Vitest, build, Playwright smoke) on every pull request and on push to `main`.

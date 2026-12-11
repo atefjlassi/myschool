@@ -8,7 +8,7 @@ Each feature has a spec in `docs/features/<id>-<slug>.md` once it reaches `spec`
 |---|---|---|
 | F-001 | Monorepo, Docker Compose (Postgres, Keycloak), CI | in-progress |
 | F-002 | Multi-tenancy plumbing + tenant isolation test harness | idea |
-| F-003 | Auth (Keycloak), roles, Angular shell with FR/AR + RTL switch | idea |
+| F-003 | Auth (Keycloak via Next.js BFF), roles, app shell with FR/AR + RTL switch | idea |
 | F-004 | Platform console: organizations, plan & lifecycle, owner invitation | approved |
 | F-005 | Audit log | idea |
 

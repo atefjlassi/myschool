@@ -24,7 +24,7 @@ Deliver one feature through gated phases. **Stop at every gate and wait for the 
 - Run the **backend-dev** agent. It must finish with `mvn verify` green; report the actual output summary.
 
 ## Phase 4 — Frontend
-- Run the **frontend-dev** agent. It must finish with `npm test` and `ng build` green.
+- Run the **frontend-dev** agent. It must finish with `npm run lint`, `npm test` and `npm run build` green.
 
 ## Phase 5 — Review
 - Run the **reviewer** agent. If BLOCKER/MAJOR findings: send them back to the relevant dev agent, then re-review (max 2 loops, then ask the user).

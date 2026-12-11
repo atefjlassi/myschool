@@ -57,6 +57,8 @@ jobs:
     name: Frontend (lint, test, build, e2e)
     timeout-minutes: 20
     runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
     defaults:
       run:
         working-directory: frontend
@@ -67,32 +69,23 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      # Java runs openapi-generator (typescript-angular) for the API client (ADR-0006).
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
       - name: Install dependencies
         run: npm ci
-      # Cache the openapi-generator jar (~32 MB) restored after npm ci recreated node_modules.
-      - uses: actions/cache@v6
-        with:
-          path: frontend/node_modules/@openapitools/openapi-generator-cli/versions
-          key: openapi-generator-${{ hashFiles('frontend/openapitools.json') }}
-      # Generate the client once; the steps below call the tools directly to skip the
-      # pre* npm hooks that would regenerate it each time.
-      - name: Generate API client
+      # Generate the API types once (openapi-typescript, ADR-0007); the steps below call the
+      # tools directly to skip the pre* npm hooks that would regenerate them each time.
+      - name: Generate API types
         run: npm run api:generate
       - name: Lint
         run: npm run lint
       - name: Format check
         run: npm run format:check
       - name: Unit tests (Vitest)
-        run: npx ng test --watch=false
+        run: npx vitest run
       - name: Build
-        run: npx ng build
+        run: npx next build
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+      # Starts the stub backend and `next start` on the build above (playwright.config.ts).
       - name: E2E smoke (Playwright)
         run: npx playwright test
       - name: Upload Playwright report
