@@ -13,7 +13,7 @@ Multi-tenant school management SaaS for private schools in Tunisia (FR/AR).
 ## Prerequisites
 
 - **JDK 21** (Temurin recommended) — backend only
-- **Node.js 24 LTS** (with npm)
+- **Node.js 24 LTS, 64-bit** (with npm) — first on `PATH`; `npm run dev/build/test/e2e` stop with a clear error otherwise (`frontend/scripts/check-node.mjs`)
 - **Docker** with Docker Compose v2 (local stack and Testcontainers integration tests)
 
 Maven does not need to be installed: use `backend/mvnw` (`mvnw.cmd` on Windows).
