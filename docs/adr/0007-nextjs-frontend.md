@@ -19,7 +19,7 @@ Browser ──(httpOnly session cookie)──▶ Next.js server ──(Bearer JW
 - **Mutations**: Server Actions (or route handlers) call the Spring API from the server.
 - **Client-side data** (live filters, polling) goes through Next route handlers; TanStack Query only where interactivity needs it.
 - The browser **never holds OIDC tokens** and never calls Spring directly (Spring keeps CORS closed).
-- Keycloak login uses Authorization Code + PKCE with Next as a **confidential client**. Library chosen in F-003 (Auth.js v5 is still beta; alternative: `openid-client` + encrypted cookie session).
+- Keycloak login uses Authorization Code + PKCE with Next as a **confidential client**, implemented with **`openid-client` v6** and an encrypted cookie session — see ADR-0008.
 - The active tenant stays a token claim (ADR-0003); the tenant switcher is a server action that refreshes the session.
 
 ### 3. API client (amends ADR-0006)
