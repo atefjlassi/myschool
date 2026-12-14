@@ -1,0 +1,117 @@
+package com.myschool.identity.internal.web;
+
+import static com.myschool.testsupport.TenantFixture.ORG_A;
+import static com.myschool.testsupport.TenantFixture.ORG_A_NAME_AR;
+import static com.myschool.testsupport.TenantFixture.ORG_A_NAME_FR;
+import static com.myschool.testsupport.TenantFixture.ORG_B;
+import static com.myschool.testsupport.TenantFixture.ORG_B_NAME_FR;
+import static com.myschool.testsupport.TenantFixture.OWNER_A;
+import static com.myschool.testsupport.TenantFixture.OWNER_B;
+import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.myschool.testsupport.TenantFixture;
+import com.myschool.testsupport.TenantIsolationTest;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+/** AC-10: GET /api/v1/me. */
+@TenantIsolationTest
+@RequiredArgsConstructor
+class MeControllerIT {
+
+    private final TenantFixture fixture;
+    private final MockMvcTester mvc;
+
+    @BeforeEach
+    void setUp() {
+        fixture.reset();
+    }
+
+    // AC-10: user, active tenant (id, names), roles in it, switchable organizations; contract shape
+    @Test
+    void me_ownerA_returnsUserOrgARolesAndOrganizations() {
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_A, ORG_A)))
+                .hasStatus(HttpStatus.OK)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
+                .bodyJson()
+                .satisfies(json -> {
+                    assertThat(json)
+                            .extractingPath("$.user.id")
+                            .isEqualTo(OWNER_A.id().toString());
+                    assertThat(json).extractingPath("$.user.displayName").isEqualTo(OWNER_A.displayName());
+                    assertThat(json).extractingPath("$.user.email").isEqualTo(OWNER_A.email());
+                    assertThat(json).extractingPath("$.user.preferredLocale").isEqualTo("fr");
+                    assertThat(json).extractingPath("$.user.platformAdmin").isEqualTo(false);
+                    assertThat(json).extractingPath("$.activeTenant.id").isEqualTo(ORG_A.toString());
+                    assertThat(json)
+                            .extractingPath("$.activeTenant.legalNameFr")
+                            .isEqualTo(ORG_A_NAME_FR);
+                    assertThat(json)
+                            .extractingPath("$.activeTenant.legalNameAr")
+                            .isEqualTo(ORG_A_NAME_AR);
+                    assertThat(json).extractingPath("$.activeTenant.status").isEqualTo("ACTIVE");
+                    assertThat(json).extractingPath("$.roles").asArray().containsExactly("OWNER");
+                    assertThat(json)
+                            .extractingPath("$.organizations[*].id")
+                            .asArray()
+                            .containsExactly(ORG_A.toString());
+                });
+    }
+
+    // AC-10: a user with memberships in A and B can switch between them (sorted by legalNameFr)
+    @Test
+    void me_teacherInB_listsBothOrganizationsSortedAndRolesInB() {
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_B)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .satisfies(json -> {
+                    assertThat(json).extractingPath("$.activeTenant.id").isEqualTo(ORG_B.toString());
+                    assertThat(json)
+                            .extractingPath("$.activeTenant.legalNameAr")
+                            .isNull();
+                    assertThat(json).extractingPath("$.roles").asArray().containsExactly("TEACHER");
+                    assertThat(json)
+                            .extractingPath("$.organizations[*].legalNameFr")
+                            .asArray()
+                            .containsExactly(ORG_A_NAME_FR, ORG_B_NAME_FR);
+                });
+    }
+
+    // AC-10: stale/foreign tenant claim -> activeTenant null, no roles; organizations still offered
+    @Test
+    void me_staleTenantClaim_activeTenantNullAndNoRoles() {
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_A, ORG_B)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .satisfies(json -> {
+                    assertThat(json).extractingPath("$.activeTenant").isNull();
+                    assertThat(json).extractingPath("$.roles").asArray().isEmpty();
+                    assertThat(json)
+                            .extractingPath("$.organizations[*].id")
+                            .asArray()
+                            .containsExactly(ORG_A.toString());
+                });
+    }
+
+    // tenant isolation: tenant B's owner never sees organization A
+    @Test
+    void me_ownerB_doesNotSeeOrganizationA() {
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_B, ORG_B)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .extractingPath("$.organizations[*].id")
+                .asArray()
+                .containsExactly(ORG_B.toString());
+    }
+
+    @Test
+    void me_noToken_401() {
+        assertThat(mvc.get().uri("/api/v1/me")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+}

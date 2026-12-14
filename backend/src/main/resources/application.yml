@@ -1,6 +1,12 @@
 spring:
   application:
     name: myschool-backend
+  # Two database roles (ADR-0009): the runtime DataSource uses the app role (DML only, subject to RLS);
+  # Flyway uses the owner role (owns schema and tables). Neither is a superuser.
+  datasource:
+    url: ${MYSCHOOL_DB_URL}
+    username: ${MYSCHOOL_DB_APP_USER}
+    password: ${MYSCHOOL_DB_APP_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
@@ -8,6 +14,29 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    user: ${MYSCHOOL_DB_OWNER_USER}
+    password: ${MYSCHOOL_DB_OWNER_PASSWORD}
+    placeholders:
+      app_role: ${MYSCHOOL_DB_APP_USER}
+  security:
+    oauth2:
+      # Keycloak access tokens (ADR-0003). Explicit JWKS URI: no discovery at startup.
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+          jwk-set-uri: ${KEYCLOAK_ISSUER_URI}/protocol/openid-connect/certs
+          audiences: myschool-api
+      # Service account for the Keycloak admin API (active tenant attribute), client credentials.
+      client:
+        registration:
+          keycloak-admin:
+            provider: keycloak
+            client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:myschool-backend}
+            client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_ISSUER_URI}/protocol/openid-connect/token
   modulith:
     # Only packages annotated with @ApplicationModule (package-info.java) are modules.
     # Keeps the generated OpenAPI packages (com.myschool.api, com.myschool.api.model)
@@ -30,3 +59,10 @@ management:
   info:
     build:
       enabled: true
+
+# Structured (ECS JSON) console logs outside local development; `platform_access` events carry
+# key-value fields (event, userId, reason, outcome). The local profile and tests use plain text.
+logging:
+  structured:
+    format:
+      console: ecs

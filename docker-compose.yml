@@ -1,4 +1,4 @@
-# Local development stack (F-001). Values come from `.env` (copy of `.env.example`).
+# Local development stack (F-001, F-002). Values come from `.env` (copy of `.env.example`).
 #   docker compose up -d
 name: myschool
 
@@ -8,9 +8,15 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-myschool}
-      POSTGRES_USER: ${POSTGRES_USER:-myschool}
+      # Bootstrap superuser: init scripts only, never used by Flyway or the backend (ADR-0009).
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
+      # Read by docker/postgres/init/02-myschool-roles.sql (first start of an empty volume only).
+      MYSCHOOL_DB_OWNER_USER: ${MYSCHOOL_DB_OWNER_USER:-myschool_owner}
+      MYSCHOOL_DB_OWNER_PASSWORD: ${MYSCHOOL_DB_OWNER_PASSWORD:?set MYSCHOOL_DB_OWNER_PASSWORD in .env}
+      MYSCHOOL_DB_APP_USER: ${MYSCHOOL_DB_APP_USER:-myschool_app}
+      MYSCHOOL_DB_APP_PASSWORD: ${MYSCHOOL_DB_APP_PASSWORD:?set MYSCHOOL_DB_APP_PASSWORD in .env}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -25,9 +31,16 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: start-dev
+    # Imports docker/keycloak/myschool-realm.json (+ myschool-users-0.json) when the realm does not
+    # exist yet. After editing those files: delete the realm or `docker compose down -v`.
+    command: start-dev --import-realm
     restart: unless-stopped
     environment:
+      # Stable issuer for the backend and Next.js on the host: http://localhost:8180/realms/myschool
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      # ${...} placeholders in the realm file (client secrets)
+      MYSCHOOL_WEB_CLIENT_SECRET: ${MYSCHOOL_WEB_CLIENT_SECRET:?set MYSCHOOL_WEB_CLIENT_SECRET in .env}
+      MYSCHOOL_BACKEND_CLIENT_SECRET: ${MYSCHOOL_BACKEND_CLIENT_SECRET:?set MYSCHOOL_BACKEND_CLIENT_SECRET in .env}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
@@ -38,6 +51,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
     ports:
       - "${KEYCLOAK_PORT:-8180}:8080"
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
     depends_on:
       postgres:
         condition: service_healthy

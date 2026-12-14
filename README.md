@@ -30,11 +30,50 @@ docker compose ps             # postgres, keycloak, mailpit -> (healthy)
 
 | Service | URL / port | Credentials |
 |---|---|---|
-| PostgreSQL | `localhost:5432`, DB `myschool` | `POSTGRES_USER` / `POSTGRES_PASSWORD` from `.env` |
+| PostgreSQL | `localhost:5432`, DB `myschool` | see "Database roles" below |
 | Keycloak admin console | http://localhost:8180 | `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` from `.env` |
+| Keycloak realm `myschool` | issuer http://localhost:8180/realms/myschool | dev users below |
 | Mailpit (SMTP / web UI) | `localhost:1025` / http://localhost:8025 | none |
 
 Stop with `docker compose down` (add `-v` to wipe the database volume).
+
+> **Upgrading from F-001 (one-time reset).** F-002 splits the database into two roles and imports the Keycloak
+> realm; both only happen on an empty volume. Refresh your `.env` from `.env.example` (new variables below,
+> `POSTGRES_USER` is now the bootstrap superuser `postgres`), then run once:
+>
+> ```bash
+> docker compose down -v && docker compose up -d
+> ```
+>
+> The same applies after editing `docker/keycloak/*.json` (Keycloak skips the import when the realm exists).
+
+#### Database roles (ADR-0009)
+
+| Role | Env (`.env`) | Used by |
+|---|---|---|
+| `postgres` (superuser) | `POSTGRES_USER` / `POSTGRES_PASSWORD` | container init scripts only |
+| `myschool_owner` | `MYSCHOOL_DB_OWNER_USER` / `MYSCHOOL_DB_OWNER_PASSWORD` | Flyway (owns schema and tables) |
+| `myschool_app` | `MYSCHOOL_DB_APP_USER` / `MYSCHOOL_DB_APP_PASSWORD` | backend DataSource (DML only, row-level security applies) |
+
+Roles are created by `docker/postgres/init/02-myschool-roles.sql`. Tenant-owned tables use PostgreSQL row-level
+security: in `psql` as `myschool_app` you see no rows until `app.tenant_id` is set; to inspect everything, connect
+as `myschool_owner` and run `SELECT set_config('app.platform', 'on', false);` (local debugging only).
+
+#### Keycloak (realm `myschool`, F-002)
+
+Imported from `docker/keycloak/myschool-realm.json` and `myschool-users-0.json`. Client secrets come from `.env`:
+`MYSCHOOL_WEB_CLIENT_SECRET` (Next.js BFF, confidential client `myschool-web`) and `MYSCHOOL_BACKEND_CLIENT_SECRET`
+(backend service account `myschool-backend`, Keycloak admin API). `KEYCLOAK_ISSUER_URI` is the issuer the backend
+validates.
+
+**Dev users — local development only, never reuse this password anywhere.** Password for all: `Dev-only-2026!`
+
+| Username | Keycloak realm role | Memberships (DB seed) | Active tenant at first login |
+|---|---|---|---|
+| `admin@myschool.local` | `PLATFORM_ADMIN` | none | none |
+| `owner.a@myschool.local` | | `OWNER` @ École Les Oliviers (A) | A |
+| `secretary.b@myschool.local` | | `SECRETARY` @ École El Amal (B) | B |
+| `teacher@myschool.local` | | `TEACHER` @ A and @ B | A (can switch to B) |
 
 ### 2. Backend
 
@@ -43,8 +82,18 @@ cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-The `local` profile connects to the compose PostgreSQL (`POSTGRES_*` env vars, same defaults as `.env.example`).
-Flyway migrates the schema on startup.
+The `local` profile connects to the compose PostgreSQL and Keycloak, with the same defaults as `.env.example`
+(it also reads `../.env`): the DataSource uses `myschool_app`, Flyway uses `myschool_owner`. Flyway migrates the
+schema on startup and, **with the `local` profile only**, loads the dev seed `db/seed/local/R__local_seed.sql`
+(the two organizations and the memberships of the dev users above). A database seeded with `local` must keep
+being started with `local` (otherwise Flyway validation fails); `docker compose down -v` resets it.
+
+Other profiles need `MYSCHOOL_DB_URL`, `MYSCHOOL_DB_APP_USER/PASSWORD`, `MYSCHOOL_DB_OWNER_USER/PASSWORD`,
+`KEYCLOAK_ISSUER_URI` and `KEYCLOAK_ADMIN_CLIENT_SECRET` (+ optional `KEYCLOAK_ADMIN_CLIENT_ID`); logs are
+structured JSON (ECS) there.
+
+Every `/api/v1/**` endpoint except `system/info` needs a Keycloak access token (`Authorization: Bearer ...`,
+audience `myschool-api`); errors are `application/problem+json` with a `code` (e.g. `auth.unauthenticated`).
 
 - Health: http://localhost:8080/actuator/health
 - Build info: http://localhost:8080/api/v1/system/info
@@ -80,7 +129,8 @@ npm run api:generate          # regenerate the API types manually
 
 ```bash
 # Backend: compile (incl. OpenAPI code generation), unit + MockMvc tests (Surefire),
-# Testcontainers integration tests *IT (Failsafe, needs Docker), Spring Modulith verify(), Spotless check
+# Testcontainers integration tests *IT (Failsafe, needs Docker: PostgreSQL 18 with the same two roles,
+# and Keycloak 26.8.2 with the committed realm for KeycloakRealmIT), Spring Modulith verify(), ArchUnit, Spotless check
 cd backend
 ./mvnw spotless:apply         # format Java sources (palantir-java-format)
 ./mvnw verify
