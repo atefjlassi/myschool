@@ -2,7 +2,7 @@ extends:
   - recommended
 
 rules:
-  # Every business operation will return ProblemDetail 4xx responses; technical
-  # endpoints like system/info have none. Re-evaluate once ProblemDetail exists (F-002).
-  operation-4xx-response: off
+  # operation-4xx-response is active (F-002): every business operation declares ProblemDetail 4xx
+  # responses. The public technical endpoint system/info has none by design and is listed in
+  # .redocly.lint-ignore.yaml.
   info-license-strict: off

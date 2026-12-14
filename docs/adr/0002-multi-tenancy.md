@@ -1,6 +1,6 @@
 # ADR-0002 — Multi-tenancy: shared schema, tenant discriminator
 
-**Status:** accepted · 2026-12-03 · amended 2026-12-13 (tenant resolution, platform bypass, RLS moved to F-002)
+**Status:** accepted · 2026-12-03 · amended 2026-12-13 (tenant resolution, platform bypass, RLS moved to F-002) · RLS implementation (DB roles, per-transaction settings, `NULLIF` policy, membership self-read) in **ADR-0009**
 
 ## Context
 Many small private schools (hundreds to a few thousand students each). Need cheap onboarding and strong isolation.

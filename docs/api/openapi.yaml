@@ -1,18 +1,38 @@
 openapi: 3.0.3
 info:
   title: MySchool API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Multi-tenant school management API (Tunisia, FR/AR).
     Conventions: see `.claude/skills/api-contract/SKILL.md`.
-    Each operation declares `x-roles` (allowed membership roles, or `PUBLIC`).
+
+    **Authentication**: every operation requires a Keycloak access token (`bearerAuth`, audience
+    `myschool-api`) unless it declares `security: []`.
+
+    **Tenant**: the active tenant (organization) comes only from the token's `tenant_id` claim
+    (ADR-0002). Tenant-scoped operations answer `403` with code `tenant.missing` (no claim) or
+    `tenant.forbidden` (no active membership in that tenant). `/api/v1/me/**` is tenant-optional.
+
+    **Roles**: each operation declares `x-roles`:
+    - membership roles `OWNER`, `DIRECTOR`, `SECRETARY`, `ACCOUNTANT`, `TEACHER`, `PARENT`, `STUDENT`
+      (checked in the token's tenant);
+    - `PLATFORM_ADMIN` (Keycloak realm role);
+    - `AUTHENTICATED` = any valid token, no membership required;
+    - `PUBLIC` = no token (with `security: []`).
+
+    **Errors**: RFC 9457 `application/problem+json` with a machine-readable `code`; the frontend
+    translates codes, the API never returns FR/AR text.
   license:
     name: Proprietary
 servers:
   - url: /
+security:
+  - bearerAuth: []
 tags:
   - name: system
     description: Technical endpoints
+  - name: identity
+    description: Current user, active tenant (organization) and preferences
 paths:
   /api/v1/system/info:
     get:
@@ -28,7 +48,135 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SystemInfo'
+
+  /api/v1/me:
+    get:
+      operationId: getCurrentUser
+      summary: Current user, active organization, roles in it and switchable organizations
+      description: |
+        Tenant-optional. `activeTenant` is null when the token has no `tenant_id` claim or the user
+        has no active membership in it (the client then offers `organizations` to switch to).
+        The user is created/updated just-in-time from the token claims on the first call.
+      tags: [identity]
+      x-roles: [AUTHENTICATED]
+      responses:
+        '200':
+          description: The current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/me/active-tenant:
+    post:
+      operationId: setActiveTenant
+      summary: Choose the organization issued as `tenant_id` in the next tokens
+      description: |
+        Requires an active membership of the current user in the organization. Stores it as the
+        user's active tenant in Keycloak; the client must then refresh its token to receive the new
+        `tenant_id` claim. Idempotent.
+      tags: [identity]
+      x-roles: [AUTHENTICATED]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActiveTenantRequest'
+      responses:
+        '204':
+          description: Active tenant recorded; refresh the token to apply it
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/me/preferred-locale:
+    put:
+      operationId: setPreferredLocale
+      summary: Set the current user's preferred UI/document language
+      tags: [identity]
+      x-roles: [AUTHENTICATED]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferredLocaleRequest'
+      responses:
+        '204':
+          description: Preference saved
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak access token (realm `myschool`, audience `myschool-api`).
+
+  responses:
+    BadRequest:
+      description: |
+        Invalid request. Codes: `request.invalid` (validation, see `errors`), `request.malformed`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            code: request.invalid
+            errors:
+              - field: organizationId
+                code: validation.required
+    Unauthorized:
+      description: Missing, expired or invalid token. Code `auth.unauthenticated`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            code: auth.unauthenticated
+    Forbidden:
+      description: |
+        Access denied. Codes: `auth.forbidden` (role not allowed), `tenant.missing` (no `tenant_id`
+        claim on a tenant-scoped operation), `tenant.forbidden` (no active membership in the tenant).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            code: tenant.forbidden
+    ServiceUnavailable:
+      description: A dependency is unavailable. Code `identity.providerUnavailable` (Keycloak).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Service Unavailable
+            status: 503
+            code: identity.providerUnavailable
+
   schemas:
     SystemInfo:
       type: object
@@ -43,3 +191,144 @@ components:
         buildTime:
           type: string
           format: date-time
+
+    ProblemDetail:
+      type: object
+      description: RFC 9457 problem details with an i18n `code`.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          description: Problem type URI; `about:blank` unless stated otherwise.
+          example: about:blank
+        title:
+          type: string
+          description: Short technical summary (English, not shown to users).
+          example: Forbidden
+        status:
+          type: integer
+          format: int32
+          example: 403
+        detail:
+          type: string
+          description: Technical detail for logs/debugging; never contains personal data.
+        instance:
+          type: string
+          description: Request path.
+          example: /api/v1/me/active-tenant
+        code:
+          type: string
+          description: Machine-readable error code, translated by the frontend.
+          example: tenant.forbidden
+        errors:
+          type: array
+          description: Field errors (validation only).
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      required: [field, code]
+      properties:
+        field:
+          type: string
+          example: organizationId
+        code:
+          type: string
+          example: validation.required
+
+    Locale:
+      type: string
+      enum: [fr, ar]
+      example: fr
+
+    MembershipRole:
+      type: string
+      enum: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT, TEACHER, PARENT, STUDENT]
+      example: OWNER
+
+    OrganizationStatus:
+      type: string
+      enum: [TRIAL, ACTIVE, SUSPENDED, ARCHIVED]
+      example: ACTIVE
+
+    UserProfile:
+      type: object
+      required: [id, displayName, preferredLocale, platformAdmin]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          maxLength: 200
+          example: Amel Ben Salah
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: amel@example.tn
+        preferredLocale:
+          $ref: '#/components/schemas/Locale'
+        platformAdmin:
+          type: boolean
+          description: True when the user has the `PLATFORM_ADMIN` realm role.
+
+    OrganizationSummary:
+      type: object
+      required: [id, legalNameFr, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        legalNameFr:
+          type: string
+          maxLength: 200
+          example: École Les Oliviers
+        legalNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+          example: مدرسة الزياتين
+        status:
+          $ref: '#/components/schemas/OrganizationStatus'
+
+    CurrentUser:
+      type: object
+      required: [user, activeTenant, roles, organizations]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        activeTenant:
+          description: Organization of the token's `tenant_id` claim; null if absent or not a member.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OrganizationSummary'
+        roles:
+          type: array
+          description: Distinct roles of the user's active memberships in the active tenant (empty if none).
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/MembershipRole'
+        organizations:
+          type: array
+          description: Organizations where the user has at least one active membership (switch targets), sorted by `legalNameFr`.
+          items:
+            $ref: '#/components/schemas/OrganizationSummary'
+
+    ActiveTenantRequest:
+      type: object
+      required: [organizationId]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          example: 0193b1c2-7a00-7000-8000-00000000000a
+
+    PreferredLocaleRequest:
+      type: object
+      required: [locale]
+      properties:
+        locale:
+          $ref: '#/components/schemas/Locale'
