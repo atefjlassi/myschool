@@ -470,6 +470,12 @@ Harness (AC-6): `@TenantIsolationTest` = `@SpringBootTest` + `@AutoConfigureMock
 ### 10. Contract summary
 `GET /api/v1/me`, `POST /api/v1/me/active-tenant`, `PUT /api/v1/me/preferred-locale` (new, see Gate 2). Shared `ProblemDetail`, `bearerAuth` as the default security, `system/info` stays `security: []`. `x-roles: [AUTHENTICATED]` is a new pseudo-role meaning "any valid token, no membership required". Not breaking: only additions; `system/info` is unchanged.
 
+### Gate 2 decisions (2026-12-14)
+1. Active tenant **per user** (Keycloak attribute + refresh) accepted, with the `proxy.ts` mismatch detection and form `tenantId` check of §6. No token exchange.
+2. `PUT /api/v1/me/preferred-locale` approved.
+3. Dev reset accepted: one `docker compose down -v` after this feature; README documents it.
+4. Production refresh-token rotation deferred to the deployment feature (`revokeRefreshToken: false` for now).
+
 ### 11. Risks and open points (Gate 2)
 1. **Active tenant is per user, not per session** (§6). Mitigated by mismatch detection in `proxy.ts`. Accept, or ask for token exchange (more Keycloak config, new ADR)?
 2. **New endpoint `PUT /api/v1/me/preferred-locale`.** Not in the spec's API table; needed to honour Decision 2 (`app_user.preferred_locale`). Approve, or drop and only seed it from the token `locale` claim?
