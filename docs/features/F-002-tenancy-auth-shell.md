@@ -1,7 +1,7 @@
 # F-002 — Tenancy, authentication and app shell
 
 - **Release:** R0
-- **Status:** spec
+- **Status:** approved (2026-12-14)
 - **Absorbs:** former F-003 (merged 2026-12-13)
 - **Modules:** backend `shared` (tenant plumbing), `identity`, `platform` (minimal `organization`); frontend auth (BFF) + app shell; Keycloak realm
 - **Roles:** every role logs in; `PLATFORM_ADMIN` for the cross-tenant path
@@ -58,6 +58,7 @@ Every R1 feature needs a logged-in user, an active tenant, roles, and a guarante
 - **AC-25** Playwright against the real stack (Keycloak + backend + Next): log in as owner A → home shows org A; switch language to AR → RTL; log out → back to login. Teacher with two memberships → switch tenant → org B shown. Runs locally; CI runs the stub-based tests plus backend integration tests (full-stack e2e in CI decided in design).
 
 ## Business rules
+- **RLS isolates tenants (organizations) only.** Access to establishments *within* a tenant is enforced by the application from memberships (an `OWNER` with `establishment_id = NULL` sees all establishments, e.g. to compare their revenue; a `DIRECTOR` of E1 sees only E1). Cross-organization views are out of scope; if ever needed, aggregate per tenant in its own context — never via `runAsPlatform`.
 - Tenant = Organization (ADR-0005). Memberships: `OWNER` org-wide; other roles usually establishment-scoped — establishment enforcement arrives with establishments (F-101); F-002 stores `establishment_id` but only checks tenant + role.
 - A suspended organization (status) blocks writes — enforced from F-004; F-002 only stores the status.
 - No PII in logs (tokens, emails, names); `platform_access` events log user id, not name.
@@ -80,8 +81,8 @@ Login is Keycloak's page (FR/AR theme). App: shell + home. Forbidden page, sessi
 ## Out of scope
 Platform console UI, invitations, organization lifecycle (F-004); persistent audit log (F-005 — `platform_access` is a structured log event until then); establishment-level permissions (F-101); login by phone number (R3); "log out everywhere" / server-side session store (ADR-0008, later).
 
-## Open questions (proposed defaults — confirm or change)
-1. **Session lifetimes:** access token 5 min; Keycloak SSO idle 8 h (a secretary's working day), max 12 h; no "remember me". OK?
-2. **Locale preference:** stored in a `NEXT_LOCALE` cookie and in `app_user.preferred_locale` (so it follows the user across devices). OK?
-3. **Tenant switch mechanism:** backend sets a Keycloak user attribute, BFF refreshes the token so the mapper issues the new `tenant_id` (no token exchange). Architect confirms feasibility in design. OK?
-4. **Full-stack e2e in CI** (Keycloak + backend + Next in GitHub Actions, ~5–8 min more per run) or locally only for now? Proposed: locally only in F-002, CI later when the suite grows.
+## Decisions (Gate 1, 2026-12-14)
+1. **Session lifetimes:** access token 5 min; Keycloak SSO idle 8 h, max 12 h; no "remember me".
+2. **Locale preference:** `NEXT_LOCALE` cookie + `app_user.preferred_locale`.
+3. **Tenant switch:** backend sets a Keycloak user attribute; the BFF refreshes the token so the mapper issues the new `tenant_id` (no token exchange). Architect confirms feasibility in design.
+4. **Full-stack e2e (AC-25):** local only in F-002; CI later.
