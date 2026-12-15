@@ -41,7 +41,11 @@ export function AppHeader({
       </span>
       <TenantSwitcher organizations={me.organizations} activeTenantId={activeTenantId} />
       <LanguageSwitcher />
-      <UserMenu displayName={me.user.displayName} roleLabels={roleLabels} />
+      <UserMenu
+        displayName={me.user.displayName}
+        roleLabels={roleLabels}
+        platformAdmin={me.user.platformAdmin}
+      />
     </header>
   );
 }

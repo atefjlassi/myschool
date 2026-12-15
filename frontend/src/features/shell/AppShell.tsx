@@ -8,10 +8,13 @@ import { navItemsFor } from './nav-items';
 export function AppShell({
   me,
   activeTenantId,
+  banners,
   children,
 }: {
   me: CurrentUser;
   activeTenantId: string | null;
+  /** Tenant banners (suspended, plan expiry) shown above the page content. */
+  banners?: ReactNode;
   children: ReactNode;
 }) {
   const items = navItemsFor(me.roles);
@@ -21,6 +24,7 @@ export function AppShell({
       <div className="flex flex-1">
         <AppSidebar items={items} />
         <main id="main" className="min-w-0 flex-1 p-4 sm:p-6">
+          {banners}
           {children}
         </main>
       </div>

@@ -4,7 +4,7 @@
 //   /__stub/...           test control: reset, config, revoke-refresh, fail, stats
 // Next runs with KEYCLOAK_ISSUER=http://localhost:4010/realms/myschool and BACKEND_URL=http://localhost:4010.
 import { createServer } from 'node:http';
-import { handleApi } from './api.mjs';
+import { handleApi, seedInvitation } from './api.mjs';
 import { reset, state } from './data.mjs';
 import { handleOidc } from './oidc.mjs';
 
@@ -43,6 +43,29 @@ async function handleControl(req, res, url) {
     }
     case 'GET /__stub/stats':
       return send(state.stats);
+    case 'POST /__stub/invitations': {
+      // F-004: { organizationId, email, language?, state: VALID|EXPIRED|ACCEPTED|REVOKED } → { token, id }
+      return send(seedInvitation(await readJson(req)));
+    }
+    case 'POST /__stub/organizations/status': {
+      // F-004: { organizationId, status } — e.g. suspend organization A for the banner specs.
+      const body = await readJson(req);
+      const org = state.organizations.get(body.organizationId);
+      if (!org) return send({ ok: false });
+      org.status = body.status;
+      org.version++;
+      return send();
+    }
+    case 'POST /__stub/organizations/plan': {
+      // F-004: { organizationId, expiresOn }
+      const body = await readJson(req);
+      const org = state.organizations.get(body.organizationId);
+      if (org) org.planExpiresOn = body.expiresOn;
+      return send();
+    }
+    case 'GET /__stub/platform':
+      // F-004: audit rows and request ids seen on platform calls.
+      return send({ audit: state.audit, requestIds: state.requestIds });
     default:
       return false;
   }

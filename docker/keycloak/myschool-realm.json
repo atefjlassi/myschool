@@ -10,6 +10,21 @@
   "resetPasswordAllowed": true,
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
+  "passwordPolicy": "length(10) and maxLength(128) and notUsername and notEmail and passwordHistory(3)",
+  "actionTokenGeneratedByUserLifespan": 1800,
+  "actionTokenGeneratedByAdminLifespan": 86400,
+  "emailTheme": "keycloak",
+  "smtpServer": {
+    "host": "${KC_SMTP_HOST}",
+    "port": "${KC_SMTP_PORT}",
+    "from": "${MAIL_FROM}",
+    "fromDisplayName": "MySchool",
+    "ssl": "false",
+    "starttls": "${KC_SMTP_STARTTLS}",
+    "auth": "${KC_SMTP_AUTH}",
+    "user": "${KC_SMTP_USER}",
+    "password": "${KC_SMTP_PASSWORD}"
+  },
   "internationalizationEnabled": true,
   "supportedLocales": [
     "fr",
@@ -94,6 +109,28 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "myschool-invitations",
+      "name": "MySchool invitations (execute-actions email redirect target only, no flows)",
+      "description": "Only validates the redirect URI of the invitation account-setup email (F-004, ADR-0011). Cannot log anyone in.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://localhost:3000/fr/invitations/*",
+        "http://localhost:3000/ar/invitations/*"
+      ],
+      "webOrigins": [],
+      "defaultClientScopes": [],
+      "optionalClientScopes": []
     },
     {
       "clientId": "myschool-api",

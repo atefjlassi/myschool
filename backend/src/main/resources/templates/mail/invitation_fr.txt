@@ -1,0 +1,12 @@
+Bonjour,
+
+Vous êtes invité(e) à rejoindre [(${organizationName})] sur MySchool en tant que [(${roleLabel})].
+
+Acceptez l'invitation en ouvrant ce lien :
+[(${link})]
+
+Ce lien est personnel et valable jusqu'au [(${expiresOn})].
+
+Si vous n'attendiez pas cette invitation, ignorez ce message.
+
+MySchool

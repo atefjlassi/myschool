@@ -2,9 +2,11 @@ package com.myschool.identity.internal.keycloak;
 
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.ProblemCodes;
+import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -82,6 +84,134 @@ public class KeycloakUserAdminClient {
             log.warn(
                     "Keycloak admin API unavailable for user {}: {}",
                     userId,
+                    e.getClass().getSimpleName());
+            throw unavailable(e);
+        }
+    }
+
+    // ---------------------------------------------------------------- F-004 invitation account setup
+
+    /** Keycloak required actions sent by {@link #executeActionsEmail}. */
+    public static final String UPDATE_PROFILE = "UPDATE_PROFILE";
+
+    public static final String UPDATE_PASSWORD = "UPDATE_PASSWORD";
+
+    private static final ParameterizedTypeReference<List<Map<String, Object>>> USER_LIST =
+            new ParameterizedTypeReference<>() {};
+
+    /**
+     * Keycloak id of the user whose email is exactly {@code email} (case-insensitive), if any. Logs
+     * never contain the email or the Keycloak id.
+     */
+    public Optional<String> findUserIdByEmail(String email) {
+        try {
+            List<Map<String, Object>> users = restClient
+                    .get()
+                    .uri(uri -> uri.path("/users")
+                            .queryParam("email", "{email}")
+                            .queryParam("exact", "true")
+                            .build(email))
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(USER_LIST);
+            if (users == null) {
+                return Optional.empty();
+            }
+            return users.stream()
+                    .filter(user -> user.get("email") instanceof String value && value.equalsIgnoreCase(email))
+                    .map(user -> String.valueOf(user.get("id")))
+                    .findFirst();
+        } catch (RestClientResponseException e) {
+            log.warn(
+                    "Keycloak admin API failed (find user by email), status {}",
+                    e.getStatusCode().value());
+            throw unavailable(e);
+        } catch (RestClientException | OAuth2AuthorizationException e) {
+            log.warn(
+                    "Keycloak admin API unavailable (find user by email): {}",
+                    e.getClass().getSimpleName());
+            throw unavailable(e);
+        }
+    }
+
+    /**
+     * Creates an enabled user {@code username = email}, email marked verified, attribute {@code locale}; no
+     * credentials, no realm/client roles, no groups (ADR-0011). A concurrent creation ({@code 409}) is
+     * resolved by reading the existing user.
+     *
+     * @return the Keycloak id of the (new or concurrently created) user
+     */
+    public String createUser(String email, String locale) {
+        try {
+            var response = restClient
+                    .post()
+                    .uri("/users")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(newUserRepresentation(email, locale))
+                    .retrieve()
+                    .toBodilessEntity();
+            URI location = response.getHeaders().getLocation();
+            if (location == null) {
+                throw new IllegalStateException("Keycloak did not return the new user location");
+            }
+            String path = location.getPath();
+            return path.substring(path.lastIndexOf('/') + 1);
+        } catch (RestClientResponseException e) {
+            if (e.getStatusCode().value() == HttpStatus.CONFLICT.value()) {
+                return findUserIdByEmail(email).orElseThrow(() -> unavailable(e));
+            }
+            log.warn(
+                    "Keycloak admin API failed (create user), status {}",
+                    e.getStatusCode().value());
+            throw unavailable(e);
+        } catch (RestClientException | OAuth2AuthorizationException | IllegalStateException e) {
+            log.warn(
+                    "Keycloak admin API unavailable (create user): {}",
+                    e.getClass().getSimpleName());
+            throw unavailable(e);
+        }
+    }
+
+    /** The user representation sent by {@link #createUser}: never roles or groups (unit-tested). */
+    static Map<String, Object> newUserRepresentation(String email, String locale) {
+        Map<String, Object> user = new LinkedHashMap<>();
+        user.put("username", email);
+        user.put("email", email);
+        user.put("enabled", true);
+        // F-004 design 6.4 fallback (KeycloakInvitationIT): Keycloak 26.8 does not mark the email verified
+        // when the execute-actions link is used. Still safe: the only way to obtain a password is the
+        // link sent to that mailbox (no credentials are created here).
+        user.put("emailVerified", true);
+        user.put("attributes", Map.of("locale", List.of(locale)));
+        return user;
+    }
+
+    /**
+     * Asks Keycloak to email the user a link performing {@code actions} (in the user's locale), then
+     * redirecting to {@code redirectUri} (validated against {@code clientId}'s redirect URIs).
+     */
+    public void executeActionsEmail(
+            String keycloakId, List<String> actions, String clientId, String redirectUri, long lifespanSeconds) {
+        try {
+            restClient
+                    .put()
+                    .uri(uri -> uri.path("/users/{id}/execute-actions-email")
+                            .queryParam("client_id", "{clientId}")
+                            .queryParam("redirect_uri", "{redirectUri}")
+                            .queryParam("lifespan", "{lifespan}")
+                            .build(keycloakId, clientId, redirectUri, lifespanSeconds))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(actions)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            log.warn(
+                    "Keycloak admin API failed (execute actions email), status {}",
+                    e.getStatusCode().value());
+            throw unavailable(e);
+        } catch (RestClientException | OAuth2AuthorizationException e) {
+            log.warn(
+                    "Keycloak admin API unavailable (execute actions email): {}",
                     e.getClass().getSimpleName());
             throw unavailable(e);
         }

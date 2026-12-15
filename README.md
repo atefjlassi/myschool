@@ -47,6 +47,12 @@ Stop with `docker compose down` (add `-v` to wipe the database volume).
 >
 > The same applies after editing `docker/keycloak/*.json` (Keycloak skips the import when the realm exists).
 
+> **F-004 (one more reset).** The realm now has a password policy, SMTP settings (Mailpit), action-token
+> lifespans and the invitation redirect URIs; the database gets the audit log, organization lifecycle columns and
+> invitations. Refresh `.env` from `.env.example` (new: `APP_URL`, `MAIL_FROM`, `MAIL_PROVIDER`, `BREVO_API_KEY`,
+> `KC_SMTP_*`) and run `docker compose down -v && docker compose up -d` once (or delete the `myschool` realm in the
+> Keycloak admin console and restart the `keycloak` service).
+
 #### Database roles (ADR-0009)
 
 | Role | Env (`.env`) | Used by |
@@ -66,6 +72,14 @@ Imported from `docker/keycloak/myschool-realm.json` and `myschool-users-0.json`.
 (backend service account `myschool-backend`, Keycloak admin API; the same variable is read by the backend and passed
 by compose to the realm import). `KEYCLOAK_ISSUER_URI` is the issuer the backend validates.
 
+**Emails (F-004).** Keycloak sends password-reset and "choose your password" emails through the realm SMTP
+settings, which are `${...}` placeholders filled from the compose environment: locally `KC_SMTP_HOST=mailpit`,
+port `1025`, no TLS, no auth, sender `MAIL_FROM` / "MySchool". Open http://localhost:8025 to read them. Other
+environments use the Brevo SMTP relay (`smtp-relay.brevo.com:587`, STARTTLS, password from Keycloak's vault),
+provisioned by the deployment runbook, never from this file. Password policy: 10 to 128 characters, not the
+username or email, not one of the last 3 passwords (existing dev users keep `Dev-only-2026!` until they change it).
+Reset links are valid 30 minutes.
+
 **Dev users — local development only, never reuse this password anywhere.** Password for all: `Dev-only-2026!`
 
 | Username | Keycloak realm role | Memberships (DB seed) | Active tenant at first login |
@@ -74,6 +88,11 @@ by compose to the realm import). `KEYCLOAK_ISSUER_URI` is the issuer the backend
 | `owner.a@myschool.local` | | `OWNER` @ École Les Oliviers (A) | A |
 | `secretary.b@myschool.local` | | `SECRETARY` @ École El Amal (B) | B |
 | `teacher@myschool.local` | | `TEACHER` @ A and @ B | A (can switch to B) |
+
+**Dev invitation (local seed only).** A pending `OWNER` invitation to École El Amal for `owner.b@myschool.local`
+(no Keycloak account yet, so it exercises the account-setup flow) with a fixed, public, dev-only token:
+http://localhost:3000/fr/invitations/dev-only-invitation-token-el-amal-owner-b00 (only its SHA-256 is stored;
+valid one year from seeding). Invitations created from the console get a random token shown once.
 
 ### 2. Backend
 
@@ -85,12 +104,15 @@ cd backend
 The `local` profile connects to the compose PostgreSQL and Keycloak, with the same defaults as `.env.example`
 (it also reads `../.env`): the DataSource uses `myschool_app`, Flyway uses `myschool_owner`. Flyway migrates the
 schema on startup and, **with the `local` profile only**, loads the dev seed `db/seed/local/R__local_seed.sql`
-(the two organizations and the memberships of the dev users above). A database seeded with `local` must keep
+(the two organizations, the memberships of the dev users above and the dev invitation). Emails sent by the backend
+(invitations) go to Mailpit (`MAIL_PROVIDER=smtp`, `spring.mail` on `localhost:1025`); links point to `APP_URL`
+(default http://localhost:3000). A database seeded with `local` must keep
 being started with `local` (otherwise Flyway validation fails); `docker compose down -v` resets it.
 
 Other profiles need `MYSCHOOL_DB_URL`, `MYSCHOOL_DB_APP_USER/PASSWORD`, `MYSCHOOL_DB_OWNER_USER/PASSWORD`,
-`KEYCLOAK_ISSUER_URI` and `KEYCLOAK_ADMIN_CLIENT_SECRET` (+ optional `KEYCLOAK_ADMIN_CLIENT_ID`); logs are
-structured JSON (ECS) there.
+`KEYCLOAK_ISSUER_URI` and `KEYCLOAK_ADMIN_CLIENT_SECRET` (+ optional `KEYCLOAK_ADMIN_CLIENT_ID`), `APP_URL`,
+`MAIL_FROM` and the email provider: `MAIL_PROVIDER=brevo` (default) with `BREVO_API_KEY` (startup fails without
+it), or `MAIL_PROVIDER=smtp` with `SPRING_MAIL_HOST`/`SPRING_MAIL_PORT`; logs are structured JSON (ECS) there.
 
 Every `/api/v1/**` endpoint except `system/info` needs a Keycloak access token (`Authorization: Bearer ...`,
 audience `myschool-api`); errors are `application/problem+json` with a `code` (e.g. `auth.unauthenticated`).
@@ -150,6 +172,34 @@ Secure `__Host-` cookies work on `http://localhost` only; testing from another d
   npm start` with the env above) on :3000. It logs in through the real Keycloak page, switches language and
   tenant, logs out, and saves a screenshot of the Arabic Keycloak login page in `test-results/`.
 
+#### Platform console and invitations (F-004)
+
+- **Console** (`PLATFORM_ADMIN` only, French only): http://localhost:3000/fr/platform/organizations. Sign in as
+  `admin@myschool.local`: without `returnTo`, a platform admin with no organization lands there; other users get
+  the forbidden page (the layout checks `GET /me`, the API checks again). `/ar/platform/...` is redirected to `/fr`.
+  Organizations: list with status filter, search and sort (state in the URL), create, edit (merge `PATCH` with
+  `version`; slug only while `TRIAL`), status buttons from `allowedTransitions` with confirmation (archiving asks
+  for the slug), owner invitations (the link is shown **once** in a dialog with a copy button; "Renvoyer" issues a
+  new one and kills the old link; "Révoquer"). Audit page: http://localhost:3000/fr/platform/audit (filters by
+  organization, action and Tunis calendar days, newest first). Every BFF → API call sends an `X-Request-Id`.
+  Console strings live in `frontend/messages/platform/fr.json` (merged for `fr` only).
+- **Invitation pages** (FR/AR): `/{locale}/invitations/{token}` is public (exact 43-character token in
+  `proxy.ts`), sent with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and rate-limited per client IP
+  by the BFF (preview 30/min, "Créer mon compte" 5/min; `INVITATION_PREVIEW_RATE_LIMIT` /
+  `INVITATION_ACCOUNT_RATE_LIMIT` override them, e2e only). The client IP is read from the right of
+  `X-Forwarded-For`: set `TRUSTED_PROXY_HOPS` to the number of trusted proxies in front of Next (default 1). "Créer mon compte" asks Keycloak to email a "choose your
+  password" link (Mailpit locally); Keycloak then returns to `/{locale}/invitations/{token}/accept` **without** a
+  session, so that page starts a normal login and comes back. "J'ai déjà un compte" goes to the same accept page
+  through login. Accepting switches the active organization and opens the `/{locale}/setup` placeholder (F-101).
+  Tokens are never logged (API paths are masked as `/invitations/:token`).
+- **Shell banners**: suspended organization (everyone, read-only) and plan expiry within 15 days (owners only, from
+  `activeTenantPlan`); an archived organization disappears from `/me`.
+- **Full-stack e2e** (`npm run e2e:fullstack`) adds `invitation.spec.ts` (console invite → our email → Keycloak
+  action email → password policy message → password → login → accept → `/fr/setup`) and `password-reset.spec.ts`
+  (forgot password FR and AR, neutral answer for an unknown email), reading mail through Mailpit's API
+  (http://localhost:8025). They create their own organizations and users, so they can be re-run; Next must run on
+  :3000 (the only port registered in the Keycloak client), pointing `BACKEND_URL` at the F-004 backend.
+
 The home page shows the user's organization and roles (`GET /api/v1/me`) and, in its footer, the backend name and
 version from `GET /api/v1/system/info`.
 
@@ -167,7 +217,7 @@ npm run api:generate          # regenerate the API types manually
 ```bash
 # Backend: compile (incl. OpenAPI code generation), unit + MockMvc tests (Surefire),
 # Testcontainers integration tests *IT (Failsafe, needs Docker: PostgreSQL 18 with the same two roles,
-# and Keycloak 26.8.2 with the committed realm for KeycloakRealmIT), Spring Modulith verify(), ArchUnit, Spotless check
+# Keycloak 26.8.2 with the committed realm for KeycloakRealmIT and, with Mailpit, KeycloakInvitationIT), Spring Modulith verify(), ArchUnit, Spotless check
 cd backend
 ./mvnw spotless:apply         # format Java sources (palantir-java-format)
 ./mvnw verify

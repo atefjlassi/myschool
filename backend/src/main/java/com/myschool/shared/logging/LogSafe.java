@@ -10,7 +10,25 @@ public final class LogSafe {
 
     private static final int MAX_CAUSES = 20;
 
+    private static final java.util.regex.Pattern PUBLIC_INVITATION_PATH =
+            java.util.regex.Pattern.compile("(/api/v1/invitations/)[^/?#]+");
+    private static final java.util.regex.Pattern INVITATION_TOKEN =
+            java.util.regex.Pattern.compile("(invitations/)[A-Za-z0-9_-]{43}(?=$|[/?#])");
+
     private LogSafe() {}
+
+    /**
+     * Masks secret invitation tokens in a request path or URL (F-004 design 6.6): the segment after
+     * {@code /api/v1/invitations/}, and any 43-char token after {@code invitations/} (frontend links),
+     * become {@code :token} (valid in a URI, unlike the {@code {token}} template).
+     */
+    public static String maskPath(String path) {
+        if (path == null) {
+            return null;
+        }
+        String masked = PUBLIC_INVITATION_PATH.matcher(path).replaceAll("$1:token");
+        return INVITATION_TOKEN.matcher(masked).replaceAll("$1:token");
+    }
 
     /** A copy of {@code throwable} (and its causes) whose messages are only the original class names. */
     public static Throwable sanitize(Throwable throwable) {

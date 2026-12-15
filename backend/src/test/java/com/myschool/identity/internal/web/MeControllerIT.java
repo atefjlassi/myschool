@@ -110,6 +110,27 @@ class MeControllerIT {
                 .containsExactly(ORG_B.toString());
     }
 
+    // F-004 AC-11: the owner of the active organization gets the plan (expiry banner); others do not
+    @Test
+    void me_ownerOfActiveTenant_hasPlan_nonOwner_null() {
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_A, ORG_A)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .satisfies(json -> {
+                    assertThat(json)
+                            .extractingPath("$.activeTenantPlan.maxStudents")
+                            .isEqualTo(300);
+                    assertThat(json)
+                            .extractingPath("$.activeTenantPlan.expiresOn")
+                            .isEqualTo("2027-09-30");
+                });
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_A)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .extractingPath("$.activeTenantPlan")
+                .isNull();
+    }
+
     @Test
     void me_noToken_401() {
         assertThat(mvc.get().uri("/api/v1/me")).hasStatus(HttpStatus.UNAUTHORIZED);

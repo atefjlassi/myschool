@@ -1,8 +1,10 @@
 package com.myschool.testsupport;
 
+import com.myschool.identity.internal.invitation.PublicInvitationRateLimiter;
 import com.myschool.identity.internal.security.JwtValidation;
 import com.myschool.identity.internal.security.MembershipAuthorities;
 import com.myschool.identity.internal.security.UserProvisioner;
+import com.myschool.platform.internal.service.OrganizationStatusCache;
 import com.myschool.shared.tenant.TenantContext;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -40,8 +42,26 @@ public class TenantTestConfiguration {
             TestJwtIssuer issuer,
             TenantContext tenantContext,
             UserProvisioner userProvisioner,
-            MembershipAuthorities membershipAuthorities) {
+            MembershipAuthorities membershipAuthorities,
+            OrganizationStatusCache organizationStatusCache,
+            RecordingEmailSender recordingEmailSender,
+            PublicInvitationRateLimiter publicInvitationRateLimiter) {
         return new TenantFixture(
-                postgres, transactionManager, issuer, tenantContext, userProvisioner, membershipAuthorities);
+                postgres,
+                transactionManager,
+                issuer,
+                tenantContext,
+                userProvisioner,
+                membershipAuthorities,
+                organizationStatusCache,
+                recordingEmailSender,
+                publicInvitationRateLimiter);
+    }
+
+    /** Replaces the SMTP/Brevo adapter: tests read the sent invitation emails here. */
+    @Bean
+    @Primary
+    RecordingEmailSender recordingEmailSender() {
+        return new RecordingEmailSender();
     }
 }

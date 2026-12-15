@@ -1,6 +1,7 @@
 package com.myschool.identity.internal.domain;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -8,4 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface MembershipRepository extends JpaRepository<Membership, UUID> {
 
     List<Membership> findByUserId(UUID userId);
+
+    /** The organization-wide membership of {@code userId} with {@code role} in the current tenant. */
+    Optional<Membership> findByUserIdAndRoleAndEstablishmentIdIsNull(UUID userId, Role role);
 }

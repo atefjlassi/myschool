@@ -1,0 +1,235 @@
+{
+  "title": "Console plateforme",
+  "roleLabel": "Administrateur de la plateforme",
+  "nav": {
+    "label": "Navigation de la console",
+    "organizations": "Organisations",
+    "audit": "Journal d'audit",
+    "backToApp": "Retour à l'application"
+  },
+  "status": {
+    "TRIAL": "Essai",
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspendue",
+    "ARCHIVED": "Archivée"
+  },
+  "pager": {
+    "label": "Pagination",
+    "status": "Page {page} sur {pages}",
+    "previous": "Précédente",
+    "next": "Suivante"
+  },
+  "form": {
+    "optional": "facultatif",
+    "createTitle": "Nouvelle organisation",
+    "editTitle": "Modifier {name}",
+    "sections": {
+      "legal": "Informations légales",
+      "contact": "Contact",
+      "plan": "Abonnement"
+    },
+    "fields": {
+      "legalNameFr": "Raison sociale (français)",
+      "legalNameAr": "Raison sociale (arabe)",
+      "taxId": "Matricule fiscal",
+      "phone": "Téléphone",
+      "email": "Email de contact",
+      "addressFr": "Adresse (français)",
+      "addressAr": "Adresse (arabe)",
+      "planMaxStudents": "Nombre maximal d'élèves",
+      "planExpiresOn": "Fin de l'abonnement (dernier jour inclus)",
+      "slug": "Slug"
+    },
+    "hints": {
+      "phone": "Ex. 71 000 000 ou +216 71 000 000 (format international pour l'étranger).",
+      "slug": "Minuscules, chiffres et tirets. Modifiable uniquement pendant l'essai."
+    },
+    "submitCreate": "Créer l'organisation",
+    "submitEdit": "Enregistrer",
+    "saving": "Enregistrement…",
+    "cancel": "Annuler"
+  },
+  "organizations": {
+    "title": "Organisations",
+    "new": "Nouvelle organisation",
+    "empty": "Aucune organisation ne correspond aux filtres.",
+    "count": "{count, plural, =0 {Aucune organisation} one {# organisation} other {# organisations}}",
+    "columns": {
+      "name": "Nom",
+      "status": "Statut",
+      "students": "Élèves actifs / max",
+      "expiresOn": "Fin de l'abonnement",
+      "createdAt": "Créée le"
+    },
+    "filters": {
+      "q": "Rechercher",
+      "qPlaceholder": "Nom (FR/AR) ou slug",
+      "sort": "Tri",
+      "status": "Statut",
+      "apply": "Filtrer",
+      "reset": "Réinitialiser",
+      "sorts": {
+        "createdAt_desc": "Plus récentes d'abord",
+        "createdAt_asc": "Plus anciennes d'abord",
+        "legalNameFr_asc": "Nom (A → Z)",
+        "legalNameFr_desc": "Nom (Z → A)",
+        "planExpiresOn_asc": "Expiration la plus proche",
+        "planExpiresOn_desc": "Expiration la plus lointaine"
+      },
+      "statuses": {
+        "TRIAL": "Essai",
+        "ACTIVE": "Active",
+        "SUSPENDED": "Suspendue",
+        "ARCHIVED": "Archivée"
+      }
+    }
+  },
+  "detail": {
+    "back": "← Toutes les organisations",
+    "audit": "Journal d'audit",
+    "edit": "Modifier",
+    "statusSection": "Statut",
+    "invitationsSection": "Invitation du promoteur",
+    "fields": {
+      "status": "Statut",
+      "slug": "Slug",
+      "legalNameFr": "Raison sociale (FR)",
+      "legalNameAr": "Raison sociale (AR)",
+      "taxId": "Matricule fiscal",
+      "phone": "Téléphone",
+      "email": "Email de contact",
+      "addressFr": "Adresse (FR)",
+      "addressAr": "Adresse (AR)",
+      "students": "Élèves actifs / max",
+      "planExpiresOn": "Fin de l'abonnement",
+      "statusChangedAt": "Statut modifié le",
+      "createdAt": "Créée le"
+    }
+  },
+  "statusActions": {
+    "none": "Aucun changement de statut possible (organisation archivée).",
+    "to": {
+      "TRIAL": "Repasser en essai",
+      "ACTIVE": "Activer",
+      "SUSPENDED": "Suspendre",
+      "ARCHIVED": "Archiver"
+    },
+    "confirm": {
+      "TRIAL": {
+        "title": "Repasser en essai ?",
+        "description": "L'organisation repassera en période d'essai."
+      },
+      "ACTIVE": {
+        "title": "Activer l'organisation ?",
+        "description": "Les utilisateurs de l'organisation pourront à nouveau consulter et modifier leurs données."
+      },
+      "SUSPENDED": {
+        "title": "Suspendre l'organisation ?",
+        "description": "Les utilisateurs pourront seulement consulter leurs données : toute modification sera bloquée. Aucune donnée n'est supprimée."
+      },
+      "ARCHIVED": {
+        "title": "Archiver l'organisation ?",
+        "description": "Plus personne ne pourra entrer dans cette organisation et elle ne pourra plus être modifiée. Les données sont conservées. Cette action est définitive."
+      }
+    },
+    "typeSlug": "Pour confirmer, saisissez le slug « {slug} »",
+    "cancel": "Annuler",
+    "confirmButton": "Confirmer",
+    "working": "En cours…"
+  },
+  "invitations": {
+    "empty": "Aucune invitation pour cette organisation.",
+    "meta": "{language} · envoyée {sentCount, plural, one {# fois} other {# fois}}, dernière le {lastSentAt} · expire le {expiresAt}",
+    "resend": "Renvoyer",
+    "revoke": "Révoquer",
+    "cancel": "Annuler",
+    "status": {
+      "PENDING": "En attente",
+      "EXPIRED": "Expirée",
+      "ACCEPTED": "Acceptée",
+      "REVOKED": "Révoquée"
+    },
+    "revokeConfirm": {
+      "title": "Révoquer l'invitation ?",
+      "description": "Le lien envoyé à {email} ne fonctionnera plus."
+    },
+    "form": {
+      "title": "Inviter le promoteur",
+      "unavailable": "Les invitations ne sont possibles que pour une organisation en essai ou active.",
+      "email": "Email du promoteur",
+      "language": "Langue de l'email",
+      "languages": {
+        "fr": "Français",
+        "ar": "Arabe"
+      },
+      "submit": "Envoyer l'invitation",
+      "sending": "Envoi…"
+    },
+    "link": {
+      "title": "Lien d'invitation",
+      "description": "Lien d'invitation pour {email}, valable 7 jours et à usage unique. Vous pouvez aussi l'envoyer par WhatsApp ou SMS.",
+      "linkLabel": "Lien d'invitation",
+      "copy": "Copier",
+      "copied": "Copié",
+      "copyFailed": "La copie a échoué : sélectionnez le lien et copiez-le manuellement.",
+      "emailSent": "L'email d'invitation a été remis au service d'envoi.",
+      "emailFailed": "L'envoi de l'email a échoué. Copiez le lien et envoyez-le autrement, ou utilisez « Renvoyer ».",
+      "shownOnce": "Ce lien ne sera plus affiché ; utilisez « Renvoyer » pour en générer un nouveau (l'ancien cessera de fonctionner).",
+      "close": "Fermer"
+    }
+  },
+  "audit": {
+    "title": "Journal d'audit",
+    "description": "Actions de la plateforme, les plus récentes d'abord. Identifiants uniquement, aucune donnée personnelle.",
+    "empty": "Aucun événement ne correspond aux filtres.",
+    "platformScope": "accès plateforme",
+    "requestId": "Identifiant de requête",
+    "filters": {
+      "organization": "Organisation",
+      "action": "Action",
+      "from": "Du",
+      "to": "Au (inclus)",
+      "all": "Toutes",
+      "apply": "Filtrer",
+      "reset": "Réinitialiser"
+    },
+    "columns": {
+      "occurredAt": "Date",
+      "action": "Action",
+      "outcome": "Résultat",
+      "organization": "Organisation",
+      "actor": "Acteur",
+      "target": "Cible",
+      "details": "Détails"
+    },
+    "actions": {
+      "organization": {
+        "created": "Organisation créée",
+        "updated": "Organisation modifiée",
+        "statusChanged": "Statut modifié"
+      },
+      "invitation": {
+        "sent": "Invitation envoyée",
+        "resent": "Invitation renvoyée",
+        "revoked": "Invitation révoquée",
+        "emailFailed": "Échec d'envoi de l'email",
+        "accountRequested": "Compte demandé",
+        "accepted": "Invitation acceptée"
+      },
+      "platform": {
+        "access": "Accès plateforme"
+      }
+    },
+    "outcomes": {
+      "ok": "Réussi",
+      "started": "Démarré",
+      "denied": "Refusé",
+      "error": "Erreur"
+    },
+    "actorTypes": {
+      "USER": "Utilisateur",
+      "SYSTEM": "Système",
+      "ANONYMOUS": "Anonyme"
+    }
+  }
+}

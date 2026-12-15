@@ -54,6 +54,7 @@ class KeycloakRealmIT {
     private static final String ORG_A = "0193b1c2-7a00-7000-8000-00000000000a";
     private static final String ORG_B = "0193b1c2-7a00-7000-8000-00000000000b";
     private static final String TEACHER_ID = "0193b1c2-7a00-7000-8000-000000000104";
+    private static final String MAIL_FROM = "no-reply@myschool.local";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern LOGIN_ACTION = Pattern.compile("action=\"([^\"]*login-actions/authenticate[^\"]*)\"");
@@ -66,6 +67,14 @@ class KeycloakRealmIT {
                 .withRealmImportFiles("/keycloak/myschool-realm.json", "/keycloak/myschool-users-0.json")
                 .withEnv("MYSCHOOL_WEB_CLIENT_SECRET", WEB_SECRET)
                 .withEnv("MYSCHOOL_BACKEND_CLIENT_SECRET", BACKEND_SECRET)
+                // F-004: realm smtpServer placeholders (same names as docker compose)
+                .withEnv("KC_SMTP_HOST", "mailpit")
+                .withEnv("KC_SMTP_PORT", "1025")
+                .withEnv("KC_SMTP_STARTTLS", "false")
+                .withEnv("KC_SMTP_AUTH", "false")
+                .withEnv("KC_SMTP_USER", "")
+                .withEnv("KC_SMTP_PASSWORD", "")
+                .withEnv("MAIL_FROM", MAIL_FROM)
                 .withStartupTimeout(Duration.ofMinutes(5));
         keycloak.start();
     }
@@ -197,6 +206,154 @@ class KeycloakRealmIT {
         String location = response.headers().firstValue("Location").orElse("");
         assertThat(location + response.body()).contains("code_challenge_method");
         assertThat(response.body()).doesNotContain("login-actions/authenticate");
+    }
+
+    // --- F-004 AC-14..AC-16 ---------------------------------------------------------------------
+
+    // F-004 AC-14 / AC-16 [VERIFY ${ENV} placeholders in smtpServer]: reset allowed, SMTP from the
+    // environment (Mailpit locally), 30-min user action tokens, 24 h admin action tokens, fixed sender,
+    // brute-force protection kept, invitation redirect URIs allowed
+    @Test
+    void realm_resetAllowed_smtpConfigured_userActionTokenLifespan1800() throws Exception {
+        JsonNode realm = JSON.readTree(adminClient().get().uri("").retrieve().body(String.class));
+
+        assertThat(realm.get("resetPasswordAllowed").asBoolean()).isTrue();
+        assertThat(realm.get("registrationAllowed").asBoolean()).isFalse();
+        assertThat(realm.get("actionTokenGeneratedByUserLifespan").asInt()).isEqualTo(1800);
+        assertThat(realm.get("actionTokenGeneratedByAdminLifespan").asInt()).isEqualTo(86400);
+        assertThat(realm.get("bruteForceProtected").asBoolean()).isTrue();
+        assertThat(realm.get("emailTheme").asString()).isEqualTo("keycloak");
+        JsonNode smtp = realm.get("smtpServer");
+        assertThat(smtp.get("host").asString()).isEqualTo("mailpit");
+        assertThat(smtp.get("port").asString()).isEqualTo("1025");
+        assertThat(smtp.get("from").asString()).isEqualTo(MAIL_FROM);
+        assertThat(smtp.get("fromDisplayName").asString()).isEqualTo("MySchool");
+        assertThat(smtp.get("starttls").asString()).isEqualTo("false");
+        assertThat(smtp.get("auth").asString()).isEqualTo("false");
+        assertThat(smtp.toString()).doesNotContain("${");
+
+        // Invitation redirect URIs live on a dedicated no-flow client, not on the login client
+        JsonNode web = client("myschool-web");
+        assertThat(web.get("redirectUris").toString()).doesNotContain("invitations");
+        JsonNode invitations = client("myschool-invitations");
+        assertThat(invitations.get("redirectUris").toString())
+                .contains("http://localhost:3000/fr/invitations/*", "http://localhost:3000/ar/invitations/*");
+        assertThat(invitations.get("standardFlowEnabled").asBoolean()).isFalse();
+        assertThat(invitations.get("implicitFlowEnabled").asBoolean()).isFalse();
+        assertThat(invitations.get("directAccessGrantsEnabled").asBoolean()).isFalse();
+        assertThat(invitations.get("serviceAccountsEnabled").asBoolean()).isFalse();
+    }
+
+    // F-004 (review): the invitation client cannot start a login (no standard flow)
+    @Test
+    void invitationClient_authorizationRequest_refused() throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(
+                        HttpRequest.newBuilder(URI.create(keycloak.getAuthServerUrl() + "/realms/" + REALM
+                                        + "/protocol/openid-connect/auth?response_type=code&client_id=myschool-invitations"
+                                        + "&scope=openid&redirect_uri="
+                                        + URLEncoder.encode(
+                                                "http://localhost:3000/fr/invitations/x/accept",
+                                                StandardCharsets.UTF_8)))
+                                .GET()
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+
+        // either an error page or a redirect back with error=unauthorized_client; never the login form
+        String location = response.headers().firstValue("Location").orElse("");
+        assertThat(response.body()).doesNotContain("name=\"password\"");
+        assertThat(location).doesNotContain("/login-actions/");
+        if (response.statusCode() == 302) {
+            assertThat(location).contains("error=unauthorized_client");
+        } else {
+            assertThat(response.statusCode()).isEqualTo(400);
+        }
+    }
+
+    private JsonNode client(String clientId) throws Exception {
+        return JSON.readTree(adminClient()
+                        .get()
+                        .uri("/clients?clientId={id}", clientId)
+                        .retrieve()
+                        .body(String.class))
+                .get(0);
+    }
+
+    // F-004 AC-15: realm password policy
+    @Test
+    void realm_passwordPolicy_lengthNotUsernameNotEmailHistory() throws Exception {
+        JsonNode realm = JSON.readTree(adminClient().get().uri("").retrieve().body(String.class));
+
+        assertThat(realm.get("passwordPolicy").asString())
+                .isEqualTo("length(10) and maxLength(128) and notUsername and notEmail and passwordHistory(3)");
+    }
+
+    // F-004 AC-15: the policy also applies to admin-set passwords (the backend's service account)
+    @Test
+    void adminResetPassword_violations_400() throws Exception {
+        RestClient service = serviceAccountClient();
+        String username = "policy-user-" + UUID.randomUUID().toString().substring(0, 8);
+        String email = username + "@policy.test";
+        service.post()
+                .uri("/users")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(Map.of("username", username, "email", email, "enabled", true))
+                .retrieve()
+                .toBodilessEntity();
+        String id = JSON.readTree(service.get()
+                        .uri("/users?username={u}&exact=true", username)
+                        .retrieve()
+                        .body(String.class))
+                .get(0)
+                .get("id")
+                .asString();
+
+        assertThat(resetPassword(service, id, "Short-9ch")).contains("invalidPasswordMinLengthMessage");
+        assertThat(resetPassword(service, id, "A1-" + "x".repeat(126))).contains("invalidPasswordMaxLengthMessage");
+        assertThat(resetPassword(service, id, username)).contains("invalidPasswordNotUsernameMessage");
+        assertThat(resetPassword(service, id, email)).contains("invalidPasswordNotEmailMessage");
+        assertThat(resetPassword(service, id, "First-pass-2026!")).isEqualTo("204");
+        assertThat(resetPassword(service, id, "Second-pass-2026!")).isEqualTo("204");
+        assertThat(resetPassword(service, id, "First-pass-2026!")).contains("invalidPasswordHistoryMessage");
+    }
+
+    /** "204" on success, otherwise the error body. */
+    private static String resetPassword(RestClient service, String userId, String password) {
+        return service.put()
+                .uri("/users/{id}/reset-password", userId)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(Map.of("type", "password", "value", password, "temporary", false))
+                .exchange((request, response) -> response.getStatusCode().value() == 204
+                        ? "204"
+                        : new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8));
+    }
+
+    private static RestClient serviceAccountClient() throws Exception {
+        return RestClient.builder()
+                .baseUrl(keycloak.getAuthServerUrl() + "/admin/realms/" + REALM)
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + serviceAccountToken())
+                .build();
+    }
+
+    /** Master-realm administrator (the service account cannot read realm settings). */
+    private static RestClient adminClient() throws Exception {
+        HttpResponse<String> response = postForm(
+                keycloak.getAuthServerUrl() + "/realms/master/protocol/openid-connect/token",
+                Map.of(
+                        "grant_type",
+                        "password",
+                        "client_id",
+                        "admin-cli",
+                        "username",
+                        keycloak.getAdminUsername(),
+                        "password",
+                        keycloak.getAdminPassword()));
+        assertThat(response.statusCode()).isEqualTo(200);
+        String token = JSON.readTree(response.body()).get("access_token").asString();
+        return RestClient.builder()
+                .baseUrl(keycloak.getAuthServerUrl() + "/admin/realms/" + REALM)
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .build();
     }
 
     // --- authorization code + PKCE, like the Next.js BFF -------------------------------------------

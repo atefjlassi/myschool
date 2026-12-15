@@ -24,7 +24,8 @@
       "label": "Changer d'organisation",
       "current": "Organisation active",
       "switching": "Changement en cours…"
-    }
+    },
+    "platformConsole": "Console plateforme"
   },
   "nav": {
     "home": "Accueil",
@@ -50,7 +51,8 @@
     "roles": "Rôles",
     "noRoles": "Aucun rôle dans cette organisation",
     "noTenant": "Aucune organisation active. Contactez l'administrateur de votre école.",
-    "tenantChanged": "Votre organisation active a été changée depuis une autre session. Vous êtes maintenant dans : {organization}."
+    "tenantChanged": "Votre organisation active a été changée depuis une autre session. Vous êtes maintenant dans : {organization}.",
+    "platformAdminNoTenant": "Vous êtes administrateur de la plateforme, sans organisation active. Gérez les organisations depuis la console."
   },
   "errors": {
     "forbidden": {
@@ -86,12 +88,43 @@
       },
       "request": {
         "invalid": "La demande est invalide.",
-        "malformed": "La demande est mal formée."
+        "malformed": "La demande est mal formée.",
+        "rateLimited": "Trop de demandes. Réessayez dans quelques minutes."
       },
       "server": {
         "error": "Erreur du serveur. Réessayez plus tard."
       },
-      "unknown": "Une erreur inattendue est survenue."
+      "unknown": "Une erreur inattendue est survenue.",
+      "resource": {
+        "conflict": "Ces données ont été modifiées entre-temps. La page a été rechargée : vérifiez puis recommencez."
+      },
+      "organization": {
+        "notFound": "Organisation introuvable.",
+        "invalidTransition": "Ce changement de statut n'est pas autorisé.",
+        "slugTaken": "Ce slug est déjà utilisé par une autre organisation.",
+        "slugLocked": "Le slug ne peut plus être modifié après la période d'essai.",
+        "readOnly": "Cette organisation est archivée : elle ne peut plus être modifiée.",
+        "suspended": "Votre organisation est suspendue : consultation seule, les modifications sont bloquées.",
+        "archived": "Cette organisation est archivée : elle n'est plus accessible. Ses données sont conservées."
+      },
+      "invitation": {
+        "notFound": "Ce lien d'invitation n'existe pas ou n'est plus valide.",
+        "expired": "Cette invitation a expiré. Demandez une nouvelle invitation.",
+        "alreadyUsed": "Cette invitation a déjà été utilisée.",
+        "revoked": "Cette invitation a été annulée.",
+        "organizationUnavailable": "L'organisation n'est pas disponible pour le moment.",
+        "alreadyPending": "Une invitation est déjà en attente pour cet email : utilisez « Renvoyer ».",
+        "notPending": "Cette invitation n'est plus en attente.",
+        "emailMismatch": "Vous êtes connecté avec un autre compte que celui invité. Connectez-vous avec le compte invité."
+      }
+    },
+    "fields": {
+      "validation": {
+        "required": "Ce champ est obligatoire.",
+        "invalid": "Valeur invalide.",
+        "tooLong": "Texte trop long.",
+        "format": "Format invalide."
+      }
     }
   },
   "system": {
@@ -99,5 +132,71 @@
     "backend": "Serveur",
     "version": "Version",
     "unavailable": "Serveur indisponible."
+  },
+  "banners": {
+    "suspended": {
+      "title": "Compte suspendu :",
+      "description": "consultation seule. Les modifications sont désactivées ; contactez MySchool pour réactiver votre abonnement."
+    },
+    "planExpiresSoon": "Votre abonnement expire le {date} ({days, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}). Contactez MySchool pour le renouveler.",
+    "planExpired": "Votre abonnement a expiré le {date}. Contactez MySchool pour le renouveler."
+  },
+  "invitation": {
+    "newAccount": "Je n'ai pas encore de compte",
+    "existingAccount": "J'ai déjà un compte MySchool",
+    "login": "Me connecter pour accepter",
+    "valid": {
+      "title": "Vous êtes invité sur MySchool",
+      "description": "Vous êtes invité à rejoindre {organization} en tant que {role}.",
+      "expiresAt": "Invitation valable jusqu'au {date}."
+    },
+    "states": {
+      "expired": {
+        "title": "Invitation expirée",
+        "description": "Ce lien d'invitation a expiré. Demandez à MySchool de vous renvoyer une invitation."
+      },
+      "accepted": {
+        "title": "Invitation déjà utilisée",
+        "description": "Cette invitation a déjà été acceptée. Connectez-vous à MySchool pour accéder à votre organisation."
+      },
+      "revoked": {
+        "title": "Invitation annulée",
+        "description": "Cette invitation a été annulée. Contactez MySchool si vous pensez qu'il s'agit d'une erreur."
+      },
+      "organizationUnavailable": {
+        "title": "Organisation indisponible",
+        "description": "L'organisation de cette invitation n'est pas disponible pour le moment. Contactez MySchool."
+      },
+      "notFound": {
+        "title": "Lien d'invitation invalide",
+        "description": "Ce lien d'invitation n'existe pas ou n'est plus valide. Vérifiez que vous avez copié le lien complet."
+      },
+      "rateLimited": {
+        "title": "Trop de tentatives",
+        "description": "Trop de demandes depuis votre connexion. Réessayez dans une minute."
+      },
+      "error": {
+        "title": "Une erreur est survenue",
+        "description": "L'invitation n'a pas pu être chargée. Réessayez dans quelques instants."
+      }
+    },
+    "account": {
+      "create": "Créer mon compte",
+      "sending": "Envoi en cours…",
+      "hint": "Vous recevrez un email pour choisir votre mot de passe, puis vous pourrez accepter l'invitation.",
+      "requested": "C'est fait : consultez votre boîte mail et suivez le lien « choisir mon mot de passe » (valable 24 heures).",
+      "retryIn": "Un email vient déjà d'être envoyé. Réessayez dans {minutes} min."
+    },
+    "accept": {
+      "description": "Vous êtes connecté. Confirmez pour rejoindre l'organisation.",
+      "confirm": "Accepter l'invitation",
+      "accepting": "Acceptation en cours…",
+      "switchAccount": "Me connecter avec un autre compte"
+    }
+  },
+  "setup": {
+    "title": "Assistant de configuration",
+    "welcome": "Bienvenue ! Vous êtes maintenant le promoteur de {organization}.",
+    "soon": "L'assistant de configuration de votre établissement arrive bientôt."
   }
 }

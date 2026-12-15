@@ -71,6 +71,15 @@ describe('proxy.ts', () => {
       expect(res.headers.get('location')).toBe('http://localhost:3000/auth/login');
     });
 
+    it('pins the French-only platform console (F-004 §10.1)', async () => {
+      const res = await proxy(await request('/ar/platform/audit?action=platform.access'));
+      expect(res.headers.get('location')).toBe(
+        'http://localhost:3000/fr/platform/audit?action=platform.access',
+      );
+      const other = await proxy(await request('/ar/platformx'));
+      expect(other.headers.get('location')).not.toContain('/fr/platformx');
+    });
+
     it('prefixes unlocalised paths with the default locale', async () => {
       const res = await proxy(await request('/students'));
       expect(res.headers.get('location')).toBe('http://localhost:3000/fr/students');
@@ -106,6 +115,45 @@ describe('proxy.ts', () => {
         );
       },
     );
+
+    describe('invitation pages (F-004 §6.6, §10.1)', () => {
+      const TOKEN = 'dev-only-invitation-token-el-amal-owner-b00';
+
+      it.each([`/fr/invitations/${TOKEN}`, `/ar/invitations/${TOKEN}`])(
+        'the preview %s is public, no-store and no-referrer',
+        async (path) => {
+          const res = await proxy(await request(path));
+          expect(res.headers.get('location')).toBeNull();
+          expect(res.headers.get('cache-control')).toBe('private, no-store');
+          expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+        },
+      );
+
+      it('/accept needs a session (login, back to accept), still no-referrer', async () => {
+        const path = `/fr/invitations/${TOKEN}/accept`;
+        const res = await proxy(await request(path));
+        expect(res.headers.get('location')).toBe(
+          `http://localhost:3000/auth/login?returnTo=${encodeURIComponent(path)}`,
+        );
+        expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+        const signedIn = await proxy(await request(path, { session: await makeSession() }));
+        expect(signedIn.headers.get('location')).toBeNull();
+        expect(signedIn.headers.get('referrer-policy')).toBe('no-referrer');
+      });
+
+      it.each(['/fr/invitations/short', `/fr/invitations/${TOKEN}x`, '/fr/invitations'])(
+        'only well-formed tokens are public: %s needs a session',
+        async (path) => {
+          const res = await proxy(await request(path));
+          expect(res.headers.get('location')).toContain('/auth/login');
+        },
+      );
+
+      it('other pages keep the default referrer policy', async () => {
+        const res = await proxy(await request('/fr/forbidden'));
+        expect(res.headers.get('referrer-policy')).toBeNull();
+      });
+    });
 
     it('passes a valid session through, with no-store and the current path for returnTo', async () => {
       const res = await proxy(await request('/fr?x=1', { session: await makeSession() }));

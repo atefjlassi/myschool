@@ -1,9 +1,35 @@
 package com.myschool.platform;
 
-/** Lifecycle of an organization (tenant). Only stored in F-002; enforced from F-004. */
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * Lifecycle of an organization (tenant) and its state machine (F-004 AC-7): {@code TRIAL→ACTIVE},
+ * {@code TRIAL→SUSPENDED}, {@code ACTIVE→SUSPENDED}, {@code SUSPENDED→ACTIVE}, {@code
+ * SUSPENDED→ARCHIVED}. Anything else, including the same status, is invalid. Also used to expose
+ * {@code allowedTransitions}, so the UI never duplicates the table.
+ */
 public enum OrganizationStatus {
     TRIAL,
     ACTIVE,
     SUSPENDED,
-    ARCHIVED
+    ARCHIVED;
+
+    public boolean canTransitionTo(OrganizationStatus target) {
+        return allowedTransitions().contains(target);
+    }
+
+    public Set<OrganizationStatus> allowedTransitions() {
+        return switch (this) {
+            case TRIAL -> EnumSet.of(ACTIVE, SUSPENDED);
+            case ACTIVE -> EnumSet.of(SUSPENDED);
+            case SUSPENDED -> EnumSet.of(ACTIVE, ARCHIVED);
+            case ARCHIVED -> EnumSet.noneOf(OrganizationStatus.class);
+        };
+    }
+
+    /** Tenant users may work in the organization (invitations may be created and accepted). */
+    public boolean isOpen() {
+        return this == TRIAL || this == ACTIVE;
+    }
 }

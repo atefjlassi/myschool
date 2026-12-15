@@ -16,8 +16,51 @@ export const KNOWN_CODES = [
   'identity.providerUnavailable',
   'request.invalid',
   'request.malformed',
+  'request.rateLimited',
+  'resource.conflict',
+  'organization.notFound',
+  'organization.invalidTransition',
+  'organization.slugTaken',
+  'organization.slugLocked',
+  'organization.readOnly',
+  'organization.suspended',
+  'organization.archived',
+  'invitation.notFound',
+  'invitation.expired',
+  'invitation.alreadyUsed',
+  'invitation.revoked',
+  'invitation.organizationUnavailable',
+  'invitation.alreadyPending',
+  'invitation.notPending',
+  'invitation.emailMismatch',
   'server.error',
 ] as const;
+
+/** Field-level validation codes (`ProblemDetail.errors[].code`, translated as `errors.fields.*`). */
+export const FIELD_CODES = [
+  'validation.required',
+  'validation.invalid',
+  'validation.tooLong',
+  'validation.format',
+] as const;
+
+export type FieldCode = (typeof FIELD_CODES)[number];
+
+export function toFieldCode(code: unknown): FieldCode {
+  return typeof code === 'string' && (FIELD_CODES as readonly string[]).includes(code)
+    ? (code as FieldCode)
+    : 'validation.invalid';
+}
+
+/** `errors[]` of a ProblemDetail as `{ field: code }` (first code per field). */
+export function fieldErrorsOf(problem: unknown): Record<string, FieldCode> {
+  const out: Record<string, FieldCode> = {};
+  if (!isProblemDetail(problem)) return out;
+  for (const e of problem.errors ?? []) {
+    if (typeof e?.field === 'string' && !(e.field in out)) out[e.field] = toFieldCode(e.code);
+  }
+  return out;
+}
 
 export type ErrorCode = (typeof KNOWN_CODES)[number] | 'unknown';
 

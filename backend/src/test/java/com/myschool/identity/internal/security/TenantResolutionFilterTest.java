@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
+import com.myschool.platform.OrganizationApi;
 import com.myschool.shared.tenant.internal.TenantContextHolder;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -28,7 +29,7 @@ class TenantResolutionFilterTest {
 
     private final UserProvisioner userProvisioner = mock(UserProvisioner.class);
     private final TenantResolutionFilter filter =
-            new TenantResolutionFilter(userProvisioner, mock(MembershipAuthorities.class));
+            new TenantResolutionFilter(userProvisioner, mock(MembershipAuthorities.class), mock(OrganizationApi.class));
 
     @AfterEach
     void tearDown() {

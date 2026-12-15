@@ -1,6 +1,7 @@
 'use client';
 
-import { LogOutIcon } from 'lucide-react';
+import { LogOutIcon, ShieldIcon } from 'lucide-react';
+import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -13,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { PLATFORM_CONSOLE_PATH } from './nav-items';
 
 function initials(name: string): string {
   return (
@@ -30,7 +32,16 @@ function initials(name: string): string {
  * to /auth/logout (Origin-checked route handler), kept outside the menu portal so it survives the
  * menu closing.
  */
-export function UserMenu({ displayName, roleLabels }: { displayName: string; roleLabels: string }) {
+export function UserMenu({
+  displayName,
+  roleLabels,
+  platformAdmin = false,
+}: {
+  displayName: string;
+  roleLabels: string;
+  /** Shows the "platform console" entry (cosmetic: the console layout checks the role). */
+  platformAdmin?: boolean;
+}) {
   const t = useTranslations('shell');
   const formRef = useRef<HTMLFormElement>(null);
   return (
@@ -64,6 +75,14 @@ export function UserMenu({ displayName, roleLabels }: { displayName: string; rol
             )}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          {platformAdmin && (
+            <DropdownMenuItem asChild data-testid="platform-console-link">
+              <NextLink href={PLATFORM_CONSOLE_PATH}>
+                <ShieldIcon />
+                {t('platformConsole')}
+              </NextLink>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem data-testid="logout" onSelect={() => formRef.current?.requestSubmit()}>
             <LogOutIcon className="rtl:rotate-180" />
             {t('logout')}

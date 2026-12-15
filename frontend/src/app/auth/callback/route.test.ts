@@ -129,6 +129,30 @@ describe('GET /auth/callback (AC-15, §6 first login)', () => {
     expect(res.cookies.get('NEXT_LOCALE')).toBeUndefined();
   });
 
+  it('F-004: a platform admin without organization lands on the console, unless returnTo', async () => {
+    const admin = me({
+      user: { ...me().user, platformAdmin: true },
+      activeTenant: null,
+      roles: [],
+      organizations: [],
+    });
+    for (const [tx, expected] of [
+      [TX, 'http://localhost:3000/fr/platform/organizations'],
+      [{ ...TX, returnTo: '/fr/students' }, 'http://localhost:3000/fr/students'],
+    ] as const) {
+      oidcSpies.authorizationCodeGrant.mockResolvedValueOnce(
+        tokenResponse({
+          access_token: await fakeAccessToken({}),
+          refresh_token: 'rt',
+          id_token: 'idt',
+        }),
+      );
+      fetchMock.mockResolvedValueOnce(json(admin));
+      const res = await callback(tx, 'NEXT_LOCALE=ar');
+      expect(res.headers.get('location')).toBe(expected);
+    }
+  });
+
   it('activates the first organization when the token has no active tenant (first login)', async () => {
     oidcSpies.authorizationCodeGrant.mockResolvedValueOnce(
       tokenResponse({
