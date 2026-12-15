@@ -2,6 +2,9 @@ import type { components } from '@/lib/api/schema';
 
 export type MembershipRole = components['schemas']['MembershipRole'];
 
+/** Platform console entry (F-004): French-only internal tool, hence a fixed `/fr` path. */
+export const PLATFORM_CONSOLE_PATH = '/fr/platform/organizations';
+
 export type NavKey =
   'home' | 'students' | 'classes' | 'payments' | 'grades' | 'attendance' | 'settings';
 

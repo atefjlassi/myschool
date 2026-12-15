@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import ar from '../../messages/ar.json';
 import fr from '../../messages/fr.json';
+import platformFr from '../../messages/platform/fr.json';
 
 function keys(obj: object, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
@@ -38,8 +39,15 @@ describe('messages (AC-24)', () => {
     }
   });
 
-  it('every static t("…") key used in the shell exists', () => {
-    const all = new Set(keys(fr));
+  it('platform console strings (French only, F-004 §10.1) are non-empty and do not clash', () => {
+    expect(Object.keys(fr)).not.toContain('platform');
+    for (const [key, value] of leaves(platformFr)) {
+      expect(typeof value === 'string' && value.trim() !== '', `platform ${key}`).toBe(true);
+    }
+  });
+
+  it('every static t("…") key used in the app exists', () => {
+    const all = new Set([...keys(fr), ...keys({ platform: platformFr })]);
     const root = join(__dirname, '..');
     for (const file of sourceFiles(root)) {
       const code = readFileSync(file, 'utf8');

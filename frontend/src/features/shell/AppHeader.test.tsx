@@ -43,6 +43,7 @@ describe('AppHeader (AC-21)', () => {
     expect(await screen.findByTestId('user-menu-name')).toHaveTextContent('Sami Trabelsi');
     expect(screen.getByTestId('user-menu-roles')).toHaveTextContent('Promoteur');
     expect(screen.getByTestId('logout')).toHaveTextContent('Se déconnecter');
+    expect(screen.queryByTestId('platform-console-link')).not.toBeInTheDocument();
   });
 
   it('ar: Arabic organization name, RTL, Arabic labels, tenant switcher with 2 organizations', async () => {
@@ -89,5 +90,10 @@ describe('AppHeader (AC-21)', () => {
     expect(await screen.findByTestId('user-menu-roles')).toHaveTextContent(
       'Administrateur de la plateforme',
     );
+    expect(screen.getByTestId('platform-console-link')).toHaveAttribute(
+      'href',
+      '/fr/platform/organizations',
+    );
+    expect(screen.getByTestId('platform-console-link')).toHaveTextContent('Console plateforme');
   });
 });

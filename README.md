@@ -172,6 +172,33 @@ Secure `__Host-` cookies work on `http://localhost` only; testing from another d
   npm start` with the env above) on :3000. It logs in through the real Keycloak page, switches language and
   tenant, logs out, and saves a screenshot of the Arabic Keycloak login page in `test-results/`.
 
+#### Platform console and invitations (F-004)
+
+- **Console** (`PLATFORM_ADMIN` only, French only): http://localhost:3000/fr/platform/organizations. Sign in as
+  `admin@myschool.local`: without `returnTo`, a platform admin with no organization lands there; other users get
+  the forbidden page (the layout checks `GET /me`, the API checks again). `/ar/platform/...` is redirected to `/fr`.
+  Organizations: list with status filter, search and sort (state in the URL), create, edit (merge `PATCH` with
+  `version`; slug only while `TRIAL`), status buttons from `allowedTransitions` with confirmation (archiving asks
+  for the slug), owner invitations (the link is shown **once** in a dialog with a copy button; "Renvoyer" issues a
+  new one and kills the old link; "Révoquer"). Audit page: http://localhost:3000/fr/platform/audit (filters by
+  organization, action and Tunis calendar days, newest first). Every BFF → API call sends an `X-Request-Id`.
+  Console strings live in `frontend/messages/platform/fr.json` (merged for `fr` only).
+- **Invitation pages** (FR/AR): `/{locale}/invitations/{token}` is public (exact 43-character token in
+  `proxy.ts`), sent with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and rate-limited per client IP
+  by the BFF (preview 30/min, "Créer mon compte" 5/min; `INVITATION_PREVIEW_RATE_LIMIT` /
+  `INVITATION_ACCOUNT_RATE_LIMIT` override them, e2e only). "Créer mon compte" asks Keycloak to email a "choose your
+  password" link (Mailpit locally); Keycloak then returns to `/{locale}/invitations/{token}/accept` **without** a
+  session, so that page starts a normal login and comes back. "J'ai déjà un compte" goes to the same accept page
+  through login. Accepting switches the active organization and opens the `/{locale}/setup` placeholder (F-101).
+  Tokens are never logged (API paths are masked as `/invitations/:token`).
+- **Shell banners**: suspended organization (everyone, read-only) and plan expiry within 15 days (owners only, from
+  `activeTenantPlan`); an archived organization disappears from `/me`.
+- **Full-stack e2e** (`npm run e2e:fullstack`) adds `invitation.spec.ts` (console invite → our email → Keycloak
+  action email → password policy message → password → login → accept → `/fr/setup`) and `password-reset.spec.ts`
+  (forgot password FR and AR, neutral answer for an unknown email), reading mail through Mailpit's API
+  (http://localhost:8025). They create their own organizations and users, so they can be re-run; Next must run on
+  :3000 (the only port registered in the Keycloak client), pointing `BACKEND_URL` at the F-004 backend.
+
 The home page shows the user's organization and roles (`GET /api/v1/me`) and, in its footer, the backend name and
 version from `GET /api/v1/system/info`.
 

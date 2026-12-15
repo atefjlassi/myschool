@@ -50,6 +50,9 @@ export default defineConfig({
         KEYCLOAK_CLIENT_ID: 'myschool-web',
         KEYCLOAK_CLIENT_SECRET: CLIENT_SECRET,
         SESSION_SECRET,
+        // The specs open many invitation pages from one IP: lift the BFF per-IP limits (F-004).
+        INVITATION_PREVIEW_RATE_LIMIT: '1000',
+        INVITATION_ACCOUNT_RATE_LIMIT: '1000',
       },
       reuseExistingServer: false,
       timeout: 300_000,

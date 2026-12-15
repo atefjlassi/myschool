@@ -3,11 +3,13 @@ import { expect, type Page } from '@playwright/test';
 export const STUB = 'http://localhost:4010';
 export const ORG_A = '0193b1c2-7a00-7000-8000-00000000000a';
 export const ORG_B = '0193b1c2-7a00-7000-8000-00000000000b';
+export const ORG_C = '0193b1c2-7a00-7000-8000-00000000000c';
+export const DEV_INVITATION_TOKEN = 'dev-only-invitation-token-el-amal-owner-b00';
 
 /** Calls a stub control route (`/__stub/...`). */
 export async function stub(path: string, body?: unknown): Promise<unknown> {
   const res = await fetch(`${STUB}${path}`, {
-    method: body === undefined && path.endsWith('stats') ? 'GET' : 'POST',
+    method: body === undefined ? 'GET' : 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -36,4 +38,15 @@ export async function login(page: Page, username: string, path = '/fr') {
   await page.goto(path);
   await signInOnStub(page, username);
   await expect(page.getByTestId('header-organization')).toBeVisible();
+}
+
+/** Seeds an invitation in a given state in the stub (F-004). */
+export async function seedInvitation(input: {
+  organizationId: string;
+  email: string;
+  language?: 'fr' | 'ar';
+  state?: 'VALID' | 'EXPIRED' | 'ACCEPTED' | 'REVOKED';
+}): Promise<string> {
+  const { token } = (await stub('/__stub/invitations', input)) as { token: string };
+  return token;
 }

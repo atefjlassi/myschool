@@ -10,8 +10,24 @@ import { CookieSessionStore, deleteChunked, SESSION_COOKIE } from '@/lib/auth/se
 /** Refresh when the access token expires within this window (ADR-0008 §3). */
 export const REFRESH_WINDOW_SECONDS = 60;
 
-/** Pages that render without a session (no user data on them): exactly `/{locale}/forbidden|error`. */
-const PUBLIC_PAGE = new RegExp(`^/(?:${routing.locales.join('|')})/(?:forbidden|error)$`);
+const LOCALES = routing.locales.join('|');
+
+/**
+ * Pages that render without a session (no user data on them): exactly `/{locale}/forbidden|error`
+ * and the invitation preview `/{locale}/invitations/{token}` (F-004 §10.1; `/accept` keeps the
+ * session check).
+ */
+const PUBLIC_PAGE = new RegExp(
+  `^/(?:${LOCALES})/(?:forbidden|error|invitations/[A-Za-z0-9_-]{43})$`,
+);
+
+/** Platform console under a non-French locale (`/ar/platform...` → `/fr/platform...`). */
+const PLATFORM_OTHER_LOCALE = new RegExp(
+  `^/(?:${routing.locales.filter((l) => l !== 'fr').join('|')})(/platform(?:/.*)?)$`,
+);
+
+/** Invitation pages carry a secret token in their URL: never leak it in a Referer (§6.6). */
+const INVITATION_PAGE = new RegExp(`^/(?:${LOCALES})/invitations/`);
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -21,6 +37,11 @@ const intlMiddleware = createMiddleware(routing);
  * 5. `Cache-Control: private, no-store` on everything we answer.
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const response = await handle(request);
+  return INVITATION_PAGE.test(request.nextUrl.pathname) ? noReferrer(response) : response;
+}
+
+async function handle(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
 
   // 1. AC-20: cookie locale, else fr (Accept-Language deliberately ignored).
@@ -31,6 +52,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // the user's saved preference (`me.user.preferredLocale`, Decision 2) instead of forcing fr.
     if (!hasSessionCookie(request)) return noStore(redirectTo(request, loginPath(null)));
     return noStore(redirectTo(request, `/${routing.defaultLocale}`));
+  }
+
+  // 1b. The platform console is French only (F-004 §10.1): pin it before anything renders.
+  const consoleInOtherLocale = PLATFORM_OTHER_LOCALE.exec(pathname);
+  if (consoleInOtherLocale) {
+    return noStore(redirectTo(request, `/fr${consoleInOtherLocale[1]}${search}`));
   }
 
   // 2. Locale routing.
@@ -103,6 +130,11 @@ function redirectTo(request: NextRequest, path: string): NextResponse {
 
 function noStore(response: NextResponse): NextResponse {
   response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+}
+
+function noReferrer(response: NextResponse): NextResponse {
+  response.headers.set('Referrer-Policy', 'no-referrer');
   return response;
 }
 

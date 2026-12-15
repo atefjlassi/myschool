@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { fetchMe } from '@/features/me/data';
+import { PLATFORM_CONSOLE_PATH } from '@/features/shell/nav-items';
 import { isLocale, LOCALE_COOKIE, routing } from '@/i18n/routing';
 import { authEnv } from '@/lib/auth/env';
 import { CALLBACK_PATH, completeLogin } from '@/lib/auth/oidc';
@@ -62,7 +63,10 @@ export async function GET(request: NextRequest) {
   }
 
   const locale = isLocale(cookieLocale) ? cookieLocale : me.user.preferredLocale;
-  const target = transaction.returnTo ?? `/${locale}`;
+  // F-004 §10: a platform admin without organization lands on the console (French-only).
+  const home =
+    me.user.platformAdmin && me.organizations.length === 0 ? PLATFORM_CONSOLE_PATH : `/${locale}`;
+  const target = transaction.returnTo ?? home;
   const response = NextResponse.redirect(new URL(target, env.appUrl), 303);
   if (!isLocale(cookieLocale)) {
     response.cookies.set(LOCALE_COOKIE, me.user.preferredLocale, {
