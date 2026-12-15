@@ -26,6 +26,7 @@
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
         <spotless.version>3.12.0</spotless.version>
+        <testcontainers-keycloak.version>4.4.1</testcontainers-keycloak.version>
         <openapi.spec>${project.basedir}/../docs/api/openapi.yaml</openapi.spec>
     </properties>
 
@@ -62,6 +63,24 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
+        <!-- Security: Keycloak resource server (ADR-0003) + client credentials for the Keycloak admin API -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient</artifactId>
         </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
@@ -117,9 +136,50 @@
             <artifactId>spring-modulith-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.github.dasniko</groupId>
+            <artifactId>testcontainers-keycloak</artifactId>
+            <version>${testcontainers-keycloak.version}</version>
+            <scope>test</scope>
+            <exclusions>
+                <!-- RESTEasy + Jackson 2; KeycloakRealmIT talks to Keycloak over plain HTTP instead. -->
+                <exclusion>
+                    <groupId>org.keycloak</groupId>
+                    <artifactId>keycloak-admin-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <!-- Same DB role script as docker compose (ADR-0009); copied into the Testcontainers PostgreSQL. -->
+            <testResource>
+                <directory>${project.basedir}/../docker/postgres/init</directory>
+                <targetPath>db-init</targetPath>
+                <includes>
+                    <include>02-myschool-roles.sql</include>
+                </includes>
+            </testResource>
+            <!-- Same realm/users import files as docker compose (KeycloakRealmIT, LocalSeedIT). -->
+            <testResource>
+                <directory>${project.basedir}/../docker/keycloak</directory>
+                <targetPath>keycloak</targetPath>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

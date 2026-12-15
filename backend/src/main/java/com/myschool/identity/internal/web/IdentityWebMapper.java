@@ -1,0 +1,43 @@
+package com.myschool.identity.internal.web;
+
+import com.myschool.api.model.CurrentUser;
+import com.myschool.api.model.Locale;
+import com.myschool.api.model.MembershipRole;
+import com.myschool.api.model.OrganizationStatus;
+import com.myschool.api.model.OrganizationSummary;
+import com.myschool.api.model.UserProfile;
+import com.myschool.identity.internal.domain.AppUser;
+import com.myschool.identity.internal.service.CurrentUserView;
+import java.util.LinkedHashSet;
+
+/** Internal model to generated OpenAPI DTOs (hand-written: a handful of fields, two enums). */
+final class IdentityWebMapper {
+
+    private IdentityWebMapper() {}
+
+    static CurrentUser toDto(CurrentUserView view) {
+        AppUser user = view.user();
+        UserProfile profile = new UserProfile(
+                        user.getId(),
+                        user.getDisplayName(),
+                        Locale.fromValue(user.getPreferredLocale()),
+                        view.platformAdmin())
+                .email(user.getEmail());
+        CurrentUser dto = new CurrentUser()
+                .user(profile)
+                .activeTenant(view.activeTenant() == null ? null : toDto(view.activeTenant()))
+                .roles(new LinkedHashSet<>(view.roles().stream()
+                        .map(role -> MembershipRole.fromValue(role.name()))
+                        .toList()));
+        view.organizations().forEach(organization -> dto.addOrganizationsItem(toDto(organization)));
+        return dto;
+    }
+
+    static OrganizationSummary toDto(com.myschool.platform.OrganizationSummary organization) {
+        return new OrganizationSummary(
+                        organization.id(),
+                        organization.legalNameFr(),
+                        OrganizationStatus.fromValue(organization.status().name()))
+                .legalNameAr(organization.legalNameAr());
+    }
+}

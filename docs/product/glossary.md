@@ -18,6 +18,16 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Guardian | Tuteur / Parent | الولي | |
 | Family | Famille / Foyer | العائلة | Billing account; groups siblings and guardians (ADR-0005) |
 | Membership | Rôle / Affectation | الصلاحية | User × role × establishment (or all) within a tenant |
+| Role `OWNER` | Promoteur | الباعث | Organization-wide |
+| Role `DIRECTOR` | Directeur | المدير | |
+| Role `SECRETARY` | Secrétaire | الكاتب | |
+| Role `ACCOUNTANT` | Comptable | المحاسب | |
+| Role `TEACHER` | Enseignant | المدرّس | |
+| Role `PARENT` | Parent | الولي | Same term as Guardian |
+| Role `STUDENT` | Élève | التلميذ | |
+| Nav: Payments | Paiements | الدفوعات | Sidebar placeholder (F-105) |
+| Nav: Marks | Notes | الأعداد | Sidebar placeholder (R2) |
+| Nav: Absences | Absences | الغيابات | Sidebar placeholder (R2) |
 | OfferedLevel | Niveau ouvert | المستوى المفتوح | A catalog level the establishment offers this year |
 | Service | Service / Prestation | خدمة | Cantine, transport, garderie, étude, club |
 | Subscription | Abonnement | اشتراك | Student × service × period |

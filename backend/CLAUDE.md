@@ -38,6 +38,7 @@ com.myschool.<module>
 - IDs: `UUID`.
 - Every controller method has `@PreAuthorize` with an explicit role. No endpoint is open by default.
 - Errors: RFC 9457 `ProblemDetail`, with an i18n `code` (frontend translates; backend never returns user-facing FR/AR text except in generated PDFs).
+- Native/JdbcClient queries on `membership` must always filter `tenant_id` (the self-read policy also returns the caller's rows in other tenants).
 - Schema changes only via Flyway: `src/main/resources/db/migration/V<yyyyMMddHHmm>__<snake_description>.sql`. Never edit a committed migration.
 - No PII in logs (names, phone numbers, CIN).
 

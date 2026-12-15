@@ -1,0 +1,111 @@
+{
+  "realm": "myschool",
+  "users": [
+    {
+      "id": "0193b1c2-7a00-7000-8000-000000000101",
+      "username": "admin@myschool.local",
+      "email": "admin@myschool.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Admin",
+      "lastName": "Plateforme",
+      "attributes": {
+        "locale": [
+          "fr"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-only-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-myschool",
+        "PLATFORM_ADMIN"
+      ]
+    },
+    {
+      "id": "0193b1c2-7a00-7000-8000-000000000102",
+      "username": "owner.a@myschool.local",
+      "email": "owner.a@myschool.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sami",
+      "lastName": "Trabelsi",
+      "attributes": {
+        "locale": [
+          "fr"
+        ],
+        "active_tenant_id": [
+          "0193b1c2-7a00-7000-8000-00000000000a"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-only-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-myschool"
+      ]
+    },
+    {
+      "id": "0193b1c2-7a00-7000-8000-000000000103",
+      "username": "secretary.b@myschool.local",
+      "email": "secretary.b@myschool.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Leila",
+      "lastName": "Mansour",
+      "attributes": {
+        "locale": [
+          "fr"
+        ],
+        "active_tenant_id": [
+          "0193b1c2-7a00-7000-8000-00000000000b"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-only-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-myschool"
+      ]
+    },
+    {
+      "id": "0193b1c2-7a00-7000-8000-000000000104",
+      "username": "teacher@myschool.local",
+      "email": "teacher@myschool.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Karim",
+      "lastName": "Haddad",
+      "attributes": {
+        "locale": [
+          "ar"
+        ],
+        "active_tenant_id": [
+          "0193b1c2-7a00-7000-8000-00000000000a"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-only-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-myschool"
+      ]
+    }
+  ]
+}

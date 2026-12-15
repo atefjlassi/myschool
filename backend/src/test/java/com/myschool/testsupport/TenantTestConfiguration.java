@@ -1,0 +1,47 @@
+package com.myschool.testsupport;
+
+import com.myschool.identity.internal.security.JwtValidation;
+import com.myschool.identity.internal.security.MembershipAuthorities;
+import com.myschool.identity.internal.security.UserProvisioner;
+import com.myschool.shared.tenant.TenantContext;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** Beans of the tenant-isolation harness ({@link TenantIsolationTest}). */
+@TestConfiguration(proxyBeanMethods = false)
+@Import({TenantProbeController.class, FailureProbeController.class})
+public class TenantTestConfiguration {
+
+    @Bean
+    TestJwtIssuer testJwtIssuer() {
+        return new TestJwtIssuer();
+    }
+
+    /** Same validators as production (issuer, audience, timestamps), test signing key instead of JWKS. */
+    @Bean
+    @Primary
+    JwtDecoder testJwtDecoder(TestJwtIssuer issuer) {
+        NimbusJwtDecoder decoder =
+                NimbusJwtDecoder.withPublicKey(issuer.publicKey()).build();
+        decoder.setJwtValidator(JwtValidation.validator(TestJwtIssuer.ISSUER, TestJwtIssuer.AUDIENCE));
+        return decoder;
+    }
+
+    @Bean
+    TenantFixture tenantFixture(
+            PostgreSQLContainer postgres,
+            PlatformTransactionManager transactionManager,
+            TestJwtIssuer issuer,
+            TenantContext tenantContext,
+            UserProvisioner userProvisioner,
+            MembershipAuthorities membershipAuthorities) {
+        return new TenantFixture(
+                postgres, transactionManager, issuer, tenantContext, userProvisioner, membershipAuthorities);
+    }
+}

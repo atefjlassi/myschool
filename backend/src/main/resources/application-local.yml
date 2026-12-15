@@ -1,15 +1,42 @@
-# Local development profile: connects to the docker-compose PostgreSQL.
+# Local development profile: connects to the docker-compose PostgreSQL and Keycloak.
 # Values come from the repo-root .env (same file docker compose reads; run from backend/)
-# or the environment; the defaults below are local-only throwaway credentials.
+# or the environment; the defaults below are local-only throwaway credentials (.env.example).
 spring:
   config:
     import: optional:file:../.env[.properties]
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:myschool}
-    username: ${POSTGRES_USER:myschool}
-    password: ${POSTGRES_PASSWORD:myschool}
+    username: ${MYSCHOOL_DB_APP_USER:myschool_app}
+    password: ${MYSCHOOL_DB_APP_PASSWORD:myschool_app}
+  flyway:
+    user: ${MYSCHOOL_DB_OWNER_USER:myschool_owner}
+    password: ${MYSCHOOL_DB_OWNER_PASSWORD:myschool_owner}
+    placeholders:
+      app_role: ${MYSCHOOL_DB_APP_USER:myschool_app}
+    # Dev seed (F-002 AC-14): local profile ONLY. A DB seeded with this profile fails Flyway
+    # validation without it ("applied migration not resolved locally"): keep the profile or
+    # `docker compose down -v`.
+    locations: classpath:db/migration,classpath:db/seed/local
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/myschool}
+          jwk-set-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/myschool}/protocol/openid-connect/certs
+      client:
+        registration:
+          keycloak-admin:
+            client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:dev-only-myschool-backend-secret}
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/myschool}/protocol/openid-connect/token
 
 management:
   endpoint:
     health:
       show-details: always
+
+logging:
+  structured:
+    format:
+      console: ""

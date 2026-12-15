@@ -1,0 +1,23 @@
+# Test-only overrides (loaded from classpath:/config/, above the main application.yml).
+# Integration tests sign their own JWTs (TestJwtIssuer) with this issuer; nothing is ever fetched
+# from these URLs (the test JwtDecoder uses the test public key; the Keycloak admin client is mocked).
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak.test/realms/myschool
+          jwk-set-uri: http://keycloak.test/realms/myschool/protocol/openid-connect/certs
+          audiences: myschool-api
+      client:
+        registration:
+          keycloak-admin:
+            client-secret: test-only-secret
+        provider:
+          keycloak:
+            token-uri: http://keycloak.test/realms/myschool/protocol/openid-connect/token
+
+logging:
+  structured:
+    format:
+      console: ""

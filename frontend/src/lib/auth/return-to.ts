@@ -1,0 +1,34 @@
+import 'server-only';
+
+/**
+ * Accepts only same-origin relative paths (no open redirect, ADR-0008 §4): must start with a
+ * single "/", no "//", no backslash, no control characters, no scheme. Returns `null` otherwise.
+ * `/auth/*` targets are refused so login can never loop back into itself.
+ */
+export function safeReturnTo(value: string | null | undefined): string | null {
+  if (!value || value.length > 2048) return null;
+  if (!value.startsWith('/') || value.startsWith('//')) return null;
+  if (value.includes('\\')) return null;
+  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+  if (decoded.startsWith('//') || decoded.includes('\\')) return null;
+  // Resolve against a fixed origin: anything that escapes it is not relative.
+  const base = 'http://return-to.invalid';
+  const url = new URL(value, base);
+  if (url.origin !== base) return null;
+  if (url.pathname === '/auth' || url.pathname.startsWith('/auth/')) return null;
+  return url.pathname + url.search + url.hash;
+}
+
+/** Request header set by proxy.ts with the current path + search (used for `returnTo`). */
+export const PATH_HEADER = 'x-myschool-path';
+
+export function loginPath(returnTo: string | null): string {
+  const safe = safeReturnTo(returnTo);
+  return safe ? `/auth/login?returnTo=${encodeURIComponent(safe)}` : '/auth/login';
+}

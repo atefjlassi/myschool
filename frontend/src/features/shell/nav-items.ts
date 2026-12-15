@@ -1,0 +1,61 @@
+import type { components } from '@/lib/api/schema';
+
+export type MembershipRole = components['schemas']['MembershipRole'];
+
+export type NavKey =
+  'home' | 'students' | 'classes' | 'payments' | 'grades' | 'attendance' | 'settings';
+
+export type NavItem = {
+  key: NavKey;
+  /** Path without the locale prefix. */
+  href: string;
+  /** Roles that see the item; `'all'` = every signed-in user. */
+  roles: readonly MembershipRole[] | 'all';
+  /** Placeholder for a feature that is not built yet (rendered disabled). */
+  placeholder?: boolean;
+};
+
+/**
+ * Sidebar navigation (AC-21). Hiding an item is cosmetic: each page and the backend check roles.
+ * Placeholders announce the R1 modules; their routes arrive with their features.
+ */
+export const NAV_ITEMS: readonly NavItem[] = [
+  { key: 'home', href: '/', roles: 'all' },
+  {
+    key: 'students',
+    href: '/students',
+    roles: ['OWNER', 'DIRECTOR', 'SECRETARY'],
+    placeholder: true,
+  },
+  {
+    key: 'classes',
+    href: '/classes',
+    roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'TEACHER'],
+    placeholder: true,
+  },
+  {
+    key: 'payments',
+    href: '/payments',
+    roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'PARENT'],
+    placeholder: true,
+  },
+  {
+    key: 'grades',
+    href: '/grades',
+    roles: ['OWNER', 'DIRECTOR', 'TEACHER', 'PARENT', 'STUDENT'],
+    placeholder: true,
+  },
+  {
+    key: 'attendance',
+    href: '/attendance',
+    roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'TEACHER', 'PARENT'],
+    placeholder: true,
+  },
+  { key: 'settings', href: '/settings', roles: ['OWNER'], placeholder: true },
+];
+
+export function navItemsFor(roles: readonly MembershipRole[]): NavItem[] {
+  return NAV_ITEMS.filter(
+    (item) => item.roles === 'all' || item.roles.some((role) => roles.includes(role)),
+  );
+}

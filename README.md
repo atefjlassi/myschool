@@ -30,11 +30,50 @@ docker compose ps             # postgres, keycloak, mailpit -> (healthy)
 
 | Service | URL / port | Credentials |
 |---|---|---|
-| PostgreSQL | `localhost:5432`, DB `myschool` | `POSTGRES_USER` / `POSTGRES_PASSWORD` from `.env` |
+| PostgreSQL | `localhost:5432`, DB `myschool` | see "Database roles" below |
 | Keycloak admin console | http://localhost:8180 | `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` from `.env` |
+| Keycloak realm `myschool` | issuer http://localhost:8180/realms/myschool | dev users below |
 | Mailpit (SMTP / web UI) | `localhost:1025` / http://localhost:8025 | none |
 
 Stop with `docker compose down` (add `-v` to wipe the database volume).
+
+> **Upgrading from F-001 (one-time reset).** F-002 splits the database into two roles and imports the Keycloak
+> realm; both only happen on an empty volume. Refresh your `.env` from `.env.example` (new variables below,
+> `POSTGRES_USER` is now the bootstrap superuser `postgres`), then run once:
+>
+> ```bash
+> docker compose down -v && docker compose up -d
+> ```
+>
+> The same applies after editing `docker/keycloak/*.json` (Keycloak skips the import when the realm exists).
+
+#### Database roles (ADR-0009)
+
+| Role | Env (`.env`) | Used by |
+|---|---|---|
+| `postgres` (superuser) | `POSTGRES_USER` / `POSTGRES_PASSWORD` | container init scripts only |
+| `myschool_owner` | `MYSCHOOL_DB_OWNER_USER` / `MYSCHOOL_DB_OWNER_PASSWORD` | Flyway (owns schema and tables) |
+| `myschool_app` | `MYSCHOOL_DB_APP_USER` / `MYSCHOOL_DB_APP_PASSWORD` | backend DataSource (DML only, row-level security applies) |
+
+Roles are created by `docker/postgres/init/02-myschool-roles.sql`. Tenant-owned tables use PostgreSQL row-level
+security: in `psql` as `myschool_app` you see no rows until `app.tenant_id` is set; to inspect everything, connect
+as `myschool_owner` and run `SELECT set_config('app.platform', 'on', false);` (local debugging only).
+
+#### Keycloak (realm `myschool`, F-002)
+
+Imported from `docker/keycloak/myschool-realm.json` and `myschool-users-0.json`. Client secrets come from `.env`:
+`MYSCHOOL_WEB_CLIENT_SECRET` (Next.js BFF, confidential client `myschool-web`) and `KEYCLOAK_ADMIN_CLIENT_SECRET`
+(backend service account `myschool-backend`, Keycloak admin API; the same variable is read by the backend and passed
+by compose to the realm import). `KEYCLOAK_ISSUER_URI` is the issuer the backend validates.
+
+**Dev users — local development only, never reuse this password anywhere.** Password for all: `Dev-only-2026!`
+
+| Username | Keycloak realm role | Memberships (DB seed) | Active tenant at first login |
+|---|---|---|---|
+| `admin@myschool.local` | `PLATFORM_ADMIN` | none | none |
+| `owner.a@myschool.local` | | `OWNER` @ École Les Oliviers (A) | A |
+| `secretary.b@myschool.local` | | `SECRETARY` @ École El Amal (B) | B |
+| `teacher@myschool.local` | | `TEACHER` @ A and @ B | A (can switch to B) |
 
 ### 2. Backend
 
@@ -43,8 +82,18 @@ cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-The `local` profile connects to the compose PostgreSQL (`POSTGRES_*` env vars, same defaults as `.env.example`).
-Flyway migrates the schema on startup.
+The `local` profile connects to the compose PostgreSQL and Keycloak, with the same defaults as `.env.example`
+(it also reads `../.env`): the DataSource uses `myschool_app`, Flyway uses `myschool_owner`. Flyway migrates the
+schema on startup and, **with the `local` profile only**, loads the dev seed `db/seed/local/R__local_seed.sql`
+(the two organizations and the memberships of the dev users above). A database seeded with `local` must keep
+being started with `local` (otherwise Flyway validation fails); `docker compose down -v` resets it.
+
+Other profiles need `MYSCHOOL_DB_URL`, `MYSCHOOL_DB_APP_USER/PASSWORD`, `MYSCHOOL_DB_OWNER_USER/PASSWORD`,
+`KEYCLOAK_ISSUER_URI` and `KEYCLOAK_ADMIN_CLIENT_SECRET` (+ optional `KEYCLOAK_ADMIN_CLIENT_ID`); logs are
+structured JSON (ECS) there.
+
+Every `/api/v1/**` endpoint except `system/info` needs a Keycloak access token (`Authorization: Bearer ...`,
+audience `myschool-api`); errors are `application/problem+json` with a `code` (e.g. `auth.unauthenticated`).
 
 - Health: http://localhost:8080/actuator/health
 - Build info: http://localhost:8080/api/v1/system/info
@@ -61,11 +110,48 @@ npm ci
 npm run dev                   # http://localhost:3000 (backend must be running at BACKEND_URL)
 ```
 
-Next.js is the backend-for-frontend (ADR-0007): the browser talks only to Next, and Next calls the Spring API
-from the server. The backend address comes from `BACKEND_URL` (server-side only, never sent to the browser);
-`frontend/.env.development` sets it to `http://localhost:8080` for `npm run dev`, `frontend/.env.example`
-documents it, and local overrides go in `frontend/.env.local` (git-ignored).
-The home page shows the backend name and version from `GET /api/v1/system/info`.
+Next.js is the backend-for-frontend (ADR-0007, ADR-0008): the browser talks only to Next, and Next calls the
+Spring API from the server with the user's token. Login is OIDC Authorization Code + PKCE against Keycloak
+(`/auth/login`, `/auth/callback`, `/auth/logout`); the tokens live in an encrypted, HttpOnly
+`__Host-myschool_session` cookie and never reach the browser. `src/proxy.ts` refreshes the access token when it
+expires within 60 s. Pages are under `/fr/...` and `/ar/...` (Arabic is RTL); `/` goes to the `NEXT_LOCALE` cookie
+locale, or logs in first and uses the user's saved language.
+
+#### Environment (server-side only, never `NEXT_PUBLIC_*`)
+
+| Variable | Dev value (`frontend/.env.development`) | Purpose |
+|---|---|---|
+| `APP_URL` | `http://localhost:3000` | Public URL: OIDC redirect URI (`APP_URL/auth/callback`), logout Origin check |
+| `BACKEND_URL` | `http://localhost:8080` | Spring API |
+| `KEYCLOAK_ISSUER` | `http://localhost:8180/realms/myschool` | Realm issuer; must be `https` except on localhost |
+| `KEYCLOAK_CLIENT_ID` | `myschool-web` | Confidential client |
+| `KEYCLOAK_CLIENT_SECRET` | `dev-only-myschool-web-secret` | Must equal `MYSCHOOL_WEB_CLIENT_SECRET` of the compose Keycloak |
+| `SESSION_SECRET` | dev-only key | Comma-separated base64url 32-byte keys; the first encrypts, all decrypt (rotation) |
+
+`frontend/.env.example` documents them; `.env.development` holds **dev-only** values for `npm run dev`; local
+overrides go in `frontend/.env.local` (git-ignored). `next start` / Docker need them in the environment. Generate
+a key with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+
+#### Run against the local Keycloak
+
+1. `docker compose up -d` (realm `myschool` imported, see above) and the backend with the `local` profile.
+2. `cd frontend && npm run dev`, open http://localhost:3000 and sign in with a dev user from the table above
+   (password `Dev-only-2026!`, local only). `teacher@myschool.local` has two organizations and gets the
+   organization switcher in the header.
+
+Secure `__Host-` cookies work on `http://localhost` only; testing from another device on the LAN needs HTTPS.
+
+#### End-to-end tests
+
+- `npm run e2e` (CI): builds, starts `next start` on :3100 against `e2e/stub/server.mjs` on :4010, a small OIDC
+  provider (login page with the seed users as buttons) plus a contract-shaped API stub. No Keycloak, no backend.
+- `npm run e2e:fullstack` (AC-25, local only): `playwright.fullstack.config.ts` runs `e2e/fullstack/` against the
+  real stack. Prerequisites: compose up, backend `local` profile on :8080, `npm run dev` (or `npm run build &&
+  npm start` with the env above) on :3000. It logs in through the real Keycloak page, switches language and
+  tenant, logs out, and saves a screenshot of the Arabic Keycloak login page in `test-results/`.
+
+The home page shows the user's organization and roles (`GET /api/v1/me`) and, in its footer, the backend name and
+version from `GET /api/v1/system/info`.
 
 The API types are generated from `docs/api/openapi.yaml` (openapi-typescript) into
 `frontend/src/lib/api/schema.d.ts` and used by the typed openapi-fetch client (`src/lib/api/client.ts`, server-only).
@@ -80,7 +166,8 @@ npm run api:generate          # regenerate the API types manually
 
 ```bash
 # Backend: compile (incl. OpenAPI code generation), unit + MockMvc tests (Surefire),
-# Testcontainers integration tests *IT (Failsafe, needs Docker), Spring Modulith verify(), Spotless check
+# Testcontainers integration tests *IT (Failsafe, needs Docker: PostgreSQL 18 with the same two roles,
+# and Keycloak 26.8.2 with the committed realm for KeycloakRealmIT), Spring Modulith verify(), ArchUnit, Spotless check
 cd backend
 ./mvnw spotless:apply         # format Java sources (palantir-java-format)
 ./mvnw verify
@@ -96,7 +183,8 @@ npm run format:check          # Prettier (npm run format to fix)
 npm test                      # Vitest + Testing Library, single run
 npm run build                 # production build -> .next/ (standalone output)
 npx playwright install chromium   # once per machine
-npm run e2e                   # Playwright smoke test: builds, starts `next start` on :3100 against a stub backend on :4010
+npm run e2e                   # Playwright: builds, starts `next start` on :3100 against the OIDC + API stub on :4010
+npm run e2e:fullstack         # Playwright against the real stack (local only, see "Full-stack e2e" above)
 ```
 
 ## Contract-first workflow
@@ -108,4 +196,4 @@ npm run e2e                   # Playwright smoke test: builds, starts `next star
    types (`paths`, `components['schemas']['SystemInfo']`, ...) into `frontend/src/lib/api/schema.d.ts`, used by the
    typed openapi-fetch client. Generated code is never committed.
 
-CI (`.github/workflows/ci.yml`) runs the API lint, the backend build and the frontend checks (lint, format, Vitest, build, Playwright smoke) on every pull request and on push to `main`.
+CI (`.github/workflows/ci.yml`) runs the API lint, the backend build and the frontend checks (lint, format, Vitest, build, Playwright against the stub) on every pull request and on push to `main`.

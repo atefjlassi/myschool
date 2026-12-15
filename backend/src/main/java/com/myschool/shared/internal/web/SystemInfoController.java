@@ -9,13 +9,14 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.core.env.Environment;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * {@code GET /api/v1/system/info} — public technical endpoint (x-roles: PUBLIC).
  *
- * <p>No {@code @PreAuthorize}: Spring Security is introduced in F-003; the operation is declared
- * {@code security: []} in the contract.
+ * <p>Public: {@code security: []} in the contract, {@code permitAll} in the security filter chain and
+ * an explicit {@code @PreAuthorize("permitAll()")} (every endpoint declares its access rule).
  *
  * <p>{@link BuildProperties} only exists when the Maven {@code build-info} goal ran; when the app
  * is started from an IDE without it, development fallbacks are returned instead of failing startup.
@@ -30,6 +31,7 @@ class SystemInfoController implements SystemApi {
     private final Environment environment;
 
     @Override
+    @PreAuthorize("permitAll()")
     public ResponseEntity<SystemInfo> getSystemInfo() {
         BuildProperties build = buildProperties.getIfAvailable();
         SystemInfo body = build != null
