@@ -64,8 +64,10 @@ myschool:
     validity: P7D
     account-email-lifespan: PT24H
     account-email-cooldown: PT5M
-    keycloak-client-id: myschool-web
-    public-rate-limit-per-minute: 300
+    keycloak-client-id: myschool-invitations
+    # Global per-instance budgets of public invitation operations (backstop behind the BFF per-IP limits)
+    preview-rate-limit-per-minute: 300
+    account-rate-limit-per-minute: 60
 
 server:
   error:

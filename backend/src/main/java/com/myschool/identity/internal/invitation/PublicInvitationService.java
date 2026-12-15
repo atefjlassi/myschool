@@ -24,12 +24,14 @@ import com.myschool.shared.web.RateLimitedException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -40,6 +42,7 @@ import org.springframework.stereotype.Service;
  * public account setup (Keycloak user + execute-actions email) and authenticated acceptance (OWNER
  * membership in the invitation's tenant via {@code runInTenant}, after the token hash matched).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PublicInvitationService {
@@ -89,7 +92,7 @@ public class PublicInvitationService {
 
     /** AC-5: malformed/unknown token → {@code 404 invitation.notFound}. Nothing is written. */
     public Preview preview(String token) {
-        rateLimiter.acquire();
+        rateLimiter.acquirePreview();
         TokenMatch match = find(token);
         State state = state(match);
         if (state != State.VALID) {
@@ -103,44 +106,80 @@ public class PublicInvitationService {
     /**
      * AC-3: asks Keycloak to email a "choose your password" link (creating the user first if no account
      * has the invited email). Neutral: same result whether the account existed. Throttled per invitation.
+     *
+     * <p>The cooldown slot is reserved first on the locked row (committed), so concurrent requests see
+     * it and get 429; Keycloak is then called outside any DB transaction. If Keycloak fails, the
+     * previous {@code account_email_sent_at} is restored so the user can retry immediately.
      */
     public void requestAccount(String token) {
-        rateLimiter.acquire();
+        rateLimiter.acquireAccount();
         TokenMatch match = find(token);
         requireValid(match);
-        Instant now = Instant.now(clock);
-        Duration cooldown = properties.accountEmailCooldown();
-        if (match.accountEmailSentAt() != null
-                && match.accountEmailSentAt().plus(cooldown).isAfter(now)) {
-            long retryAfter = Duration.between(now, match.accountEmailSentAt().plus(cooldown))
-                    .toSeconds();
-            throw new RateLimitedException(retryAfter, "Account email already requested recently");
+        String tokenHash = InvitationTokens.hash(token);
+
+        Reservation reservation = tenantContext.runInTenant(match.tenantId(), REASON_ACCOUNT, () -> {
+            Invitation invitation = lockByToken(match.id(), tokenHash);
+            Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+            requirePending(invitation, now);
+            Instant previous = invitation.getAccountEmailSentAt();
+            Duration cooldown = properties.accountEmailCooldown();
+            if (previous != null && previous.plus(cooldown).isAfter(now)) {
+                long retryAfter = Duration.between(now, previous.plus(cooldown)).toSeconds();
+                throw new RateLimitedException(retryAfter, "Account email already requested recently");
+            }
+            invitation.setAccountEmailSentAt(now);
+            invitationRepository.saveAndFlush(invitation);
+            return new Reservation(previous, now);
+        });
+
+        try {
+            Optional<String> existing = keycloak.findUserIdByEmail(match.email());
+            String keycloakId = existing.orElseGet(() -> keycloak.createUser(match.email(), match.language()));
+            List<String> actions = existing.isPresent()
+                    ? List.of(KeycloakUserAdminClient.UPDATE_PASSWORD)
+                    : List.of(KeycloakUserAdminClient.UPDATE_PROFILE, KeycloakUserAdminClient.UPDATE_PASSWORD);
+            keycloak.executeActionsEmail(
+                    keycloakId,
+                    actions,
+                    properties.keycloakClientId(),
+                    links.accept(match.language(), token),
+                    properties.accountEmailLifespan().toSeconds());
+        } catch (RuntimeException e) {
+            releaseReservation(match, reservation);
+            throw e;
         }
 
-        // Keycloak first, outside any DB transaction; a failure (503) records nothing, the user retries.
-        Optional<String> existing = keycloak.findUserIdByEmail(match.email());
-        String keycloakId = existing.orElseGet(() -> keycloak.createUser(match.email(), match.language()));
-        List<String> actions = existing.isPresent()
-                ? List.of(KeycloakUserAdminClient.UPDATE_PASSWORD)
-                : List.of(KeycloakUserAdminClient.UPDATE_PROFILE, KeycloakUserAdminClient.UPDATE_PASSWORD);
-        keycloak.executeActionsEmail(
-                keycloakId,
-                actions,
-                properties.keycloakClientId(),
-                links.accept(match.language(), token),
-                properties.accountEmailLifespan().toSeconds());
-
         tenantContext.runInTenant(match.tenantId(), REASON_ACCOUNT, () -> {
-            Invitation invitation =
-                    invitationRepository.findByIdForUpdate(match.id()).orElseThrow(PublicInvitationService::notFound);
-            invitation.setAccountEmailSentAt(Instant.now(clock));
-            invitationRepository.saveAndFlush(invitation);
             auditLog.record(AuditEntry.builder(InvitationAuditActions.ACCOUNT_REQUESTED)
                     .tenantId(match.tenantId())
                     .target(TARGET_INVITATION, match.id())
                     .build());
             return null;
         });
+    }
+
+    /** The cooldown slot taken by one account request: restored to {@code previous} if Keycloak fails. */
+    private record Reservation(@Nullable Instant previous, Instant reservedAt) {}
+
+    /** Restores the previous send time, unless another request has since changed it. */
+    private void releaseReservation(TokenMatch match, Reservation reservation) {
+        try {
+            tenantContext.runInTenant(match.tenantId(), REASON_ACCOUNT, () -> {
+                invitationRepository.findByIdForUpdate(match.id()).ifPresent(invitation -> {
+                    if (reservation.reservedAt().equals(invitation.getAccountEmailSentAt())) {
+                        invitation.setAccountEmailSentAt(reservation.previous());
+                        invitationRepository.saveAndFlush(invitation);
+                    }
+                });
+                return null;
+            });
+        } catch (RuntimeException restoreFailure) {
+            // The original Keycloak failure is what the caller sees; the slot then expires with the cooldown.
+            log.atWarn()
+                    .addKeyValue("event", "invitation_account_reservation_release_failed")
+                    .addKeyValue("invitationId", match.id())
+                    .log("invitation_account_reservation_release_failed invitationId={}", match.id());
+        }
     }
 
     /**
@@ -156,9 +195,7 @@ public class PublicInvitationService {
         return auditLog.guard(
                 template,
                 () -> tenantContext.runInTenant(match.tenantId(), REASON_ACCEPT, () -> {
-                    Invitation invitation = invitationRepository
-                            .findByIdForUpdate(match.id())
-                            .orElseThrow(PublicInvitationService::notFound);
+                    Invitation invitation = lockByToken(match.id(), InvitationTokens.hash(token));
                     Instant now = Instant.now(clock);
                     if (invitation.getStatus() == InvitationStatus.REVOKED) {
                         throw gone(ProblemCodes.INVITATION_REVOKED);
@@ -214,6 +251,30 @@ public class PublicInvitationService {
         return user.emailVerified()
                 && user.email() != null
                 && user.email().strip().toLowerCase(Locale.ROOT).equals(invitedEmail);
+    }
+
+    /**
+     * Locks the invitation found by token and checks it still carries that token: a resend between the
+     * lookup and the lock rotates the hash, and the old link must then be refused (404).
+     */
+    private Invitation lockByToken(UUID invitationId, String tokenHash) {
+        return invitationRepository
+                .findByIdForUpdate(invitationId)
+                .filter(invitation -> tokenHash.equals(invitation.getTokenHash()))
+                .orElseThrow(PublicInvitationService::notFound);
+    }
+
+    /** Re-check of {@link #requireValid} on the locked row (state may have changed since the lookup). */
+    private void requirePending(Invitation invitation, Instant now) {
+        if (invitation.getStatus() == InvitationStatus.REVOKED) {
+            throw gone(ProblemCodes.INVITATION_REVOKED);
+        }
+        if (invitation.getStatus() == InvitationStatus.ACCEPTED) {
+            throw gone(ProblemCodes.INVITATION_ALREADY_USED);
+        }
+        if (invitation.isExpired(now)) {
+            throw gone(ProblemCodes.INVITATION_EXPIRED);
+        }
     }
 
     private TokenMatch find(String token) {

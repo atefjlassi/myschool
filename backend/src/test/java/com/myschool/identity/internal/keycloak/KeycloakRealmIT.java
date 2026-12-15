@@ -232,13 +232,51 @@ class KeycloakRealmIT {
         assertThat(smtp.get("auth").asString()).isEqualTo("false");
         assertThat(smtp.toString()).doesNotContain("${");
 
-        JsonNode clients = JSON.readTree(adminClient()
-                .get()
-                .uri("/clients?clientId=myschool-web")
-                .retrieve()
-                .body(String.class));
-        assertThat(clients.get(0).get("redirectUris").toString())
+        // Invitation redirect URIs live on a dedicated no-flow client, not on the login client
+        JsonNode web = client("myschool-web");
+        assertThat(web.get("redirectUris").toString()).doesNotContain("invitations");
+        JsonNode invitations = client("myschool-invitations");
+        assertThat(invitations.get("redirectUris").toString())
                 .contains("http://localhost:3000/fr/invitations/*", "http://localhost:3000/ar/invitations/*");
+        assertThat(invitations.get("standardFlowEnabled").asBoolean()).isFalse();
+        assertThat(invitations.get("implicitFlowEnabled").asBoolean()).isFalse();
+        assertThat(invitations.get("directAccessGrantsEnabled").asBoolean()).isFalse();
+        assertThat(invitations.get("serviceAccountsEnabled").asBoolean()).isFalse();
+    }
+
+    // F-004 (review): the invitation client cannot start a login (no standard flow)
+    @Test
+    void invitationClient_authorizationRequest_refused() throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(
+                        HttpRequest.newBuilder(URI.create(keycloak.getAuthServerUrl() + "/realms/" + REALM
+                                        + "/protocol/openid-connect/auth?response_type=code&client_id=myschool-invitations"
+                                        + "&scope=openid&redirect_uri="
+                                        + URLEncoder.encode(
+                                                "http://localhost:3000/fr/invitations/x/accept",
+                                                StandardCharsets.UTF_8)))
+                                .GET()
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+
+        // either an error page or a redirect back with error=unauthorized_client; never the login form
+        String location = response.headers().firstValue("Location").orElse("");
+        assertThat(response.body()).doesNotContain("name=\"password\"");
+        assertThat(location).doesNotContain("/login-actions/");
+        if (response.statusCode() == 302) {
+            assertThat(location).contains("error=unauthorized_client");
+        } else {
+            assertThat(response.statusCode()).isEqualTo(400);
+        }
+    }
+
+    private JsonNode client(String clientId) throws Exception {
+        return JSON.readTree(adminClient()
+                        .get()
+                        .uri("/clients?clientId={id}", clientId)
+                        .retrieve()
+                        .body(String.class))
+                .get(0);
     }
 
     // F-004 AC-15: realm password policy

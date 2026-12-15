@@ -33,10 +33,24 @@ describe('rate-limit (F-004 §6.6, BFF per-IP limit)', () => {
     expect(limiter.check('ip', 1).allowed).toBe(true);
   });
 
-  it('clientIp: first X-Forwarded-For hop, then X-Real-IP, else "unknown"', () => {
-    expect(clientIp(new Headers({ 'x-forwarded-for': ' 10.0.0.1 , 172.16.0.1' }))).toBe('10.0.0.1');
-    expect(clientIp(new Headers({ 'x-real-ip': '10.0.0.2' }))).toBe('10.0.0.2');
+  it('clientIp: counts trusted hops from the right, ignores X-Real-IP, else "unknown"', () => {
+    expect(clientIp(new Headers({ 'x-forwarded-for': ' 10.0.0.1 , 172.16.0.1' }), 1)).toBe(
+      '172.16.0.1',
+    );
+    expect(clientIp(new Headers({ 'x-forwarded-for': '10.0.0.1, 172.16.0.1' }), 2)).toBe(
+      '10.0.0.1',
+    );
+    expect(clientIp(new Headers({ 'x-forwarded-for': '172.16.0.1' }), 3)).toBe('172.16.0.1');
+    expect(clientIp(new Headers({ 'x-real-ip': '10.0.0.2' }), 1)).toBe('unknown');
     expect(clientIp(new Headers())).toBe('unknown');
+  });
+
+  it('clientIp: a spoofed leftmost X-Forwarded-For entry does not change the key', () => {
+    const real = '203.0.113.7';
+    const keys = ['1.2.3.4', '5.6.7.8', '9.9.9.9'].map((spoofed) =>
+      clientIp(new Headers({ 'x-forwarded-for': `${spoofed}, ${real}` }), 1),
+    );
+    expect(new Set(keys)).toEqual(new Set([real]));
   });
 
   it('limits come from the environment when set (e2e), with the designed defaults', async () => {

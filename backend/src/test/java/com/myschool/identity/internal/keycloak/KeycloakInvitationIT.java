@@ -129,7 +129,7 @@ class KeycloakInvitationIT {
         adapter.executeActionsEmail(
                 id,
                 List.of(KeycloakUserAdminClient.UPDATE_PROFILE, KeycloakUserAdminClient.UPDATE_PASSWORD),
-                "myschool-web",
+                "myschool-invitations",
                 acceptUrl("ar"),
                 86400);
 
@@ -176,7 +176,7 @@ class KeycloakInvitationIT {
         adapter.executeActionsEmail(
                 id,
                 List.of(KeycloakUserAdminClient.UPDATE_PROFILE, KeycloakUserAdminClient.UPDATE_PASSWORD),
-                "myschool-web",
+                "myschool-invitations",
                 accept,
                 86400);
         Matcher link = ACTION_LINK.matcher(mailText(waitForMail(email)));
@@ -277,7 +277,7 @@ class KeycloakInvitationIT {
                 .executeActionsEmail(
                         userId,
                         List.of(KeycloakUserAdminClient.UPDATE_PROFILE, KeycloakUserAdminClient.UPDATE_PASSWORD),
-                        "myschool-web",
+                        "myschool-invitations",
                         acceptUrl("fr"),
                         86400);
         Matcher link = ACTION_LINK.matcher(mailText(waitForMail(email)));

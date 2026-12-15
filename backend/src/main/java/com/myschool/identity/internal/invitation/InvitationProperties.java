@@ -10,7 +10,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param accountEmailLifespan Keycloak execute-actions link lifespan ({@code PT24H})
  * @param accountEmailCooldown min. delay between two account-setup emails per invitation ({@code PT5M})
  * @param keycloakClientId client whose redirect URIs validate the execute-actions redirect
- * @param publicRateLimitPerMinute global budget of public invitation operations per instance
+ * @param previewRateLimitPerMinute global budget of public invitation previews per instance ({@code 300})
+ * @param accountRateLimitPerMinute global budget of public account-setup requests per instance ({@code 60})
  */
 @ConfigurationProperties("myschool.invitation")
 public record InvitationProperties(
@@ -18,4 +19,5 @@ public record InvitationProperties(
         Duration accountEmailLifespan,
         Duration accountEmailCooldown,
         String keycloakClientId,
-        int publicRateLimitPerMinute) {}
+        int previewRateLimitPerMinute,
+        int accountRateLimitPerMinute) {}

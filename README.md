@@ -186,7 +186,8 @@ Secure `__Host-` cookies work on `http://localhost` only; testing from another d
 - **Invitation pages** (FR/AR): `/{locale}/invitations/{token}` is public (exact 43-character token in
   `proxy.ts`), sent with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and rate-limited per client IP
   by the BFF (preview 30/min, "Créer mon compte" 5/min; `INVITATION_PREVIEW_RATE_LIMIT` /
-  `INVITATION_ACCOUNT_RATE_LIMIT` override them, e2e only). "Créer mon compte" asks Keycloak to email a "choose your
+  `INVITATION_ACCOUNT_RATE_LIMIT` override them, e2e only). The client IP is read from the right of
+  `X-Forwarded-For`: set `TRUSTED_PROXY_HOPS` to the number of trusted proxies in front of Next (default 1). "Créer mon compte" asks Keycloak to email a "choose your
   password" link (Mailpit locally); Keycloak then returns to `/{locale}/invitations/{token}/accept` **without** a
   session, so that page starts a normal login and comes back. "J'ai déjà un compte" goes to the same accept page
   through login. Accepting switches the active organization and opens the `/{locale}/setup` placeholder (F-101).

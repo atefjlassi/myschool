@@ -44,13 +44,23 @@ export function createRateLimiter(options: { limit: number; windowMs: number }):
 }
 
 /**
- * Client IP: first hop of `X-Forwarded-For` (set by the edge proxy), then `X-Real-IP`.
- * Never logged (personal data).
+ * Client IP, never logged (personal data). The leftmost `X-Forwarded-For` entries are client
+ * controlled, so we count from the right: each trusted proxy appends the address it saw, and
+ * `TRUSTED_PROXY_HOPS` (default 1: the nearest proxy, or Next itself) says how many entries from
+ * the right to go back. `X-Real-IP` is client controlled unless an edge overwrites it, so it is
+ * ignored.
  */
-export function clientIp(headers: Headers): string {
-  const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  if (forwarded) return forwarded;
-  return headers.get('x-real-ip')?.trim() || 'unknown';
+export function clientIp(headers: Headers, trustedHops = trustedProxyHops()): string {
+  const entries = (headers.get('x-forwarded-for') ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (entries.length === 0) return 'unknown';
+  return entries[Math.max(0, entries.length - trustedHops)];
+}
+
+function trustedProxyHops(): number {
+  return limitFromEnv('TRUSTED_PROXY_HOPS', 1);
 }
 
 function limitFromEnv(name: string, fallback: number): number {

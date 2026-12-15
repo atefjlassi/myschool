@@ -3,6 +3,8 @@ package com.myschool.identity.internal.web;
 import static com.myschool.testsupport.ProblemAssertions.assertProblem;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
@@ -15,9 +17,18 @@ import com.myschool.shared.web.ApiProblemException;
 import com.myschool.testsupport.InvitationFixture;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
+import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,7 +73,7 @@ class InvitationAccountIT {
                 .executeActionsEmail(
                         "kc-new",
                         List.of("UPDATE_PROFILE", "UPDATE_PASSWORD"),
-                        "myschool-web",
+                        "myschool-invitations",
                         "http://localhost:3000/ar/invitations/" + invitation.token() + "/accept",
                         86400);
         assertThat(InvitationFixture.row(fixture, invitation.id()).get("account_email_sent_at"))
@@ -92,7 +103,7 @@ class InvitationAccountIT {
                 .executeActionsEmail(
                         "kc-1",
                         List.of("UPDATE_PASSWORD"),
-                        "myschool-web",
+                        "myschool-invitations",
                         "http://localhost:3000/fr/invitations/" + invitation.token() + "/accept",
                         86400);
     }
@@ -124,6 +135,57 @@ class InvitationAccountIT {
         assertThat(InvitationFixture.row(fixture, invitation.id()).get("account_email_sent_at"))
                 .isNull();
         assertThat(fixture.auditRows("invitation.accountRequested")).isEmpty();
+    }
+
+    // AC-3 (review): Keycloak down after an earlier (expired-cooldown) send -> the previous send time
+    // is restored, so the cooldown does not start on a failed request
+    @Test
+    void account_keycloakDown_previousSendTimeRestored() {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_A, EMAIL, "fr");
+        Instant previous = Instant.now().minus(Duration.ofMinutes(10)).truncatedTo(ChronoUnit.MICROS);
+        fixture.asOwner(() -> fixture.owner()
+                .sql("UPDATE invitation SET account_email_sent_at = ? WHERE id = ?")
+                .params(Timestamp.from(previous), invitation.id())
+                .update());
+        given(keycloak.findUserIdByEmail(EMAIL))
+                .willThrow(new ApiProblemException(
+                        HttpStatus.SERVICE_UNAVAILABLE, "identity.providerUnavailable", "down"));
+
+        assertProblem(account(invitation.token()), HttpStatus.SERVICE_UNAVAILABLE, "identity.providerUnavailable");
+
+        assertThat(((Timestamp) InvitationFixture.row(fixture, invitation.id()).get("account_email_sent_at"))
+                        .toInstant())
+                .isEqualTo(previous);
+        assertThat(fixture.auditRows("invitation.accountRequested")).isEmpty();
+    }
+
+    // AC-3 (review): two concurrent requests for the same invitation -> one 202, one 429, a single
+    // Keycloak call (the cooldown slot is reserved on the locked row before Keycloak is called)
+    @Test
+    void account_concurrentRequests_one202One429SingleKeycloakCall() throws Exception {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_A, EMAIL, "fr");
+        given(keycloak.findUserIdByEmail(EMAIL)).willAnswer(call -> {
+            Thread.sleep(500); // keeps the first request inside Keycloak while the second one arrives
+            return Optional.of("kc-1");
+        });
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Callable<Integer> call = () -> {
+                start.await(10, TimeUnit.SECONDS);
+                return account(invitation.token()).getResponse().getStatus();
+            };
+            Future<Integer> first = pool.submit(call);
+            Future<Integer> second = pool.submit(call);
+
+            assertThat(List.of(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(202, 429);
+        } finally {
+            pool.shutdownNow();
+        }
+        verify(keycloak, times(1)).findUserIdByEmail(EMAIL);
+        verify(keycloak, times(1)).executeActionsEmail(anyString(), anyList(), anyString(), anyString(), anyLong());
+        assertThat(fixture.auditRows("invitation.accountRequested")).hasSize(1);
     }
 
     // AC-5: expired link -> 410, Keycloak not called

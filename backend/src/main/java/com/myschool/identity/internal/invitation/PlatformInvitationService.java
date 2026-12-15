@@ -50,7 +50,14 @@ public class PlatformInvitationService {
     private final InvitationProperties properties;
     private final Clock clock;
 
-    private record Issued(Invitation invitation, String token) {}
+    /** The raw {@code token} is a secret: not in {@link #toString()}. */
+    private record Issued(Invitation invitation, String token) {
+
+        @Override
+        public String toString() {
+            return "Issued[invitationId=" + invitation.getId() + "]";
+        }
+    }
 
     /** AC-2: single-use link valid 7 days, emailed in {@code language}, returned once. */
     public InvitationIssue create(UUID organizationId, String email, String language, Role role) {

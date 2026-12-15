@@ -60,9 +60,7 @@
       "frontchannelLogout": false,
       "fullScopeAllowed": false,
       "redirectUris": [
-        "http://localhost:3000/auth/callback",
-        "http://localhost:3000/fr/invitations/*",
-        "http://localhost:3000/ar/invitations/*"
+        "http://localhost:3000/auth/callback"
       ],
       "webOrigins": [],
       "attributes": {
@@ -111,6 +109,28 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "myschool-invitations",
+      "name": "MySchool invitations (execute-actions email redirect target only, no flows)",
+      "description": "Only validates the redirect URI of the invitation account-setup email (F-004, ADR-0011). Cannot log anyone in.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://localhost:3000/fr/invitations/*",
+        "http://localhost:3000/ar/invitations/*"
+      ],
+      "webOrigins": [],
+      "defaultClientScopes": [],
+      "optionalClientScopes": []
     },
     {
       "clientId": "myschool-api",
