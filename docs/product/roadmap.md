@@ -7,7 +7,7 @@ Each feature has a spec in `docs/features/<id>-<slug>.md` once it reaches `spec`
 | ID | Feature | Status |
 |---|---|---|
 | F-001 | Monorepo, Docker Compose (Postgres, Keycloak), CI | done |
-| F-002 | Tenancy + authentication + app shell: tenant resolution & RLS, isolation test harness, Keycloak login via Next.js BFF (ADR-0008), memberships & roles, FR/AR + RTL shell | in-progress |
+| F-002 | Tenancy + authentication + app shell: tenant resolution & RLS, isolation test harness, Keycloak login via Next.js BFF (ADR-0008), memberships & roles, FR/AR + RTL shell | done |
 | ~~F-003~~ | *Merged into F-002 on 2026-12-13 — tenancy can't be tested end to end without real tokens* | — |
 | F-004 | Platform console: organizations, plan & lifecycle, owner invitation | approved |
 | F-005 | Audit log | idea |
