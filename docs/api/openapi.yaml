@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MySchool API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Multi-tenant school management API (Tunisia, FR/AR).
     Conventions: see `.claude/skills/api-contract/SKILL.md`.
@@ -11,7 +11,16 @@ info:
 
     **Tenant**: the active tenant (organization) comes only from the token's `tenant_id` claim
     (ADR-0002). Tenant-scoped operations answer `403` with code `tenant.missing` (no claim) or
-    `tenant.forbidden` (no active membership in that tenant). `/api/v1/me/**` is tenant-optional.
+    `tenant.forbidden` (no active membership in that tenant). `/api/v1/me/**` and
+    `/api/v1/invitations/**` are tenant-optional; `/api/v1/platform/**` never uses a tenant.
+
+    **Organization status** (F-004): when the active organization is `SUSPENDED`, tenant-scoped
+    write operations (`POST`, `PUT`, `PATCH`, `DELETE`) answer `403` `organization.suspended`
+    (reads still work); when it is `ARCHIVED`, every tenant-scoped operation answers `403`
+    `organization.archived`.
+
+    **Pagination**: list operations take `page` (0-based), `size` (1–100, default 20) and `sort`
+    (`field,asc|desc`, operation-specific whitelist) and return `{ content, page }`.
 
     **Roles**: each operation declares `x-roles`:
     - membership roles `OWNER`, `DIRECTOR`, `SECRETARY`, `ACCOUNTANT`, `TEACHER`, `PARENT`, `STUDENT`
@@ -33,6 +42,16 @@ tags:
     description: Technical endpoints
   - name: identity
     description: Current user, active tenant (organization) and preferences
+  - name: platform-organizations
+    description: Platform console — organizations (tenants), plan and lifecycle (F-004). `PLATFORM_ADMIN` only.
+  - name: platform-invitations
+    description: Platform console — owner invitations of an organization (F-004). `PLATFORM_ADMIN` only.
+  - name: platform-audit
+    description: Platform console — audit log (F-004 AC-21). `PLATFORM_ADMIN` only.
+  - name: invitations
+    description: |
+      Invitation links opened by invitees (F-004). The `{token}` path segment is a secret (43-char
+      base64url); it is never logged and is masked in traces.
 paths:
   /api/v1/system/info:
     get:
@@ -117,6 +136,436 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  # ---------------------------------------------------------------- F-004 platform console
+  /api/v1/platform/organizations:
+    get:
+      operationId: listOrganizations
+      summary: List organizations with plan, status and active student count (AC-10)
+      description: |
+        Newest first by default. `q` matches the FR/AR legal name or the slug (case-insensitive,
+        substring). `activeStudents` is the current count of active students (0 until the student
+        module provides it).
+      tags: [platform-organizations]
+      x-roles: [PLATFORM_ADMIN]
+      parameters:
+        - name: status
+          in: query
+          description: Filter by status (repeatable; any of).
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrganizationStatus'
+          style: form
+          explode: true
+        - name: q
+          in: query
+          description: Search in legal names and slug.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: sort
+          in: query
+          description: 'Sort field and direction. Fields: `createdAt`, `legalNameFr`, `planExpiresOn`.'
+          schema:
+            type: string
+            pattern: '^(createdAt|legalNameFr|planExpiresOn),(asc|desc)$'
+            default: createdAt,desc
+      responses:
+        '200':
+          description: A page of organizations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createOrganization
+      summary: Create an organization in status TRIAL with a unique slug (AC-1)
+      description: |
+        The slug is generated from `legalNameFr` (lowercase, accents removed, `-` separators,
+        numeric suffix on collision). Audited as `organization.created`.
+      tags: [platform-organizations]
+      x-roles: [PLATFORM_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationCreateRequest'
+      responses:
+        '201':
+          description: Organization created
+          headers:
+            Location:
+              description: URL of the new organization.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/platform/organizations/{organizationId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: getOrganization
+      summary: Organization detail with allowed status transitions
+      tags: [platform-organizations]
+      x-roles: [PLATFORM_ADMIN]
+      responses:
+        '200':
+          description: The organization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateOrganization
+      summary: Update legal info, contacts and plan (partial update)
+      description: |
+        Merge semantics: an absent property is unchanged; `null` clears a nullable property.
+        `version` is required (optimistic locking, `409 resource.conflict` when stale).
+        `slug` can only change while the status is `TRIAL` (`409 organization.slugLocked`);
+        an `ARCHIVED` organization is read-only (`409 organization.readOnly`). The status is changed
+        with `POST .../status`. Audited as `organization.updated`.
+      tags: [platform-organizations]
+      x-roles: [PLATFORM_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationUpdateRequest'
+      responses:
+        '200':
+          description: The updated organization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/platform/organizations/{organizationId}/status:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      operationId: changeOrganizationStatus
+      summary: Change the organization status (AC-7)
+      description: |
+        Allowed: `TRIAL→ACTIVE`, `TRIAL→SUSPENDED`, `ACTIVE→SUSPENDED`, `SUSPENDED→ACTIVE`,
+        `SUSPENDED→ARCHIVED`. Any other transition, including to the same status, answers
+        `409 organization.invalidTransition`. Audited as `organization.statusChanged` (also when rejected).
+      tags: [platform-organizations]
+      x-roles: [PLATFORM_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationStatusChangeRequest'
+      responses:
+        '200':
+          description: The organization with its new status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/platform/organizations/{organizationId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: listOrganizationInvitations
+      summary: Invitations of an organization, newest first
+      tags: [platform-invitations]
+      x-roles: [PLATFORM_ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of invitations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createInvitation
+      summary: Invite an owner by email (AC-2)
+      description: |
+        Creates a single-use invitation valid 7 days, emails it in `language` after the transaction
+        commits, and returns the link once (`invitationUrl`) so it can be shared by WhatsApp/SMS.
+        The link is never returned again (use `resend`, which rotates it). An email failure does not
+        fail the request: `emailDelivery` is `FAILED`. Allowed only while the organization is
+        `TRIAL` or `ACTIVE` (`409 invitation.organizationUnavailable`); one pending invitation per
+        email and role (`409 invitation.alreadyPending`). Audited as `invitation.sent`.
+      tags: [platform-invitations]
+      x-roles: [PLATFORM_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationCreateRequest'
+      responses:
+        '201':
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationIssued'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/platform/organizations/{organizationId}/invitations/{invitationId}/resend:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      operationId: resendInvitation
+      summary: Resend a pending invitation with a new link and a new 7-day validity (AC-6)
+      description: |
+        Only `PENDING` invitations (expired ones included); otherwise `409 invitation.notPending`.
+        The previous link stops working. Audited as `invitation.resent`.
+      tags: [platform-invitations]
+      x-roles: [PLATFORM_ADMIN]
+      responses:
+        '200':
+          description: Invitation re-issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationIssued'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/platform/organizations/{organizationId}/invitations/{invitationId}/revoke:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      operationId: revokeInvitation
+      summary: Revoke a pending invitation (AC-6)
+      description: Only `PENDING` invitations; otherwise `409 invitation.notPending`. Audited as `invitation.revoked`.
+      tags: [platform-invitations]
+      x-roles: [PLATFORM_ADMIN]
+      responses:
+        '200':
+          description: Invitation revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/platform/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: Platform audit log, newest first (AC-21)
+      description: |
+        `organizationId` matches events of that organization (`tenantId`) and events targeting it
+        (`targetType = ORGANIZATION`). `from` is inclusive, `to` exclusive. Sorted by `occurredAt`
+        descending (not configurable). Events contain ids and codes only, never personal data.
+      tags: [platform-audit]
+      x-roles: [PLATFORM_ADMIN]
+      parameters:
+        - name: organizationId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          description: Exact action code, e.g. `organization.statusChanged`.
+          schema:
+            type: string
+            maxLength: 64
+            pattern: '^[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)+$'
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of audit events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ---------------------------------------------------------------- F-004 invitation links
+  /api/v1/invitations/{token}:
+    parameters:
+      - $ref: '#/components/parameters/InvitationToken'
+    get:
+      operationId: getInvitationPreview
+      summary: Public preview of an invitation link (AC-5)
+      description: |
+        No authentication. A malformed or unknown token answers `404 invitation.notFound`.
+        `organization` and `expiresAt` are present only when `state` is `VALID`. Rate-limited
+        (`429 request.rateLimited`).
+      tags: [invitations]
+      security: []
+      x-roles: [PUBLIC]
+      responses:
+        '200':
+          description: Invitation state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPreview'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/invitations/{token}/account:
+    parameters:
+      - $ref: '#/components/parameters/InvitationToken'
+    post:
+      operationId: requestInvitationAccount
+      summary: Ask Keycloak to email the invitee a link to set their password (AC-3)
+      description: |
+        No authentication. For a valid invitation, creates the Keycloak account if none exists for
+        the invited email, then Keycloak emails a "choose your password" link (valid 24 h, in the
+        invitation language) that returns to the accept page. Always `202` for a valid invitation
+        (does not reveal whether an account already exists). At most one request per invitation
+        every 5 minutes (`429 request.rateLimited`). Audited as `invitation.accountRequested`.
+      tags: [invitations]
+      security: []
+      x-roles: [PUBLIC]
+      responses:
+        '202':
+          description: Email requested
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/invitations/{token}/accept:
+    parameters:
+      - $ref: '#/components/parameters/InvitationToken'
+    post:
+      operationId: acceptInvitation
+      summary: Accept an invitation as the signed-in user (AC-3, AC-4)
+      description: |
+        Requires a token whose `email` claim equals the invited email and `email_verified` is true
+        (`403 invitation.emailMismatch`). Creates the membership in the invitation's organization
+        (an existing one is reused, never duplicated) and marks the invitation used, in one
+        transaction audited as `invitation.accepted`. Repeating the call by the same user after
+        success answers `200` again. The client then calls `POST /api/v1/me/active-tenant` with
+        `organizationId` and refreshes its token.
+      tags: [invitations]
+      x-roles: [AUTHENTICATED]
+      responses:
+        '200':
+          description: Invitation accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationAcceptance'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -125,10 +574,56 @@ components:
       bearerFormat: JWT
       description: Keycloak access token (realm `myschool`, audience `myschool-api`).
 
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: 0-based page index.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      description: Page size.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    OrganizationId:
+      name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationToken:
+      name: token
+      in: path
+      required: true
+      description: Secret invitation token (base64url, 43 characters). Never logged.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+
   responses:
     BadRequest:
       description: |
-        Invalid request. Codes: `request.invalid` (validation, see `errors`), `request.malformed`.
+        Invalid request. Codes: `request.invalid` (validation, see `errors`; field codes
+        `validation.required`, `validation.invalid`, `validation.tooLong`, `validation.format`),
+        `request.malformed`.
       content:
         application/problem+json:
           schema:
@@ -155,7 +650,10 @@ components:
     Forbidden:
       description: |
         Access denied. Codes: `auth.forbidden` (role not allowed), `tenant.missing` (no `tenant_id`
-        claim on a tenant-scoped operation), `tenant.forbidden` (no active membership in the tenant).
+        claim on a tenant-scoped operation), `tenant.forbidden` (no active membership in the tenant),
+        `organization.suspended` (write on a suspended organization), `organization.archived`
+        (archived organization), `invitation.emailMismatch` (signed-in email is not the invited
+        one, or is not verified).
       content:
         application/problem+json:
           schema:
@@ -165,6 +663,63 @@ components:
             title: Forbidden
             status: 403
             code: tenant.forbidden
+    NotFound:
+      description: |
+        Resource not found. Codes: `organization.notFound`, `invitation.notFound` (also for a
+        malformed invitation token).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            code: organization.notFound
+    Conflict:
+      description: |
+        State conflict. Codes: `organization.invalidTransition`, `organization.slugTaken`,
+        `organization.slugLocked`, `organization.readOnly`, `resource.conflict` (stale `version`),
+        `invitation.alreadyPending`, `invitation.notPending`, `invitation.organizationUnavailable`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            code: organization.invalidTransition
+    Gone:
+      description: |
+        The invitation can no longer be used. Codes: `invitation.expired`, `invitation.alreadyUsed`,
+        `invitation.revoked`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Gone
+            status: 410
+            code: invitation.expired
+    TooManyRequests:
+      description: Rate limit reached. Code `request.rateLimited`.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            format: int32
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Too Many Requests
+            status: 429
+            code: request.rateLimited
     ServiceUnavailable:
       description: A dependency is unavailable. Code `identity.providerUnavailable` (Keycloak).
       content:
@@ -313,9 +868,19 @@ components:
             $ref: '#/components/schemas/MembershipRole'
         organizations:
           type: array
-          description: Organizations where the user has at least one active membership (switch targets), sorted by `legalNameFr`.
+          description: |
+            Organizations where the user has at least one active membership (switch targets),
+            sorted by `legalNameFr`. `ARCHIVED` organizations are excluded (F-004 AC-9).
           items:
             $ref: '#/components/schemas/OrganizationSummary'
+        activeTenantPlan:
+          description: |
+            Plan of the active organization, present only when the user is `OWNER` there (F-004
+            AC-11: expiry banner). Absent or null otherwise.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OrganizationPlan'
 
     ActiveTenantRequest:
       type: object
@@ -332,3 +897,516 @@ components:
       properties:
         locale:
           $ref: '#/components/schemas/Locale'
+
+    # ------------------------------------------------------------ F-004
+    PageMetadata:
+      type: object
+      required: [number, size, totalElements, totalPages]
+      properties:
+        number:
+          type: integer
+          format: int32
+          description: 0-based index of this page.
+          example: 0
+        size:
+          type: integer
+          format: int32
+          example: 20
+        totalElements:
+          type: integer
+          format: int64
+          example: 42
+        totalPages:
+          type: integer
+          format: int32
+          example: 3
+
+    OrganizationPlan:
+      type: object
+      description: What the organization bought. Informational + soft limit in R1 (never blocks).
+      required: [maxStudents, expiresOn]
+      properties:
+        maxStudents:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100000
+          example: 300
+        expiresOn:
+          type: string
+          format: date
+          description: Last day of validity (Africa/Tunis calendar date).
+          example: '2027-09-30'
+
+    OrganizationListItem:
+      type: object
+      required:
+        [id, slug, legalNameFr, status, planMaxStudents, planExpiresOn, activeStudents, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          example: les-oliviers
+        legalNameFr:
+          type: string
+          maxLength: 200
+          example: École Les Oliviers
+        legalNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+          example: مدرسة الزياتين
+        status:
+          $ref: '#/components/schemas/OrganizationStatus'
+        planMaxStudents:
+          type: integer
+          format: int32
+          example: 300
+        planExpiresOn:
+          type: string
+          format: date
+          example: '2027-09-30'
+        activeStudents:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Current active students (0 until the student module provides the count).
+          example: 0
+        createdAt:
+          type: string
+          format: date-time
+
+    OrganizationPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationListItem'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    OrganizationDetail:
+      type: object
+      required:
+        - id
+        - slug
+        - legalNameFr
+        - status
+        - allowedTransitions
+        - phone
+        - planMaxStudents
+        - planExpiresOn
+        - activeStudents
+        - statusChangedAt
+        - createdAt
+        - updatedAt
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          example: les-oliviers
+        legalNameFr:
+          type: string
+          maxLength: 200
+          example: École Les Oliviers
+        legalNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+          example: مدرسة الزياتين
+        taxId:
+          type: string
+          maxLength: 20
+          nullable: true
+          description: Matricule fiscal (format checked from F-105).
+          example: 1234567A/A/M/000
+        phone:
+          type: string
+          description: E.164.
+          example: '+21671000000'
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: contact@oliviers.tn
+        addressFr:
+          type: string
+          maxLength: 300
+          nullable: true
+        addressAr:
+          type: string
+          maxLength: 300
+          nullable: true
+        status:
+          $ref: '#/components/schemas/OrganizationStatus'
+        allowedTransitions:
+          type: array
+          description: Statuses this organization may move to now (AC-7 state machine).
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/OrganizationStatus'
+        planMaxStudents:
+          type: integer
+          format: int32
+          example: 300
+        planExpiresOn:
+          type: string
+          format: date
+          example: '2027-09-30'
+        activeStudents:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 0
+        statusChangedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          description: Optimistic-lock version; send it back on update and status change.
+          example: 0
+
+    OrganizationCreateRequest:
+      type: object
+      required: [legalNameFr, phone, planMaxStudents, planExpiresOn]
+      properties:
+        legalNameFr:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: École Les Oliviers
+        legalNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+          example: مدرسة الزياتين
+        taxId:
+          type: string
+          maxLength: 20
+          nullable: true
+        phone:
+          type: string
+          description: E.164 (`+216XXXXXXXX`); the client normalises local input.
+          pattern: '^\+[1-9][0-9]{7,14}$'
+          example: '+21671000000'
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          nullable: true
+        addressFr:
+          type: string
+          maxLength: 300
+          nullable: true
+        addressAr:
+          type: string
+          maxLength: 300
+          nullable: true
+        planMaxStudents:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100000
+          example: 300
+        planExpiresOn:
+          type: string
+          format: date
+          example: '2027-09-30'
+
+    OrganizationUpdateRequest:
+      type: object
+      description: Partial update; absent = unchanged, `null` clears a nullable property.
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        slug:
+          type: string
+          description: Editable only while `TRIAL`.
+          pattern: '^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$'
+          example: les-oliviers
+        legalNameFr:
+          type: string
+          minLength: 1
+          maxLength: 200
+        legalNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+        taxId:
+          type: string
+          maxLength: 20
+          nullable: true
+        phone:
+          type: string
+          pattern: '^\+[1-9][0-9]{7,14}$'
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          nullable: true
+        addressFr:
+          type: string
+          maxLength: 300
+          nullable: true
+        addressAr:
+          type: string
+          maxLength: 300
+          nullable: true
+        planMaxStudents:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100000
+        planExpiresOn:
+          type: string
+          format: date
+
+    OrganizationStatusChangeRequest:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          $ref: '#/components/schemas/OrganizationStatus'
+        version:
+          type: integer
+          format: int64
+
+    InvitationRole:
+      type: string
+      description: Role granted on acceptance. Only `OWNER` in F-004 (staff roles arrive with F-107).
+      enum: [OWNER]
+      example: OWNER
+
+    InvitationStatus:
+      type: string
+      description: '`EXPIRED` is computed (pending and past `expiresAt`).'
+      enum: [PENDING, EXPIRED, ACCEPTED, REVOKED]
+      example: PENDING
+
+    InvitationSummary:
+      type: object
+      required: [id, organizationId, email, role, language, status, expiresAt, sentCount, lastSentAt, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          description: Invited email (personal data; platform console only).
+          example: owner@example.tn
+        role:
+          $ref: '#/components/schemas/InvitationRole'
+        language:
+          $ref: '#/components/schemas/Locale'
+        status:
+          $ref: '#/components/schemas/InvitationStatus'
+        expiresAt:
+          type: string
+          format: date-time
+        sentCount:
+          type: integer
+          format: int32
+          example: 1
+        lastSentAt:
+          type: string
+          format: date-time
+        acceptedAt:
+          type: string
+          format: date-time
+          nullable: true
+        revokedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    InvitationPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvitationSummary'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    InvitationCreateRequest:
+      type: object
+      required: [email, language, role]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          example: owner@example.tn
+        language:
+          $ref: '#/components/schemas/Locale'
+        role:
+          $ref: '#/components/schemas/InvitationRole'
+
+    EmailDeliveryStatus:
+      type: string
+      description: Result of handing the email to the provider (not proof of delivery to the inbox).
+      enum: [SENT, FAILED]
+      example: SENT
+
+    InvitationIssued:
+      type: object
+      required: [invitation, invitationUrl, emailDelivery]
+      properties:
+        invitation:
+          $ref: '#/components/schemas/InvitationSummary'
+        invitationUrl:
+          type: string
+          format: uri
+          description: Link with the secret token. Returned only here; show it once, never log it.
+          example: https://app.myschool.tn/fr/invitations/q3Xk2VbW8pT0yZr5LmN9aB4cD7eF1gH6iJ2kL0mN3oP
+        emailDelivery:
+          $ref: '#/components/schemas/EmailDeliveryStatus'
+
+    InvitationPreviewState:
+      type: string
+      enum: [VALID, EXPIRED, ACCEPTED, REVOKED, ORGANIZATION_UNAVAILABLE]
+      example: VALID
+
+    InvitationPreviewOrganization:
+      type: object
+      required: [legalNameFr]
+      properties:
+        legalNameFr:
+          type: string
+          example: École Les Oliviers
+        legalNameAr:
+          type: string
+          nullable: true
+          example: مدرسة الزياتين
+
+    InvitationPreview:
+      type: object
+      required: [state, role, language]
+      properties:
+        state:
+          $ref: '#/components/schemas/InvitationPreviewState'
+        role:
+          $ref: '#/components/schemas/InvitationRole'
+        language:
+          $ref: '#/components/schemas/Locale'
+        organization:
+          description: Present only when `state` is `VALID`.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/InvitationPreviewOrganization'
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Present only when `state` is `VALID`.
+
+    InvitationAcceptance:
+      type: object
+      required: [organizationId, role]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/InvitationRole'
+
+    AuditOutcome:
+      type: string
+      enum: [ok, denied, error, started]
+      example: ok
+
+    AuditActorType:
+      type: string
+      enum: [USER, SYSTEM, ANONYMOUS]
+      example: USER
+
+    AuditEvent:
+      type: object
+      description: One audit row. Ids and codes only, never personal data.
+      required: [id, occurredAt, actorType, platformScope, action, outcome]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        actorType:
+          $ref: '#/components/schemas/AuditActorType'
+        actorUserId:
+          type: string
+          format: uuid
+          nullable: true
+        platformScope:
+          type: boolean
+          description: True when the action ran under `runAsPlatform` / `runAsPlatformInTenant`.
+        organizationId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Organization concerned (`tenant_id`).
+        organizationName:
+          type: string
+          nullable: true
+          description: Current `legalNameFr` of `organizationId` (resolved at read time).
+        action:
+          type: string
+          example: organization.statusChanged
+        targetType:
+          type: string
+          nullable: true
+          example: ORGANIZATION
+        targetId:
+          type: string
+          format: uuid
+          nullable: true
+        outcome:
+          $ref: '#/components/schemas/AuditOutcome'
+        reason:
+          type: string
+          nullable: true
+          example: platform console - change organization status
+        errorCode:
+          type: string
+          nullable: true
+          example: organization.invalidTransition
+        requestId:
+          type: string
+          nullable: true
+
+    AuditEventPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
