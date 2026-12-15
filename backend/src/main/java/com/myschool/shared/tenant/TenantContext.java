@@ -67,12 +67,15 @@ public class TenantContext {
      * @param reason why the cross-tenant access is needed (no personal data, max 200 chars); logged
      */
     public <T> T runAsPlatform(String reason, Supplier<T> action) {
-        requirePlatformAdmin();
+        TenantScope previous = TenantContextHolder.get();
+        UUID userId = previous == null ? null : previous.userId();
+        if (!isPlatformAdmin()) {
+            logPlatformAccess(userId, reason, "denied");
+            throw new AccessDeniedException("runAsPlatform requires PLATFORM_ADMIN");
+        }
         if (reason == null || reason.isBlank() || reason.length() > MAX_REASON_LENGTH) {
             throw new IllegalArgumentException("runAsPlatform reason must be non-blank and at most 200 characters");
         }
-        TenantScope previous = TenantContextHolder.get();
-        UUID userId = previous == null ? null : previous.userId();
         logPlatformAccess(userId, reason, "started");
         TenantContextHolder.bind(new TenantScope(userId, null, true));
         try {
@@ -96,19 +99,19 @@ public class TenantContext {
         });
     }
 
-    private static void requirePlatformAdmin() {
+    private static boolean isPlatformAdmin() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        boolean platformAdmin = authentication != null
+        return authentication != null
                 && authentication.isAuthenticated()
                 && authentication.getAuthorities().stream()
                         .map(GrantedAuthority::getAuthority)
                         .anyMatch(PLATFORM_ADMIN_AUTHORITY::equals);
-        if (!platformAdmin) {
-            throw new AccessDeniedException("runAsPlatform requires PLATFORM_ADMIN");
-        }
     }
 
-    /** Structured {@code platform_access} event: user id and reason only, never name/email/token. */
+    /**
+     * Structured {@code platform_access} event ({@code outcome}: denied, started, ok, error): user id and
+     * reason only, never name/email/token.
+     */
     private static void logPlatformAccess(UUID userId, String reason, String outcome) {
         log.atInfo()
                 .addKeyValue("event", "platform_access")

@@ -1,6 +1,7 @@
 package com.myschool.identity.internal.security;
 
 import com.myschool.identity.internal.domain.Grant;
+import com.myschool.shared.logging.LogSafe;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.tenant.TenantScope;
 import com.myschool.shared.tenant.internal.TenantContextHolder;
@@ -63,7 +64,7 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
             try {
                 currentUser = resolve(jwtAuthentication);
             } catch (RuntimeException e) {
-                log.error("Tenant resolution failed: {}", e.getClass().getName(), e);
+                log.error("Tenant resolution failed: {}", e.getClass().getName(), LogSafe.sanitize(e));
                 ApiProblem.write(request, response, HttpStatus.INTERNAL_SERVER_ERROR, ProblemCodes.SERVER_ERROR);
                 return;
             }

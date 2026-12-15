@@ -10,8 +10,8 @@ import { CookieSessionStore, deleteChunked, SESSION_COOKIE } from '@/lib/auth/se
 /** Refresh when the access token expires within this window (ADR-0008 §3). */
 export const REFRESH_WINDOW_SECONDS = 60;
 
-/** Pages that render without a session (no user data on them). */
-const PUBLIC_PAGES = new Set(['forbidden', 'error']);
+/** Pages that render without a session (no user data on them): exactly `/{locale}/forbidden|error`. */
+const PUBLIC_PAGE = new RegExp(`^/(?:${routing.locales.join('|')})/(?:forbidden|error)$`);
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const locale = isLocale(segment) ? segment : routing.defaultLocale;
   overrideRequestHeader(res, request, PATH_HEADER, pathname + search);
   noStore(res);
-  if (PUBLIC_PAGES.has(pathname.split('/')[2] ?? '')) return res;
+  if (PUBLIC_PAGE.test(pathname)) return res;
 
   // 3. Session.
   const env = authEnv();
@@ -90,7 +90,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|fonts|auth/|.*\\..*).*)'],
+  // Skips Next internals, the auth route handlers and static files by extension only: any other
+  // path (even with a dot, e.g. `/fr/students/a.b`) gets the session check, refresh and no-store.
+  matcher: [
+    '/((?!_next/static/|_next/image|auth/|favicon\\.ico$|.*\\.(?:png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|txt|xml|webmanifest|map)$).*)',
+  ],
 };
 
 function redirectTo(request: NextRequest, path: string): NextResponse {

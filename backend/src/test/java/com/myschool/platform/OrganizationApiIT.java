@@ -6,6 +6,7 @@ import static com.myschool.testsupport.TenantFixture.ORG_A_NAME_FR;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.ORG_B_NAME_FR;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
@@ -14,6 +15,9 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.dao.DataIntegrityViolationException;
 
 /** AC-12: minimal organization table and the platform module's public API. */
 @TenantIsolationTest
@@ -57,5 +61,18 @@ class OrganizationApiIT {
                 .singleElement()
                 .extracting(OrganizationSummary::status)
                 .isEqualTo(OrganizationStatus.TRIAL);
+    }
+
+    // the Hibernate tenant sentinels can never be organization ids
+    @ParameterizedTest
+    @ValueSource(strings = {"00000000-0000-0000-0000-000000000000", "ffffffff-ffff-ffff-ffff-ffffffffffff"})
+    void organization_insertSentinelId_rejected(String sentinel) {
+        assertThatThrownBy(() -> fixture.asOwner(() -> fixture.owner()
+                        .sql("INSERT INTO organization (id, legal_name_fr) VALUES (?::uuid, 'Sentinel')")
+                        .param(sentinel)
+                        .update()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .rootCause()
+                .hasMessageContaining("ck_organization_id_not_tenant_sentinel");
     }
 }

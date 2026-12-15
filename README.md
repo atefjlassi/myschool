@@ -62,9 +62,9 @@ as `myschool_owner` and run `SELECT set_config('app.platform', 'on', false);` (l
 #### Keycloak (realm `myschool`, F-002)
 
 Imported from `docker/keycloak/myschool-realm.json` and `myschool-users-0.json`. Client secrets come from `.env`:
-`MYSCHOOL_WEB_CLIENT_SECRET` (Next.js BFF, confidential client `myschool-web`) and `MYSCHOOL_BACKEND_CLIENT_SECRET`
-(backend service account `myschool-backend`, Keycloak admin API). `KEYCLOAK_ISSUER_URI` is the issuer the backend
-validates.
+`MYSCHOOL_WEB_CLIENT_SECRET` (Next.js BFF, confidential client `myschool-web`) and `KEYCLOAK_ADMIN_CLIENT_SECRET`
+(backend service account `myschool-backend`, Keycloak admin API; the same variable is read by the backend and passed
+by compose to the realm import). `KEYCLOAK_ISSUER_URI` is the issuer the backend validates.
 
 **Dev users — local development only, never reuse this password anywhere.** Password for all: `Dev-only-2026!`
 

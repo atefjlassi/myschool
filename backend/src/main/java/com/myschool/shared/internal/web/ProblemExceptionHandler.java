@@ -1,5 +1,6 @@
 package com.myschool.shared.internal.web;
 
+import com.myschool.shared.logging.LogSafe;
 import com.myschool.shared.web.ApiProblem;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.ProblemCodes;
@@ -53,8 +54,8 @@ class ProblemExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> handleUnexpected(Exception ex, NativeWebRequest request) {
-        // Exception class only: messages may carry data values.
-        log.error("Unhandled exception {} on {}", ex.getClass().getName(), path(request), ex);
+        // Exception classes and frames only: messages may carry row values (PII).
+        log.error("Unhandled exception {} on {}", ex.getClass().getName(), path(request), LogSafe.sanitize(ex));
         return problem(ApiProblem.of(HttpStatus.INTERNAL_SERVER_ERROR, ProblemCodes.SERVER_ERROR, path(request)));
     }
 

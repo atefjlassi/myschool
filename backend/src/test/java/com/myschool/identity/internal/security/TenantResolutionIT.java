@@ -5,6 +5,7 @@ import static com.myschool.testsupport.TenantFixture.MEMBERSHIP_OWNER_A;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
+import static com.myschool.testsupport.TenantFixture.OWNER_B;
 import static com.myschool.testsupport.TenantFixture.PLATFORM_ADMIN;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -91,13 +92,31 @@ class TenantResolutionIT {
                 .isNull();
     }
 
+    // AC-2 + tenant isolation: each owner's request sees only its own tenant's rows
     @Test
     void probe_member_200WithItsTenant() {
         assertThat(probe(fixture.bearer(OWNER_A, ORG_A)))
                 .hasStatus(HttpStatus.OK)
                 .bodyJson()
-                .extractingPath("$.tenantId")
-                .isEqualTo(ORG_A.toString());
+                .satisfies(json -> {
+                    assertThat(json).extractingPath("$.tenantId").isEqualTo(ORG_A.toString());
+                    assertThat(json)
+                            .extractingPath("$.membershipTenantIds")
+                            .asArray()
+                            .isNotEmpty()
+                            .containsOnly(ORG_A.toString());
+                });
+        assertThat(probe(fixture.bearer(OWNER_B, ORG_B)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .satisfies(json -> {
+                    assertThat(json).extractingPath("$.tenantId").isEqualTo(ORG_B.toString());
+                    assertThat(json)
+                            .extractingPath("$.membershipTenantIds")
+                            .asArray()
+                            .isNotEmpty()
+                            .containsOnly(ORG_B.toString());
+                });
     }
 
     private MvcTestResult probe(String authorization) {

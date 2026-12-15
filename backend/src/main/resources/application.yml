@@ -7,6 +7,10 @@ spring:
     url: ${MYSCHOOL_DB_URL}
     username: ${MYSCHOOL_DB_APP_USER}
     password: ${MYSCHOOL_DB_APP_PASSWORD}
+    hikari:
+      data-source-properties:
+        # pgjdbc: no "Detail: Failing row contains (...)" row values in exception messages (PII).
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:

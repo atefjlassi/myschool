@@ -179,6 +179,16 @@ describe('shell actions', () => {
       expect(await request.json()).toEqual({ locale: 'ar' });
     });
 
+    it.each([['en'], [''], [null], [42], [{ locale: 'ar' }], ['AR']])(
+      'rejects %j (zod) without touching the cookie or the backend',
+      async (input) => {
+        const { setPreferredLocale } = await import('./actions');
+        await expect(setPreferredLocale(input)).resolves.toBeUndefined();
+        expect(memory.get('NEXT_LOCALE')).toBeUndefined();
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
+
     it('is best effort: backend failures are ignored, unknown locales rejected', async () => {
       fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
       const { setPreferredLocale } = await import('./actions');

@@ -87,11 +87,25 @@ describe('proxy.ts', () => {
       expect(res.headers.get('cache-control')).toBe('private, no-store');
     });
 
-    it('lets public pages (forbidden, error) through without a session', async () => {
-      const res = await proxy(await request('/fr/forbidden'));
-      expect(res.headers.get('location')).toBeNull();
-      expect(res.headers.get('x-middleware-next')).toBe('1');
-    });
+    it.each(['/fr/forbidden', '/ar/error', '/ar/forbidden'])(
+      'lets the public page %s through without a session',
+      async (path) => {
+        const res = await proxy(await request(path));
+        expect(res.headers.get('location')).toBeNull();
+        expect(res.headers.get('x-middleware-next')).toBe('1');
+        expect(res.headers.get('cache-control')).toBe('private, no-store');
+      },
+    );
+
+    it.each(['/fr/error/x', '/fr/forbidden/details', '/fr/students/error', '/fr/errors'])(
+      'public pages are exact matches: %s needs a session',
+      async (path) => {
+        const res = await proxy(await request(path));
+        expect(res.headers.get('location')).toBe(
+          `http://localhost:3000/auth/login?returnTo=${encodeURIComponent(path)}`,
+        );
+      },
+    );
 
     it('passes a valid session through, with no-store and the current path for returnTo', async () => {
       const res = await proxy(await request('/fr?x=1', { session: await makeSession() }));

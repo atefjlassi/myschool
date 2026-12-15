@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
-import { isLocale, LOCALE_COOKIE } from '@/i18n/routing';
+import { LOCALE_COOKIE, routing } from '@/i18n/routing';
 import { apiFor } from '@/lib/api/client';
 import { ApiError, type ErrorCode } from '@/lib/api/problem';
 import { authEnv } from '@/lib/auth/env';
@@ -54,8 +54,12 @@ export async function switchTenant(input: {
  * Remembers the UI language (Decision 2): NEXT_LOCALE cookie + `PUT /me/preferred-locale`.
  * Best effort: any failure is ignored, the language switch itself already happened.
  */
-export async function setPreferredLocale(locale: string): Promise<void> {
-  if (!isLocale(locale)) return;
+const preferredLocaleSchema = z.enum(routing.locales);
+
+export async function setPreferredLocale(input: unknown): Promise<void> {
+  const parsed = preferredLocaleSchema.safeParse(input);
+  if (!parsed.success) return;
+  const locale = parsed.data;
   (await cookies()).set(LOCALE_COOKIE, locale, { path: '/', sameSite: 'lax', maxAge: 31_536_000 });
   try {
     const session = await getSession();

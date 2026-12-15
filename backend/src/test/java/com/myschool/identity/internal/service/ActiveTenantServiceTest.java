@@ -41,7 +41,7 @@ class ActiveTenantServiceTest {
 
         service.setActiveTenant(USER, ORGANIZATION);
 
-        verify(keycloakUserAdminClient).setActiveTenant("kc-sub", ORGANIZATION);
+        verify(keycloakUserAdminClient).setActiveTenant(USER.userId(), "kc-sub", ORGANIZATION);
     }
 
     // AC-11: no membership -> 403 tenant.forbidden, Keycloak not called

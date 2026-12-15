@@ -51,6 +51,20 @@ class MySchoolJwtAuthenticationConverterTest {
         assertThat(MySchoolJwtAuthenticationConverter.tenantClaim(jwt(b -> {}))).isEmpty();
     }
 
+    // the Hibernate sentinels (no tenant / root) can never be claimed as a tenant
+    @Test
+    void tenantClaim_tenantSentinels_isEmpty() {
+        assertThat(MySchoolJwtAuthenticationConverter.tenantClaim(
+                        jwt(b -> b.claim("tenant_id", "00000000-0000-0000-0000-000000000000"))))
+                .isEmpty();
+        assertThat(MySchoolJwtAuthenticationConverter.tenantClaim(
+                        jwt(b -> b.claim("tenant_id", "ffffffff-ffff-ffff-ffff-ffffffffffff"))))
+                .isEmpty();
+        assertThat(MySchoolJwtAuthenticationConverter.tenantClaim(
+                        jwt(b -> b.claim("tenant_id", "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF"))))
+                .isEmpty();
+    }
+
     private static Jwt jwt(Consumer<Jwt.Builder> customizer) {
         Jwt.Builder builder = Jwt.withTokenValue("token").header("alg", "RS256").subject("sub-1");
         customizer.accept(builder);

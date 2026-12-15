@@ -48,14 +48,20 @@ class TenantContextRunAsPlatformIT {
         TenantTestSupport.clear();
     }
 
-    // AC-5: without PLATFORM_ADMIN it throws
+    // AC-5: without PLATFORM_ADMIN it throws, and the attempt is logged as denied
     @Test
-    void runAsPlatform_ownerWithoutPlatformAdmin_throwsAccessDenied() {
+    void runAsPlatform_ownerWithoutPlatformAdmin_throwsAccessDeniedAndLogsDenied(CapturedOutput output) {
         SecurityContextHolder.getContext()
                 .setAuthentication(new TestingAuthenticationToken(OWNER_A.id().toString(), null, "ROLE_OWNER"));
+        TenantTestSupport.bind(TenantScope.tenant(OWNER_A.id(), ORG_A));
 
-        assertThatThrownBy(() -> tenantContext.runAsPlatform("report", () -> membershipRepository.findAll()))
+        assertThatThrownBy(
+                        () -> tenantContext.runAsPlatform("cross-tenant export", () -> membershipRepository.findAll()))
                 .isInstanceOf(AccessDeniedException.class);
+        assertThat(output.getOut())
+                .contains("platform_access userId=" + OWNER_A.id() + " reason=\"cross-tenant export\" outcome=denied")
+                .doesNotContain("outcome=started")
+                .doesNotContain(OWNER_A.email());
     }
 
     // AC-5 [VERIFY] Hibernate 7 root tenant: JPA reads return every tenant

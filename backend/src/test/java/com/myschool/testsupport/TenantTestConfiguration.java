@@ -15,7 +15,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Beans of the tenant-isolation harness ({@link TenantIsolationTest}). */
 @TestConfiguration(proxyBeanMethods = false)
-@Import(TenantProbeController.class)
+@Import({TenantProbeController.class, FailureProbeController.class})
 public class TenantTestConfiguration {
 
     @Bean

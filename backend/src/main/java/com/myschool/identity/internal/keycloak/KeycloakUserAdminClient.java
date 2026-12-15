@@ -22,7 +22,7 @@ import org.springframework.web.client.RestClientResponseException;
  *
  * <p>Base URL: {@code <keycloak>/admin/realms/<realm>}. Any Keycloak failure (5xx, timeout, 401/403
  * misconfigured service account, 404 inconsistency) becomes {@code 503 identity.providerUnavailable};
- * logs contain the user id and HTTP status only.
+ * logs contain our user id and the HTTP status only (never the Keycloak subject).
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -40,9 +40,10 @@ public class KeycloakUserAdminClient {
      * tenant_id} protocol mapper at the next token refresh. Admin PUT replaces the whole attribute
      * map, so the user is read first and every other attribute is kept.
      *
-     * @param subject Keycloak user id (JWT {@code sub})
+     * @param userId our {@code app_user.id}, the only user reference written to logs
+     * @param subject Keycloak user id (JWT {@code sub}), used in the Admin API URL only
      */
-    public void setActiveTenant(String subject, UUID tenantId) {
+    public void setActiveTenant(UUID userId, String subject, UUID tenantId) {
         try {
             Map<String, Object> user = restClient
                     .get()
@@ -69,18 +70,18 @@ public class KeycloakUserAdminClient {
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
             if (e.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
-                log.error("Keycloak user missing for sub {} (inconsistency), status 404", subject);
+                log.error("Keycloak user missing for user {} (inconsistency), status 404", userId);
             } else {
                 log.warn(
-                        "Keycloak admin API failed for sub {}, status {}",
-                        subject,
+                        "Keycloak admin API failed for user {}, status {}",
+                        userId,
                         e.getStatusCode().value());
             }
             throw unavailable(e);
         } catch (RestClientException | OAuth2AuthorizationException | IllegalStateException e) {
             log.warn(
-                    "Keycloak admin API unavailable for sub {}: {}",
-                    subject,
+                    "Keycloak admin API unavailable for user {}: {}",
+                    userId,
                     e.getClass().getSimpleName());
             throw unavailable(e);
         }

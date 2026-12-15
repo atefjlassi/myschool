@@ -127,7 +127,7 @@ class KeycloakRealmIT {
                 .baseUrl(keycloak.getAuthServerUrl() + "/admin/realms/" + REALM)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + serviceAccountToken())
                 .build();
-        new KeycloakUserAdminClient(adminClient).setActiveTenant(TEACHER_ID, UUID.fromString(ORG_B));
+        new KeycloakUserAdminClient(adminClient).setActiveTenant(UUID.randomUUID(), TEACHER_ID, UUID.fromString(ORG_B));
 
         JsonNode refreshed = tokenRequest(Map.of(
                 "grant_type",

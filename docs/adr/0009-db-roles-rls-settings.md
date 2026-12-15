@@ -46,6 +46,11 @@ CREATE POLICY membership_self_read ON membership FOR SELECT
 ```
 Lets a user list their own memberships across organizations (`/me`, tenant switch, authorities) without `runAsPlatform`. Read-only, limited to the caller's own rows. It is the only cross-tenant read outside `runAsPlatform`, and it exists on `membership` only.
 
+**Note (F-002 review):** PostgreSQL ORs permissive policies, so this policy is active *also inside a tenant scope*: in tenant A, a native `SELECT … FROM membership` returns tenant A's rows **plus the caller's own rows in other tenants**. Therefore native/JdbcClient queries on `membership` must always filter `tenant_id` (rule in `backend/CLAUDE.md`; pinned by an IT). If this ever needs tightening, a new migration can restrict the policy to "no tenant bound" (`AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL`), with the cross-tenant reads running without a tenant scope.
+
+### 5. Keycloak service account (risk accepted for R0)
+The backend's `myschool-backend` service account needs `realm-management` `view-users` + `manage-users` to set the `active_tenant_id` attribute (ADR-0003 tenant switch). Without Keycloak fine-grained admin permissions (FGAP), `manage-users` also allows resetting passwords and assigning non-admin realm roles — including `PLATFORM_ADMIN` — to any user. **A leaked backend client secret is therefore an escalation to platform admin.** Accepted for local dev and R0; the deployment feature must either restrict the account with FGAP v2 (user-attribute management only) or move the active-tenant attribute behind a narrower mechanism, and keep the secret in a secret store with rotation.
+
 ## Consequences
 + A forgotten Hibernate filter, a native query or a raw JDBC call cannot read or write another tenant's rows.
 + Pool safety comes from PostgreSQL semantics, not from application cleanup code.

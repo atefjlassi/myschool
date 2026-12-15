@@ -50,7 +50,7 @@ class ActiveTenantControllerIT {
     void setActiveTenant_member_204AndKeycloakUpdated() {
         assertThat(post(fixture.bearer(TEACHER_AB, ORG_A), body(ORG_B))).hasStatus(HttpStatus.NO_CONTENT);
 
-        verify(keycloakUserAdminClient).setActiveTenant(TEACHER_AB.sub(), ORG_B);
+        verify(keycloakUserAdminClient).setActiveTenant(TEACHER_AB.id(), TEACHER_AB.sub(), ORG_B);
     }
 
     // AC-11: tenant-optional: works without a tenant claim (first login)
@@ -58,7 +58,7 @@ class ActiveTenantControllerIT {
     void setActiveTenant_noTenantClaim_204() {
         assertThat(post(fixture.bearer(OWNER_A, null), body(ORG_A))).hasStatus(HttpStatus.NO_CONTENT);
 
-        verify(keycloakUserAdminClient).setActiveTenant(OWNER_A.sub(), ORG_A);
+        verify(keycloakUserAdminClient).setActiveTenant(OWNER_A.id(), OWNER_A.sub(), ORG_A);
     }
 
     // AC-11: non-member -> 403 tenant.forbidden, Keycloak not called (tenant isolation)
@@ -92,7 +92,7 @@ class ActiveTenantControllerIT {
         willThrow(new ApiProblemException(
                         HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"))
                 .given(keycloakUserAdminClient)
-                .setActiveTenant(anyString(), any());
+                .setActiveTenant(any(), anyString(), any());
 
         assertProblem(
                 post(fixture.bearer(TEACHER_AB, ORG_A), body(ORG_B)),

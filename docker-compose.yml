@@ -40,7 +40,8 @@ services:
       KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
       # ${...} placeholders in the realm file (client secrets)
       MYSCHOOL_WEB_CLIENT_SECRET: ${MYSCHOOL_WEB_CLIENT_SECRET:?set MYSCHOOL_WEB_CLIENT_SECRET in .env}
-      MYSCHOOL_BACKEND_CLIENT_SECRET: ${MYSCHOOL_BACKEND_CLIENT_SECRET:?set MYSCHOOL_BACKEND_CLIENT_SECRET in .env}
+      # Realm placeholder name; the value is the backend's KEYCLOAK_ADMIN_CLIENT_SECRET (one name in .env).
+      MYSCHOOL_BACKEND_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET in .env}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak

@@ -13,6 +13,9 @@ import com.myschool.shared.web.ApiProblemException;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,10 +23,12 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 /** AC-11: Keycloak admin adapter (read, keep other attributes, PUT) and its failure mapping. */
+@ExtendWith(OutputCaptureExtension.class)
 class KeycloakUserAdminClientTest {
 
     private static final String BASE = "http://keycloak.test/admin/realms/myschool";
     private static final String SUB = "0193b1c2-7a00-7000-8000-000000000104";
+    private static final UUID USER_ID = UUID.fromString("0193b1c2-7a00-7000-8000-000000000204");
     private static final UUID TENANT = UUID.fromString("0193b1c2-7a00-7000-8000-00000000000b");
 
     private MockRestServiceServer server;
@@ -55,7 +60,7 @@ class KeycloakUserAdminClientTest {
                 .andExpect(jsonPath("$.attributes.active_tenant_id.length()").value(1))
                 .andRespond(withNoContent());
 
-        client.setActiveTenant(SUB, TENANT);
+        client.setActiveTenant(USER_ID, SUB, TENANT);
 
         server.verify();
     }
@@ -70,7 +75,7 @@ class KeycloakUserAdminClientTest {
                 .andExpect(jsonPath("$.attributes.active_tenant_id[0]").value(TENANT.toString()))
                 .andRespond(withNoContent());
 
-        client.setActiveTenant(SUB, TENANT);
+        client.setActiveTenant(USER_ID, SUB, TENANT);
 
         server.verify();
     }
@@ -105,6 +110,15 @@ class KeycloakUserAdminClientTest {
         assertProviderUnavailable();
     }
 
+    // logs reference our app_user id, never the Keycloak subject
+    @Test
+    void setActiveTenant_failure_logsAppUserIdNotKeycloakSubject(CapturedOutput output) {
+        server.expect(requestTo(BASE + "/users/" + SUB)).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+
+        assertProviderUnavailable();
+        assertThat(output.getAll()).contains(USER_ID.toString()).contains("502").doesNotContain(SUB);
+    }
+
     @Test
     void adminBaseUrl_issuer_insertsAdminSegment() {
         assertThat(KeycloakAdminConfiguration.adminBaseUrl("http://localhost:8180/realms/myschool"))
@@ -114,7 +128,7 @@ class KeycloakUserAdminClientTest {
     }
 
     private void assertProviderUnavailable() {
-        assertThatThrownBy(() -> client.setActiveTenant(SUB, TENANT))
+        assertThatThrownBy(() -> client.setActiveTenant(USER_ID, SUB, TENANT))
                 .isInstanceOfSatisfying(ApiProblemException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                     assertThat(e.getCode()).isEqualTo("identity.providerUnavailable");

@@ -35,11 +35,17 @@ public class MySchoolJwtAuthenticationConverter implements Converter<Jwt, Abstra
         return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
     }
 
-    /** The {@code tenant_id} claim as UUID; absent or malformed is treated as absent. */
+    /**
+     * The {@code tenant_id} claim as UUID; absent, malformed or a Hibernate tenant sentinel ({@link
+     * TenantContext#NO_TENANT}, {@link TenantContext#ROOT}) is treated as absent.
+     */
     public static Optional<UUID> tenantClaim(Jwt jwt) {
         Object value = jwt.getClaims().get(TENANT_CLAIM);
         if (value instanceof String text && CANONICAL_UUID.matcher(text).matches()) {
-            return Optional.of(UUID.fromString(text));
+            UUID tenant = UUID.fromString(text);
+            if (!TenantContext.NO_TENANT.equals(tenant) && !TenantContext.ROOT.equals(tenant)) {
+                return Optional.of(tenant);
+            }
         }
         return Optional.empty();
     }

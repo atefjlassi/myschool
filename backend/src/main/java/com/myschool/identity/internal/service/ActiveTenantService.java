@@ -27,6 +27,6 @@ public class ActiveTenantService {
             throw new ApiProblemException(
                     HttpStatus.FORBIDDEN, ProblemCodes.TENANT_FORBIDDEN, "No active membership in the organization");
         }
-        keycloakUserAdminClient.setActiveTenant(principal.subject(), organizationId);
+        keycloakUserAdminClient.setActiveTenant(principal.userId(), principal.subject(), organizationId);
     }
 }

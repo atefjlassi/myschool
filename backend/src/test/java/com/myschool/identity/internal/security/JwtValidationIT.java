@@ -89,6 +89,17 @@ class JwtValidationIT {
         assertProblem(me("Bearer not.a.jwt"), HttpStatus.UNAUTHORIZED, "auth.unauthenticated");
     }
 
+    // AC-7: a token without a (non-blank) subject identifies nobody
+    @Test
+    void me_missingOrBlankSubject_401() {
+        assertProblem(
+                me("Bearer " + jwtIssuer.token(c -> c.claim("email", OWNER_A.email()))),
+                HttpStatus.UNAUTHORIZED,
+                "auth.unauthenticated");
+        assertProblem(
+                me("Bearer " + jwtIssuer.token(c -> c.subject("  "))), HttpStatus.UNAUTHORIZED, "auth.unauthenticated");
+    }
+
     // AC-7: tenant endpoints also 401 without token (before any tenant check)
     @Test
     void tenantEndpoint_missingToken_401() {

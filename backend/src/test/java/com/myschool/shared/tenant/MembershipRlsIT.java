@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -148,6 +149,37 @@ class MembershipRlsIT {
                 .isInstanceOf(DataAccessException.class)
                 .rootCause()
                 .hasMessageContaining("row-level security");
+    }
+
+    // ADR-0009 section 4, pinned behaviour: membership_self_read is OR'ed with tenant_isolation, so inside
+    // tenant A an unfiltered native SELECT also returns the caller's OWN rows in other tenants (never
+    // anybody else's). Hence the backend/CLAUDE.md rule: native queries on membership filter tenant_id.
+    @Test
+    void nativeSelectAll_memberOfTwoTenantsInTenantA_returnsTenantARowsPlusOwnRowsElsewhere() {
+        List<Map<String, Object>> rows = fixture.asTenant(
+                ORG_A,
+                TEACHER_AB,
+                () -> jdbcClient.sql("SELECT * FROM membership").query().listOfRows());
+
+        assertThat(rows).filteredOn(row -> ORG_A.equals(row.get("tenant_id"))).hasSize(2);
+        assertThat(rows)
+                .filteredOn(row -> !ORG_A.equals(row.get("tenant_id")))
+                .singleElement()
+                .satisfies(row -> {
+                    assertThat(row).containsEntry("tenant_id", ORG_B);
+                    assertThat(row).containsEntry("user_id", TEACHER_AB.id());
+                });
+        // filtering tenant_id explicitly (the rule) gives tenant A only
+        assertThat(fixture.asTenant(
+                        ORG_A,
+                        TEACHER_AB,
+                        () -> jdbcClient
+                                .sql("SELECT tenant_id FROM membership WHERE tenant_id = ?")
+                                .param(ORG_A)
+                                .query(UUID.class)
+                                .list()))
+                .hasSize(2)
+                .containsOnly(ORG_A);
     }
 
     // tenant B member in tenant B sees B rows plus nothing of A
