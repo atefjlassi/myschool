@@ -2,11 +2,14 @@ package com.myschool.identity.internal.security;
 
 import com.github.benmanes.caffeine.cache.Ticker;
 import com.myschool.identity.internal.domain.MembershipQueries;
+import com.myschool.platform.OrganizationApi;
+import com.myschool.shared.audit.AuditLog;
 import jakarta.servlet.DispatcherType;
 import java.util.List;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -29,10 +32,12 @@ class SecurityConfiguration {
             HttpSecurity http,
             JwtDecoder jwtDecoder,
             UserProvisioner userProvisioner,
-            MembershipAuthorities membershipAuthorities)
+            MembershipAuthorities membershipAuthorities,
+            OrganizationApi organizationApi,
+            AuditLog auditLog)
             throws Exception {
         var entryPoint = new ProblemSecurityHandlers.EntryPoint();
-        var accessDenied = new ProblemSecurityHandlers.Denied();
+        var accessDenied = new ProblemSecurityHandlers.Denied(auditLog);
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(basic -> basic.disable())
@@ -45,6 +50,11 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(
                                 "/api/v1/system/**", "/actuator/health", "/actuator/health/**", "/actuator/info")
+                        .permitAll()
+                        // F-004 invitation links: preview and account setup are public (token = secret)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/invitations/*")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/invitations/*/account")
                         .permitAll()
                         .requestMatchers("/api/v1/me", "/api/v1/me/**")
                         .authenticated()
@@ -62,7 +72,7 @@ class SecurityConfiguration {
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDenied))
                 .addFilterAfter(
-                        new TenantResolutionFilter(userProvisioner, membershipAuthorities),
+                        new TenantResolutionFilter(userProvisioner, membershipAuthorities, organizationApi),
                         BearerTokenAuthenticationFilter.class);
         return http.build();
     }

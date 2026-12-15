@@ -3,10 +3,14 @@ package com.myschool.shared.internal.web;
 import com.myschool.shared.logging.LogSafe;
 import com.myschool.shared.web.ApiProblem;
 import com.myschool.shared.web.ApiProblemException;
+import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
+import com.myschool.shared.web.RateLimitedException;
+import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -23,6 +27,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -39,7 +44,43 @@ class ProblemExceptionHandler extends ResponseEntityExceptionHandler {
         if (ex.getStatus().is5xxServerError()) {
             log.error("API problem {}: {}", ex.getCode(), ex.getMessage());
         }
-        return problem(ApiProblem.of(ex.getStatus(), ex.getCode(), path(request)));
+        ProblemDetail detail = ApiProblem.of(ex.getStatus(), ex.getCode(), path(request));
+        if (ex instanceof FieldValidationException invalid) {
+            ApiProblem.withErrors(detail, invalid.getErrors());
+        }
+        ResponseEntity<Object> response = problem(detail);
+        if (ex instanceof RateLimitedException limited) {
+            return ResponseEntity.status(response.getStatusCode())
+                    .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                    .header(HttpHeaders.RETRY_AFTER, Long.toString(limited.getRetryAfterSeconds()))
+                    .body(response.getBody());
+        }
+        return response;
+    }
+
+    /** Bean validation of path/query parameters (generated {@code @Validated} interfaces, AOP variant). */
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<Object> handleConstraintViolation(ConstraintViolationException ex, NativeWebRequest request) {
+        ProblemDetail problem = ApiProblem.of(HttpStatus.BAD_REQUEST, ProblemCodes.REQUEST_INVALID, path(request));
+        List<ApiProblem.FieldError> errors = ex.getConstraintViolations().stream()
+                .map(violation -> new ApiProblem.FieldError(
+                        lastNode(violation.getPropertyPath().toString()),
+                        constraintCode(
+                                violation
+                                        .getConstraintDescriptor()
+                                        .getAnnotation()
+                                        .annotationType()
+                                        .getSimpleName(),
+                                violation.getInvalidValue())))
+                .toList();
+        ApiProblem.withErrors(problem, errors);
+        return problem(problem);
+    }
+
+    /** Concurrent update detected by JPA {@code @Version}: {@code 409 resource.conflict}. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<Object> handleOptimisticLock(OptimisticLockingFailureException ex, NativeWebRequest request) {
+        return problem(ApiProblem.of(HttpStatus.CONFLICT, ProblemCodes.RESOURCE_CONFLICT, path(request)));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -70,6 +111,23 @@ class ProblemExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(problem);
     }
 
+    /** Bean validation of path/query parameters (Spring MVC built-in method validation variant). */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = ApiProblem.of(HttpStatus.BAD_REQUEST, ProblemCodes.REQUEST_INVALID, path(request));
+        List<ApiProblem.FieldError> errors = new java.util.ArrayList<>();
+        ex.getParameterValidationResults()
+                .forEach(result -> result.getResolvableErrors()
+                        .forEach(error -> errors.add(new ApiProblem.FieldError(
+                                result.getMethodParameter().getParameterName(),
+                                constraintCode(
+                                        error.getCodes() == null ? null : lastCode(error.getCodes()),
+                                        result.getArgument())))));
+        ApiProblem.withErrors(problem, errors);
+        return problem(problem);
+    }
+
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -95,15 +153,46 @@ class ProblemExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static String fieldCode(FieldError error) {
-        String constraint = error.getCode();
-        return "NotNull".equals(constraint) || "NotBlank".equals(constraint) || "NotEmpty".equals(constraint)
-                ? ProblemCodes.VALIDATION_REQUIRED
-                : ProblemCodes.VALIDATION_INVALID;
+        return constraintCode(error.getCode(), error.getRejectedValue());
     }
 
+    /**
+     * Field code of a bean-validation constraint: required, too long, format (pattern/email) or invalid.
+     * A {@code Size} violation of a non-empty value is "too long" (every {@code minLength} of the
+     * contract is 1, so a too-short value is an empty one, i.e. "required").
+     */
+    static String constraintCode(@Nullable String constraint, @Nullable Object value) {
+        if (constraint == null) {
+            return ProblemCodes.VALIDATION_INVALID;
+        }
+        return switch (constraint) {
+            case "NotNull", "NotBlank", "NotEmpty" -> ProblemCodes.VALIDATION_REQUIRED;
+            case "Size" -> isEmpty(value) ? ProblemCodes.VALIDATION_REQUIRED : ProblemCodes.VALIDATION_TOO_LONG;
+            case "Pattern", "Email" -> ProblemCodes.VALIDATION_FORMAT;
+            default -> ProblemCodes.VALIDATION_INVALID;
+        };
+    }
+
+    private static boolean isEmpty(@Nullable Object value) {
+        return value == null
+                || (value instanceof CharSequence text && text.isEmpty())
+                || (value instanceof java.util.Collection<?> collection && collection.isEmpty());
+    }
+
+    private static String lastCode(String[] codes) {
+        // codes go from specific ("Size.target.field") to generic ("Size")
+        return codes[codes.length - 1];
+    }
+
+    private static String lastNode(String propertyPath) {
+        int dot = propertyPath.lastIndexOf('.');
+        return dot < 0 ? propertyPath : propertyPath.substring(dot + 1);
+    }
+
+    /** Request path for {@code instance}; secret invitation tokens are masked (F-004 design 6.6). */
     private static @Nullable String path(WebRequest request) {
         return request instanceof ServletWebRequest servlet
-                ? servlet.getRequest().getRequestURI()
+                ? LogSafe.maskPath(servlet.getRequest().getRequestURI())
                 : null;
     }
 }

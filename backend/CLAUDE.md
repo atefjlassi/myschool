@@ -39,6 +39,8 @@ com.myschool.<module>
 - Every controller method has `@PreAuthorize` with an explicit role. No endpoint is open by default.
 - Errors: RFC 9457 `ProblemDetail`, with an i18n `code` (frontend translates; backend never returns user-facing FR/AR text except in generated PDFs).
 - Native/JdbcClient queries on `membership` must always filter `tenant_id` (the self-read policy also returns the caller's rows in other tenants).
+- Native/JdbcClient queries on `invitation` must always filter `tenant_id` or `token_hash` (the `invitation_token_read` policy exposes the row matching the current token hash).
+- Audit: use `AuditLog` (`record` in the business transaction, `recordIndependently`/`guard` for denied/error); never write PII into audit rows (ADR-0010).
 - Schema changes only via Flyway: `src/main/resources/db/migration/V<yyyyMMddHHmm>__<snake_description>.sql`. Never edit a committed migration.
 - No PII in logs (names, phone numbers, CIN).
 

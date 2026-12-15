@@ -88,6 +88,24 @@ class LocalSeedIT {
         }
     }
 
+    // F-004: readable slugs, plan, and one pending invitation for El Amal with the documented dev token
+    @Test
+    void seed_f004_slugsPlanAndDevInvitation() {
+        assertThat(fixture.asOwner(() -> fixture.owner()
+                        .sql("SELECT slug FROM organization ORDER BY slug")
+                        .query(String.class)
+                        .list()))
+                .containsExactly("el-amal", "les-oliviers");
+        assertThat(fixture.asOwner(() -> fixture.owner()
+                        .sql(
+                                "SELECT tenant_id::text || ':' || status || ':' || email FROM invitation WHERE token_hash = ?")
+                        .param(com.myschool.testsupport.InvitationFixture.hash(
+                                "dev-only-invitation-token-el-amal-owner-b00"))
+                        .query(String.class)
+                        .single()))
+                .isEqualTo(ORG_B + ":PENDING:owner.b@myschool.local");
+    }
+
     private long count(String sql) {
         return fixture.asOwner(() -> fixture.owner().sql(sql).query(Long.class).single());
     }

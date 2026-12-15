@@ -1,5 +1,6 @@
 package com.myschool.shared.web;
 
+import com.myschool.shared.logging.LogSafe;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -53,7 +54,7 @@ public final class ApiProblem {
     public static void write(
             HttpServletRequest request, HttpServletResponse response, HttpStatusCode status, String code)
             throws IOException {
-        ProblemDetail problem = of(status, code, request.getRequestURI());
+        ProblemDetail problem = of(status, code, LogSafe.maskPath(request.getRequestURI()));
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());

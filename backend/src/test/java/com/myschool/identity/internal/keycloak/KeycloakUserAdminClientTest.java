@@ -134,4 +134,92 @@ class KeycloakUserAdminClientTest {
                     assertThat(e.getCode()).isEqualTo("identity.providerUnavailable");
                 });
     }
+
+    // ------------------------------------------------------------------ F-004 account setup
+
+    // F-004 AC-3: exact email search, id of the matching user
+    @Test
+    void findUserIdByEmail_match_returnsId() {
+        server.expect(requestTo(BASE + "/users?email=owner%2Bx%40example.tn&exact=true"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(
+                        "[{\"id\":\"kc-1\",\"email\":\"owner+x@example.tn\"}]", MediaType.APPLICATION_JSON));
+
+        assertThat(client.findUserIdByEmail("owner+x@example.tn")).contains("kc-1");
+    }
+
+    @Test
+    void findUserIdByEmail_none_empty() {
+        server.expect(requestTo(BASE + "/users?email=owner%40example.tn&exact=true"))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        assertThat(client.findUserIdByEmail("owner@example.tn")).isEmpty();
+    }
+
+    // F-004 AC-3 / design 8: username = email, verified (design 6.4 fallback), locale, never roles/groups/credentials
+    @Test
+    void createUser_created_returnsIdFromLocationAndSendsNoRoles() {
+        server.expect(requestTo(BASE + "/users"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.username").value("owner@example.tn"))
+                .andExpect(jsonPath("$.email").value("owner@example.tn"))
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.emailVerified").value(true))
+                .andExpect(jsonPath("$.attributes.locale[0]").value("ar"))
+                .andExpect(jsonPath("$.realmRoles").doesNotExist())
+                .andExpect(jsonPath("$.clientRoles").doesNotExist())
+                .andExpect(jsonPath("$.groups").doesNotExist())
+                .andExpect(jsonPath("$.credentials").doesNotExist())
+                .andRespond(withStatus(HttpStatus.CREATED).location(java.net.URI.create(BASE + "/users/new-kc-id")));
+
+        assertThat(client.createUser("owner@example.tn", "ar")).isEqualTo("new-kc-id");
+        assertThat(KeycloakUserAdminClient.newUserRepresentation("a@b.tn", "fr"))
+                .containsOnlyKeys("username", "email", "enabled", "emailVerified", "attributes");
+    }
+
+    // F-004 design 6.4: a concurrent creation (409) is resolved by reading the user
+    @Test
+    void createUser_conflict_rereadsExistingUser() {
+        server.expect(requestTo(BASE + "/users")).andRespond(withStatus(HttpStatus.CONFLICT));
+        server.expect(requestTo(BASE + "/users?email=owner%40example.tn&exact=true"))
+                .andRespond(
+                        withSuccess("[{\"id\":\"kc-2\",\"email\":\"owner@example.tn\"}]", MediaType.APPLICATION_JSON));
+
+        assertThat(client.createUser("owner@example.tn", "fr")).isEqualTo("kc-2");
+    }
+
+    // F-004 AC-3: client_id, encoded redirect_uri, lifespan, actions body
+    @Test
+    void executeActionsEmail_put_sendsActionsAndRedirect() {
+        String redirect = "http://localhost:3000/fr/invitations/" + "a".repeat(43) + "/accept";
+        server.expect(requestTo(BASE + "/users/kc-1/execute-actions-email?client_id=myschool-web&redirect_uri="
+                        + java.net.URLEncoder.encode(redirect, java.nio.charset.StandardCharsets.UTF_8)
+                        + "&lifespan=86400"))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$[0]").value("UPDATE_PROFILE"))
+                .andExpect(jsonPath("$[1]").value("UPDATE_PASSWORD"))
+                .andRespond(withNoContent());
+
+        client.executeActionsEmail(
+                "kc-1",
+                java.util.List.of(KeycloakUserAdminClient.UPDATE_PROFILE, KeycloakUserAdminClient.UPDATE_PASSWORD),
+                "myschool-web",
+                redirect,
+                86400);
+
+        server.verify();
+    }
+
+    // F-004: Keycloak failure -> 503, no email nor Keycloak id in logs
+    @Test
+    void executeActionsEmail_serverError_503WithoutPersonalData(CapturedOutput output) {
+        server.expect(requestTo(org.hamcrest.Matchers.startsWith(BASE + "/users/kc-secret-id/")))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        assertThatThrownBy(() -> client.executeActionsEmail(
+                        "kc-secret-id", java.util.List.of("UPDATE_PASSWORD"), "myschool-web", "http://x/y", 60))
+                .isInstanceOf(ApiProblemException.class)
+                .hasFieldOrPropertyWithValue("code", "identity.providerUnavailable");
+        assertThat(output.getAll()).contains("status 500").doesNotContain("kc-secret-id");
+    }
 }

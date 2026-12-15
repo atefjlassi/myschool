@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -36,5 +37,12 @@ public class TenantProbeController {
                 .query(UUID.class)
                 .list();
         return Map.of("tenantId", tenantContext.requireTenant(), "membershipTenantIds", rows);
+    }
+
+    /** Write probe (F-004 AC-8): a tenant {@code POST}, rejected while the organization is SUSPENDED. */
+    @PostMapping(PATH)
+    @PreAuthorize("hasRole('OWNER')")
+    public Map<String, Object> write() {
+        return Map.of("tenantId", tenantContext.requireTenant());
     }
 }

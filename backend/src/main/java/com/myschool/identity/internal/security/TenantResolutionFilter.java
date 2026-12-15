@@ -1,6 +1,8 @@
 package com.myschool.identity.internal.security;
 
 import com.myschool.identity.internal.domain.Grant;
+import com.myschool.platform.OrganizationApi;
+import com.myschool.platform.OrganizationStatus;
 import com.myschool.shared.logging.LogSafe;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.tenant.TenantScope;
@@ -19,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -38,7 +41,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *   <li>if the {@code tenant_id} claim has active memberships, binds the tenant and replaces the
  *       authentication with {@code ROLE_<role>} authorities (+ {@code ROLE_PLATFORM_ADMIN});
  *   <li>on tenant-required paths, answers {@code 403 tenant.missing} / {@code tenant.forbidden}
- *       (also for {@code PLATFORM_ADMIN}: no implicit bypass);
+ *       (also for {@code PLATFORM_ADMIN}: no implicit bypass), {@code organization.archived} (an
+ *       archived organization is never the active tenant) and, for writes, {@code
+ *       organization.suspended} (F-004 AC-8/AC-9; status cached 30 s);
  *   <li>always clears the scope at the end of the request.
  * </ol>
  *
@@ -48,8 +53,17 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @RequiredArgsConstructor
 public class TenantResolutionFilter extends OncePerRequestFilter {
 
+    /** Read-only {@code POST}s of tenant endpoints, still allowed while SUSPENDED (none yet). */
+    static final Set<String> READ_ONLY_POSTS = Set.of();
+
+    private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
+
     private final UserProvisioner userProvisioner;
     private final MembershipAuthorities membershipAuthorities;
+    private final OrganizationApi organizationApi;
+
+    /** Result of the resolution: the principal and the status of the claimed tenant, if a member. */
+    private record Resolution(CurrentUser user, @Nullable OrganizationStatus tenantStatus) {}
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -60,20 +74,17 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
             return;
         }
         try {
-            CurrentUser currentUser;
+            Resolution resolution;
             try {
-                currentUser = resolve(jwtAuthentication);
+                resolution = resolve(jwtAuthentication);
             } catch (RuntimeException e) {
                 log.error("Tenant resolution failed: {}", e.getClass().getName(), LogSafe.sanitize(e));
                 ApiProblem.write(request, response, HttpStatus.INTERNAL_SERVER_ERROR, ProblemCodes.SERVER_ERROR);
                 return;
             }
-            if (PathClass.of(request) == PathClass.TENANT_REQUIRED && currentUser.tenantId() == null) {
-                String code = MySchoolJwtAuthenticationConverter.tenantClaim(jwtAuthentication.getToken())
-                                .isPresent()
-                        ? ProblemCodes.TENANT_FORBIDDEN
-                        : ProblemCodes.TENANT_MISSING;
-                ApiProblem.write(request, response, HttpStatus.FORBIDDEN, code);
+            String rejection = rejection(request, jwtAuthentication, resolution);
+            if (rejection != null) {
+                ApiProblem.write(request, response, HttpStatus.FORBIDDEN, rejection);
                 return;
             }
             chain.doFilter(request, response);
@@ -82,7 +93,42 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
         }
     }
 
-    private CurrentUser resolve(JwtAuthenticationToken jwtAuthentication) {
+    /**
+     * Code of the 403 for tenant-required paths, or null: no active tenant ({@code tenant.missing} /
+     * {@code tenant.forbidden}, or {@code organization.archived} when the claimed organization is
+     * archived, F-004 AC-9), or a write on a suspended organization ({@code organization.suspended},
+     * AC-8; reads continue).
+     */
+    private static @Nullable String rejection(
+            HttpServletRequest request, JwtAuthenticationToken jwtAuthentication, Resolution resolution) {
+        if (PathClass.of(request) != PathClass.TENANT_REQUIRED) {
+            return null;
+        }
+        if (resolution.tenantStatus() == OrganizationStatus.ARCHIVED) {
+            return ProblemCodes.ORGANIZATION_ARCHIVED;
+        }
+        if (resolution.user().tenantId() == null) {
+            return MySchoolJwtAuthenticationConverter.tenantClaim(jwtAuthentication.getToken())
+                            .isPresent()
+                    ? ProblemCodes.TENANT_FORBIDDEN
+                    : ProblemCodes.TENANT_MISSING;
+        }
+        if (resolution.tenantStatus() == OrganizationStatus.SUSPENDED && isWrite(request)) {
+            return ProblemCodes.ORGANIZATION_SUSPENDED;
+        }
+        return null;
+    }
+
+    private static boolean isWrite(HttpServletRequest request) {
+        String method = request.getMethod();
+        if (READ_METHODS.contains(method)) {
+            return false;
+        }
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return !("POST".equals(method) && READ_ONLY_POSTS.contains(path));
+    }
+
+    private Resolution resolve(JwtAuthenticationToken jwtAuthentication) {
         Jwt jwt = jwtAuthentication.getToken();
         boolean platformAdmin = MySchoolJwtAuthenticationConverter.isPlatformAdmin(jwt);
         UUID userId = userProvisioner.ensureUser(jwt);
@@ -92,6 +138,13 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
         Set<Grant> grants = claimTenant
                 .map(tenantId -> membershipAuthorities.load(userId, tenantId))
                 .orElse(Set.of());
+        // Status only for members: a non-member learns nothing about the organization.
+        OrganizationStatus tenantStatus = grants.isEmpty()
+                ? null
+                : organizationApi.findStatus(claimTenant.orElseThrow()).orElse(null);
+        if (tenantStatus == OrganizationStatus.ARCHIVED) {
+            grants = Set.of(); // an archived organization is never the active tenant (AC-9)
+        }
         UUID activeTenant = grants.isEmpty() ? null : claimTenant.orElseThrow();
         if (activeTenant != null) {
             TenantContextHolder.bind(TenantScope.tenant(userId, activeTenant));
@@ -108,7 +161,7 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(resolved);
         SecurityContextHolder.setContext(context);
-        return currentUser;
+        return new Resolution(currentUser, tenantStatus);
     }
 
     /** Path classes of F-002 design section 5.1 (fail closed: unknown API paths require a tenant). */
@@ -126,6 +179,9 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
                 return PUBLIC;
             }
             if (path.equals("/api/v1/me") || path.startsWith("/api/v1/me/")) {
+                return TENANT_OPTIONAL;
+            }
+            if (path.startsWith("/api/v1/invitations/")) {
                 return TENANT_OPTIONAL;
             }
             if (path.startsWith("/api/v1/platform/")) {

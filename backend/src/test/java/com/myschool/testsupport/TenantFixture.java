@@ -1,8 +1,10 @@
 package com.myschool.testsupport;
 
 import com.myschool.TestcontainersConfiguration;
+import com.myschool.identity.internal.invitation.PublicInvitationRateLimiter;
 import com.myschool.identity.internal.security.MembershipAuthorities;
 import com.myschool.identity.internal.security.UserProvisioner;
+import com.myschool.platform.internal.service.OrganizationStatusCache;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.tenant.TenantScope;
 import java.util.List;
@@ -60,6 +62,9 @@ public class TenantFixture {
     private final TenantContext tenantContext;
     private final UserProvisioner userProvisioner;
     private final MembershipAuthorities membershipAuthorities;
+    private final OrganizationStatusCache organizationStatusCache;
+    private final RecordingEmailSender emailSender;
+    private final PublicInvitationRateLimiter publicInvitationRateLimiter;
 
     public TenantFixture(
             PostgreSQLContainer postgres,
@@ -67,7 +72,10 @@ public class TenantFixture {
             TestJwtIssuer jwtIssuer,
             TenantContext tenantContext,
             UserProvisioner userProvisioner,
-            MembershipAuthorities membershipAuthorities) {
+            MembershipAuthorities membershipAuthorities,
+            OrganizationStatusCache organizationStatusCache,
+            RecordingEmailSender emailSender,
+            PublicInvitationRateLimiter publicInvitationRateLimiter) {
         DriverManagerDataSource ownerDataSource = new DriverManagerDataSource(
                 postgres.getJdbcUrl(),
                 TestcontainersConfiguration.OWNER_USER,
@@ -79,12 +87,19 @@ public class TenantFixture {
         this.tenantContext = tenantContext;
         this.userProvisioner = userProvisioner;
         this.membershipAuthorities = membershipAuthorities;
+        this.organizationStatusCache = organizationStatusCache;
+        this.emailSender = emailSender;
+        this.publicInvitationRateLimiter = publicInvitationRateLimiter;
     }
 
-    /** Truncates the F-002 tables and recreates both tenants, users and memberships. */
+    /**
+     * Truncates the tables (incl. F-004 invitation and audit_event) and recreates both tenants, users
+     * and memberships; clears caches and the recorded emails.
+     */
     public void reset() {
         asOwner(() -> {
-            owner.sql("TRUNCATE membership, app_user, organization CASCADE").update();
+            owner.sql("TRUNCATE invitation, membership, app_user, organization, audit_event CASCADE")
+                    .update();
             insertOrganization(ORG_A, ORG_A_NAME_FR, ORG_A_NAME_AR);
             insertOrganization(ORG_B, ORG_B_NAME_FR, null);
             insertOrganization(ORG_WITHOUT_MEMBERS, "École Gamma", null);
@@ -102,6 +117,9 @@ public class TenantFixture {
         });
         userProvisioner.invalidateAll();
         membershipAuthorities.evictAll();
+        organizationStatusCache.evictAll();
+        emailSender.reset();
+        publicInvitationRateLimiter.reset();
         SecurityContextHolder.clearContext();
         TenantTestSupport.clear();
     }
@@ -153,6 +171,32 @@ public class TenantFixture {
         return owner;
     }
 
+    /** Sets an organization's status directly (owner connection) and evicts the status cache. */
+    public void setOrganizationStatus(UUID organizationId, String status) {
+        asOwner(() -> owner.sql("UPDATE organization SET status = ? WHERE id = ?")
+                .params(status, organizationId)
+                .update());
+        organizationStatusCache.evictAll();
+    }
+
+    /** {@code audit_event} rows as seen by the owner (bypass), oldest first. */
+    public java.util.List<java.util.Map<String, Object>> auditRows() {
+        return asOwner(() -> owner.sql("SELECT * FROM audit_event ORDER BY occurred_at, id")
+                .query()
+                .listOfRows());
+    }
+
+    /** Audit rows of one action, oldest first. */
+    public java.util.List<java.util.Map<String, Object>> auditRows(String action) {
+        return auditRows().stream()
+                .filter(row -> action.equals(row.get("action")))
+                .toList();
+    }
+
+    public RecordingEmailSender emails() {
+        return emailSender;
+    }
+
     public void revokeMembership(UUID membershipId) {
         asOwner(() -> owner.sql("UPDATE membership SET status = 'REVOKED' WHERE id = ?")
                 .param(membershipId)
@@ -170,8 +214,10 @@ public class TenantFixture {
     }
 
     private void insertOrganization(UUID id, String nameFr, String nameAr) {
-        owner.sql("INSERT INTO organization (id, legal_name_fr, legal_name_ar, status) VALUES (?, ?, ?, 'ACTIVE')")
-                .params(id, nameFr, nameAr)
+        owner.sql("INSERT INTO organization (id, slug, legal_name_fr, legal_name_ar, status, phone,"
+                        + " plan_max_students, plan_expires_on)"
+                        + " VALUES (?, ?, ?, ?, 'ACTIVE', '+21671000000', 300, DATE '2027-09-30')")
+                .params(id, "org-" + id.toString().substring(34), nameFr, nameAr)
                 .update();
     }
 

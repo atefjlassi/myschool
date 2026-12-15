@@ -42,6 +42,7 @@ public class TestJwtIssuer {
         return token(claims -> {
             claims.subject(user.sub())
                     .claim("email", user.email())
+                    .claim("email_verified", true)
                     .claim("name", user.displayName())
                     .claim("preferred_username", user.email());
             if (tenantId != null) {

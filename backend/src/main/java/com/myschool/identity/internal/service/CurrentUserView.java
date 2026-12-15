@@ -2,6 +2,7 @@ package com.myschool.identity.internal.service;
 
 import com.myschool.identity.internal.domain.AppUser;
 import com.myschool.identity.internal.domain.Role;
+import com.myschool.platform.OrganizationPlan;
 import com.myschool.platform.OrganizationSummary;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -12,4 +13,5 @@ public record CurrentUserView(
         @Nullable OrganizationSummary activeTenant,
         List<Role> roles,
         List<OrganizationSummary> organizations,
-        boolean platformAdmin) {}
+        boolean platformAdmin,
+        @Nullable OrganizationPlan activeTenantPlan) {}

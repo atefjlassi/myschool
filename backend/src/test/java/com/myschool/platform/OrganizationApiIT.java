@@ -53,7 +53,8 @@ class OrganizationApiIT {
     void organization_insertWithoutStatus_defaultsToTrial() {
         UUID id = UUID.randomUUID();
         fixture.asOwner(() -> fixture.owner()
-                .sql("INSERT INTO organization (id, legal_name_fr) VALUES (?, 'École Delta')")
+                .sql("INSERT INTO organization (id, slug, legal_name_fr, phone, plan_max_students, plan_expires_on)"
+                        + " VALUES (?, 'ecole-delta', 'École Delta', '+21671000000', 10, DATE '2027-01-01')")
                 .param(id)
                 .update());
 
@@ -68,7 +69,9 @@ class OrganizationApiIT {
     @ValueSource(strings = {"00000000-0000-0000-0000-000000000000", "ffffffff-ffff-ffff-ffff-ffffffffffff"})
     void organization_insertSentinelId_rejected(String sentinel) {
         assertThatThrownBy(() -> fixture.asOwner(() -> fixture.owner()
-                        .sql("INSERT INTO organization (id, legal_name_fr) VALUES (?::uuid, 'Sentinel')")
+                        .sql("INSERT INTO organization (id, slug, legal_name_fr, phone, plan_max_students,"
+                                + " plan_expires_on) VALUES (?::uuid, 'sentinel', 'Sentinel', '+21671000000', 10,"
+                                + " DATE '2027-01-01')")
                         .param(sentinel)
                         .update()))
                 .isInstanceOf(DataIntegrityViolationException.class)

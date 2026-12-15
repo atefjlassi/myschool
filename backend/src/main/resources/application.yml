@@ -47,6 +47,26 @@ spring:
     # out of module detection so every module can implement generated interfaces.
     detection-strategy: explicitly-annotated
 
+# F-004 (design 12)
+myschool:
+  # Frontend base URL: invitation links and Keycloak execute-actions redirects
+  app-url: ${APP_URL}
+  mail:
+    # smtp (local: Mailpit) | brevo (other environments; BREVO_API_KEY required, startup fails otherwise)
+    provider: ${MAIL_PROVIDER:brevo}
+    # Same sender as the Keycloak realm SMTP settings (AC-16)
+    from: ${MAIL_FROM:no-reply@myschool.local}
+    from-name: MySchool
+    brevo:
+      api-key: ${BREVO_API_KEY:}
+      base-url: https://api.brevo.com
+  invitation:
+    validity: P7D
+    account-email-lifespan: PT24H
+    account-email-cooldown: PT5M
+    keycloak-client-id: myschool-web
+    public-rate-limit-per-minute: 300
+
 server:
   error:
     include-stacktrace: never

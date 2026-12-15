@@ -17,6 +17,22 @@ spring:
           keycloak:
             token-uri: http://keycloak.test/realms/myschool/protocol/openid-connect/token
 
+  # Never contacted: integration tests replace the EmailSender with RecordingEmailSender
+  # (SmtpEmailSenderIT talks to a Mailpit container itself).
+  mail:
+    host: mail.test
+    port: 1025
+
+myschool:
+  app-url: http://localhost:3000
+  mail:
+    provider: smtp
+
+management:
+  health:
+    mail:
+      enabled: false
+
 logging:
   structured:
     format:

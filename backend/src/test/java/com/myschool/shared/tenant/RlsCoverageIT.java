@@ -26,11 +26,17 @@ class RlsCoverageIT {
     private final TenantFixture fixture;
     private final EntityManagerFactory entityManagerFactory;
 
+    /**
+     * F-004 ADR-0010: {@code audit_event} has a {@code tenant_id} column but is not a tenant-isolated
+     * business table: append from any scope, read only under platform scope, written with JdbcClient.
+     */
+    private static final String AUDIT_EVENT = "audit_event";
+
     // AC-3
     @Test
     void tenantTables_all_haveRlsEnabledForcedAndTenantIsolationPolicy() {
         List<String> tenantTables = tenantTables();
-        assertThat(tenantTables).contains("membership");
+        assertThat(tenantTables).contains("membership", "invitation", AUDIT_EVENT);
 
         for (String table : tenantTables) {
             Map<String, Object> rls = fixture.owner()
@@ -41,6 +47,9 @@ class RlsCoverageIT {
                     .singleRow();
             assertThat(rls).as(table).containsEntry("relrowsecurity", true).containsEntry("relforcerowsecurity", true);
 
+            if (table.equals(AUDIT_EVENT)) {
+                continue; // per-table expectation below
+            }
             Map<String, Object> policy = fixture.owner()
                     .sql("SELECT cmd, permissive, qual, with_check FROM pg_policies"
                             + " WHERE schemaname = 'public' AND tablename = ? AND policyname = 'tenant_isolation'")
@@ -53,18 +62,43 @@ class RlsCoverageIT {
         }
     }
 
-    // AC-3: the only other policy is the read-only membership self-read (ADR-0009 section 4)
+    // AC-3 + F-004: the only other policies are the read-only membership self-read (ADR-0009 section 4),
+    // the read-only invitation token read (ADR-0011) and the audit append (ADR-0010)
     @Test
-    void policies_otherThanTenantIsolation_onlyMembershipSelfReadForSelect() {
+    void policies_otherThanTenantIsolation_onlyTheDocumentedExceptions() {
         List<Map<String, Object>> others = fixture.owner()
                 .sql("SELECT tablename, policyname, cmd FROM pg_policies"
-                        + " WHERE schemaname = 'public' AND policyname <> 'tenant_isolation'")
+                        + " WHERE schemaname = 'public' AND policyname <> 'tenant_isolation' ORDER BY tablename")
                 .query()
                 .listOfRows();
 
         assertThat(others)
-                .containsExactly(
-                        Map.of("tablename", "membership", "policyname", "membership_self_read", "cmd", "SELECT"));
+                .containsExactlyInAnyOrder(
+                        Map.of("tablename", "membership", "policyname", "membership_self_read", "cmd", "SELECT"),
+                        Map.of("tablename", "invitation", "policyname", "invitation_token_read", "cmd", "SELECT"),
+                        Map.of("tablename", AUDIT_EVENT, "policyname", "audit_append", "cmd", "INSERT"));
+    }
+
+    // F-004 AC-18 / AC-21 / ADR-0010: audit_event: tenant_isolation = SELECT under platform scope only,
+    // audit_append = INSERT WITH CHECK (true), nothing else
+    @Test
+    void auditEvent_policies_platformReadAndAppendOnly() {
+        List<Map<String, Object>> policies = fixture.owner()
+                .sql("SELECT policyname, cmd, qual, with_check FROM pg_policies"
+                        + " WHERE schemaname = 'public' AND tablename = ? ORDER BY policyname")
+                .param(AUDIT_EVENT)
+                .query()
+                .listOfRows();
+
+        assertThat(policies).hasSize(2);
+        assertThat(policies.get(0)).containsEntry("policyname", "audit_append").containsEntry("cmd", "INSERT");
+        assertThat(policies.get(0).get("with_check")).isEqualTo("true");
+        assertThat(policies.get(1))
+                .containsEntry("policyname", "tenant_isolation")
+                .containsEntry("cmd", "SELECT");
+        assertThat((String) policies.get(1).get("qual"))
+                .contains("app.platform")
+                .doesNotContain("app.tenant_id");
     }
 
     // AC-1 (database side): every table with tenant_id is mapped by a TenantAwareEntity
@@ -77,6 +111,9 @@ class RlsCoverageIT {
                         Collectors.toMap(type -> type.getAnnotation(Table.class).name(), Function.identity()));
 
         for (String table : tenantTables()) {
+            if (table.equals(AUDIT_EVENT)) {
+                continue; // written by shared AuditLog with JdbcClient, not an entity (ADR-0010)
+            }
             assertThat(entitiesByTable).as("entity for " + table).containsKey(table);
             assertThat(TenantAwareEntity.class).as(table).isAssignableFrom(entitiesByTable.get(table));
         }

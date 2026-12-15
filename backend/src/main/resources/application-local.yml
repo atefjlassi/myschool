@@ -31,6 +31,16 @@ spring:
           keycloak:
             token-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/myschool}/protocol/openid-connect/token
 
+  # Mailpit (docker compose): http://localhost:8025
+  mail:
+    host: ${MAILPIT_HOST:localhost}
+    port: ${MAILPIT_SMTP_PORT:1025}
+
+myschool:
+  app-url: ${APP_URL:http://localhost:3000}
+  mail:
+    provider: ${MAIL_PROVIDER:smtp}
+
 management:
   endpoint:
     health:

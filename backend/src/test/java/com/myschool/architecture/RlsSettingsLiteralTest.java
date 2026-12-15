@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +25,14 @@ class RlsSettingsLiteralTest {
     private static final Path ALLOWED = Path.of("src/main/java/com/myschool/shared/tenant/internal");
     private static final List<String> FORBIDDEN = List.of("set_config", "app.platform", "app.tenant_id", "app.user_id");
 
+    /**
+     * F-004 design 2.3 / ADR-0011: the invitation token lookup sets its own (read-only policy) setting,
+     * so it may contain {@code set_config} — and none of the tenant/platform settings.
+     */
+    private static final Map<Path, Set<String>> ALLOWED_TOKENS = Map.of(
+            Path.of("src/main/java/com/myschool/identity/internal/invitation/InvitationTokenLookup.java"),
+            Set.of("set_config"));
+
     @Test
     void mainSources_outsideTenantInternal_neverUseRlsSettingLiterals() throws IOException {
         List<String> violations = new ArrayList<>();
@@ -32,7 +42,9 @@ class RlsSettingsLiteralTest {
                     continue;
                 }
                 for (String literal : stringLiterals(Files.readString(file, StandardCharsets.UTF_8))) {
+                    Set<String> allowed = ALLOWED_TOKENS.getOrDefault(file, Set.of());
                     FORBIDDEN.stream()
+                            .filter(token -> !allowed.contains(token))
                             .filter(literal::contains)
                             .forEach(token -> violations.add(file + ": \"" + token + "\""));
                 }

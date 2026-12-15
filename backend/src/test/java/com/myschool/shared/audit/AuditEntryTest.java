@@ -1,0 +1,84 @@
+package com.myschool.shared.audit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.myschool.shared.web.ApiProblemException;
+import java.lang.reflect.RecordComponent;
+import java.util.Arrays;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+
+/** F-004 AC-17 / AC-19: audit entry validation, no free text, failure mapping of {@code guard}. */
+class AuditEntryTest {
+
+    // AC-17
+    @Test
+    void builder_validEntry_defaultsToOk() {
+        UUID id = UUID.randomUUID();
+        AuditEntry entry = AuditEntry.builder("organization.created")
+                .tenantId(id)
+                .target("ORGANIZATION", id)
+                .build();
+
+        assertThat(entry.outcome()).isEqualTo(AuditOutcome.OK);
+        assertThat(entry.withOutcome(AuditOutcome.ERROR, "organization.slugTaken")
+                        .errorCode())
+                .isEqualTo("organization.slugTaken");
+    }
+
+    // AC-17: codes only (an email or free text cannot be an action, target type or error code)
+    @Test
+    void builder_invalidFields_rejected() {
+        assertThatThrownBy(() -> AuditEntry.builder("Organization created").build())
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AuditEntry.builder("organization.created")
+                        .target("owner@example.tn", null)
+                        .build())
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AuditEntry.builder("organization.created")
+                        .errorCode("owner@example.tn")
+                        .build())
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AuditEntry.builder("organization.created")
+                        .reason("x".repeat(201))
+                        .build())
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // AC-17 (AuditNoPii): the only String components are action, targetType, reason, errorCode
+    @Test
+    void auditEntry_stringComponents_onlyCodesAndReason() {
+        assertThat(Arrays.stream(AuditEntry.class.getRecordComponents())
+                        .filter(component -> component.getType() == String.class)
+                        .map(RecordComponent::getName))
+                .containsExactlyInAnyOrder("action", "targetType", "reason", "errorCode");
+    }
+
+    // AC-19: failure mapping of guard
+    @Test
+    void failure_exceptionTypes_mappedToOutcomeAndCode() {
+        AuditEntry template = AuditEntry.builder("organization.updated").build();
+
+        assertThat(AuditLog.failure(template, new AccessDeniedException("x")))
+                .extracting(AuditEntry::outcome, AuditEntry::errorCode)
+                .containsExactly(AuditOutcome.DENIED, "auth.forbidden");
+        assertThat(AuditLog.failure(
+                        template, new ApiProblemException(HttpStatus.FORBIDDEN, "invitation.emailMismatch", "x")))
+                .extracting(AuditEntry::outcome, AuditEntry::errorCode)
+                .containsExactly(AuditOutcome.DENIED, "invitation.emailMismatch");
+        assertThat(AuditLog.failure(
+                        template, new ApiProblemException(HttpStatus.CONFLICT, "organization.invalidTransition", "x")))
+                .extracting(AuditEntry::outcome, AuditEntry::errorCode)
+                .containsExactly(AuditOutcome.ERROR, "organization.invalidTransition");
+        assertThat(AuditLog.failure(template, new OptimisticLockingFailureException("x")))
+                .extracting(AuditEntry::outcome, AuditEntry::errorCode)
+                .containsExactly(AuditOutcome.ERROR, "resource.conflict");
+        assertThat(AuditLog.failure(template, new IllegalStateException("owner@example.tn")))
+                .extracting(AuditEntry::outcome, AuditEntry::errorCode)
+                .containsExactly(AuditOutcome.ERROR, "server.error");
+    }
+}

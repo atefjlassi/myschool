@@ -69,6 +69,16 @@
             <artifactId>caffeine</artifactId>
         </dependency>
 
+        <!-- Email (F-004): SMTP adapter (Mailpit locally) + Thymeleaf FR/AR templates rendered by us -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
         <!-- Security: Keycloak resource server (ADR-0003) + client credentials for the Keycloak admin API -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

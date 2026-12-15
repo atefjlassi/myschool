@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${subject}">Invitation</title>
+</head>
+<body style="font-family: Arial, sans-serif; color: #1f2937;">
+<p>Bonjour,</p>
+<p>Vous êtes invité(e) à rejoindre <strong th:text="${organizationName}">École</strong> sur MySchool
+    en tant que <strong th:text="${roleLabel}">propriétaire</strong>.</p>
+<p><a th:href="${link}" href="#" style="display: inline-block; padding: 10px 16px; background: #1d4ed8; color: #ffffff; text-decoration: none; border-radius: 6px;">Accepter l'invitation</a></p>
+<p>Ce lien est personnel et valable jusqu'au <span th:text="${expiresOn}">01/01/2027</span>.</p>
+<p style="font-size: 12px; color: #6b7280;">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>
+    <span th:text="${link}">https://</span></p>
+<p style="font-size: 12px; color: #6b7280;">Si vous n'attendiez pas cette invitation, ignorez ce message.</p>
+<p>MySchool</p>
+</body>
+</html>

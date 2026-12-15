@@ -3,6 +3,7 @@ package com.myschool.identity.internal.web;
 import com.myschool.api.model.CurrentUser;
 import com.myschool.api.model.Locale;
 import com.myschool.api.model.MembershipRole;
+import com.myschool.api.model.OrganizationPlan;
 import com.myschool.api.model.OrganizationStatus;
 import com.myschool.api.model.OrganizationSummary;
 import com.myschool.api.model.UserProfile;
@@ -30,6 +31,11 @@ final class IdentityWebMapper {
                         .map(role -> MembershipRole.fromValue(role.name()))
                         .toList()));
         view.organizations().forEach(organization -> dto.addOrganizationsItem(toDto(organization)));
+        if (view.activeTenantPlan() != null) {
+            dto.activeTenantPlan(new OrganizationPlan(
+                    view.activeTenantPlan().maxStudents(),
+                    view.activeTenantPlan().expiresOn()));
+        }
         return dto;
     }
 

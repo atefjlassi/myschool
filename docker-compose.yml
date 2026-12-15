@@ -1,4 +1,4 @@
-# Local development stack (F-001, F-002). Values come from `.env` (copy of `.env.example`).
+# Local development stack (F-001, F-002, F-004). Values come from `.env` (copy of `.env.example`).
 #   docker compose up -d
 name: myschool
 
@@ -42,6 +42,15 @@ services:
       MYSCHOOL_WEB_CLIENT_SECRET: ${MYSCHOOL_WEB_CLIENT_SECRET:?set MYSCHOOL_WEB_CLIENT_SECRET in .env}
       # Realm placeholder name; the value is the backend's KEYCLOAK_ADMIN_CLIENT_SECRET (one name in .env).
       MYSCHOOL_BACKEND_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET in .env}
+      # F-004 AC-14/AC-16: realm smtpServer placeholders. Locally Mailpit (no TLS, no auth);
+      # other environments use the Brevo SMTP relay, provisioned separately (password from the vault).
+      KC_SMTP_HOST: ${KC_SMTP_HOST:-mailpit}
+      KC_SMTP_PORT: ${KC_SMTP_PORT:-1025}
+      KC_SMTP_STARTTLS: ${KC_SMTP_STARTTLS:-false}
+      KC_SMTP_AUTH: ${KC_SMTP_AUTH:-false}
+      KC_SMTP_USER: ${KC_SMTP_USER:-}
+      KC_SMTP_PASSWORD: ${KC_SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@myschool.local}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
@@ -57,6 +66,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck:
       # The image has no curl/wget: probe the management port (9000) with bash /dev/tcp.
       test:

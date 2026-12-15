@@ -8,7 +8,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.myschool.identity.internal.domain.MembershipQueries;
 import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
 import com.myschool.identity.internal.security.CurrentUser;
+import com.myschool.platform.OrganizationApi;
+import com.myschool.platform.OrganizationStatus;
 import com.myschool.shared.web.ApiProblemException;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,9 @@ class ActiveTenantServiceTest {
     @Mock
     private KeycloakUserAdminClient keycloakUserAdminClient;
 
+    @Mock
+    private OrganizationApi organizationApi;
+
     @InjectMocks
     private ActiveTenantService service;
 
@@ -42,6 +48,20 @@ class ActiveTenantServiceTest {
         service.setActiveTenant(USER, ORGANIZATION);
 
         verify(keycloakUserAdminClient).setActiveTenant(USER.userId(), "kc-sub", ORGANIZATION);
+    }
+
+    // F-004 AC-9: archived organization -> 403 organization.archived, Keycloak not called
+    @Test
+    void setActiveTenant_archivedOrganization_throwsArchivedWithoutCallingKeycloak() {
+        given(membershipQueries.hasActiveMembership(USER.userId(), ORGANIZATION))
+                .willReturn(true);
+        given(organizationApi.findStatus(ORGANIZATION)).willReturn(Optional.of(OrganizationStatus.ARCHIVED));
+
+        assertThatThrownBy(() -> service.setActiveTenant(USER, ORGANIZATION))
+                .isInstanceOf(ApiProblemException.class)
+                .hasFieldOrPropertyWithValue("status", HttpStatus.FORBIDDEN)
+                .hasFieldOrPropertyWithValue("code", "organization.archived");
+        verifyNoInteractions(keycloakUserAdminClient);
     }
 
     // AC-11: no membership -> 403 tenant.forbidden, Keycloak not called

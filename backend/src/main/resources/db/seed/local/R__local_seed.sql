@@ -8,10 +8,22 @@
 -- (Flyway runs each migration in its own transaction; is_local = true ends with it).
 SELECT set_config('app.platform', 'on', true);
 
-INSERT INTO organization (id, legal_name_fr, legal_name_ar, status) VALUES
-    ('0193b1c2-7a00-7000-8000-00000000000a', 'École Les Oliviers', 'مدرسة الزياتين', 'ACTIVE'),
-    ('0193b1c2-7a00-7000-8000-00000000000b', 'École El Amal', 'مدرسة الأمل', 'ACTIVE')
+-- F-004: slug, phone and plan are required (V202612161010). Existing dev rows (backfilled with
+-- 'org-<id>' slugs) get the readable slugs and plan below. Les Oliviers expires in 10 days: owner.a
+-- sees the expiry banner (AC-11).
+INSERT INTO organization (id, slug, legal_name_fr, legal_name_ar, status, phone, plan_max_students, plan_expires_on) VALUES
+    ('0193b1c2-7a00-7000-8000-00000000000a', 'les-oliviers', 'École Les Oliviers', 'مدرسة الزياتين', 'ACTIVE',
+     '+21671000001', 300, current_date + 10),
+    ('0193b1c2-7a00-7000-8000-00000000000b', 'el-amal', 'École El Amal', 'مدرسة الأمل', 'ACTIVE',
+     '+21671000002', 150, DATE '2027-09-30')
 ON CONFLICT DO NOTHING;
+
+UPDATE organization SET slug = 'les-oliviers', phone = '+21671000001', plan_max_students = 300,
+                        plan_expires_on = current_date + 10
+ WHERE id = '0193b1c2-7a00-7000-8000-00000000000a' AND slug LIKE 'org-%';
+UPDATE organization SET slug = 'el-amal', phone = '+21671000002', plan_max_students = 150,
+                        plan_expires_on = DATE '2027-09-30'
+ WHERE id = '0193b1c2-7a00-7000-8000-00000000000b' AND slug LIKE 'org-%';
 
 INSERT INTO app_user (id, keycloak_sub, email, display_name, preferred_locale) VALUES
     ('0193b1c2-7a00-7000-8000-000000000201', '0193b1c2-7a00-7000-8000-000000000101', 'admin@myschool.local', 'Admin Plateforme', 'fr'),
@@ -26,4 +38,14 @@ INSERT INTO membership (id, tenant_id, user_id, role, establishment_id, status) 
     ('0193b1c2-7a00-7000-8000-000000000302', '0193b1c2-7a00-7000-8000-00000000000b', '0193b1c2-7a00-7000-8000-000000000203', 'SECRETARY', NULL, 'ACTIVE'),
     ('0193b1c2-7a00-7000-8000-000000000303', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000204', 'TEACHER', NULL, 'ACTIVE'),
     ('0193b1c2-7a00-7000-8000-000000000304', '0193b1c2-7a00-7000-8000-00000000000b', '0193b1c2-7a00-7000-8000-000000000204', 'TEACHER', NULL, 'ACTIVE')
+ON CONFLICT DO NOTHING;
+
+-- F-004: one pending OWNER invitation for El Amal, sent to an address with no Keycloak account yet
+-- (exercises the account-setup flow). LOCAL ONLY fixed dev token (README):
+--   http://localhost:3000/fr/invitations/dev-only-invitation-token-el-amal-owner-b00
+-- Only its SHA-256 is stored, like every invitation. Valid one year from seeding (dev convenience).
+INSERT INTO invitation (id, tenant_id, email, role, language, token_hash, status, expires_at, sent_count, last_sent_at) VALUES
+    ('0193b1c2-7a00-7000-8000-000000000401', '0193b1c2-7a00-7000-8000-00000000000b', 'owner.b@myschool.local',
+     'OWNER', 'fr', 'a2cc54e1a94e2fa01a4553bc59184c8badcf51922b5c0ecd22ce55c63da992ef', 'PENDING',
+     now() + interval '365 days', 1, now())
 ON CONFLICT DO NOTHING;
