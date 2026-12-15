@@ -464,6 +464,9 @@ Backend (`application.yml`): `myschool.app-url: ${APP_URL}`; `myschool.mail.prov
 ### 13. Contract summary
 New operations (all additive): 5 under `platform-organizations`, 4 under `platform-invitations`, 1 under `platform-audit`, 3 under `invitations`. `CurrentUser` gains optional `activeTenantPlan`. New shared `PageMetadata`, `Conflict`, `NotFound`, `Gone`, `TooManyRequests` responses. **Not breaking**: no existing path, schema property or response changed; `/me` only adds an optional property. Behavioural change on existing tenant endpoints: new possible `403` codes `organization.suspended` / `organization.archived` (documented in the shared `Forbidden` response).
 
+### Gate 2 decisions (2026-12-15)
+All §14 open points accepted as recommended: two emails for a new owner (invitation + Keycloak "choose your password"); the two ADR-0011 tenant-entry exceptions; audit INSERT without RLS tenant check (read stays platform-only); three audit rows per platform call for now; 30 s suspended-status cache; invitation link shown once (resend replaces it); token in Keycloak `redirect_uri` (single-use, 7 days, hash stored); email templates in the repo; `planExpiresOn` as a date, logo deferred to F-101, tax-id format [VERIFY]; one more `docker compose down -v`; invitee email kept on the invitation until F-005; [VERIFY] items proven by their named tests or fallbacks.
+
 ### 14. Risks and open points (Gate 2)
 1. **Two emails for a new owner** (our invitation + Keycloak "choose your password") and the password typed again at login. Accept, or accept the weaker "set password on our page" alternative (password via BFF/backend, policy messages mapped by us)? Recommendation: accept.
 2. **New tenant entry points** (`runAsPlatformInTenant`, `runInTenant`, ADR-0011) relax ADR-0002 "tenant only from the JWT" for two named callers, guarded by ArchUnit. Approve.

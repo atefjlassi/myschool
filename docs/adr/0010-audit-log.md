@@ -1,6 +1,6 @@
 # ADR-0010 — Append-only audit log in the shared kernel
 
-**Status:** proposed · 2026-12-15 · F-004 (AC-17…AC-21); replaces the F-002 log-only `platform_access` event (ADR-0002 "writes an audit entry", F-002 §4.4); design detail in `docs/features/F-004-platform-console.md` §2.4 and §3
+**Status:** accepted · 2026-12-15 · F-004 (AC-17…AC-21); replaces the F-002 log-only `platform_access` event (ADR-0002 "writes an audit entry", F-002 §4.4); design detail in `docs/features/F-004-platform-console.md` §2.4 and §3
 
 ## Context
 ADR-0002 promised that every cross-tenant access writes an audit entry; F-002 only logged it. F-004 adds platform actions (organizations, invitations, status changes) that must be traceable, and minors' data law (INPDP) will require tenant-facing access audit in F-005. We need a persistent, tamper-resistant trail now, without personal data, and without a second infrastructure component.

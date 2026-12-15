@@ -1,6 +1,6 @@
 # ADR-0011 — Explicit tenant entry for platform admins and invitations; Keycloak account setup by action email
 
-**Status:** proposed · 2026-12-15 · F-004; amends ADR-0002 ("tenant comes only from the JWT") for two named callers; builds on ADR-0003 (users created by our backend) and ADR-0009 (RLS, service account); design detail in `docs/features/F-004-platform-console.md` §4 and §6
+**Status:** accepted · 2026-12-15 · F-004; amends ADR-0002 ("tenant comes only from the JWT") for two named callers; builds on ADR-0003 (users created by our backend) and ADR-0009 (RLS, service account); design detail in `docs/features/F-004-platform-console.md` §4 and §6
 
 ## Context
 - `runAsPlatform` cannot write tenant-owned rows: Hibernate stamps the root tenant (F-002 §4.2).
