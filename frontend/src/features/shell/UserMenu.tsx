@@ -1,0 +1,75 @@
+'use client';
+
+import { LogOutIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+function initials(name: string): string {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join('') || '?'
+  );
+}
+
+/**
+ * User menu (AC-21): name, roles in the active organization, logout. Logout is a plain form POST
+ * to /auth/logout (Origin-checked route handler), kept outside the menu portal so it survives the
+ * menu closing.
+ */
+export function UserMenu({ displayName, roleLabels }: { displayName: string; roleLabels: string }) {
+  const t = useTranslations('shell');
+  const formRef = useRef<HTMLFormElement>(null);
+  return (
+    <>
+      <form ref={formRef} action="/auth/logout" method="post" className="hidden" />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-2 px-1.5"
+            aria-label={t('userMenu')}
+            data-testid="user-menu"
+          >
+            <Avatar size="sm">
+              <AvatarFallback>{initials(displayName)}</AvatarFallback>
+            </Avatar>
+            <span className="hidden max-w-40 truncate sm:inline">{displayName}</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-56">
+          <DropdownMenuLabel className="flex flex-col gap-0.5">
+            <span data-testid="user-menu-name">{displayName}</span>
+            {roleLabels && (
+              <span
+                data-testid="user-menu-roles"
+                className="text-xs font-normal text-muted-foreground"
+              >
+                {roleLabels}
+              </span>
+            )}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem data-testid="logout" onSelect={() => formRef.current?.requestSubmit()}>
+            <LogOutIcon className="rtl:rotate-180" />
+            {t('logout')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+}

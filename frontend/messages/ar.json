@@ -1,0 +1,103 @@
+{
+  "metadata": {
+    "title": "MySchool"
+  },
+  "common": {
+    "appName": "MySchool",
+    "loading": "جارٍ التحميل…"
+  },
+  "languages": {
+    "fr": "Français",
+    "ar": "العربية"
+  },
+  "shell": {
+    "navigation": "التنقل الرئيسي",
+    "openNavigation": "فتح القائمة",
+    "closeNavigation": "إغلاق القائمة",
+    "userMenu": "قائمة المستخدم",
+    "logout": "تسجيل الخروج",
+    "language": "اللغة",
+    "noOrganization": "لا توجد مؤسسة",
+    "platformAdmin": "مسؤول المنصة",
+    "soon": "قريبا",
+    "tenantSwitcher": {
+      "label": "تغيير المؤسسة",
+      "current": "المؤسسة النشطة",
+      "switching": "جارٍ التغيير…"
+    }
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "students": "التلاميذ",
+    "classes": "الأقسام",
+    "payments": "الدفوعات",
+    "grades": "الأعداد",
+    "attendance": "الغيابات",
+    "settings": "الإعدادات"
+  },
+  "roles": {
+    "OWNER": "الباعث",
+    "DIRECTOR": "المدير",
+    "SECRETARY": "الكاتب",
+    "ACCOUNTANT": "المحاسب",
+    "TEACHER": "المدرّس",
+    "PARENT": "الولي",
+    "STUDENT": "التلميذ"
+  },
+  "home": {
+    "welcome": "مرحبا {name}",
+    "organization": "المؤسسة",
+    "roles": "الصلاحيات",
+    "noRoles": "لا توجد صلاحيات في هذه المؤسسة",
+    "noTenant": "لا توجد مؤسسة نشطة. يرجى الاتصال بمسؤول مدرستك.",
+    "tenantChanged": "تم تغيير مؤسستك النشطة من جلسة أخرى. أنت الآن في: {organization}."
+  },
+  "errors": {
+    "forbidden": {
+      "title": "تم رفض الدخول",
+      "description": "ليست لديك الصلاحيات اللازمة للوصول إلى هذه الصفحة."
+    },
+    "notFound": {
+      "title": "الصفحة غير موجودة",
+      "description": "الصفحة المطلوبة غير موجودة."
+    },
+    "generic": {
+      "title": "حدث خطأ",
+      "description": "تعذّر تحميل الصفحة."
+    },
+    "retry": "إعادة المحاولة",
+    "home": "العودة إلى الرئيسية",
+    "login": "إعادة تسجيل الدخول",
+    "codes": {
+      "auth": {
+        "unauthenticated": "انتهت صلاحية جلستك. يرجى تسجيل الدخول من جديد.",
+        "forbidden": "ليست لديك الصلاحيات اللازمة لهذا الإجراء.",
+        "providerUnavailable": "خدمة تسجيل الدخول غير متاحة. حاول مرة أخرى بعد قليل.",
+        "loginFailed": "فشل تسجيل الدخول. حاول مرة أخرى."
+      },
+      "tenant": {
+        "missing": "لا توجد مؤسسة نشطة.",
+        "forbidden": "ليس لديك حق الوصول إلى هذه المؤسسة.",
+        "switchFailed": "فشل تغيير المؤسسة. حاول مرة أخرى.",
+        "changed": "تغيّرت المؤسسة النشطة في جلسة أخرى. أعد تحميل الصفحة."
+      },
+      "identity": {
+        "providerUnavailable": "خدمة الهوية غير متاحة. حاول مرة أخرى بعد قليل."
+      },
+      "request": {
+        "invalid": "الطلب غير صالح.",
+        "malformed": "صيغة الطلب غير صحيحة."
+      },
+      "server": {
+        "error": "خطأ في الخادم. حاول مرة أخرى لاحقا."
+      },
+      "unknown": "حدث خطأ غير متوقع."
+    }
+  },
+  "system": {
+    "label": "الخادم",
+    "backend": "الخادم",
+    "version": "الإصدار",
+    "unavailable": "الخادم غير متاح."
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "metadata": {
+    "title": "MySchool"
+  },
+  "common": {
+    "appName": "MySchool",
+    "loading": "Chargement…"
+  },
+  "languages": {
+    "fr": "Français",
+    "ar": "العربية"
+  },
+  "shell": {
+    "navigation": "Navigation principale",
+    "openNavigation": "Ouvrir le menu",
+    "closeNavigation": "Fermer le menu",
+    "userMenu": "Menu utilisateur",
+    "logout": "Se déconnecter",
+    "language": "Langue",
+    "noOrganization": "Aucune organisation",
+    "platformAdmin": "Administrateur de la plateforme",
+    "soon": "Bientôt",
+    "tenantSwitcher": {
+      "label": "Changer d'organisation",
+      "current": "Organisation active",
+      "switching": "Changement en cours…"
+    }
+  },
+  "nav": {
+    "home": "Accueil",
+    "students": "Élèves",
+    "classes": "Classes",
+    "payments": "Paiements",
+    "grades": "Notes",
+    "attendance": "Absences",
+    "settings": "Paramètres"
+  },
+  "roles": {
+    "OWNER": "Promoteur",
+    "DIRECTOR": "Directeur",
+    "SECRETARY": "Secrétaire",
+    "ACCOUNTANT": "Comptable",
+    "TEACHER": "Enseignant",
+    "PARENT": "Parent",
+    "STUDENT": "Élève"
+  },
+  "home": {
+    "welcome": "Bienvenue {name}",
+    "organization": "Organisation",
+    "roles": "Rôles",
+    "noRoles": "Aucun rôle dans cette organisation",
+    "noTenant": "Aucune organisation active. Contactez l'administrateur de votre école.",
+    "tenantChanged": "Votre organisation active a été changée depuis une autre session. Vous êtes maintenant dans : {organization}."
+  },
+  "errors": {
+    "forbidden": {
+      "title": "Accès refusé",
+      "description": "Vous n'avez pas les droits nécessaires pour accéder à cette page."
+    },
+    "notFound": {
+      "title": "Page introuvable",
+      "description": "La page demandée n'existe pas."
+    },
+    "generic": {
+      "title": "Une erreur est survenue",
+      "description": "Le chargement de la page a échoué."
+    },
+    "retry": "Réessayer",
+    "home": "Retour à l'accueil",
+    "login": "Se reconnecter",
+    "codes": {
+      "auth": {
+        "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
+        "forbidden": "Vous n'avez pas les droits nécessaires pour cette action.",
+        "providerUnavailable": "Le service de connexion est indisponible. Réessayez dans quelques instants.",
+        "loginFailed": "La connexion a échoué. Réessayez."
+      },
+      "tenant": {
+        "missing": "Aucune organisation active.",
+        "forbidden": "Vous n'avez pas accès à cette organisation.",
+        "switchFailed": "Le changement d'organisation a échoué. Réessayez.",
+        "changed": "L'organisation active a changé dans une autre session. Rechargez la page."
+      },
+      "identity": {
+        "providerUnavailable": "Le service d'identité est indisponible. Réessayez dans quelques instants."
+      },
+      "request": {
+        "invalid": "La demande est invalide.",
+        "malformed": "La demande est mal formée."
+      },
+      "server": {
+        "error": "Erreur du serveur. Réessayez plus tard."
+      },
+      "unknown": "Une erreur inattendue est survenue."
+    }
+  },
+  "system": {
+    "label": "Serveur",
+    "backend": "Serveur",
+    "version": "Version",
+    "unavailable": "Serveur indisponible."
+  }
+}

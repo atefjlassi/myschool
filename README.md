@@ -110,11 +110,48 @@ npm ci
 npm run dev                   # http://localhost:3000 (backend must be running at BACKEND_URL)
 ```
 
-Next.js is the backend-for-frontend (ADR-0007): the browser talks only to Next, and Next calls the Spring API
-from the server. The backend address comes from `BACKEND_URL` (server-side only, never sent to the browser);
-`frontend/.env.development` sets it to `http://localhost:8080` for `npm run dev`, `frontend/.env.example`
-documents it, and local overrides go in `frontend/.env.local` (git-ignored).
-The home page shows the backend name and version from `GET /api/v1/system/info`.
+Next.js is the backend-for-frontend (ADR-0007, ADR-0008): the browser talks only to Next, and Next calls the
+Spring API from the server with the user's token. Login is OIDC Authorization Code + PKCE against Keycloak
+(`/auth/login`, `/auth/callback`, `/auth/logout`); the tokens live in an encrypted, HttpOnly
+`__Host-myschool_session` cookie and never reach the browser. `src/proxy.ts` refreshes the access token when it
+expires within 60 s. Pages are under `/fr/...` and `/ar/...` (Arabic is RTL); `/` goes to the `NEXT_LOCALE` cookie
+locale, or logs in first and uses the user's saved language.
+
+#### Environment (server-side only, never `NEXT_PUBLIC_*`)
+
+| Variable | Dev value (`frontend/.env.development`) | Purpose |
+|---|---|---|
+| `APP_URL` | `http://localhost:3000` | Public URL: OIDC redirect URI (`APP_URL/auth/callback`), logout Origin check |
+| `BACKEND_URL` | `http://localhost:8080` | Spring API |
+| `KEYCLOAK_ISSUER` | `http://localhost:8180/realms/myschool` | Realm issuer; must be `https` except on localhost |
+| `KEYCLOAK_CLIENT_ID` | `myschool-web` | Confidential client |
+| `KEYCLOAK_CLIENT_SECRET` | `dev-only-myschool-web-secret` | Must equal `MYSCHOOL_WEB_CLIENT_SECRET` of the compose Keycloak |
+| `SESSION_SECRET` | dev-only key | Comma-separated base64url 32-byte keys; the first encrypts, all decrypt (rotation) |
+
+`frontend/.env.example` documents them; `.env.development` holds **dev-only** values for `npm run dev`; local
+overrides go in `frontend/.env.local` (git-ignored). `next start` / Docker need them in the environment. Generate
+a key with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+
+#### Run against the local Keycloak
+
+1. `docker compose up -d` (realm `myschool` imported, see above) and the backend with the `local` profile.
+2. `cd frontend && npm run dev`, open http://localhost:3000 and sign in with a dev user from the table above
+   (password `Dev-only-2026!`, local only). `teacher@myschool.local` has two organizations and gets the
+   organization switcher in the header.
+
+Secure `__Host-` cookies work on `http://localhost` only; testing from another device on the LAN needs HTTPS.
+
+#### End-to-end tests
+
+- `npm run e2e` (CI): builds, starts `next start` on :3100 against `e2e/stub/server.mjs` on :4010, a small OIDC
+  provider (login page with the seed users as buttons) plus a contract-shaped API stub. No Keycloak, no backend.
+- `npm run e2e:fullstack` (AC-25, local only): `playwright.fullstack.config.ts` runs `e2e/fullstack/` against the
+  real stack. Prerequisites: compose up, backend `local` profile on :8080, `npm run dev` (or `npm run build &&
+  npm start` with the env above) on :3000. It logs in through the real Keycloak page, switches language and
+  tenant, logs out, and saves a screenshot of the Arabic Keycloak login page in `test-results/`.
+
+The home page shows the user's organization and roles (`GET /api/v1/me`) and, in its footer, the backend name and
+version from `GET /api/v1/system/info`.
 
 The API types are generated from `docs/api/openapi.yaml` (openapi-typescript) into
 `frontend/src/lib/api/schema.d.ts` and used by the typed openapi-fetch client (`src/lib/api/client.ts`, server-only).
@@ -146,7 +183,8 @@ npm run format:check          # Prettier (npm run format to fix)
 npm test                      # Vitest + Testing Library, single run
 npm run build                 # production build -> .next/ (standalone output)
 npx playwright install chromium   # once per machine
-npm run e2e                   # Playwright smoke test: builds, starts `next start` on :3100 against a stub backend on :4010
+npm run e2e                   # Playwright: builds, starts `next start` on :3100 against the OIDC + API stub on :4010
+npm run e2e:fullstack         # Playwright against the real stack (local only, see "Full-stack e2e" above)
 ```
 
 ## Contract-first workflow
@@ -158,4 +196,4 @@ npm run e2e                   # Playwright smoke test: builds, starts `next star
    types (`paths`, `components['schemas']['SystemInfo']`, ...) into `frontend/src/lib/api/schema.d.ts`, used by the
    typed openapi-fetch client. Generated code is never committed.
 
-CI (`.github/workflows/ci.yml`) runs the API lint, the backend build and the frontend checks (lint, format, Vitest, build, Playwright smoke) on every pull request and on push to `main`.
+CI (`.github/workflows/ci.yml`) runs the API lint, the backend build and the frontend checks (lint, format, Vitest, build, Playwright against the stub) on every pull request and on push to `main`.

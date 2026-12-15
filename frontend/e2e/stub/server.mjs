@@ -1,0 +1,69 @@
+// E2E stub backend (F-002 §8.7): one Node server on STUB_PORT (default 4010) serving
+//   /realms/myschool/...  minimal OIDC provider (oidc.mjs) instead of Keycloak
+//   /api/v1/...           Spring API stub (api.mjs)
+//   /__stub/...           test control: reset, config, revoke-refresh, fail, stats
+// Next runs with KEYCLOAK_ISSUER=http://localhost:4010/realms/myschool and BACKEND_URL=http://localhost:4010.
+import { createServer } from 'node:http';
+import { handleApi } from './api.mjs';
+import { reset, state } from './data.mjs';
+import { handleOidc } from './oidc.mjs';
+
+const port = Number(process.env.STUB_PORT ?? 4010);
+
+async function readJson(req) {
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  return body ? JSON.parse(body) : {};
+}
+
+async function handleControl(req, res, url) {
+  const send = (body) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(body ?? { ok: true }));
+  };
+  switch (`${req.method} ${url.pathname}`) {
+    case 'GET /health':
+      return send({ status: 'UP' });
+    case 'POST /__stub/reset':
+      reset();
+      return send();
+    case 'POST /__stub/config': {
+      const body = await readJson(req);
+      if (typeof body.accessTokenTtl === 'number') state.accessTokenTtl = body.accessTokenTtl;
+      return send();
+    }
+    case 'POST /__stub/revoke-refresh':
+      for (const entry of state.refreshTokens.values()) entry.revoked = true;
+      return send();
+    case 'POST /__stub/fail': {
+      // { method, path, status, code }: every matching API call answers this ProblemDetail.
+      const body = await readJson(req);
+      state.failures.set(`${body.method} ${body.path}`, { status: body.status, code: body.code });
+      return send();
+    }
+    case 'GET /__stub/stats':
+      return send(state.stats);
+    default:
+      return false;
+  }
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', `http://localhost:${port}`);
+  try {
+    if ((await handleControl(req, res, url)) !== false) return;
+    if (await handleOidc(req, res, url)) return;
+    if (await handleApi(req, res, url)) return;
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end(`No stub for ${req.method} ${url.pathname}`);
+  } catch (e) {
+    console.error(e);
+    res.writeHead(500).end('stub error');
+  }
+});
+
+server.listen(port, () => console.log(`e2e stub (OIDC + API) on http://localhost:${port}`));
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => server.close(() => process.exit(0)));
+}
