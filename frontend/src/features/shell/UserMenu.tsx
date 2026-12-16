@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -48,42 +49,47 @@ export function UserMenu({
     <>
       <form ref={formRef} action="/auth/logout" method="post" className="hidden" />
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-2 px-1.5"
-            aria-label={t('userMenu')}
-            data-testid="user-menu"
-          >
-            <Avatar size="sm">
-              <AvatarFallback>{initials(displayName)}</AvatarFallback>
-            </Avatar>
-            <span className="hidden max-w-40 truncate sm:inline">{displayName}</span>
-          </Button>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-2 px-1.5"
+              aria-label={t('userMenu')}
+              data-testid="user-menu"
+            />
+          }
+        >
+          <Avatar size="sm">
+            <AvatarFallback>{initials(displayName)}</AvatarFallback>
+          </Avatar>
+          <span className="hidden max-w-40 truncate sm:inline">{displayName}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
-          <DropdownMenuLabel className="flex flex-col gap-0.5">
-            <span data-testid="user-menu-name">{displayName}</span>
-            {roleLabels && (
-              <span
-                data-testid="user-menu-roles"
-                className="text-xs font-normal text-muted-foreground"
-              >
-                {roleLabels}
-              </span>
-            )}
-          </DropdownMenuLabel>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="flex flex-col gap-0.5">
+              <span data-testid="user-menu-name">{displayName}</span>
+              {roleLabels && (
+                <span
+                  data-testid="user-menu-roles"
+                  className="text-xs font-normal text-muted-foreground"
+                >
+                  {roleLabels}
+                </span>
+              )}
+            </DropdownMenuLabel>
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
           {platformAdmin && (
-            <DropdownMenuItem asChild data-testid="platform-console-link">
-              <NextLink href={PLATFORM_CONSOLE_PATH}>
-                <ShieldIcon />
-                {t('platformConsole')}
-              </NextLink>
+            <DropdownMenuItem
+              render={<NextLink href={PLATFORM_CONSOLE_PATH} />}
+              data-testid="platform-console-link"
+            >
+              <ShieldIcon />
+              {t('platformConsole')}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem data-testid="logout" onSelect={() => formRef.current?.requestSubmit()}>
+          <DropdownMenuItem data-testid="logout" onClick={() => formRef.current?.requestSubmit()}>
             <LogOutIcon className="rtl:rotate-180" />
             {t('logout')}
           </DropdownMenuItem>

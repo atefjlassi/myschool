@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { StatusPage } from '@/components/status-page';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
 export default async function NotFound() {
@@ -11,9 +11,9 @@ export default async function NotFound() {
       title={t('notFound.title')}
       description={t('notFound.description')}
     >
-      <Button asChild>
-        <Link href="/">{t('home')}</Link>
-      </Button>
+      <Link className={buttonVariants()} href="/">
+        {t('home')}
+      </Link>
     </StatusPage>
   );
 }

@@ -7,9 +7,13 @@ function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
     <select
       data-slot="native-select"
       className={cn(
-        'flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none disabled:opacity-50 md:text-sm',
-        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        'aria-invalid:border-destructive',
+        // Matches ui/input (TailAdmin). The forms plugin draws the arrow on the right: mirror it in RTL.
+        'h-11 w-full min-w-0 rounded-[10px] border border-gray-300 bg-white ps-4 pe-10 text-base text-gray-800 shadow-theme-xs outline-hidden md:text-sm',
+        'rtl:bg-[position:left_0.75rem_center]',
+        'focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20',
+        'disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100/50 disabled:text-gray-400',
+        'aria-invalid:border-red-500 aria-invalid:ring-3 aria-invalid:ring-red-500/20',
+        'dark:border-gray-700 dark:bg-gray-900 dark:text-white/90',
         className,
       )}
       {...props}

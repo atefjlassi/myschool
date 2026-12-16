@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -45,23 +46,27 @@ export function TenantSwitcher({
   return (
     <div className="flex items-center gap-2">
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pending}
-            aria-label={t('shell.tenantSwitcher.label')}
-            data-testid="tenant-switcher"
-          >
-            <Building2Icon />
-            <span className="hidden sm:inline">
-              {pending ? t('shell.tenantSwitcher.switching') : t('shell.tenantSwitcher.label')}
-            </span>
-            <ChevronDownIcon />
-          </Button>
+        <DropdownMenuTrigger
+          disabled={pending}
+          render={
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={t('shell.tenantSwitcher.label')}
+              data-testid="tenant-switcher"
+            />
+          }
+        >
+          <Building2Icon />
+          <span className="hidden sm:inline">
+            {pending ? t('shell.tenantSwitcher.switching') : t('shell.tenantSwitcher.label')}
+          </span>
+          <ChevronDownIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
-          <DropdownMenuLabel>{t('shell.tenantSwitcher.label')}</DropdownMenuLabel>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>{t('shell.tenantSwitcher.label')}</DropdownMenuLabel>
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
           {organizations.map((org) => {
             const active = org.id === activeTenantId;
@@ -70,7 +75,7 @@ export function TenantSwitcher({
                 key={org.id}
                 data-testid={`tenant-option-${org.id}`}
                 aria-current={active ? 'true' : undefined}
-                onSelect={() => select(org.id)}
+                onClick={() => select(org.id)}
               >
                 <span className="flex-1">{organizationName(org, locale)}</span>
                 {active && (

@@ -2,7 +2,7 @@ import { PencilIcon } from 'lucide-react';
 import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { getOrganization, listInvitations, requirePlatformAdmin } from '@/features/platform/data';
 import { InvitationsPanel } from '@/features/platform/InvitationsPanel';
 import { OrganizationDetails } from '@/features/platform/OrganizationDetails';
@@ -44,21 +44,22 @@ export default async function OrganizationPage({
             {organization.legalNameFr}
           </h1>
           <span className="flex gap-2">
-            <Button asChild variant="outline" size="sm">
-              <NextLink href={`${CONSOLE_AUDIT}?organizationId=${organization.id}`}>
-                {t('audit')}
-              </NextLink>
-            </Button>
+            <NextLink
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              href={`${CONSOLE_AUDIT}?organizationId=${organization.id}`}
+            >
+              {t('audit')}
+            </NextLink>
+
             {!readOnly && (
-              <Button asChild size="sm">
-                <NextLink
-                  href={`${organizationPath(organization.id)}/edit`}
-                  data-testid="organization-edit"
-                >
-                  <PencilIcon />
-                  {t('edit')}
-                </NextLink>
-              </Button>
+              <NextLink
+                className={buttonVariants({ size: 'sm' })}
+                href={`${organizationPath(organization.id)}/edit`}
+                data-testid="organization-edit"
+              >
+                <PencilIcon />
+                {t('edit')}
+              </NextLink>
             )}
           </span>
         </div>

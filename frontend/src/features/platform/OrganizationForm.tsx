@@ -3,7 +3,7 @@
 import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ActionErrorMessage } from './ActionErrorMessage';
 import type { OrganizationFormState } from './action-state';
 import type { OrganizationField, OrganizationFormValues } from './schemas';
@@ -164,9 +164,10 @@ export function OrganizationForm({
         <Button type="submit" disabled={pending} data-testid="organization-submit">
           {pending ? t('saving') : mode === 'create' ? t('submitCreate') : t('submitEdit')}
         </Button>
-        <Button asChild variant="outline">
-          <NextLink href={cancelHref}>{t('cancel')}</NextLink>
-        </Button>
+
+        <NextLink className={buttonVariants({ variant: 'outline' })} href={cancelHref}>
+          {t('cancel')}
+        </NextLink>
       </div>
     </form>
   );
