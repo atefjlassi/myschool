@@ -1,7 +1,7 @@
 # F-101 — Establishments & academic structure: setup wizard
 
 - **Release:** R1
-- **Status:** approved (2026-12-03)
+- **Status:** approved (2026-12-03) · constraints and design added 2026-12-17 · **design approved (Gate 2, 2026-12-17)**
 - **Modules:** `platform` (catalog), `academic`
 - **Roles:** `OWNER` (all establishments), `DIRECTOR` (own establishment, steps 3–6)
 
@@ -628,3 +628,16 @@ Also:
 8. **Offered-level selection without version (last write wins).** **Recommend:** accept. *Alternative:* require the year's `version` and bump it on every selection change.
 9. **Wizard landing.** **Recommend:** only the home page redirects an OWNER with incomplete setup. Other pages stay reachable, and an establishment added after `DONE` is handled in Settings. *Alternative:* redirect from the `(app)` layout on every page until `DONE`.
 10. **Audit scope.** **Recommend:** only `organization.updated`, `establishment.*` and `setup.completed`. *Alternative:* also audit academic years/classes/services now (cheap, but noise until F-005 defines tenant audit).
+
+### Gate 2 decisions (2026-12-17)
+The user approved the design and all ten recommendations:
+1. ADR-0014 written and accepted (establishment scope check, composite tenant FKs, establishments in `platform`).
+2. The owner edits `legalNameAr`, `taxId`, `phone`, `email` and the addresses; `legalNameFr` stays platform-only.
+3. Logo deferred to F-105, with a file-storage ADR.
+4. One class `name` (code, e.g. `7B1`) for both languages.
+5. Services owned by `finance` (`school_service`).
+6. Term count: platform-wide setting, 3; the database allows 1–6.
+7. No new Keycloak director user in the seed.
+8. Offered-level bulk save: last write wins, no `version`.
+9. Wizard redirect from the home page only.
+10. Audit only organization, establishment and setup completion.
