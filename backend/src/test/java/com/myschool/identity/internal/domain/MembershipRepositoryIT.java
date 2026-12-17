@@ -7,6 +7,7 @@ import static com.myschool.testsupport.TenantFixture.OWNER_A;
 import static com.myschool.testsupport.TenantFixture.OWNER_B;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myschool.shared.security.Role;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
 import java.util.List;

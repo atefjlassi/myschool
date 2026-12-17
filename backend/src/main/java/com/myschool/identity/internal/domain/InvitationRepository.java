@@ -1,5 +1,6 @@
 package com.myschool.identity.internal.domain;
 
+import com.myschool.shared.security.Role;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;

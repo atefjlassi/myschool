@@ -1,7 +1,7 @@
 package com.myschool.identity.internal.invitation;
 
-import com.myschool.identity.internal.domain.Role;
 import com.myschool.shared.mail.EmailMessage;
+import com.myschool.shared.security.Role;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneId;

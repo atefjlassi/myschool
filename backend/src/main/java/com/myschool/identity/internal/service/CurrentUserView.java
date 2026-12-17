@@ -1,9 +1,9 @@
 package com.myschool.identity.internal.service;
 
 import com.myschool.identity.internal.domain.AppUser;
-import com.myschool.identity.internal.domain.Role;
 import com.myschool.platform.OrganizationPlan;
 import com.myschool.platform.OrganizationSummary;
+import com.myschool.shared.security.Role;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 

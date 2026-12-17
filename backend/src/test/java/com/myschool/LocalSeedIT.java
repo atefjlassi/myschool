@@ -127,6 +127,48 @@ class LocalSeedIT {
                 .isEqualTo(ORG_B + ":PENDING:owner.b@myschool.local");
     }
 
+    // F-101 design 3.8: Les Oliviers fully set up (1 establishment, year with 3 terms, 9 levels, 18 classes,
+    // 2 services, every step + DONE); El Amal has nothing (empty wizard for the owner.b invitation)
+    @Test
+    void seed_f101_orgACompleteOrgBEmpty() {
+        assertThat(countFor("establishment", ORG_A)).isEqualTo(1);
+        assertThat(countFor("academic_year", ORG_A)).isEqualTo(1);
+        assertThat(countFor("term", ORG_A)).isEqualTo(3);
+        assertThat(countFor("offered_level", ORG_A)).isEqualTo(9);
+        assertThat(countFor("school_class", ORG_A)).isEqualTo(18);
+        assertThat(countFor("school_service", ORG_A)).isEqualTo(2);
+        assertThat(fixture.asOwner(() -> fixture.owner()
+                        .sql("SELECT step FROM setup_progress WHERE tenant_id = ?::uuid ORDER BY step")
+                        .param(ORG_A)
+                        .query(String.class)
+                        .list()))
+                .containsExactly(
+                        "ACADEMIC_YEAR", "CLASSES", "DONE", "ESTABLISHMENTS", "LEVELS", "ORGANIZATION", "SERVICES");
+        assertThat(fixture.asOwner(() -> fixture.owner()
+                        .sql("SELECT name FROM school_class WHERE tenant_id = ?::uuid ORDER BY name LIMIT 3")
+                        .param(ORG_A)
+                        .query(String.class)
+                        .list()))
+                .containsExactly("1B1", "1B2", "2B1");
+        for (String table : List.of(
+                "establishment",
+                "academic_year",
+                "offered_level",
+                "school_class",
+                "school_service",
+                "setup_progress")) {
+            assertThat(countFor(table, ORG_B)).as(table).isZero();
+        }
+    }
+
+    private long countFor(String table, String tenantId) {
+        return fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT count(*) FROM " + table + " WHERE tenant_id = ?::uuid")
+                .param(tenantId)
+                .query(Long.class)
+                .single());
+    }
+
     private long count(String sql) {
         return fixture.asOwner(() -> fixture.owner().sql(sql).query(Long.class).single());
     }

@@ -1,6 +1,5 @@
-package com.myschool.platform.internal.web;
+package com.myschool.shared.web;
 
-import com.myschool.api.model.OrganizationUpdateRequest;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,21 +18,26 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Merge-patch support for {@code PATCH /api/v1/platform/organizations/{id}}: the generated DTO cannot
- * tell an absent property from an explicit {@code null} ({@code openApiNullable=false}), so the raw
- * body's top-level property names are recorded in a request attribute before deserialisation.
+ * Merge-patch support for every module's {@code PATCH} (moved from platform by F-101): the generated
+ * DTOs cannot tell an absent property from an explicit {@code null} ({@code openApiNullable=false}), so
+ * for request bodies of a generated {@code *UpdateRequest} type, the raw body's top-level property names
+ * are recorded in a request attribute before deserialisation. Controllers read them with {@link
+ * #present()}.
  */
-@ControllerAdvice(assignableTypes = PlatformOrganizationController.class)
-class PresentFieldsAdvice extends RequestBodyAdviceAdapter {
+@ControllerAdvice
+public class PresentFieldsAdvice extends RequestBodyAdviceAdapter {
 
     static final String ATTRIBUTE = PresentFieldsAdvice.class.getName() + ".present";
+    static final String GENERATED_MODEL_PACKAGE = "com.myschool.api.model";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Override
     public boolean supports(
             MethodParameter parameter, Type targetType, Class<? extends HttpMessageConverter<?>> converterType) {
-        return targetType == OrganizationUpdateRequest.class;
+        return targetType instanceof Class<?> type
+                && type.getPackageName().equals(GENERATED_MODEL_PACKAGE)
+                && type.getSimpleName().endsWith("UpdateRequest");
     }
 
     @Override
@@ -68,8 +72,9 @@ class PresentFieldsAdvice extends RequestBodyAdviceAdapter {
         };
     }
 
+    /** Top-level property names of the current request's {@code *UpdateRequest} body (empty if none). */
     @SuppressWarnings("unchecked")
-    static Set<String> present() {
+    public static Set<String> present() {
         Object value = RequestContextHolder.currentRequestAttributes()
                 .getAttribute(ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
         return value instanceof Set<?> set ? (Set<String>) set : Set.of();

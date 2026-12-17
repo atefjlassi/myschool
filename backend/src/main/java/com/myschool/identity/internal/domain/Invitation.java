@@ -1,5 +1,6 @@
 package com.myschool.identity.internal.domain;
 
+import com.myschool.shared.security.Role;
 import com.myschool.shared.tenant.TenantAwareEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

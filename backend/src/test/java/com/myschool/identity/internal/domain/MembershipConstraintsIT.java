@@ -1,11 +1,14 @@
 package com.myschool.identity.internal.domain;
 
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A1;
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A2;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
 import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.myschool.shared.security.Role;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
 import java.util.UUID;
@@ -46,6 +49,7 @@ class MembershipConstraintsIT {
     // AC-8: one row per establishment is fine
     @Test
     void insert_sameRoleInTwoEstablishments_accepted() {
+        fixture.withEstablishments(); // F-101: membership.establishment_id is a composite FK to establishment
         int inserted = fixture.asTenant(
                 ORG_A,
                 OWNER_A,
@@ -53,7 +57,7 @@ class MembershipConstraintsIT {
                         .sql(
                                 "INSERT INTO membership (tenant_id, user_id, role, establishment_id) VALUES (?, ?, 'TEACHER', ?),"
                                         + " (?, ?, 'TEACHER', ?)")
-                        .params(ORG_A, TEACHER_A.id(), UUID.randomUUID(), ORG_A, TEACHER_A.id(), UUID.randomUUID())
+                        .params(ORG_A, TEACHER_A.id(), ESTABLISHMENT_A1, ORG_A, TEACHER_A.id(), ESTABLISHMENT_A2)
                         .update());
 
         assertThat(inserted).isEqualTo(2);

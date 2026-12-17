@@ -58,3 +58,71 @@ INSERT INTO invitation (id, tenant_id, email, role, language, token_hash, status
      'OWNER', 'fr', 'a2cc54e1a94e2fa01a4553bc59184c8badcf51922b5c0ecd22ce55c63da992ef', 'PENDING',
      now() + interval '365 days', 1, now())
 ON CONFLICT DO NOTHING;
+
+-- F-101 (design 3.8, Gate 2 Q7): Les Oliviers is fully set up, so owner.a's existing flows are not
+-- redirected to the wizard: 1 establishment (primary + preparatory), year 2026-2027 with 3 terms,
+-- offered levels 1B..9B copied from catalog release 1, 2 classes per level, Cantine + Transport, every
+-- setup step + DONE completed. El Amal has nothing: the owner.b invitation leads to an empty wizard.
+INSERT INTO establishment (id, tenant_id, name_fr, name_ar, cycles, address_fr, address_ar, phone,
+                           director_name_fr, director_name_ar) VALUES
+    ('0193b1c2-7a00-7000-8000-000000000501', '0193b1c2-7a00-7000-8000-00000000000a',
+     'École Les Oliviers', 'مدرسة الزياتين', ARRAY['PRIMARY', 'PREPARATORY']::varchar[],
+     '12 rue des Oliviers, Tunis', '12 نهج الزياتين، تونس', '+21671000011',
+     'Sami Trabelsi', 'سامي الطرابلسي')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO academic_year (id, tenant_id, establishment_id, label, start_date, end_date) VALUES
+    ('0193b1c2-7a00-7000-8000-000000000601', '0193b1c2-7a00-7000-8000-00000000000a',
+     '0193b1c2-7a00-7000-8000-000000000501', '2026-2027', DATE '2026-09-15', DATE '2027-06-30')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO term (id, tenant_id, establishment_id, academic_year_id, ordinal, start_date, end_date) VALUES
+    ('0193b1c2-7a00-7000-8000-000000000611', '0193b1c2-7a00-7000-8000-00000000000a',
+     '0193b1c2-7a00-7000-8000-000000000501', '0193b1c2-7a00-7000-8000-000000000601', 1,
+     DATE '2026-09-15', DATE '2026-12-19'),
+    ('0193b1c2-7a00-7000-8000-000000000612', '0193b1c2-7a00-7000-8000-00000000000a',
+     '0193b1c2-7a00-7000-8000-000000000501', '0193b1c2-7a00-7000-8000-000000000601', 2,
+     DATE '2027-01-04', DATE '2027-03-13'),
+    ('0193b1c2-7a00-7000-8000-000000000613', '0193b1c2-7a00-7000-8000-00000000000a',
+     '0193b1c2-7a00-7000-8000-000000000501', '0193b1c2-7a00-7000-8000-000000000601', 3,
+     DATE '2027-03-29', DATE '2027-06-30')
+ON CONFLICT DO NOTHING;
+
+-- Offered levels 1B..9B: catalog sort_order 4..12 gives ids ...0704..0712
+INSERT INTO offered_level (id, tenant_id, establishment_id, academic_year_id, catalog_level_id, catalog_version,
+                           label_fr, label_ar, short_code, sort_order)
+SELECT ('0193b1c2-7a00-7000-8000-0000000007' || lpad(l.sort_order::text, 2, '0'))::uuid,
+       '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000501',
+       '0193b1c2-7a00-7000-8000-000000000601', l.id, 1, l.label_fr, l.label_ar, l.short_code, l.sort_order * 100
+  FROM catalog_level l
+ WHERE l.code IN ('PRIMARY_1', 'PRIMARY_2', 'PRIMARY_3', 'PRIMARY_4', 'PRIMARY_5', 'PRIMARY_6',
+                  'PREPARATORY_7', 'PREPARATORY_8', 'PREPARATORY_9')
+ON CONFLICT DO NOTHING;
+
+-- 2 classes per level: {code}{n}, e.g. 1B1, 1B2
+INSERT INTO school_class (id, tenant_id, establishment_id, academic_year_id, offered_level_id, name, capacity)
+SELECT ('0193b1c2-7a00-7000-800' || n || '-0000000008' || lpad((o.sort_order / 100)::text, 2, '0'))::uuid,
+       o.tenant_id, o.establishment_id, o.academic_year_id, o.id, o.short_code || n, 30
+  FROM offered_level o
+ CROSS JOIN (VALUES (1), (2)) AS c(n)
+ WHERE o.academic_year_id = '0193b1c2-7a00-7000-8000-000000000601'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO school_service (id, tenant_id, establishment_id, type, name_fr, name_ar, sort_order) VALUES
+    ('0193b1c2-7a00-7000-8000-000000000901', '0193b1c2-7a00-7000-8000-00000000000a',
+     '0193b1c2-7a00-7000-8000-000000000501', 'CANTEEN', 'Cantine', 'المطعم المدرسي', 1),
+    ('0193b1c2-7a00-7000-8000-000000000902', '0193b1c2-7a00-7000-8000-00000000000a',
+     '0193b1c2-7a00-7000-8000-000000000501', 'TRANSPORT', 'Transport', 'النقل المدرسي', 2)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO setup_progress (tenant_id, establishment_id, step, completed_at, completed_by)
+SELECT '0193b1c2-7a00-7000-8000-00000000000a'::uuid, s.establishment_id, s.step, now(),
+       '0193b1c2-7a00-7000-8000-000000000202'::uuid
+  FROM (VALUES (NULL::uuid, 'ORGANIZATION'),
+               (NULL::uuid, 'ESTABLISHMENTS'),
+               ('0193b1c2-7a00-7000-8000-000000000501'::uuid, 'ACADEMIC_YEAR'),
+               ('0193b1c2-7a00-7000-8000-000000000501'::uuid, 'LEVELS'),
+               ('0193b1c2-7a00-7000-8000-000000000501'::uuid, 'CLASSES'),
+               ('0193b1c2-7a00-7000-8000-000000000501'::uuid, 'SERVICES'),
+               (NULL::uuid, 'DONE')) AS s(establishment_id, step)
+ON CONFLICT DO NOTHING;

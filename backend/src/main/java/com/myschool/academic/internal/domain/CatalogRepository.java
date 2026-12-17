@@ -1,0 +1,51 @@
+package com.myschool.academic.internal.domain;
+
+import jakarta.persistence.EntityManager;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Read-only access to the global catalog (no tenant restriction: no tenant_id). */
+@Repository
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class CatalogRepository {
+
+    private final EntityManager entityManager;
+
+    /** Current release = highest version. */
+    public short currentVersion() {
+        Short version = entityManager
+                .createQuery("select max(r.version) from CatalogRelease r", Short.class)
+                .getSingleResult();
+        return version == null ? 0 : version;
+    }
+
+    public List<CatalogCycle> cycles() {
+        return entityManager
+                .createQuery("select c from CatalogCycle c order by c.sortOrder", CatalogCycle.class)
+                .getResultList();
+    }
+
+    /** Current (non-retired) levels in global order. */
+    public List<CatalogLevel> currentLevels() {
+        return entityManager
+                .createQuery(
+                        "select l from CatalogLevel l where l.retiredIn is null order by l.sortOrder",
+                        CatalogLevel.class)
+                .getResultList();
+    }
+
+    public List<CatalogSection> sections() {
+        return entityManager
+                .createQuery("select s from CatalogSection s", CatalogSection.class)
+                .getResultList();
+    }
+
+    public List<CatalogLevelSection> levelSections() {
+        return entityManager
+                .createQuery("select ls from CatalogLevelSection ls order by ls.sortOrder", CatalogLevelSection.class)
+                .getResultList();
+    }
+}

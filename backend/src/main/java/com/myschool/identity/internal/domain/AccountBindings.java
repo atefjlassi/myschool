@@ -1,5 +1,6 @@
 package com.myschool.identity.internal.domain;
 
+import com.myschool.shared.security.Role;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;

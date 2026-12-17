@@ -1,5 +1,6 @@
 package com.myschool.identity.internal.domain;
 
+import com.myschool.shared.security.Role;
 import com.myschool.shared.tenant.TenantAwareEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -34,7 +35,7 @@ public class Membership extends TenantAwareEntity {
     @Column(name = "role", nullable = false, length = 20)
     private Role role;
 
-    /** {@code null} = all establishments of the organization. FK added by F-101. */
+    /** {@code null} = all establishments of the organization; otherwise composite FK to establishment (F-101). */
     @Column(name = "establishment_id")
     private UUID establishmentId;
 

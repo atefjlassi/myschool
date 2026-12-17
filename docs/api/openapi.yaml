@@ -29,6 +29,14 @@ info:
     - `AUTHENTICATED` = any valid token, no membership required;
     - `PUBLIC` = no token (with `security: []`).
 
+    **Establishment scope** (F-101, ADR-0014): an operation marked `x-establishment-scoped: true`
+    has `{establishmentId}` in its path. A membership limited to one establishment (e.g. a
+    `DIRECTOR` of E1) answers `403 auth.forbidden` on any other establishment; an organization-wide
+    membership (`OWNER`, or any role with no establishment) passes. An establishment that does not
+    exist in the active organization (including another organization's id) answers
+    `404 establishment.notFound`. Child resources are looked up inside the path's establishment
+    (and academic year): a mismatch is a `404 <entity>.notFound`.
+
     **Errors**: RFC 9457 `application/problem+json` with a machine-readable `code`; the frontend
     translates codes, the API never returns FR/AR text.
   license:
@@ -52,6 +60,22 @@ tags:
     description: |
       Invitation links opened by invitees (F-004). The `{token}` path segment is a secret (43-char
       base64url); it is never logged and is masked in traces.
+  - name: organization-profile
+    description: The active organization's legal and contact information, as edited by its owner (F-101 step 1).
+  - name: catalog
+    description: Read-only national reference catalog (cycles, levels, sections), shared by all organizations (F-101).
+  - name: establishments
+    description: Establishments of the active organization (F-101 step 2).
+  - name: academic-years
+    description: Academic years and their terms, per establishment (F-101 step 3).
+  - name: offered-levels
+    description: Levels and sections an establishment offers in an academic year, copied from the catalog (F-101 step 4).
+  - name: school-classes
+    description: Classes of an academic year (F-101 step 5).
+  - name: school-services
+    description: Services an establishment sells (canteen, transport…), priced later in F-104 (F-101 step 6).
+  - name: setup
+    description: Setup wizard progress (F-101).
 paths:
   /api/v1/system/info:
     get:
@@ -579,6 +603,799 @@ paths:
         '410':
           $ref: '#/components/responses/Gone'
 
+  # ---------------------------------------------------------------- F-101 organization profile
+  /api/v1/organization:
+    get:
+      operationId: getOrganizationProfile
+      summary: Legal and contact information of the active organization
+      description: The organization is always the token's tenant; there is no id in the path.
+      tags: [organization-profile]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: The organization profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: updateOrganizationProfile
+      summary: Owner update of the legal and contact information (F-101 step 1, partial update)
+      description: |
+        Merge semantics: an absent property is unchanged; `null` clears a nullable property.
+        `version` is required (`409 resource.conflict` when stale; it is the same version as the
+        platform console's). `legalNameFr`, `slug`, plan and status are platform-only: they are not
+        in this schema and unknown properties are ignored. Audited as `organization.updated`.
+      tags: [organization-profile]
+      x-roles: [OWNER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationProfileUpdateRequest'
+      responses:
+        '200':
+          description: The updated profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ---------------------------------------------------------------- F-101 catalog
+  /api/v1/catalog/cycles:
+    get:
+      operationId: getCatalog
+      summary: National reference catalog of cycles, levels and sections (current release)
+      description: |
+        Global, read-only data with FR and AR labels. Retired entries are omitted. Sent with
+        `Cache-Control: private, max-age=3600` and an `ETag` equal to the catalog release;
+        `If-None-Match` with the current ETag answers `304`.
+      tags: [catalog]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: The catalog
+          headers:
+            ETag:
+              description: Catalog release, e.g. `"1"`.
+              schema:
+                type: string
+            Cache-Control:
+              description: '`private, max-age=3600`'
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        '304':
+          description: Not modified (the `If-None-Match` ETag is the current release)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ---------------------------------------------------------------- F-101 establishments
+  /api/v1/establishments:
+    get:
+      operationId: listEstablishments
+      summary: Establishments of the active organization visible to the caller
+      description: |
+        Organization-wide memberships see every establishment; establishment-scoped memberships see
+        only theirs. Oldest first by default (the wizard order).
+      tags: [establishments]
+      x-roles: [OWNER, DIRECTOR]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: sort
+          in: query
+          description: 'Sort field and direction. Fields: `createdAt`, `nameFr`.'
+          schema:
+            type: string
+            pattern: '^(createdAt|nameFr),(asc|desc)$'
+            default: createdAt,asc
+      responses:
+        '200':
+          description: A page of establishments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createEstablishment
+      summary: Create an establishment (AC-2)
+      description: |
+        `nameFr` and at least one cycle are required; `nameAr` is optional (the client warns before
+        documents are printed). Cycles are de-duplicated and sorted. Duplicate `nameFr`
+        (case-insensitive) answers `409 establishment.duplicateName`. Audited as
+        `establishment.created`.
+      tags: [establishments]
+      x-roles: [OWNER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstablishmentCreateRequest'
+      responses:
+        '201':
+          description: Establishment created
+          headers:
+            Location:
+              description: URL of the new establishment.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: getEstablishment
+      summary: One establishment
+      tags: [establishments]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The establishment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateEstablishment
+      summary: Update an establishment (partial update)
+      description: |
+        Merge semantics: an absent property is unchanged; `null` clears a nullable property
+        (`nameFr` and `cycles` cannot be cleared). `version` is required (`409 resource.conflict`).
+        Audited as `establishment.updated`.
+      tags: [establishments]
+      x-roles: [OWNER]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstablishmentUpdateRequest'
+      responses:
+        '200':
+          description: The updated establishment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteEstablishment
+      summary: Delete an establishment that nothing references
+      description: |
+        Refused with `409 establishment.inUse` when an academic year, a service or a membership
+        references it. Its setup progress goes with it. Audited as `establishment.deleted`.
+      tags: [establishments]
+      x-roles: [OWNER]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ---------------------------------------------------------------- F-101 academic years
+  /api/v1/establishments/{establishmentId}/academic-years:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listAcademicYears
+      summary: Academic years of an establishment, most recent first (bounded, not paged)
+      tags: [academic-years]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The academic years with their terms
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYearList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createAcademicYear
+      summary: Create an academic year with its terms (AC-3, AC-4)
+      description: |
+        Field errors (`400 request.invalid`): `label` / `academicYear.labelFormat`; `endDate` /
+        `academicYear.endBeforeStart`, `academicYear.tooLong`; `terms` / `term.count`;
+        `terms[i].ordinal` / `term.ordinal`; `terms[i].endDate` / `term.endBeforeStart`;
+        `terms[i].startDate|endDate` / `term.outsideYear`; `terms[i].startDate` / `term.overlap`.
+        Conflicts: `409 academicYear.overlap` (dates overlap another year of the establishment),
+        `409 academicYear.duplicateLabel`, `409 collection.limitExceeded` (50 years).
+      tags: [academic-years]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcademicYearRequest'
+      responses:
+        '201':
+          description: Academic year created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYear'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: getAcademicYear
+      summary: One academic year with its terms
+      tags: [academic-years]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The academic year
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYear'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: replaceAcademicYear
+      summary: Replace an academic year and its terms (terms matched by ordinal)
+      description: |
+        Same rules as the creation; `version` is required (`400` field `version` /
+        `validation.required` when absent, `409 resource.conflict` when stale).
+      tags: [academic-years]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcademicYearRequest'
+      responses:
+        '200':
+          description: The replaced academic year
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYear'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteAcademicYear
+      summary: Delete an academic year that has no offered levels
+      description: Refused with `409 academicYear.inUse` when offered levels exist.
+      tags: [academic-years]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ---------------------------------------------------------------- F-101 offered levels
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/offered-levels:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: listOfferedLevels
+      summary: Offered levels of an academic year, in catalog order (bounded, not paged)
+      tags: [offered-levels]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The offered levels, active and inactive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferedLevelList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setOfferedLevels
+      summary: Set the offered levels and sections of the year (AC-5, AC-6, AC-8)
+      description: |
+        Takes the desired selection; in one transaction the server creates the missing
+        level/section pairs (copied from the catalog with its FR/AR labels, short code and
+        `catalogVersion`), reactivates inactive selected pairs and deletes unselected ones. No
+        `version`: the last write wins. Field errors on `levels[i]`: `catalog.unknownLevel`,
+        `offeredLevel.sectionRequired`, `offeredLevel.sectionNotAllowed`. An unselected pair that
+        has classes fails the whole request with `409 offeredLevel.inUse` and
+        `errors[{field: "offeredLevels[<id>]", code: "offeredLevel.inUse"}]` (deactivate it instead).
+      tags: [offered-levels]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferedLevelSelection'
+      responses:
+        '200':
+          description: The resulting offered levels
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferedLevelList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/offered-levels/{offeredLevelId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/OfferedLevelId'
+    patch:
+      operationId: updateOfferedLevel
+      summary: Rename, re-code, deactivate or reactivate an offered level
+      description: |
+        Absent properties are unchanged. `version` is required. Deactivating also deactivates the
+        level's classes in the same transaction; reactivating does not cascade.
+      tags: [offered-levels]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferedLevelUpdateRequest'
+      responses:
+        '200':
+          description: The updated offered level
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferedLevel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteOfferedLevel
+      summary: Delete an offered level that has no classes
+      description: Refused with `409 offeredLevel.inUse` when classes reference it (AC-8).
+      tags: [offered-levels]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ---------------------------------------------------------------- F-101 classes
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-classes:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: listSchoolClasses
+      summary: Classes of an academic year, by offered level then name (bounded, not paged)
+      tags: [school-classes]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The classes, active and inactive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolClassList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSchoolClasses
+      summary: Create classes in bulk, atomically (AC-7)
+      description: |
+        Names are trimmed and inner whitespace collapsed; 1–30 characters of letters, digits, space,
+        `.`, `_`, `/`, `-` (`classes[i].name` / `validation.format`). A name equal
+        (case-insensitive) to another one of the batch or to an existing class of the year
+        (inactive included) fails the whole batch with `409 class.duplicateName` and
+        `errors[{field: "classes[i].name", code: "class.duplicateName"}]`. `classes[i].offeredLevelId`
+        must be an active offered level of the year (`class.offeredLevelInvalid`). At most 300
+        classes per year (`409 collection.limitExceeded`).
+      tags: [school-classes]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolClassBatchRequest'
+      responses:
+        '201':
+          description: The created classes, in request order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolClassList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-classes/{schoolClassId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/SchoolClassId'
+    patch:
+      operationId: updateSchoolClass
+      summary: Rename a class, change its capacity, deactivate or reactivate it
+      description: |
+        Merge semantics; `capacity: null` clears it. `version` is required. Renaming runs the same
+        duplicate check as the creation (`409 class.duplicateName`, field `name`).
+      tags: [school-classes]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolClassUpdateRequest'
+      responses:
+        '200':
+          description: The updated class
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolClass'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteSchoolClass
+      summary: Delete a class that nothing references
+      description: Refused with `409 class.inUse` once enrollments reference it (F-103).
+      tags: [school-classes]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ---------------------------------------------------------------- F-101 services
+  /api/v1/establishments/{establishmentId}/school-services:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listSchoolServices
+      summary: Services of an establishment (bounded, not paged)
+      tags: [school-services]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The services, active and inactive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolServiceList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSchoolService
+      summary: Declare a service the establishment sells
+      description: |
+        Duplicate `nameFr` (case-insensitive) in the establishment answers
+        `409 service.duplicateName`; at most 50 services (`409 collection.limitExceeded`).
+      tags: [school-services]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolServiceCreateRequest'
+      responses:
+        '201':
+          description: Service created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolService'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/school-services/{schoolServiceId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/SchoolServiceId'
+    patch:
+      operationId: updateSchoolService
+      summary: Update a service (partial update)
+      description: 'Merge semantics; `nameAr: null` clears it. `version` is required.'
+      tags: [school-services]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolServiceUpdateRequest'
+      responses:
+        '200':
+          description: The updated service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolService'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteSchoolService
+      summary: Delete a service that nothing references
+      description: Refused with `409 service.inUse` once subscriptions reference it (F-104).
+      tags: [school-services]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ---------------------------------------------------------------- F-101 setup progress
+  /api/v1/setup-progress:
+    get:
+      operationId: getSetupProgress
+      summary: Setup wizard progress and next step (AC-1)
+      description: |
+        Order: `ORGANIZATION`, `ESTABLISHMENTS`, then per establishment (oldest first)
+        `ACADEMIC_YEAR`, `LEVELS`, `CLASSES`, `SERVICES`, then `DONE`. `nextStep` is the first
+        step not completed, null once `DONE` is completed. For a caller without `OWNER`, the
+        organization steps and `DONE` are omitted and only the caller's establishments are listed.
+      tags: [setup]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: The progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupProgress'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/setup-progress/completed-steps:
+    post:
+      operationId: completeSetupStep
+      summary: Mark a setup step completed (idempotent)
+      description: |
+        `ORGANIZATION`, `ESTABLISHMENTS` and `DONE` are organization steps: `OWNER` only, no
+        `establishmentId`. The other steps need `establishmentId` and `OWNER` or a `DIRECTOR` of
+        that establishment. A wrong `establishmentId` presence answers `400 request.invalid`.
+        Requirements: `ESTABLISHMENTS` needs an establishment; `ACADEMIC_YEAR` a current year with
+        its terms; `LEVELS` an active offered level in it; `CLASSES` an active class in it
+        (`409 setup.stepIncomplete`); `DONE` every other step of every establishment
+        (`409 setup.incomplete`). Completing an already completed step returns the unchanged
+        progress. `DONE` is audited as `setup.completed`.
+      tags: [setup]
+      x-roles: [OWNER, DIRECTOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupStepCompletion'
+      responses:
+        '200':
+          description: The progress after completion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupProgress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -630,13 +1447,60 @@ components:
         type: string
         minLength: 1
         maxLength: 64
+    EstablishmentId:
+      name: establishmentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AcademicYearId:
+      name: academicYearId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OfferedLevelId:
+      name: offeredLevelId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SchoolClassId:
+      name: schoolClassId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SchoolServiceId:
+      name: schoolServiceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Version:
+      name: version
+      in: query
+      required: true
+      description: Optimistic-lock version of the resource (`409 resource.conflict` when stale).
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
 
   responses:
     BadRequest:
       description: |
         Invalid request. Codes: `request.invalid` (validation, see `errors`; field codes
-        `validation.required`, `validation.invalid`, `validation.tooLong`, `validation.format`),
-        `request.malformed`.
+        `validation.required`, `validation.invalid`, `validation.tooLong`, `validation.format`;
+        F-101 field codes `academicYear.labelFormat`, `academicYear.endBeforeStart`,
+        `academicYear.tooLong`, `term.count`, `term.ordinal`, `term.endBeforeStart`,
+        `term.outsideYear`, `term.overlap`, `catalog.unknownLevel`, `offeredLevel.sectionRequired`,
+        `offeredLevel.sectionNotAllowed`, `class.offeredLevelInvalid`), `request.malformed`.
       content:
         application/problem+json:
           schema:
@@ -662,7 +1526,8 @@ components:
             code: auth.unauthenticated
     Forbidden:
       description: |
-        Access denied. Codes: `auth.forbidden` (role not allowed), `tenant.missing` (no `tenant_id`
+        Access denied. Codes: `auth.forbidden` (role not allowed, or establishment outside the
+        caller's scope), `tenant.missing` (no `tenant_id`
         claim on a tenant-scoped operation), `tenant.forbidden` (no active membership in the tenant),
         `organization.suspended` (write on a suspended organization), `organization.archived`
         (archived organization), `invitation.emailMismatch` (signed-in email is not the invited
@@ -679,7 +1544,8 @@ components:
     NotFound:
       description: |
         Resource not found. Codes: `organization.notFound`, `invitation.notFound` (also for a
-        malformed invitation token).
+        malformed invitation token), `establishment.notFound`, `academicYear.notFound`,
+        `offeredLevel.notFound`, `class.notFound`, `service.notFound`.
       content:
         application/problem+json:
           schema:
@@ -696,6 +1562,10 @@ components:
         `invitation.alreadyPending`, `invitation.notPending`, `invitation.organizationUnavailable`,
         `invitation.accountInOtherOrganization` (ADR-0013: the account, or the Keycloak account of the
         invited email, already belongs to another organization in a way the staff/family rule forbids).
+        F-101: `establishment.duplicateName`, `establishment.inUse`, `academicYear.duplicateLabel`,
+        `academicYear.overlap`, `academicYear.inUse`, `offeredLevel.inUse`, `class.duplicateName`,
+        `class.inUse`, `service.duplicateName`, `service.inUse`, `setup.stepIncomplete`,
+        `setup.incomplete`, `collection.limitExceeded`; `errors` may list the items concerned.
       content:
         application/problem+json:
           schema:
@@ -792,7 +1662,7 @@ components:
           example: tenant.forbidden
         errors:
           type: array
-          description: Field errors (validation only).
+          description: Field errors (validation), or the items concerned by a 409.
           items:
             $ref: '#/components/schemas/FieldError'
 
@@ -1425,3 +2295,810 @@ components:
             $ref: '#/components/schemas/AuditEvent'
         page:
           $ref: '#/components/schemas/PageMetadata'
+
+    # ------------------------------------------------------------ F-101
+    OrganizationProfile:
+      type: object
+      description: The active organization's legal and contact information (owner view).
+      required: [id, legalNameFr, phone, status, updatedAt, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        legalNameFr:
+          type: string
+          maxLength: 200
+          description: Platform-only (changed by support in the console).
+          example: École Les Oliviers
+        legalNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+          example: مدرسة الزياتين
+        taxId:
+          type: string
+          maxLength: 20
+          nullable: true
+          example: 1234567A/A/M/000
+        phone:
+          type: string
+          description: E.164.
+          example: '+21671000000'
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: contact@oliviers.tn
+        addressFr:
+          type: string
+          maxLength: 300
+          nullable: true
+        addressAr:
+          type: string
+          maxLength: 300
+          nullable: true
+        status:
+          $ref: '#/components/schemas/OrganizationStatus'
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          description: Optimistic-lock version (shared with the platform console).
+          example: 0
+
+    OrganizationProfileUpdateRequest:
+      type: object
+      description: Partial update; absent = unchanged, `null` clears a nullable property.
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        legalNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+        taxId:
+          type: string
+          maxLength: 20
+          nullable: true
+        phone:
+          type: string
+          pattern: '^\+[1-9][0-9]{7,14}$'
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          nullable: true
+        addressFr:
+          type: string
+          maxLength: 300
+          nullable: true
+        addressAr:
+          type: string
+          maxLength: 300
+          nullable: true
+
+    Cycle:
+      type: string
+      description: School cycle (fixed by law).
+      enum: [PRESCHOOL, PRIMARY, PREPARATORY, SECONDARY]
+      example: PRIMARY
+
+    CatalogSectionMode:
+      type: string
+      description: '`REQUIRED`: at least one section must be offered with the level (2ème–4ème secondaire).'
+      enum: [NONE, REQUIRED]
+      example: NONE
+
+    CatalogSection:
+      type: object
+      required: [id, code, labelFr, labelAr, shortCode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: MATHEMATICS
+        labelFr:
+          type: string
+          example: Mathématiques
+        labelAr:
+          type: string
+          example: رياضيات
+        shortCode:
+          type: string
+          example: M
+
+    CatalogLevel:
+      type: object
+      required: [id, code, labelFr, labelAr, shortCode, sectionMode, sections]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: PRIMARY_1
+        labelFr:
+          type: string
+          example: 1ère année de base
+        labelAr:
+          type: string
+          example: السنة الأولى أساسي
+        shortCode:
+          type: string
+          example: 1B
+        sectionMode:
+          $ref: '#/components/schemas/CatalogSectionMode'
+        sections:
+          type: array
+          description: Sections offered at this level (empty when `sectionMode` is `NONE`).
+          items:
+            $ref: '#/components/schemas/CatalogSection'
+
+    CatalogCycle:
+      type: object
+      required: [id, code, labelFr, labelAr, levels]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          $ref: '#/components/schemas/Cycle'
+        labelFr:
+          type: string
+          example: Primaire
+        labelAr:
+          type: string
+          example: المرحلة الابتدائية
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogLevel'
+
+    Catalog:
+      type: object
+      required: [catalogVersion, cycles]
+      properties:
+        catalogVersion:
+          type: integer
+          format: int32
+          description: Current catalog release.
+          example: 1
+        cycles:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogCycle'
+
+    Establishment:
+      type: object
+      required: [id, nameFr, cycles, createdAt, updatedAt, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameFr:
+          type: string
+          maxLength: 200
+          example: École Les Oliviers — Primaire
+        nameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+          description: Required before documents are printed (the client warns when missing).
+          example: مدرسة الزياتين
+        cycles:
+          type: array
+          description: Sorted, distinct.
+          items:
+            $ref: '#/components/schemas/Cycle'
+        addressFr:
+          type: string
+          maxLength: 300
+          nullable: true
+        addressAr:
+          type: string
+          maxLength: 300
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+          description: E.164.
+          example: '+21671000000'
+        directorNameFr:
+          type: string
+          maxLength: 200
+          nullable: true
+        directorNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+        authorizationNumber:
+          type: string
+          maxLength: 50
+          nullable: true
+          description: Ministry authorization to operate a private school (free text).
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          example: 0
+
+    EstablishmentCreateRequest:
+      type: object
+      required: [nameFr, cycles]
+      properties:
+        nameFr:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+        cycles:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/Cycle'
+        addressFr:
+          type: string
+          maxLength: 300
+          nullable: true
+        addressAr:
+          type: string
+          maxLength: 300
+          nullable: true
+        phone:
+          type: string
+          description: E.164 (`+216XXXXXXXX`); the client normalises local input.
+          pattern: '^\+[1-9][0-9]{7,14}$'
+          nullable: true
+        directorNameFr:
+          type: string
+          maxLength: 200
+          nullable: true
+        directorNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+        authorizationNumber:
+          type: string
+          maxLength: 50
+          nullable: true
+
+    EstablishmentUpdateRequest:
+      type: object
+      description: Partial update; absent = unchanged, `null` clears a nullable property.
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        nameFr:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+        cycles:
+          type: array
+          description: |
+            When present, at least one cycle (`cycles` / `validation.required` otherwise). No `minItems`:
+            the generated server model defaults an absent array to empty.
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/Cycle'
+        addressFr:
+          type: string
+          maxLength: 300
+          nullable: true
+        addressAr:
+          type: string
+          maxLength: 300
+          nullable: true
+        phone:
+          type: string
+          pattern: '^\+[1-9][0-9]{7,14}$'
+          nullable: true
+        directorNameFr:
+          type: string
+          maxLength: 200
+          nullable: true
+        directorNameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+        authorizationNumber:
+          type: string
+          maxLength: 50
+          nullable: true
+
+    EstablishmentPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Establishment'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    Term:
+      type: object
+      description: A term (trimestre) of an academic year; its label is rendered from `ordinal`.
+      required: [id, ordinal, startDate, endDate]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ordinal:
+          type: integer
+          format: int32
+          example: 1
+        startDate:
+          type: string
+          format: date
+          example: '2026-09-15'
+        endDate:
+          type: string
+          format: date
+          example: '2026-12-20'
+
+    TermRequest:
+      type: object
+      required: [ordinal, startDate, endDate]
+      properties:
+        ordinal:
+          type: integer
+          format: int32
+          example: 1
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    AcademicYear:
+      type: object
+      required: [id, establishmentId, label, startDate, endDate, terms, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        establishmentId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          example: 2026-2027
+        startDate:
+          type: string
+          format: date
+          example: '2026-09-15'
+        endDate:
+          type: string
+          format: date
+          example: '2027-06-30'
+        terms:
+          type: array
+          description: Ordered by ordinal.
+          items:
+            $ref: '#/components/schemas/Term'
+        version:
+          type: integer
+          format: int64
+          example: 0
+
+    AcademicYearRequest:
+      type: object
+      description: |
+        Creation (`POST`) or full replacement (`PUT`, `version` required) of a year and its terms.
+        The number of terms is a platform setting (3).
+      required: [label, startDate, endDate, terms]
+      properties:
+        label:
+          type: string
+          description: '`YYYY-YYYY`, the second year being the first plus one.'
+          example: 2026-2027
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        terms:
+          type: array
+          items:
+            $ref: '#/components/schemas/TermRequest'
+        version:
+          type: integer
+          format: int64
+          description: Required by `PUT`, ignored by `POST`.
+
+    AcademicYearList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademicYear'
+
+    OfferedLevel:
+      type: object
+      required:
+        [id, academicYearId, catalogLevelId, catalogVersion, labelFr, labelAr, shortCode, sortOrder, active, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        catalogLevelId:
+          type: string
+          format: uuid
+          description: Catalog level this was copied from (`templateRef`).
+        catalogSectionId:
+          type: string
+          format: uuid
+          nullable: true
+        catalogVersion:
+          type: integer
+          format: int32
+          description: Catalog release at the time of the copy.
+          example: 1
+        labelFr:
+          type: string
+          maxLength: 160
+          example: 4ème année secondaire — Mathématiques
+        labelAr:
+          type: string
+          maxLength: 160
+          example: السنة الرابعة ثانوي — رياضيات
+        shortCode:
+          type: string
+          maxLength: 10
+          description: Used by the class naming pattern `{code}{n}`.
+          example: 4M
+        sortOrder:
+          type: integer
+          format: int32
+          example: 1601
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+          example: 0
+
+    OfferedLevelSelectionItem:
+      type: object
+      required: [catalogLevelId, catalogSectionIds]
+      properties:
+        catalogLevelId:
+          type: string
+          format: uuid
+        catalogSectionIds:
+          type: array
+          description: Empty for levels without sections.
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+
+    OfferedLevelSelection:
+      type: object
+      required: [levels]
+      properties:
+        levels:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/OfferedLevelSelectionItem'
+
+    OfferedLevelUpdateRequest:
+      type: object
+      description: Partial update; absent = unchanged.
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        labelFr:
+          type: string
+          minLength: 1
+          maxLength: 160
+        labelAr:
+          type: string
+          minLength: 1
+          maxLength: 160
+        shortCode:
+          type: string
+          minLength: 1
+          maxLength: 10
+        active:
+          type: boolean
+
+    OfferedLevelList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferedLevel'
+
+    SchoolClass:
+      type: object
+      required: [id, academicYearId, offeredLevelId, name, active, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        offeredLevelId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 30
+          description: One value for both languages (a code such as `7B1`).
+          example: 7B1
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+          example: 30
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+          example: 0
+
+    SchoolClassCreateItem:
+      type: object
+      required: [offeredLevelId, name]
+      properties:
+        offeredLevelId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: 7B1
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+          nullable: true
+
+    SchoolClassBatchRequest:
+      type: object
+      required: [classes]
+      properties:
+        classes:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/SchoolClassCreateItem'
+
+    SchoolClassUpdateRequest:
+      type: object
+      description: 'Partial update; absent = unchanged, `capacity: null` clears it.'
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+          nullable: true
+        active:
+          type: boolean
+
+    SchoolClassList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchoolClass'
+
+    SchoolServiceType:
+      type: string
+      description: The client suggests FR/AR names per type; `OTHER` for custom services.
+      enum: [CANTEEN, TRANSPORT, DAYCARE, STUDY, CLUB, OTHER]
+      example: CANTEEN
+
+    SchoolService:
+      type: object
+      required: [id, establishmentId, type, nameFr, active, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        establishmentId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/SchoolServiceType'
+        nameFr:
+          type: string
+          maxLength: 100
+          example: Cantine
+        nameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: المطعم المدرسي
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+          example: 0
+
+    SchoolServiceCreateRequest:
+      type: object
+      required: [type, nameFr]
+      properties:
+        type:
+          $ref: '#/components/schemas/SchoolServiceType'
+        nameFr:
+          type: string
+          minLength: 1
+          maxLength: 100
+        nameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+
+    SchoolServiceUpdateRequest:
+      type: object
+      description: 'Partial update; absent = unchanged, `nameAr: null` clears it.'
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/SchoolServiceType'
+        nameFr:
+          type: string
+          minLength: 1
+          maxLength: 100
+        nameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+        active:
+          type: boolean
+
+    SchoolServiceList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchoolService'
+
+    SetupStep:
+      type: string
+      description: |
+        Wizard steps. `ORGANIZATION`, `ESTABLISHMENTS` and `DONE` are organization steps; the others
+        are per establishment.
+      enum: [ORGANIZATION, ESTABLISHMENTS, ACADEMIC_YEAR, LEVELS, CLASSES, SERVICES, DONE]
+      example: ACADEMIC_YEAR
+
+    SetupStepRef:
+      type: object
+      required: [step]
+      properties:
+        step:
+          $ref: '#/components/schemas/SetupStep'
+        establishmentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Present for establishment steps.
+
+    SetupStepStatus:
+      type: object
+      required: [step]
+      properties:
+        step:
+          $ref: '#/components/schemas/SetupStep'
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null while the step is not completed.
+
+    EstablishmentSetupProgress:
+      type: object
+      required: [establishmentId, nameFr, steps]
+      properties:
+        establishmentId:
+          type: string
+          format: uuid
+        nameFr:
+          type: string
+        nameAr:
+          type: string
+          nullable: true
+        steps:
+          type: array
+          description: '`ACADEMIC_YEAR`, `LEVELS`, `CLASSES`, `SERVICES`, in this order.'
+          items:
+            $ref: '#/components/schemas/SetupStepStatus'
+
+    SetupProgress:
+      type: object
+      required: [completed, organizationSteps, establishments]
+      properties:
+        completed:
+          type: boolean
+          description: True once `DONE` is completed.
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        nextStep:
+          description: First step not completed; null when `completed`.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/SetupStepRef'
+        organizationSteps:
+          type: array
+          description: '`ORGANIZATION`, `ESTABLISHMENTS`, `DONE` (empty for a caller without `OWNER`).'
+          items:
+            $ref: '#/components/schemas/SetupStepStatus'
+        establishments:
+          type: array
+          description: Establishments visible to the caller, oldest first.
+          items:
+            $ref: '#/components/schemas/EstablishmentSetupProgress'
+
+    SetupStepCompletion:
+      type: object
+      required: [step]
+      properties:
+        step:
+          $ref: '#/components/schemas/SetupStep'
+        establishmentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Required for establishment steps, absent for organization steps.

@@ -1,0 +1,152 @@
+package com.myschool.platform.internal.web;
+
+import static com.myschool.testsupport.ProblemAssertions.assertProblem;
+import static com.myschool.testsupport.TenantFixture.DIRECTOR_A1;
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A1;
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A2;
+import static com.myschool.testsupport.TenantFixture.ORG_A;
+import static com.myschool.testsupport.TenantFixture.ORG_B;
+import static com.myschool.testsupport.TenantFixture.OWNER_A;
+import static com.myschool.testsupport.TenantFixture.SECRETARY_B;
+import static com.myschool.testsupport.TenantFixture.TEACHER_A;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.myschool.testsupport.ApiCalls;
+import com.myschool.testsupport.Json;
+import com.myschool.testsupport.OpenApiOperations;
+import com.myschool.testsupport.OpenApiOperations.Operation;
+import com.myschool.testsupport.TenantFixture;
+import com.myschool.testsupport.TenantFixture.TestUser;
+import com.myschool.testsupport.TenantIsolationTest;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+/**
+ * F-101 AC-10 / ADR-0014: every operation flagged {@code x-establishment-scoped} in the contract, called
+ * on establishment A2: a DIRECTOR of A1 gets 403, the OWNER is not refused, roles outside {@code x-roles}
+ * get 403. Owner-only operations refuse a DIRECTOR even on their own establishment. Requests carry a
+ * valid body so the authorization decision, not bean validation, answers.
+ */
+@TenantIsolationTest
+@RequiredArgsConstructor
+class EstablishmentScopeSecurityIT {
+
+    /** A body that passes bean validation, per operation. */
+    private static final Map<String, Object> BODIES = Map.ofEntries(
+            Map.entry("createEstablishment", Map.of("nameFr", "École Z", "cycles", List.of("PRIMARY"))),
+            Map.entry("updateEstablishment", Map.of("version", 0)),
+            Map.entry("updateOrganizationProfile", Map.of("version", 0)),
+            Map.entry("createAcademicYear", ApiCalls.yearBody("2030-2031")),
+            Map.entry("replaceAcademicYear", withVersion(ApiCalls.yearBody("2030-2031"))),
+            Map.entry("setOfferedLevels", Map.of("levels", List.of())),
+            Map.entry("updateOfferedLevel", Map.of("version", 0)),
+            Map.entry(
+                    "createSchoolClasses",
+                    Map.of(
+                            "classes",
+                            List.of(ApiCalls.newClass(UUID.randomUUID().toString(), "Z1")))),
+            Map.entry("updateSchoolClass", Map.of("version", 0)),
+            Map.entry("createSchoolService", Map.of("type", "CLUB", "nameFr", "Club Z")),
+            Map.entry("updateSchoolService", Map.of("version", 0)));
+
+    private final TenantFixture fixture;
+    private final MockMvcTester mvc;
+
+    @BeforeEach
+    void setUp() {
+        fixture.reset();
+        fixture.withEstablishments();
+    }
+
+    static Stream<Operation> scopedOperations() {
+        return OpenApiOperations.establishmentScoped().stream();
+    }
+
+    static Stream<Operation> ownerOnlyOperations() {
+        return OpenApiOperations.all().stream()
+                .filter(operation -> operation.roles().equals(List.of("OWNER")));
+    }
+
+    // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7
+    @Test
+    void contract_flaggedOperations_twenty() {
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(20);
+        assertThat(ownerOnlyOperations().map(Operation::operationId))
+                .containsExactlyInAnyOrder(
+                        "updateOrganizationProfile",
+                        "createEstablishment",
+                        "updateEstablishment",
+                        "deleteEstablishment");
+    }
+
+    // AC-10: DIRECTOR of A1 on A2 -> 403 auth.forbidden
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scopedOperations")
+    void scopedOperation_directorOfOtherEstablishment_403(Operation operation) {
+        assertProblem(call(operation, DIRECTOR_A1, ORG_A), HttpStatus.FORBIDDEN, "auth.forbidden");
+    }
+
+    // AC-10: the OWNER (organization-wide) is not refused on A2 (2xx, 400, 404 or 409)
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scopedOperations")
+    void scopedOperation_owner_notRefused(Operation operation) {
+        MvcTestResult result = call(operation, OWNER_A, ORG_A);
+
+        assertThat(result.getResponse().getStatus())
+                .as(operation + " " + Json.body(result))
+                .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+                .isLessThan(500);
+    }
+
+    // AC-10: roles outside x-roles (TEACHER of A, SECRETARY of B) -> 403
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scopedOperations")
+    void scopedOperation_otherRoles_403(Operation operation) {
+        for (Object[] user : List.of(new Object[] {TEACHER_A, ORG_A}, new Object[] {SECRETARY_B, ORG_B})) {
+            assertProblem(call(operation, (TestUser) user[0], (UUID) user[1]), HttpStatus.FORBIDDEN, "auth.forbidden");
+        }
+    }
+
+    // AC-10: OWNER-only operations refuse a DIRECTOR, even on their own establishment A1
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("ownerOnlyOperations")
+    void ownerOnlyOperation_directorOnOwnEstablishment_403(Operation operation) {
+        String path = OpenApiOperations.concretePath(operation)
+                .replace(ESTABLISHMENT_A2.toString(), ESTABLISHMENT_A1.toString());
+        assertProblem(call(operation, path, DIRECTOR_A1, ORG_A), HttpStatus.FORBIDDEN, "auth.forbidden");
+    }
+
+    private MvcTestResult call(Operation operation, TestUser user, UUID tenant) {
+        return call(operation, OpenApiOperations.concretePath(operation), user, tenant);
+    }
+
+    private MvcTestResult call(Operation operation, String path, TestUser user, UUID tenant) {
+        String uri = operation.method().equals("delete") ? path + "?version=0" : path;
+        var request = mvc.method(HttpMethod.valueOf(operation.method().toUpperCase()))
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, fixture.bearer(user, tenant));
+        Object body = BODIES.get(operation.operationId());
+        if (body != null) {
+            request = request.contentType(MediaType.APPLICATION_JSON).content(Json.write(body));
+        }
+        return request.exchange();
+    }
+
+    private static Map<String, Object> withVersion(Map<String, Object> body) {
+        body.put("version", 0);
+        return body;
+    }
+}

@@ -1,4 +1,4 @@
-package com.myschool.identity.internal.domain;
+package com.myschool.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

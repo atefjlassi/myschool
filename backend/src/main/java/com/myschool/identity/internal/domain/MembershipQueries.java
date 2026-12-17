@@ -1,5 +1,7 @@
 package com.myschool.identity.internal.domain;
 
+import com.myschool.shared.security.AccessGrant;
+import com.myschool.shared.security.Role;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -23,14 +25,14 @@ public class MembershipQueries {
     private final JdbcClient jdbcClient;
 
     /** Active memberships of {@code userId} in {@code tenantId}. */
-    public Set<Grant> activeGrants(UUID userId, UUID tenantId) {
+    public Set<AccessGrant> activeGrants(UUID userId, UUID tenantId) {
         return jdbcClient
                 .sql("SELECT role, establishment_id FROM membership"
                         + " WHERE user_id = :userId AND tenant_id = :tenantId AND status = 'ACTIVE'")
                 .param("userId", userId)
                 .param("tenantId", tenantId)
-                .query((rs, n) ->
-                        new Grant(Role.valueOf(rs.getString("role")), rs.getObject("establishment_id", UUID.class)))
+                .query((rs, n) -> new AccessGrant(
+                        Role.valueOf(rs.getString("role")), rs.getObject("establishment_id", UUID.class)))
                 .set();
     }
 

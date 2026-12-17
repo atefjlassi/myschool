@@ -1,8 +1,8 @@
-package com.myschool.identity.internal.domain;
+package com.myschool.shared.security;
 
 /**
  * Membership roles (ADR-0003). {@code OWNER} is organization-wide; the others are usually
- * establishment-scoped (enforced from F-101). {@code PLATFORM_ADMIN} is not a membership role: it is
+ * establishment-scoped (checked by {@link EstablishmentAccess}, F-101 / ADR-0014). {@code PLATFORM_ADMIN} is not a membership role: it is
  * the Keycloak realm role.
  */
 public enum Role {

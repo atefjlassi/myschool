@@ -1,7 +1,7 @@
 package com.myschool.identity.internal.invitation;
 
 import com.myschool.identity.internal.domain.InvitationStatus;
-import com.myschool.identity.internal.domain.Role;
+import com.myschool.shared.security.Role;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;

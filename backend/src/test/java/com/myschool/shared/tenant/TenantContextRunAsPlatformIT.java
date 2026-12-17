@@ -12,7 +12,7 @@ import com.myschool.identity.internal.domain.InvitationRepository;
 import com.myschool.identity.internal.domain.InvitationStatus;
 import com.myschool.identity.internal.domain.Membership;
 import com.myschool.identity.internal.domain.MembershipRepository;
-import com.myschool.identity.internal.domain.Role;
+import com.myschool.shared.security.Role;
 import com.myschool.testsupport.InvitationFixture;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;

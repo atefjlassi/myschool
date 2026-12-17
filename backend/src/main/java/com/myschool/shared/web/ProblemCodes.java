@@ -48,6 +48,40 @@ public final class ProblemCodes {
      */
     public static final Set<String> DENIED_CODES = Set.of(INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION);
 
+    // F-101 establishments and academic structure
+    public static final String COLLECTION_LIMIT_EXCEEDED = "collection.limitExceeded";
+    public static final String ESTABLISHMENT_NOT_FOUND = "establishment.notFound";
+    public static final String ESTABLISHMENT_DUPLICATE_NAME = "establishment.duplicateName";
+    public static final String ESTABLISHMENT_IN_USE = "establishment.inUse";
+    public static final String ACADEMIC_YEAR_NOT_FOUND = "academicYear.notFound";
+    public static final String ACADEMIC_YEAR_DUPLICATE_LABEL = "academicYear.duplicateLabel";
+    public static final String ACADEMIC_YEAR_OVERLAP = "academicYear.overlap";
+    public static final String ACADEMIC_YEAR_IN_USE = "academicYear.inUse";
+    public static final String OFFERED_LEVEL_NOT_FOUND = "offeredLevel.notFound";
+    public static final String OFFERED_LEVEL_IN_USE = "offeredLevel.inUse";
+    public static final String CLASS_NOT_FOUND = "class.notFound";
+    public static final String CLASS_DUPLICATE_NAME = "class.duplicateName";
+    public static final String CLASS_IN_USE = "class.inUse";
+    public static final String SERVICE_NOT_FOUND = "service.notFound";
+    public static final String SERVICE_DUPLICATE_NAME = "service.duplicateName";
+    public static final String SERVICE_IN_USE = "service.inUse";
+    public static final String SETUP_STEP_INCOMPLETE = "setup.stepIncomplete";
+    public static final String SETUP_INCOMPLETE = "setup.incomplete";
+
+    // F-101 field codes (errors[].code)
+    public static final String ACADEMIC_YEAR_LABEL_FORMAT = "academicYear.labelFormat";
+    public static final String ACADEMIC_YEAR_END_BEFORE_START = "academicYear.endBeforeStart";
+    public static final String ACADEMIC_YEAR_TOO_LONG = "academicYear.tooLong";
+    public static final String TERM_COUNT = "term.count";
+    public static final String TERM_ORDINAL = "term.ordinal";
+    public static final String TERM_END_BEFORE_START = "term.endBeforeStart";
+    public static final String TERM_OUTSIDE_YEAR = "term.outsideYear";
+    public static final String TERM_OVERLAP = "term.overlap";
+    public static final String CATALOG_UNKNOWN_LEVEL = "catalog.unknownLevel";
+    public static final String OFFERED_LEVEL_SECTION_REQUIRED = "offeredLevel.sectionRequired";
+    public static final String OFFERED_LEVEL_SECTION_NOT_ALLOWED = "offeredLevel.sectionNotAllowed";
+    public static final String CLASS_OFFERED_LEVEL_INVALID = "class.offeredLevelInvalid";
+
     /** Audit-only code (never an HTTP response): the invitation email could not be handed to the provider. */
     public static final String MAIL_DELIVERY_FAILED = "mail.deliveryFailed";
 

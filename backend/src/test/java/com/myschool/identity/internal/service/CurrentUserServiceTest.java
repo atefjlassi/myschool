@@ -5,14 +5,14 @@ import static org.mockito.BDDMockito.given;
 
 import com.myschool.identity.internal.domain.AppUser;
 import com.myschool.identity.internal.domain.AppUserRepository;
-import com.myschool.identity.internal.domain.Grant;
 import com.myschool.identity.internal.domain.MembershipQueries;
-import com.myschool.identity.internal.domain.Role;
 import com.myschool.identity.internal.security.CurrentUser;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationPlan;
 import com.myschool.platform.OrganizationStatus;
 import com.myschool.platform.OrganizationSummary;
+import com.myschool.shared.security.AccessGrant;
+import com.myschool.shared.security.Role;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -53,7 +53,7 @@ class CurrentUserServiceTest {
                 USER_ID,
                 "sub",
                 ORG_B,
-                Set.of(new Grant(Role.TEACHER, null), new Grant(Role.TEACHER, UUID.randomUUID())),
+                Set.of(new AccessGrant(Role.TEACHER, null), new AccessGrant(Role.TEACHER, UUID.randomUUID())),
                 false);
 
         CurrentUserView view = service.currentUser(principal);
@@ -91,8 +91,8 @@ class CurrentUserServiceTest {
         given(membershipQueries.activeTenantIds(USER_ID)).willReturn(Set.of(ORG_A, ORG_B));
         given(organizationApi.findSummaries(Set.of(ORG_A, ORG_B))).willReturn(List.of(A, archived));
 
-        CurrentUserView view =
-                service.currentUser(new CurrentUser(USER_ID, "sub", ORG_B, Set.of(new Grant(Role.OWNER, null)), false));
+        CurrentUserView view = service.currentUser(
+                new CurrentUser(USER_ID, "sub", ORG_B, Set.of(new AccessGrant(Role.OWNER, null)), false));
 
         assertThat(view.organizations()).containsExactly(A);
         assertThat(view.activeTenant()).isNull();
@@ -106,10 +106,10 @@ class CurrentUserServiceTest {
         OrganizationPlan plan = new OrganizationPlan(300, LocalDate.of(2027, 9, 30));
         given(organizationApi.findPlan(ORG_B)).willReturn(Optional.of(plan));
 
-        CurrentUserView owner =
-                service.currentUser(new CurrentUser(USER_ID, "sub", ORG_B, Set.of(new Grant(Role.OWNER, null)), false));
+        CurrentUserView owner = service.currentUser(
+                new CurrentUser(USER_ID, "sub", ORG_B, Set.of(new AccessGrant(Role.OWNER, null)), false));
         CurrentUserView teacher = service.currentUser(
-                new CurrentUser(USER_ID, "sub", ORG_B, Set.of(new Grant(Role.TEACHER, null)), false));
+                new CurrentUser(USER_ID, "sub", ORG_B, Set.of(new AccessGrant(Role.TEACHER, null)), false));
 
         assertThat(owner.activeTenantPlan()).isEqualTo(plan);
         assertThat(teacher.activeTenantPlan()).isNull();

@@ -1,9 +1,9 @@
 package com.myschool.identity.internal.security;
 
-import com.myschool.identity.internal.domain.Grant;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationStatus;
 import com.myschool.shared.logging.LogSafe;
+import com.myschool.shared.security.AccessGrant;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.tenant.TenantScope;
 import com.myschool.shared.tenant.internal.TenantContextHolder;
@@ -135,7 +135,7 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
         TenantContextHolder.bind(TenantScope.user(userId));
 
         Optional<UUID> claimTenant = MySchoolJwtAuthenticationConverter.tenantClaim(jwt);
-        Set<Grant> grants = claimTenant
+        Set<AccessGrant> grants = claimTenant
                 .map(tenantId -> membershipAuthorities.load(userId, tenantId))
                 .orElse(Set.of());
         // Status only for members: a non-member learns nothing about the organization.
