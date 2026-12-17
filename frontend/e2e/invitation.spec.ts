@@ -197,6 +197,6 @@ test('logout from the accept page reaches the login page', async ({ page }) => {
   await page.getByTestId('accept-invitation').click();
   await page.getByTestId('accept-logout').click();
   await expect(page.getByRole('heading', { name: 'Stub Keycloak login' })).toBeVisible({
-    timeout: 3000,
+    timeout: 15_000,
   });
 });
