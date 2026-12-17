@@ -40,3 +40,10 @@ Each account needs its own email (Keycloak `username = email`, duplicate emails 
 − A promoteur owning two separate legal entities needs two accounts; cross-organization views were already out of scope (F-002 §Business rules).
 − The dev seed and F-002 tests that rely on `teacher@` in two organizations must change (F-006).
 − One more global invariant the database must enforce across RLS boundaries; its design must be reviewed like a tenant-isolation change (P0 class).
+
+## Amendment 2026-12-17 (F-006 Gate 2)
+
+### 5. Mechanism and pre-check read path
+- The database guard of §3.1 is two global bookkeeping tables (`account_binding`, `account_binding_tenant`: UUIDs and counts only) maintained by `SECURITY DEFINER` triggers on `membership`, serialized per user on the `account_binding` row and backstopped by the CHECK `ck_account_binding_staff_single_org`. `myschool_app` has no privilege on them (REVOKE ALL, RLS enabled without policy). Design: F-006 §2.
+- **Exception to ADR-0009 §4** ("self-read is the only cross-tenant read outside `runAsPlatform`"): `account_binding_allows(user_id, tenant_id, role) → boolean`, `SECURITY DEFINER`, executable by `myschool_app`. It reveals one bit (would this membership be allowed?), the same bit any write attempt against the guard already reveals, and no ids or counts. Callers: invitation accept and the platform console's create/resend (`identity.internal.invitation`). Any other caller needs an amendment.
+- Console create/resend fail closed (`503 identity.providerUnavailable`) when the Keycloak lookup is unavailable; refusals are audited with outcome `denied`.

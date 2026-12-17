@@ -1,7 +1,7 @@
 # F-006 — One staff account per organization
 
 - **Release:** R0
-- **Status:** approved (2026-12-17), requested by the user; decision in ADR-0013
+- **Status:** approved (2026-12-17), requested by the user; decision in ADR-0013 · **design approved (Gate 2, 2026-12-17)**
 - **Modules:** `identity` (memberships, invitations, Keycloak lookup), database (new migration), dev seed; frontend: invitation pages, platform console, e2e
 - **Builds on:** F-002 (memberships, tenant switch), F-004 (invitations, console) — ADR-0003, 0009, 0011, 0013
 - **Roles:** `PLATFORM_ADMIN` (invites), invitees (accept); all tenant users indirectly
@@ -240,3 +240,11 @@ Status: draft for Gate 2 (2026-12-17). Module: `identity` only. There are no new
 3. **Audit outcome for this 409.** **Recommend:** `denied` on accept, create and resend, through a `DENIED_CODES` set in `AuditLog.failure` (§5.4). Alternative: per-exception outcome override on `ApiProblemException`.
 4. **Existing dev DBs.** **Recommend:** the migration fails with a clear message; devs run `docker compose down -v`, which Keycloak's new users need anyway. Alternative: a local-only versioned fix-up `db/seed/local/V202612170950__local_seed_f006.sql` that deletes membership `…0304` before the guard. This avoids the reset for Postgres but not for Keycloak.
 5. **Anonymous account step (`requestAccount`) for an account bound elsewhere.** **Recommend:** unchanged. The person learns it at accept (ADR-0013 §3.2), and an anonymous endpoint should not reveal the bit.
+
+### Gate 2 decisions (2026-12-17)
+The user approved the design and all five recommendations:
+1. `account_binding_allows` boolean definer function for the pre-checks; ADR-0013 amended (§5) with the ADR-0009 §4 exception.
+2. Console create/resend fail closed: `503 identity.providerUnavailable` when Keycloak is down.
+3. Audit outcome `denied` for `invitation.accountInOtherOrganization` via `DENIED_CODES` in `AuditLog.failure`.
+4. Existing dev DBs: the migration fails with a clear message; `docker compose down -v` (README note).
+5. `requestAccount` unchanged.
