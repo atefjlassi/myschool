@@ -19,6 +19,21 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Keycloak realm import with FR/AR login and local dev users.
   - Frontend BFF login with openid-client (encrypted session cookie, refresh in `proxy.ts`) and FR/AR (RTL) app shell with organization and language switchers (ADR-0008).
   - **FR :** Connexion sécurisée, séparation stricte des données entre écoles, interface en français et en arabe.
+- **F-004 Platform console** ([#7](https://github.com/atefjlassi/myschool/pull/7), [#8](https://github.com/atefjlassi/myschool/pull/8); absorbs the minimal platform audit from F-005)
+  - Platform console (FR): organizations with plan, trial/active/suspended/archived lifecycle, search and filters; owner invitations (one-time link, resend, revoke); audit log page.
+  - Public invitation pages (FR/AR): preview, account setup through a Keycloak "choose your password" email, accept; per-IP and per-invitation rate limits; token hashed, never logged.
+  - Password reset by email and realm password policy; Keycloak emails in FR/AR (Mailpit locally, Brevo later).
+  - Append-only audit log of platform actions, denied calls included, with request ids and no personal data (ADR-0010); explicit tenant entry for admins and invitations (ADR-0011).
+  - App banners: suspended organization and plan expiring within 15 days (owners).
+  - **FR :** Console plateforme : création des écoles clientes, abonnement, invitation du promoteur, journal d'audit.
+- **F-006 One staff account per organization** ([#11](https://github.com/atefjlassi/myschool/pull/11), [#12](https://github.com/atefjlassi/myschool/pull/12); ADR-0013)
+  - An account with a staff role belongs to one organization only; parent/student accounts may belong to several and keep the switcher. Enforced in the database (race-safe, no cross-tenant reads) and on invitation accept, send and resend (`409 invitation.accountInOtherOrganization`).
+  - Dev users: `teacher.a@`, `teacher.b@`, `parent@` replace `teacher@`.
+  - **FR :** Un compte du personnel appartient à une seule école ; les parents gardent un seul compte pour toutes les écoles de leurs enfants.
 
 ### Changed
 - Frontend framework: Angular skeleton replaced by Next.js before any product feature (ADR-0007).
+- Global identity (ADR-0003) restricted by ADR-0013: the tenant switcher is now for family-only accounts.
+
+### Fixed
+- Logout from the invitation accept page was refused (403): invitation pages now use `Referrer-Policy: strict-origin` (F-006).
