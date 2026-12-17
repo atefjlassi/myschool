@@ -115,8 +115,9 @@ public class AuditLog {
             return template.withOutcome(AuditOutcome.DENIED, ProblemCodes.AUTH_FORBIDDEN);
         }
         if (e instanceof ApiProblemException problem) {
-            AuditOutcome outcome =
-                    problem.getStatus() == HttpStatus.FORBIDDEN ? AuditOutcome.DENIED : AuditOutcome.ERROR;
+            boolean denied = problem.getStatus() == HttpStatus.FORBIDDEN
+                    || ProblemCodes.DENIED_CODES.contains(problem.getCode());
+            AuditOutcome outcome = denied ? AuditOutcome.DENIED : AuditOutcome.ERROR;
             return template.withOutcome(outcome, problem.getCode());
         }
         if (e instanceof OptimisticLockingFailureException) {

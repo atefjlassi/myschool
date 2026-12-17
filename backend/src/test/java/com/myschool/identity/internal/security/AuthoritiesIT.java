@@ -7,7 +7,7 @@ import static com.myschool.testsupport.TenantFixture.OWNER_A;
 import static com.myschool.testsupport.TenantFixture.OWNER_B;
 import static com.myschool.testsupport.TenantFixture.PLATFORM_ADMIN;
 import static com.myschool.testsupport.TenantFixture.SECRETARY_B;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myschool.testsupport.TenantFixture;
@@ -65,7 +65,7 @@ class AuthoritiesIT {
         assertProblem(
                 mvc.get()
                         .uri(TenantProbeController.PATH)
-                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_A))
+                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_A, ORG_A))
                         .exchange(),
                 HttpStatus.FORBIDDEN,
                 "auth.forbidden");

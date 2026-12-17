@@ -26,7 +26,7 @@ const PLATFORM_OTHER_LOCALE = new RegExp(
   `^/(?:${routing.locales.filter((l) => l !== 'fr').join('|')})(/platform(?:/.*)?)$`,
 );
 
-/** Invitation pages carry a secret token in their URL: never leak it in a Referer (§6.6). */
+/** Invitation pages carry a secret token in their URL: never send it in a Referer: `strict-origin` sends only the origin, which also keeps a real `Origin` on the logout POST (§6.6, F-006). */
 const INVITATION_PAGE = new RegExp(`^/(?:${LOCALES})/invitations/`);
 
 const intlMiddleware = createMiddleware(routing);
@@ -38,7 +38,7 @@ const intlMiddleware = createMiddleware(routing);
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const response = await handle(request);
-  return INVITATION_PAGE.test(request.nextUrl.pathname) ? noReferrer(response) : response;
+  return INVITATION_PAGE.test(request.nextUrl.pathname) ? originOnlyReferrer(response) : response;
 }
 
 async function handle(request: NextRequest): Promise<NextResponse> {
@@ -133,8 +133,8 @@ function noStore(response: NextResponse): NextResponse {
   return response;
 }
 
-function noReferrer(response: NextResponse): NextResponse {
-  response.headers.set('Referrer-Policy', 'no-referrer');
+function originOnlyReferrer(response: NextResponse): NextResponse {
+  response.headers.set('Referrer-Policy', 'strict-origin');
   return response;
 }
 

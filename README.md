@@ -53,6 +53,12 @@ Stop with `docker compose down` (add `-v` to wipe the database volume).
 > `KC_SMTP_*`) and run `docker compose down -v && docker compose up -d` once (or delete the `myschool` realm in the
 > Keycloak admin console and restart the `keycloak` service).
 
+> **F-006 (one more reset).** A staff account now belongs to one organization only (ADR-0013): `teacher@` is
+> replaced by `teacher.a@` (A) and `teacher.b@` (B), and the new `parent@` (A and B) has the organization
+> switcher. The new database guard migration refuses a database seeded before F-006 (it stops with
+> `F-006: ... account(s) break ADR-0013`), and Keycloak only imports the new users into an empty realm, so run
+> `docker compose down -v && docker compose up -d` once.
+
 #### Database roles (ADR-0009)
 
 | Role | Env (`.env`) | Used by |
@@ -87,7 +93,9 @@ Reset links are valid 30 minutes.
 | `admin@myschool.local` | `PLATFORM_ADMIN` | none | none |
 | `owner.a@myschool.local` | | `OWNER` @ École Les Oliviers (A) | A |
 | `secretary.b@myschool.local` | | `SECRETARY` @ École El Amal (B) | B |
-| `teacher@myschool.local` | | `TEACHER` @ A and @ B | A (can switch to B) |
+| `teacher.a@myschool.local` | | `TEACHER` @ A | A |
+| `teacher.b@myschool.local` | | `TEACHER` @ B | B |
+| `parent@myschool.local` | | `PARENT` @ A and @ B | A (can switch to B) |
 
 **Dev invitation (local seed only).** A pending `OWNER` invitation to École El Amal for `owner.b@myschool.local`
 (no Keycloak account yet, so it exercises the account-setup flow) with a fixed, public, dev-only token:
@@ -158,19 +166,20 @@ a key with `node -e "console.log(require('crypto').randomBytes(32).toString('bas
 
 1. `docker compose up -d` (realm `myschool` imported, see above) and the backend with the `local` profile.
 2. `cd frontend && npm run dev`, open http://localhost:3000 and sign in with a dev user from the table above
-   (password `Dev-only-2026!`, local only). `teacher@myschool.local` has two organizations and gets the
-   organization switcher in the header.
+   (password `Dev-only-2026!`, local only). `parent@myschool.local` has two organizations and gets the
+   organization switcher in the header (staff accounts such as `teacher.a@` belong to one organization, ADR-0013).
 
 Secure `__Host-` cookies work on `http://localhost` only; testing from another device on the LAN needs HTTPS.
 
 #### End-to-end tests
 
 - `npm run e2e` (CI): builds, starts `next start` on :3100 against `e2e/stub/server.mjs` on :4010, a small OIDC
-  provider (login page with the seed users as buttons) plus a contract-shaped API stub. No Keycloak, no backend.
+  provider (login page with the seed users as buttons, plus the stub-only `newcomer@stub.local` without any
+  membership) plus a contract-shaped API stub that applies the ADR-0013 account rule. No Keycloak, no backend.
 - `npm run e2e:fullstack` (AC-25, local only): `playwright.fullstack.config.ts` runs `e2e/fullstack/` against the
   real stack. Prerequisites: compose up, backend `local` profile on :8080, `npm run dev` (or `npm run build &&
   npm start` with the env above) on :3000. It logs in through the real Keycloak page, switches language and
-  tenant, logs out, and saves a screenshot of the Arabic Keycloak login page in `test-results/`.
+  tenant (as `parent@`), logs out, and saves a screenshot of the Arabic Keycloak login page in `test-results/`.
 
 #### Platform console and invitations (F-004)
 
@@ -184,7 +193,7 @@ Secure `__Host-` cookies work on `http://localhost` only; testing from another d
   organization, action and Tunis calendar days, newest first). Every BFF → API call sends an `X-Request-Id`.
   Console strings live in `frontend/messages/platform/fr.json` (merged for `fr` only).
 - **Invitation pages** (FR/AR): `/{locale}/invitations/{token}` is public (exact 43-character token in
-  `proxy.ts`), sent with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and rate-limited per client IP
+  `proxy.ts`), sent with `Referrer-Policy: strict-origin` and `Cache-Control: no-store`, and rate-limited per client IP
   by the BFF (preview 30/min, "Créer mon compte" 5/min; `INVITATION_PREVIEW_RATE_LIMIT` /
   `INVITATION_ACCOUNT_RATE_LIMIT` override them, e2e only). The client IP is read from the right of
   `X-Forwarded-For`: set `TRUSTED_PROXY_HOPS` to the number of trusted proxies in front of Next (default 1). "Créer mon compte" asks Keycloak to email a "choose your
@@ -195,7 +204,8 @@ Secure `__Host-` cookies work on `http://localhost` only; testing from another d
 - **Shell banners**: suspended organization (everyone, read-only) and plan expiry within 15 days (owners only, from
   `activeTenantPlan`); an archived organization disappears from `/me`.
 - **Full-stack e2e** (`npm run e2e:fullstack`) adds `invitation.spec.ts` (console invite → our email → Keycloak
-  action email → password policy message → password → login → accept → `/fr/setup`) and `password-reset.spec.ts`
+  action email → password policy message → password → login → accept → `/fr/setup`; inviting `teacher.a@` as owner
+  of El Amal is refused under the email field, F-006) and `password-reset.spec.ts`
   (forgot password FR and AR, neutral answer for an unknown email), reading mail through Mailpit's API
   (http://localhost:8025). They create their own organizations and users, so they can be re-run; Next must run on
   :3000 (the only port registered in the Keycloak client), pointing `BACKEND_URL` at the F-004 backend.

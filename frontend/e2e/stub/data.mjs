@@ -83,19 +83,67 @@ export const USERS = [
     platformAdmin: false,
     memberships: [{ tenantId: ORG_B, role: 'SECRETARY' }],
   },
+  // F-006 (ADR-0013): a staff account belongs to one organization; only family accounts span two.
   {
     id: '0193b1c2-7a00-7000-8000-000000000104',
-    username: 'teacher@myschool.local',
+    username: 'teacher.a@myschool.local',
     name: 'Karim Haddad',
+    locale: 'ar',
+    activeTenantId: ORG_A,
+    platformAdmin: false,
+    memberships: [{ tenantId: ORG_A, role: 'TEACHER' }],
+  },
+  {
+    id: '0193b1c2-7a00-7000-8000-000000000105',
+    username: 'teacher.b@myschool.local',
+    name: 'Nour Ben Salah',
+    locale: 'fr',
+    activeTenantId: ORG_B,
+    platformAdmin: false,
+    memberships: [{ tenantId: ORG_B, role: 'TEACHER' }],
+  },
+  {
+    id: '0193b1c2-7a00-7000-8000-000000000106',
+    username: 'parent@myschool.local',
+    name: 'Mounir Gharbi',
     locale: 'fr',
     activeTenantId: ORG_A,
     platformAdmin: false,
     memberships: [
-      { tenantId: ORG_A, role: 'TEACHER' },
-      { tenantId: ORG_B, role: 'TEACHER' },
+      { tenantId: ORG_A, role: 'PARENT' },
+      { tenantId: ORG_B, role: 'PARENT' },
     ],
   },
+  // Stub only: an account without any membership yet (accepts invitations to any organization).
+  {
+    id: '0193b1c2-7a00-7000-8000-0000000001f1',
+    username: 'newcomer@stub.local',
+    name: 'Nouveau Compte',
+    locale: 'fr',
+    activeTenantId: null,
+    platformAdmin: false,
+    memberships: [],
+  },
 ];
+
+/** ADR-0013 staff roles; `PARENT` and `STUDENT` are family roles. */
+const STAFF_ROLES = new Set(['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'TEACHER']);
+
+/**
+ * ADR-0013 (the backend's `account_binding_allows`): may `user` hold `role` in `tenantId`? Refused
+ * when the account belongs to another organization and either the role or any of its roles is
+ * staff.
+ */
+export function bindingAllows(user, tenantId, role) {
+  if (!user.memberships.some((m) => m.tenantId !== tenantId)) return true;
+  return !STAFF_ROLES.has(role) && !user.memberships.some((m) => STAFF_ROLES.has(m.role));
+}
+
+/** The stub "Keycloak" account of an email, if any (exact, case-insensitive). */
+export function accountByEmail(email) {
+  const wanted = email.toLowerCase();
+  return [...state.users.values()].find((u) => u.username.toLowerCase() === wanted) ?? null;
+}
 
 export const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 

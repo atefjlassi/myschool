@@ -25,10 +25,13 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * under test. Call {@link #reset()} before each test.
  *
  * <pre>
- *   ORG_A: ownerA (OWNER), teacherAB (TEACHER)
- *   ORG_B: ownerB (OWNER), secretaryB (SECRETARY), teacherAB (TEACHER)
+ *   ORG_A: ownerA (OWNER), parentAB (PARENT), teacherA (TEACHER)
+ *   ORG_B: ownerB (OWNER), secretaryB (SECRETARY), parentAB (PARENT)
  *   platformAdmin: realm role PLATFORM_ADMIN, no membership
  * </pre>
+ *
+ * <p>F-006 / ADR-0013: only a family-only account (parentAB) may belong to two organizations; a staff
+ * account (teacherA) belongs to one.
  */
 public class TenantFixture {
 
@@ -46,14 +49,16 @@ public class TenantFixture {
     public static final TestUser OWNER_A = user(1, "owner.a@test.local", "Owner A", false);
     public static final TestUser OWNER_B = user(2, "owner.b@test.local", "Owner B", false);
     public static final TestUser SECRETARY_B = user(3, "secretary.b@test.local", "Secretary B", false);
-    public static final TestUser TEACHER_AB = user(4, "teacher@test.local", "Teacher AB", false);
+    public static final TestUser PARENT_AB = user(4, "parent@test.local", "Parent AB", false);
     public static final TestUser PLATFORM_ADMIN = user(5, "admin@test.local", "Platform Admin", true);
+    public static final TestUser TEACHER_A = user(6, "teacher.a@test.local", "Teacher A", false);
 
     public static final UUID MEMBERSHIP_OWNER_A = membershipId(1);
     public static final UUID MEMBERSHIP_OWNER_B = membershipId(2);
     public static final UUID MEMBERSHIP_SECRETARY_B = membershipId(3);
-    public static final UUID MEMBERSHIP_TEACHER_A = membershipId(4);
-    public static final UUID MEMBERSHIP_TEACHER_B = membershipId(5);
+    public static final UUID MEMBERSHIP_PARENT_A = membershipId(4);
+    public static final UUID MEMBERSHIP_PARENT_B = membershipId(5);
+    public static final UUID MEMBERSHIP_TEACHER_A = membershipId(6);
 
     private final JdbcClient owner;
     private final TransactionTemplate ownerTransaction;
@@ -103,7 +108,7 @@ public class TenantFixture {
             insertOrganization(ORG_A, ORG_A_NAME_FR, ORG_A_NAME_AR);
             insertOrganization(ORG_B, ORG_B_NAME_FR, null);
             insertOrganization(ORG_WITHOUT_MEMBERS, "École Gamma", null);
-            for (TestUser user : List.of(OWNER_A, OWNER_B, SECRETARY_B, TEACHER_AB, PLATFORM_ADMIN)) {
+            for (TestUser user : List.of(OWNER_A, OWNER_B, SECRETARY_B, PARENT_AB, PLATFORM_ADMIN, TEACHER_A)) {
                 owner.sql("INSERT INTO app_user (id, keycloak_sub, email, display_name) VALUES (?, ?, ?, ?)")
                         .params(user.id(), user.sub(), user.email(), user.displayName())
                         .update();
@@ -111,8 +116,9 @@ public class TenantFixture {
             insertMembership(MEMBERSHIP_OWNER_A, ORG_A, OWNER_A, "OWNER");
             insertMembership(MEMBERSHIP_OWNER_B, ORG_B, OWNER_B, "OWNER");
             insertMembership(MEMBERSHIP_SECRETARY_B, ORG_B, SECRETARY_B, "SECRETARY");
-            insertMembership(MEMBERSHIP_TEACHER_A, ORG_A, TEACHER_AB, "TEACHER");
-            insertMembership(MEMBERSHIP_TEACHER_B, ORG_B, TEACHER_AB, "TEACHER");
+            insertMembership(MEMBERSHIP_PARENT_A, ORG_A, PARENT_AB, "PARENT");
+            insertMembership(MEMBERSHIP_PARENT_B, ORG_B, PARENT_AB, "PARENT");
+            insertMembership(MEMBERSHIP_TEACHER_A, ORG_A, TEACHER_A, "TEACHER");
             return null;
         });
         userProvisioner.invalidateAll();

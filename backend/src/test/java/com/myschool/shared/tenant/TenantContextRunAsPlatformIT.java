@@ -79,7 +79,7 @@ class TenantContextRunAsPlatformIT {
                         .map(Membership::getTenantId)
                         .toList());
 
-        assertThat(tenants).hasSize(5).containsOnly(ORG_A, ORG_B);
+        assertThat(tenants).hasSize(6).containsOnly(ORG_A, ORG_B);
     }
 
     // AC-5: RLS bypass for native SQL too
@@ -92,7 +92,7 @@ class TenantContextRunAsPlatformIT {
                         .query(UUID.class)
                         .list());
 
-        assertThat(tenants).hasSize(5).containsOnly(ORG_A, ORG_B);
+        assertThat(tenants).hasSize(6).containsOnly(ORG_A, ORG_B);
     }
 
     // AC-5: the bypass ends with the block; the next transaction is tenant-only again
@@ -136,7 +136,7 @@ class TenantContextRunAsPlatformIT {
             return List.of(platformCount, tenantCount);
         });
 
-        assertThat(counts).containsExactly(5L, 2L);
+        assertThat(counts).containsExactly(6L, 3L);
     }
 
     // AC-5: structured platform_access event with user id and reason, never PII

@@ -5,8 +5,18 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 
 /**
- * Accept step (AC-3/AC-4): one confirmation click. `invitation.emailMismatch` offers a logout so
- * the invitee can sign in with the invited account (no email is echoed back).
+ * Codes that only another account can fix, so the retry button becomes a logout: the invitee is
+ * signed in with another account than the invited one (`emailMismatch`, F-004), or this account
+ * already belongs to another organization (`accountInOtherOrganization`, F-006 AC-7, ADR-0013).
+ */
+const LOGOUT_CODES: ReadonlySet<string> = new Set([
+  'invitation.emailMismatch',
+  'invitation.accountInOtherOrganization',
+]);
+
+/**
+ * Accept step (AC-3/AC-4): one confirmation click. A `LOGOUT_CODES` error offers a logout so the
+ * invitee can sign in with another account (no email is echoed back).
  */
 export function AcceptInvitationButton({
   token,
@@ -40,7 +50,7 @@ export function AcceptInvitationButton({
           {tCodes.has(code) ? tCodes(code as 'unknown') : tCodes('unknown')}
         </p>
       )}
-      {code === 'invitation.emailMismatch' ? (
+      {code && LOGOUT_CODES.has(code) ? (
         <form action="/auth/logout" method="post">
           <Button type="submit" variant="outline" data-testid="accept-logout">
             {t('switchAccount')}

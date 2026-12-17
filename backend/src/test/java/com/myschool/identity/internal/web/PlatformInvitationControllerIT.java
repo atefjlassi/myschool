@@ -3,19 +3,27 @@ package com.myschool.identity.internal.web;
 import static com.myschool.testsupport.ProblemAssertions.assertProblem;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
+import static com.myschool.testsupport.TenantFixture.ORG_WITHOUT_MEMBERS;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
+import static com.myschool.testsupport.TenantFixture.PARENT_AB;
 import static com.myschool.testsupport.TenantFixture.PLATFORM_ADMIN;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
 import com.myschool.shared.mail.EmailMessage;
+import com.myschool.shared.web.ApiProblemException;
+import com.myschool.shared.web.ProblemCodes;
 import com.myschool.testsupport.InvitationFixture;
 import com.myschool.testsupport.Json;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +36,10 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
-/** F-004 AC-2, AC-6, AC-13, AC-19: invitations from the platform console. */
+/**
+ * F-004 AC-2, AC-6, AC-13, AC-19: invitations from the platform console. F-006 AC-8 / AC-9: an email whose
+ * Keycloak account is bound to another organization is refused (Keycloak mocked).
+ */
 @TenantIsolationTest
 @RequiredArgsConstructor
 class PlatformInvitationControllerIT {
@@ -149,7 +160,7 @@ class PlatformInvitationControllerIT {
         assertProblem(
                 mvc.post()
                         .uri(path(ORG_A))
-                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_A))
+                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_A, ORG_A))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(Json.write(Map.of("email", INVITEE, "language", "fr", "role", "OWNER")))
                         .exchange(),
@@ -236,6 +247,154 @@ class PlatformInvitationControllerIT {
                 "invitation.notFound");
     }
 
+    // F-006 AC-8: the email's Keycloak account is OWNER of A -> OWNER of B refused, nothing stored or sent
+    @Test
+    void create_accountBoundToOtherOrganization_409NothingStoredOrSent_deniedAudit() {
+        given(keycloakUserAdminClient.findUserIdByEmail(OWNER_A.email())).willReturn(Optional.of(OWNER_A.sub()));
+
+        MvcTestResult result = create(ORG_B, OWNER_A.email(), "fr");
+
+        assertProblem(result, HttpStatus.CONFLICT, "invitation.accountInOtherOrganization");
+        assertThat(invitationCount(ORG_B)).isZero();
+        assertThat(fixture.emails().messages()).isEmpty();
+        assertThat(fixture.auditRows("invitation.sent"))
+                .singleElement()
+                .satisfies(audit -> assertThat(audit)
+                        .containsEntry("outcome", "denied")
+                        .containsEntry("error_code", "invitation.accountInOtherOrganization")
+                        .containsEntry("tenant_id", ORG_B));
+        InvitationFixture.assertAuditHasNoPersonalData(fixture, List.of("owner.a"));
+    }
+
+    // F-006 AC-8 (ADR-0013 AC-2): a family-only account elsewhere cannot become staff here either
+    @Test
+    void create_familyAccountOfOtherOrganizations_409() {
+        given(keycloakUserAdminClient.findUserIdByEmail(PARENT_AB.email())).willReturn(Optional.of(PARENT_AB.sub()));
+
+        assertProblem(
+                create(ORG_WITHOUT_MEMBERS, PARENT_AB.email(), "fr"),
+                HttpStatus.CONFLICT,
+                "invitation.accountInOtherOrganization");
+        assertThat(fixture.emails().messages()).isEmpty();
+    }
+
+    // F-006 AC-9 / ADR-0013 AC-4: the account's own organization stays allowed
+    @Test
+    void create_accountOfSameOrganization_201() {
+        given(keycloakUserAdminClient.findUserIdByEmail(TEACHER_A.email())).willReturn(Optional.of(TEACHER_A.sub()));
+
+        assertThat(create(ORG_A, TEACHER_A.email(), "fr")).hasStatus(HttpStatus.CREATED);
+    }
+
+    // F-006 AC-9: no Keycloak account -> invited as today
+    @Test
+    void create_noKeycloakAccount_201() {
+        given(keycloakUserAdminClient.findUserIdByEmail(anyString())).willReturn(Optional.empty());
+
+        assertThat(create(ORG_B, INVITEE, "fr")).hasStatus(HttpStatus.CREATED);
+        assertThat(fixture.emails().messages()).hasSize(1);
+    }
+
+    // F-006 AC-9: a Keycloak account that never signed in (no app_user) has no membership -> 201
+    @Test
+    void create_keycloakAccountWithoutAppUser_201() {
+        given(keycloakUserAdminClient.findUserIdByEmail(INVITEE)).willReturn(Optional.of("kc-never-signed-in"));
+
+        assertThat(create(ORG_B, INVITEE, "fr")).hasStatus(HttpStatus.CREATED);
+    }
+
+    // F-006 Gate 2 Q2: Keycloak unavailable -> fail closed 503, nothing stored or sent
+    @Test
+    void create_keycloakUnavailable_503NothingStored() {
+        given(keycloakUserAdminClient.findUserIdByEmail(anyString()))
+                .willThrow(new ApiProblemException(
+                        HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"));
+
+        assertProblem(create(ORG_B, INVITEE, "fr"), HttpStatus.SERVICE_UNAVAILABLE, "identity.providerUnavailable");
+        assertThat(invitationCount(ORG_B)).isZero();
+        assertThat(fixture.emails().messages()).isEmpty();
+    }
+
+    // F-006 review: a closed organization is refused before any Keycloak call
+    @Test
+    void create_suspendedOrg_409WithoutKeycloakCall() {
+        fixture.setOrganizationStatus(ORG_A, "SUSPENDED");
+
+        assertProblem(create(ORG_A, INVITEE, "fr"), HttpStatus.CONFLICT, "invitation.organizationUnavailable");
+        verifyNoInteractions(keycloakUserAdminClient);
+    }
+
+    // F-006 review: closed organization + Keycloak down -> 409 (not 503)
+    @Test
+    void create_suspendedOrgKeycloakDown_409NotUnavailable() {
+        fixture.setOrganizationStatus(ORG_A, "SUSPENDED");
+        given(keycloakUserAdminClient.findUserIdByEmail(anyString()))
+                .willThrow(new ApiProblemException(
+                        HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"));
+
+        assertProblem(create(ORG_A, INVITEE, "fr"), HttpStatus.CONFLICT, "invitation.organizationUnavailable");
+        assertThat(fixture.emails().messages()).isEmpty();
+    }
+
+    // F-006 review: resend in a closed organization is refused before any Keycloak call
+    @Test
+    void resend_suspendedOrg_409WithoutKeycloakCall() {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_B, INVITEE, "fr");
+        fixture.setOrganizationStatus(ORG_B, "SUSPENDED");
+
+        assertProblem(resend(ORG_B, invitation.id()), HttpStatus.CONFLICT, "invitation.organizationUnavailable");
+        verifyNoInteractions(keycloakUserAdminClient);
+        assertThat(InvitationFixture.row(fixture, invitation.id())).containsEntry("sent_count", 1);
+    }
+
+    // F-006 review: resend, closed organization + Keycloak down -> 409 (not 503)
+    @Test
+    void resend_suspendedOrgKeycloakDown_409NotUnavailable() {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_B, INVITEE, "fr");
+        fixture.setOrganizationStatus(ORG_B, "ARCHIVED");
+        given(keycloakUserAdminClient.findUserIdByEmail(anyString()))
+                .willThrow(new ApiProblemException(
+                        HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"));
+
+        assertProblem(resend(ORG_B, invitation.id()), HttpStatus.CONFLICT, "invitation.organizationUnavailable");
+        assertThat(fixture.emails().messages()).isEmpty();
+    }
+
+    // F-006 AC-8: resend for a now-bound account -> 409, token not rotated, no email, denied audit
+    @Test
+    void resend_accountBoundToOtherOrganization_409NoRotation() {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_B, OWNER_A.email(), "fr");
+        String hashBefore =
+                (String) InvitationFixture.row(fixture, invitation.id()).get("token_hash");
+        given(keycloakUserAdminClient.findUserIdByEmail(OWNER_A.email())).willReturn(Optional.of(OWNER_A.sub()));
+
+        assertProblem(resend(ORG_B, invitation.id()), HttpStatus.CONFLICT, "invitation.accountInOtherOrganization");
+
+        assertThat(InvitationFixture.row(fixture, invitation.id()))
+                .containsEntry("token_hash", hashBefore)
+                .containsEntry("sent_count", 1)
+                .containsEntry("status", "PENDING");
+        assertThat(fixture.emails().messages()).isEmpty();
+        assertThat(fixture.auditRows("invitation.resent"))
+                .singleElement()
+                .satisfies(audit -> assertThat(audit)
+                        .containsEntry("outcome", "denied")
+                        .containsEntry("error_code", "invitation.accountInOtherOrganization"));
+    }
+
+    // F-006 Gate 2 Q2: resend with Keycloak unavailable -> 503, no rotation
+    @Test
+    void resend_keycloakUnavailable_503() {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_B, INVITEE, "fr");
+        given(keycloakUserAdminClient.findUserIdByEmail(anyString()))
+                .willThrow(new ApiProblemException(
+                        HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"));
+
+        assertProblem(resend(ORG_B, invitation.id()), HttpStatus.SERVICE_UNAVAILABLE, "identity.providerUnavailable");
+        assertThat(InvitationFixture.row(fixture, invitation.id())).containsEntry("sent_count", 1);
+        assertThat(fixture.emails().messages()).isEmpty();
+    }
+
     // AC-6: revoke -> REVOKED, preview shows it, audited
     @Test
     void revoke_pending_200_thenPreviewRevoked() {
@@ -270,6 +429,21 @@ class PlatformInvitationControllerIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(Json.write(Map.of("email", email, "language", language, "role", "OWNER")))
                 .exchange();
+    }
+
+    private MvcTestResult resend(UUID organizationId, UUID invitationId) {
+        return mvc.post()
+                .uri(path(organizationId) + "/" + invitationId + "/resend")
+                .header(HttpHeaders.AUTHORIZATION, admin())
+                .exchange();
+    }
+
+    private long invitationCount(UUID organizationId) {
+        return fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT count(*) FROM invitation WHERE tenant_id = ?")
+                .param(organizationId)
+                .query(Long.class)
+                .single());
     }
 
     private MvcTestResult revoke(UUID invitationId) {

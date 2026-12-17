@@ -6,15 +6,17 @@ test.beforeEach(async () => {
   await stub('/__stub/reset', {});
 });
 
-test('AC-5: valid preview in fr and ar, public, no-referrer, no-store', async ({ page }) => {
+test('AC-5: valid preview in fr and ar, public, strict-origin referrer, no-store', async ({
+  page,
+}) => {
   const response = await page.goto(`/fr/invitations/${DEV_INVITATION_TOKEN}`);
-  expect(response?.headers()['referrer-policy']).toBe('no-referrer');
+  expect(response?.headers()['referrer-policy']).toBe('strict-origin');
   expect(response?.headers()['cache-control']).toBe('private, no-store');
   await expect(page.getByTestId('invitation-preview')).toHaveAttribute('data-state', 'VALID');
   await expect(page.getByTestId('invitation-organization')).toHaveText(
     'Vous êtes invité à rejoindre École El Amal en tant que Promoteur.',
   );
-  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'strict-origin');
 
   await page.goto(`/ar/invitations/${DEV_INVITATION_TOKEN}`);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -78,10 +80,11 @@ test('AC-3: "create my account" → 202 message; a second request → 429 wait m
 test('AC-4: existing user logs in from the preview, accepts, lands in setup in the new organization', async ({
   page,
 }) => {
-  const token = await seedInvitation({ organizationId: ORG_C, email: 'teacher@myschool.local' });
+  // An account without membership (F-006: a staff account of another organization is refused).
+  const token = await seedInvitation({ organizationId: ORG_C, email: 'newcomer@stub.local' });
   await page.goto(`/fr/invitations/${token}`);
   await page.getByTestId('login-to-accept').click();
-  await signInOnStub(page, 'teacher@myschool.local');
+  await signInOnStub(page, 'newcomer@stub.local');
 
   await expect(page).toHaveURL(`/fr/invitations/${token}/accept`);
   await expect(page.getByTestId('invitation-organization')).toContainText('École Ennour');
@@ -102,12 +105,12 @@ test('the accept page without session starts a login and comes back (Keycloak re
 }) => {
   const token = await seedInvitation({
     organizationId: ORG_C,
-    email: 'teacher@myschool.local',
+    email: 'newcomer@stub.local',
     language: 'ar',
   });
   await page.goto(`/ar/invitations/${token}/accept`);
   await expect(page.getByTestId('ui-locales')).toHaveText('ar');
-  await signInOnStub(page, 'teacher@myschool.local');
+  await signInOnStub(page, 'newcomer@stub.local');
   await expect(page).toHaveURL(`/ar/invitations/${token}/accept`);
   await page.getByTestId('accept-invitation').click();
   await expect(page).toHaveURL('/ar/setup');
@@ -132,4 +135,68 @@ test('email mismatch: translated message and a logout button, nothing created', 
   await expect(page.getByTestId('invitation-preview')).toHaveAttribute('data-state', 'VALID');
   // owner.a still only has organization A.
   await expect(page.getByTestId('tenant-switcher')).toHaveCount(0);
+});
+
+// F-006 AC-6/AC-7 (ADR-0013): teacher.a (TEACHER @ A) is invited as owner of another organization.
+for (const [locale, message, organization] of [
+  [
+    'fr',
+    'Ce compte appartient déjà à une autre organisation. Demandez une invitation avec une autre adresse e-mail.',
+    'École Les Oliviers',
+  ],
+  ['ar', 'هذا الحساب مرتبط بمؤسسة أخرى. اطلب دعوة بعنوان بريد إلكتروني آخر.', 'مدرسة الزياتين'],
+] as const) {
+  test(`account in another organization (${locale}): refused with a logout, nothing changes`, async ({
+    page,
+  }) => {
+    const token = await seedInvitation({
+      organizationId: ORG_C,
+      email: 'teacher.a@myschool.local',
+      language: locale,
+    });
+    await page.goto(`/${locale}/invitations/${token}/accept`);
+    await signInOnStub(page, 'teacher.a@myschool.local');
+    await expect(page).toHaveURL(`/${locale}/invitations/${token}/accept`);
+    await page.getByTestId('accept-invitation').click();
+
+    await expect(page.getByTestId('accept-error')).toHaveText(message);
+    await expect(page.getByTestId('accept-error')).toHaveAttribute(
+      'data-code',
+      'invitation.accountInOtherOrganization',
+    );
+    await expect(page.getByTestId('accept-logout')).toBeVisible();
+    await expect(page.getByTestId('accept-invitation')).toHaveCount(0);
+    await expect(page).toHaveURL(`/${locale}/invitations/${token}/accept`);
+
+    // The invitation stays pending and the active organization is unchanged (no tenant switch).
+    await page.goto(`/${locale}/invitations/${token}`);
+    await expect(page.getByTestId('invitation-preview')).toHaveAttribute('data-state', 'VALID');
+    await page.goto(`/${locale}`);
+    await expect(page.getByTestId('header-organization')).toHaveText(organization);
+    await expect(page.getByTestId('tenant-switcher')).toHaveCount(0);
+
+    const { audit } = (await stub('/__stub/platform')) as {
+      audit: Array<{ action: string; outcome: string; errorCode: string | null }>;
+    };
+    expect(audit).toContainEqual(
+      expect.objectContaining({
+        action: 'invitation.accepted',
+        outcome: 'denied',
+        errorCode: 'invitation.accountInOtherOrganization',
+      }),
+    );
+  });
+}
+
+// Regression (F-004 defect found in F-006): with `no-referrer` the browser sent `Origin: null` on the
+// logout POST and `/auth/logout` (ADR-0008 §4) refused it. Invitation pages now use `strict-origin` (origin only, never the token path).
+test('logout from the accept page reaches the login page', async ({ page }) => {
+  const token = await seedInvitation({ organizationId: ORG_C, email: 'teacher.a@myschool.local' });
+  await page.goto(`/fr/invitations/${token}/accept`);
+  await signInOnStub(page, 'teacher.a@myschool.local');
+  await page.getByTestId('accept-invitation').click();
+  await page.getByTestId('accept-logout').click();
+  await expect(page.getByRole('heading', { name: 'Stub Keycloak login' })).toBeVisible({
+    timeout: 15_000,
+  });
 });

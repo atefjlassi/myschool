@@ -1,12 +1,12 @@
 package com.myschool.shared.tenant;
 
 import static com.myschool.testsupport.TenantFixture.MEMBERSHIP_OWNER_B;
-import static com.myschool.testsupport.TenantFixture.MEMBERSHIP_TEACHER_B;
+import static com.myschool.testsupport.TenantFixture.MEMBERSHIP_PARENT_B;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
+import static com.myschool.testsupport.TenantFixture.PARENT_AB;
 import static com.myschool.testsupport.TenantFixture.SECRETARY_B;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -42,7 +42,7 @@ class MembershipRlsIT {
     void nativeSelectAll_asTenantA_returnsOnlyTenantA() {
         List<UUID> tenants = fixture.asTenant(ORG_A, OWNER_A, this::allMembershipTenants);
 
-        assertThat(tenants).hasSize(2).containsOnly(ORG_A);
+        assertThat(tenants).hasSize(3).containsOnly(ORG_A);
     }
 
     // AC-4: fail closed; and the empty setting must not raise ''::uuid errors (NULLIF)
@@ -108,16 +108,16 @@ class MembershipRlsIT {
 
     // ADR-0009 section 4: self-read shows the user's own rows in every tenant, nobody else's
     @Test
-    void selfRead_teacherWithoutTenant_seesOnlyOwnRowsInBothTenants() {
+    void selfRead_parentWithoutTenant_seesOnlyOwnRowsInBothTenants() {
         List<UUID> users = fixture.asUserWithoutTenant(
-                TEACHER_AB,
+                PARENT_AB,
                 () -> jdbcClient
                         .sql("SELECT user_id FROM membership")
                         .query(UUID.class)
                         .list());
-        List<UUID> tenants = fixture.asUserWithoutTenant(TEACHER_AB, this::allMembershipTenants);
+        List<UUID> tenants = fixture.asUserWithoutTenant(PARENT_AB, this::allMembershipTenants);
 
-        assertThat(users).hasSize(2).containsOnly(TEACHER_AB.id());
+        assertThat(users).hasSize(2).containsOnly(PARENT_AB.id());
         assertThat(tenants).containsExactlyInAnyOrder(ORG_A, ORG_B);
     }
 
@@ -126,25 +126,25 @@ class MembershipRlsIT {
     void selfRead_ownRowInOtherTenant_cannotBeUpdatedDeletedOrInserted() {
         int updated = fixture.asTenant(
                 ORG_A,
-                TEACHER_AB,
+                PARENT_AB,
                 () -> jdbcClient
                         .sql("UPDATE membership SET role = 'DIRECTOR' WHERE id = ?")
-                        .param(MEMBERSHIP_TEACHER_B)
+                        .param(MEMBERSHIP_PARENT_B)
                         .update());
         int deleted = fixture.asUserWithoutTenant(
-                TEACHER_AB,
+                PARENT_AB,
                 () -> jdbcClient
                         .sql("DELETE FROM membership WHERE user_id = ?")
-                        .param(TEACHER_AB.id())
+                        .param(PARENT_AB.id())
                         .update());
 
         assertThat(updated).isZero();
         assertThat(deleted).isZero();
         assertThatThrownBy(() -> fixture.asUserWithoutTenant(
-                        TEACHER_AB,
+                        PARENT_AB,
                         () -> jdbcClient
                                 .sql("INSERT INTO membership (tenant_id, user_id, role) VALUES (?, ?, 'OWNER')")
-                                .params(ORG_B, TEACHER_AB.id())
+                                .params(ORG_B, PARENT_AB.id())
                                 .update()))
                 .isInstanceOf(DataAccessException.class)
                 .rootCause()
@@ -158,27 +158,27 @@ class MembershipRlsIT {
     void nativeSelectAll_memberOfTwoTenantsInTenantA_returnsTenantARowsPlusOwnRowsElsewhere() {
         List<Map<String, Object>> rows = fixture.asTenant(
                 ORG_A,
-                TEACHER_AB,
+                PARENT_AB,
                 () -> jdbcClient.sql("SELECT * FROM membership").query().listOfRows());
 
-        assertThat(rows).filteredOn(row -> ORG_A.equals(row.get("tenant_id"))).hasSize(2);
+        assertThat(rows).filteredOn(row -> ORG_A.equals(row.get("tenant_id"))).hasSize(3);
         assertThat(rows)
                 .filteredOn(row -> !ORG_A.equals(row.get("tenant_id")))
                 .singleElement()
                 .satisfies(row -> {
                     assertThat(row).containsEntry("tenant_id", ORG_B);
-                    assertThat(row).containsEntry("user_id", TEACHER_AB.id());
+                    assertThat(row).containsEntry("user_id", PARENT_AB.id());
                 });
         // filtering tenant_id explicitly (the rule) gives tenant A only
         assertThat(fixture.asTenant(
                         ORG_A,
-                        TEACHER_AB,
+                        PARENT_AB,
                         () -> jdbcClient
                                 .sql("SELECT tenant_id FROM membership WHERE tenant_id = ?")
                                 .param(ORG_A)
                                 .query(UUID.class)
                                 .list()))
-                .hasSize(2)
+                .hasSize(3)
                 .containsOnly(ORG_A);
     }
 

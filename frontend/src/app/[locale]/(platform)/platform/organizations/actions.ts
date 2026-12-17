@@ -30,6 +30,9 @@ import type { components } from '@/lib/api/schema';
 /** Platform console Server Actions (F-004 §10.1). The console is French-only: paths pin `/fr`. */
 const CONSOLE = CONSOLE_ORGANIZATIONS;
 
+/** ADR-0013 (F-006): refused invite/resend, nothing stored or sent; a field-level message. */
+const ACCOUNT_IN_OTHER_ORGANIZATION = 'invitation.accountInOtherOrganization';
+
 function problemResult(
   response: Response,
   error: unknown,
@@ -176,7 +179,14 @@ export async function inviteOwner(
       '/api/v1/platform/organizations/{organizationId}/invitations',
       { params: { path: { organizationId } }, body: { ...parsed.data, role: 'OWNER' } },
     );
-    if (!data) return { values, ...problemResult(response, error) };
+    if (!data) {
+      const problem = problemResult(response, error);
+      // F-006 AC-8: the email's account belongs to another organization → under the email field.
+      if (problem.code === ACCOUNT_IN_OTHER_ORGANIZATION) {
+        return { values, fieldErrors: { ...problem.fieldErrors, email: problem.code } };
+      }
+      return { values, ...problem };
+    }
     revalidatePath(`${CONSOLE}/${organizationId}`);
     return { issued: issuedOf(data), nonce: Date.now() };
   } catch (e) {

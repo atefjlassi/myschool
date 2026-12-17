@@ -74,6 +74,12 @@ class AuditEntryTest {
                         template, new ApiProblemException(HttpStatus.CONFLICT, "organization.invalidTransition", "x")))
                 .extracting(AuditEntry::outcome, AuditEntry::errorCode)
                 .containsExactly(AuditOutcome.ERROR, "organization.invalidTransition");
+        // F-006 design 5.4: a business refusal in ProblemCodes.DENIED_CODES is "denied", not "error"
+        assertThat(AuditLog.failure(
+                        template,
+                        new ApiProblemException(HttpStatus.CONFLICT, "invitation.accountInOtherOrganization", "x")))
+                .extracting(AuditEntry::outcome, AuditEntry::errorCode)
+                .containsExactly(AuditOutcome.DENIED, "invitation.accountInOtherOrganization");
         assertThat(AuditLog.failure(template, new OptimisticLockingFailureException("x")))
                 .extracting(AuditEntry::outcome, AuditEntry::errorCode)
                 .containsExactly(AuditOutcome.ERROR, "resource.conflict");

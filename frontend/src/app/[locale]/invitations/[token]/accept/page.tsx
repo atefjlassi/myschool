@@ -8,7 +8,7 @@ import { requireSession } from '@/lib/auth/get-session';
 import { acceptInvitation } from './actions';
 
 export const metadata: Metadata = {
-  referrer: 'no-referrer',
+  referrer: 'strict-origin',
   robots: { index: false, follow: false },
 };
 

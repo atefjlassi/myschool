@@ -33,6 +33,7 @@ export const KNOWN_CODES = [
   'invitation.alreadyPending',
   'invitation.notPending',
   'invitation.emailMismatch',
+  'invitation.accountInOtherOrganization',
   'server.error',
 ] as const;
 

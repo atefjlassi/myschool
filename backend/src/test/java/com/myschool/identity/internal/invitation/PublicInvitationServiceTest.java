@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.myschool.identity.internal.domain.AccountBindings;
 import com.myschool.identity.internal.domain.Invitation;
 import com.myschool.identity.internal.domain.InvitationRepository;
 import com.myschool.identity.internal.domain.InvitationStatus;
@@ -24,6 +25,7 @@ import com.myschool.shared.audit.AuditLog;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.RateLimitedException;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,7 +37,9 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * F-004 AC-3 / AC-4 / AC-5 / design 6.4..6.5: email match rule of acceptance, and the re-checks done on
@@ -52,6 +56,7 @@ class PublicInvitationServiceTest {
     private final InvitationTokenLookup lookup = mock(InvitationTokenLookup.class);
     private final InvitationRepository invitations = mock(InvitationRepository.class);
     private final MembershipRepository memberships = mock(MembershipRepository.class);
+    private final AccountBindings accountBindings = mock(AccountBindings.class);
     private final OrganizationApi organizations = mock(OrganizationApi.class);
     private final KeycloakUserAdminClient keycloak = mock(KeycloakUserAdminClient.class);
     private final TenantContext tenantContext = mock(TenantContext.class);
@@ -69,6 +74,7 @@ class PublicInvitationServiceTest {
                 lookup,
                 invitations,
                 memberships,
+                accountBindings,
                 organizations,
                 keycloak,
                 tenantContext,
@@ -139,6 +145,71 @@ class PublicInvitationServiceTest {
                 .hasFieldOrPropertyWithValue("code", "invitation.notFound");
         verifyNoInteractions(memberships, events);
         verify(invitations, never()).saveAndFlush(any());
+    }
+
+    // F-006 AC-6: the pre-check refuses -> 409, no membership read or written, no event
+    @Test
+    void accept_accountBoundElsewhere_409BeforeAnyMembershipWrite() {
+        String token = InvitationTokens.generate();
+        given(lookup.find(token)).willReturn(Optional.of(match(null)));
+        given(invitations.findByIdForUpdate(INVITATION)).willReturn(Optional.of(pendingInTenant(token)));
+        given(accountBindings.allows(any(), any(), any())).willReturn(false);
+
+        assertThatThrownBy(() -> service.accept(token, new AcceptingUser(USER, EMAIL, true)))
+                .isInstanceOf(ApiProblemException.class)
+                .hasFieldOrPropertyWithValue("status", HttpStatus.CONFLICT)
+                .hasFieldOrPropertyWithValue("code", "invitation.accountInOtherOrganization");
+        verify(accountBindings).allows(USER, TENANT, Role.OWNER);
+        verifyNoInteractions(memberships, events);
+        verify(invitations, never()).saveAndFlush(any());
+    }
+
+    // F-006 AC-6: the email check comes first: a mismatching account never learns the binding bit
+    @Test
+    void accept_emailMismatch_bindingNotChecked() {
+        String token = InvitationTokens.generate();
+        given(lookup.find(token)).willReturn(Optional.of(match(null)));
+        given(invitations.findByIdForUpdate(INVITATION)).willReturn(Optional.of(pendingInTenant(token)));
+
+        assertThatThrownBy(() -> service.accept(token, new AcceptingUser(USER, "other@example.tn", true)))
+                .hasFieldOrPropertyWithValue("code", "invitation.emailMismatch");
+        verifyNoInteractions(accountBindings);
+    }
+
+    // F-006 design 4 race net: the database guard refuses at flush -> same 409
+    @Test
+    void accept_databaseGuardRefusesAtFlush_409() {
+        String token = InvitationTokens.generate();
+        given(lookup.find(token)).willReturn(Optional.of(match(null)));
+        given(invitations.findByIdForUpdate(INVITATION)).willReturn(Optional.of(pendingInTenant(token)));
+        given(accountBindings.allows(any(), any(), any())).willReturn(true);
+        given(memberships.saveAndFlush(any()))
+                .willThrow(new DataIntegrityViolationException(
+                        "x",
+                        new SQLException(
+                                "ERROR: account is bound to another organization (ADR-0013): violates check"
+                                        + " constraint \"ck_account_binding_staff_single_org\"",
+                                "23514")));
+
+        assertThatThrownBy(() -> service.accept(token, new AcceptingUser(USER, EMAIL, true)))
+                .hasFieldOrPropertyWithValue("code", "invitation.accountInOtherOrganization");
+        verifyNoInteractions(events);
+        verify(invitations, never()).saveAndFlush(any());
+    }
+
+    // F-006: any other integrity violation keeps its current handling (rethrown)
+    @Test
+    void accept_otherIntegrityViolation_rethrown() {
+        String token = InvitationTokens.generate();
+        given(lookup.find(token)).willReturn(Optional.of(match(null)));
+        given(invitations.findByIdForUpdate(INVITATION)).willReturn(Optional.of(pendingInTenant(token)));
+        given(accountBindings.allows(any(), any(), any())).willReturn(true);
+        DataIntegrityViolationException other =
+                new DataIntegrityViolationException("x", new SQLException("unique", "23505"));
+        given(memberships.saveAndFlush(any())).willThrow(other);
+
+        assertThatThrownBy(() -> service.accept(token, new AcceptingUser(USER, EMAIL, true)))
+                .isSameAs(other);
     }
 
     // AC-5: revoked between lookup and lock -> 410 invitation.revoked, Keycloak not called
@@ -222,6 +293,13 @@ class PublicInvitationServiceTest {
                 NOW.plus(Duration.ofDays(1)),
                 accountEmailSentAt,
                 null);
+    }
+
+    /** A pending OWNER invitation of {@code TENANT} (tenantId is set by Hibernate in production). */
+    private static Invitation pendingInTenant(String token) {
+        Invitation invitation = locked(token, InvitationStatus.PENDING, null);
+        ReflectionTestUtils.setField(invitation, "tenantId", TENANT);
+        return invitation;
     }
 
     private static Invitation locked(String token, InvitationStatus status, Instant accountEmailSentAt) {

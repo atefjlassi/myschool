@@ -65,7 +65,7 @@ export function InvitationList({
 
   return (
     <div className="flex flex-col gap-3">
-      <ActionErrorMessage code={errorCode} testId="invitation-error" />
+      <ActionErrorMessage code={errorCode} testId="invitation-error" preferField />
       <ul data-testid="invitation-list" className="flex flex-col divide-y rounded-lg border">
         {invitations.map((inv) => {
           const pendingStatus = inv.status === 'PENDING' || inv.status === 'EXPIRED';

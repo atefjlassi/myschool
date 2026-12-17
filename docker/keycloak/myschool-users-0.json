@@ -82,8 +82,8 @@
     },
     {
       "id": "0193b1c2-7a00-7000-8000-000000000104",
-      "username": "teacher@myschool.local",
-      "email": "teacher@myschool.local",
+      "username": "teacher.a@myschool.local",
+      "email": "teacher.a@myschool.local",
       "emailVerified": true,
       "enabled": true,
       "firstName": "Karim",
@@ -91,6 +91,60 @@
       "attributes": {
         "locale": [
           "ar"
+        ],
+        "active_tenant_id": [
+          "0193b1c2-7a00-7000-8000-00000000000a"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-only-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-myschool"
+      ]
+    },
+    {
+      "id": "0193b1c2-7a00-7000-8000-000000000105",
+      "username": "teacher.b@myschool.local",
+      "email": "teacher.b@myschool.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nour",
+      "lastName": "Ben Salah",
+      "attributes": {
+        "locale": [
+          "fr"
+        ],
+        "active_tenant_id": [
+          "0193b1c2-7a00-7000-8000-00000000000b"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-only-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-myschool"
+      ]
+    },
+    {
+      "id": "0193b1c2-7a00-7000-8000-000000000106",
+      "username": "parent@myschool.local",
+      "email": "parent@myschool.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mounir",
+      "lastName": "Gharbi",
+      "attributes": {
+        "locale": [
+          "fr"
         ],
         "active_tenant_id": [
           "0193b1c2-7a00-7000-8000-00000000000a"

@@ -150,6 +150,19 @@ describe('invitation actions (F-004 §6.4, §6.5)', () => {
       expect(nav.redirect).not.toHaveBeenCalled();
     });
 
+    it('accountInOtherOrganization (409, F-006 AC-6): code returned, no tenant switch, session kept', async () => {
+      fetchMock.mockResolvedValueOnce(problem(409, 'invitation.accountInOtherOrganization'));
+      const before = memory.get('__Host-myschool_session')?.value;
+      const { acceptInvitation } = await import('./accept/actions');
+      await expect(acceptInvitation(TOKEN)).resolves.toEqual({
+        code: 'invitation.accountInOtherOrganization',
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1); // never POST /me/active-tenant
+      expect(oidcSpies.refreshTokenGrant).not.toHaveBeenCalled();
+      expect(nav.redirect).not.toHaveBeenCalled();
+      expect(memory.get('__Host-myschool_session')?.value).toBe(before);
+    });
+
     it.each(['invitation.expired', 'invitation.alreadyUsed', 'invitation.revoked'])(
       '410 %s → code',
       async (code) => {

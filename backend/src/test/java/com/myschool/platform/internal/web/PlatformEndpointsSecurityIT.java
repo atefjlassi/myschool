@@ -4,9 +4,10 @@ import static com.myschool.testsupport.ProblemAssertions.assertProblem;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
+import static com.myschool.testsupport.TenantFixture.PARENT_AB;
 import static com.myschool.testsupport.TenantFixture.PLATFORM_ADMIN;
 import static com.myschool.testsupport.TenantFixture.SECRETARY_B;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myschool.testsupport.OpenApiOperations;
@@ -48,7 +49,10 @@ class PlatformEndpointsSecurityIT {
 
     static Stream<Arguments> tenantUsersByOperation() {
         List<Object[]> users = List.of(
-                new Object[] {OWNER_A, ORG_A}, new Object[] {SECRETARY_B, ORG_B}, new Object[] {TEACHER_AB, ORG_B});
+                new Object[] {OWNER_A, ORG_A},
+                new Object[] {SECRETARY_B, ORG_B},
+                new Object[] {PARENT_AB, ORG_B},
+                new Object[] {TEACHER_A, ORG_A});
         return OpenApiOperations.platform().stream()
                 .flatMap(operation -> users.stream().map(user -> Arguments.of(operation, user[0], user[1])));
     }

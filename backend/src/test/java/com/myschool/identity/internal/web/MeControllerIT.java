@@ -7,7 +7,8 @@ import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.ORG_B_NAME_FR;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
 import static com.myschool.testsupport.TenantFixture.OWNER_B;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static com.myschool.testsupport.TenantFixture.PARENT_AB;
+import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myschool.testsupport.TenantFixture;
@@ -66,8 +67,8 @@ class MeControllerIT {
 
     // AC-10: a user with memberships in A and B can switch between them (sorted by legalNameFr)
     @Test
-    void me_teacherInB_listsBothOrganizationsSortedAndRolesInB() {
-        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_B)))
+    void me_parentInB_listsBothOrganizationsSortedAndRolesInB() {
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(PARENT_AB, ORG_B)))
                 .hasStatus(HttpStatus.OK)
                 .bodyJson()
                 .satisfies(json -> {
@@ -75,7 +76,7 @@ class MeControllerIT {
                     assertThat(json)
                             .extractingPath("$.activeTenant.legalNameAr")
                             .isNull();
-                    assertThat(json).extractingPath("$.roles").asArray().containsExactly("TEACHER");
+                    assertThat(json).extractingPath("$.roles").asArray().containsExactly("PARENT");
                     assertThat(json)
                             .extractingPath("$.organizations[*].legalNameFr")
                             .asArray()
@@ -92,6 +93,21 @@ class MeControllerIT {
                 .satisfies(json -> {
                     assertThat(json).extractingPath("$.activeTenant").isNull();
                     assertThat(json).extractingPath("$.roles").asArray().isEmpty();
+                    assertThat(json)
+                            .extractingPath("$.organizations[*].id")
+                            .asArray()
+                            .containsExactly(ORG_A.toString());
+                });
+    }
+
+    // F-006 AC-10 / AC-12 (ADR-0013): a staff account belongs to one organization: no switcher
+    @Test
+    void me_teacherA_listsOnlyOrganizationA() {
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_A, ORG_A)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .satisfies(json -> {
+                    assertThat(json).extractingPath("$.roles").asArray().containsExactly("TEACHER");
                     assertThat(json)
                             .extractingPath("$.organizations[*].id")
                             .asArray()
@@ -124,7 +140,7 @@ class MeControllerIT {
                             .extractingPath("$.activeTenantPlan.expiresOn")
                             .isEqualTo("2027-09-30");
                 });
-        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_A)))
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_A, ORG_A)))
                 .hasStatus(HttpStatus.OK)
                 .bodyJson()
                 .extractingPath("$.activeTenantPlan")

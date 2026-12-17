@@ -66,7 +66,7 @@ test.describe('375 px (AC-21)', () => {
   test.use({ viewport: { width: 375, height: 740 } });
 
   test('sidebar collapses into a sheet opening from the start side (RTL)', async ({ page }) => {
-    await login(page, 'teacher@myschool.local', '/ar');
+    await login(page, 'teacher.a@myschool.local', '/ar');
 
     await expect(page.getByTestId('app-sidebar')).toBeHidden();
     const trigger = page.getByTestId('mobile-nav-trigger');

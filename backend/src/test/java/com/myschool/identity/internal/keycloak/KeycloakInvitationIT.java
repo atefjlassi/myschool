@@ -216,11 +216,11 @@ class KeycloakInvitationIT {
     }
 
     // AC-14 / AC-16: forgot password for a known user: neutral page, reset mail in the user's locale
-    // (teacher: ar) from MySchool, valid 30 minutes; the new password works. Unknown email: same
+    // (teacher.a: ar) from MySchool, valid 30 minutes; the new password works. Unknown email: same
     // page, no mail (no account enumeration)
     @Test
     void resetPassword_knownAndUnknownEmail_neutralPage_mailOnlyForKnownInLocale() throws Exception {
-        String known = "teacher@myschool.local";
+        String known = "teacher.a@myschool.local";
         String unknown = "nobody." + shortId() + "@example.tn";
 
         Page knownPage = new Browser().requestReset(known);

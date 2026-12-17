@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * AC-14: the dev seed (Flyway repeatable migration, local-profile location) loads 2 organizations and
- * 4 memberships whose users match the Keycloak realm users file. Uses the same location list as
+ * 6 memberships whose users match the Keycloak realm users file (F-006 AC-11: teacher.a, teacher.b, parent). Uses the same location list as
  * {@code application-local.yml} (FlywayLocationsTest checks it is local-only). Never calls
  * {@code fixture.reset()}: that would truncate the seed.
  */
@@ -35,13 +35,14 @@ class LocalSeedIT {
 
     // AC-14
     @Test
-    void seed_localLocation_loadsTwoOrganizationsAndFourMemberships() {
+    void seed_localLocation_loadsTwoOrganizationsAndSixMemberships() {
         assertThat(count("SELECT count(*) FROM organization")).isEqualTo(2);
-        assertThat(count("SELECT count(*) FROM app_user")).isEqualTo(4);
-        assertThat(count("SELECT count(*) FROM membership")).isEqualTo(4);
+        assertThat(count("SELECT count(*) FROM app_user")).isEqualTo(6);
+        assertThat(count("SELECT count(*) FROM membership")).isEqualTo(6);
     }
 
-    // AC-14: owner.a OWNER@A, secretary.b SECRETARY@B, teacher TEACHER@A + TEACHER@B, admin none
+    // AC-14 + F-006 AC-11: owner.a OWNER@A, secretary.b SECRETARY@B, teacher.a TEACHER@A, teacher.b TEACHER@B,
+    // parent PARENT@A + PARENT@B (the only account with two organizations), admin none
     @Test
     void seed_memberships_matchDesign() {
         List<String> memberships = fixture.asOwner(() -> fixture.owner()
@@ -53,9 +54,11 @@ class LocalSeedIT {
         assertThat(memberships)
                 .containsExactly(
                         "owner.a@myschool.local:OWNER@" + ORG_A,
+                        "parent@myschool.local:PARENT@" + ORG_A,
+                        "parent@myschool.local:PARENT@" + ORG_B,
                         "secretary.b@myschool.local:SECRETARY@" + ORG_B,
-                        "teacher@myschool.local:TEACHER@" + ORG_A,
-                        "teacher@myschool.local:TEACHER@" + ORG_B);
+                        "teacher.a@myschool.local:TEACHER@" + ORG_A,
+                        "teacher.b@myschool.local:TEACHER@" + ORG_B);
     }
 
     // AC-14: app_user.keycloak_sub = fixed Keycloak user ids of the realm users file; each user's
@@ -71,7 +74,7 @@ class LocalSeedIT {
                 .stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
-        assertThat(users.size()).isEqualTo(4);
+        assertThat(users.size()).isEqualTo(6);
         for (JsonNode user : users) {
             String email = user.get("username").asString();
             assertThat(subByEmail).as(email).containsEntry(email, user.get("id").asString());
@@ -86,6 +89,24 @@ class LocalSeedIT {
                 assertThat(tenants).as(email).contains(activeTenant.get(0).asString());
             }
         }
+    }
+
+    // F-006 AC-11 / design 2.6: the seed passed the guard; the binding tables match it
+    @Test
+    void seed_f006_accountBindings() {
+        List<String> bindings = fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT u.email || ':' || b.tenant_count || ':' || (b.staff_tenant_id IS NOT NULL)"
+                        + " FROM account_binding b JOIN app_user u ON u.id = b.user_id ORDER BY 1")
+                .query(String.class)
+                .list());
+
+        assertThat(bindings)
+                .containsExactly(
+                        "owner.a@myschool.local:1:true",
+                        "parent@myschool.local:2:false",
+                        "secretary.b@myschool.local:1:true",
+                        "teacher.a@myschool.local:1:true",
+                        "teacher.b@myschool.local:1:true");
     }
 
     // F-004: readable slugs, plan, and one pending invitation for El Amal with the documented dev token
