@@ -1,5 +1,7 @@
 package com.myschool.shared.web;
 
+import java.util.Set;
+
 /**
  * Machine-readable error codes returned in the {@code code} property of every RFC 9457 problem
  * (contract: {@code docs/api/openapi.yaml}). The frontend translates them; the API never returns
@@ -36,6 +38,15 @@ public final class ProblemCodes {
     public static final String INVITATION_ALREADY_PENDING = "invitation.alreadyPending";
     public static final String INVITATION_NOT_PENDING = "invitation.notPending";
     public static final String INVITATION_EMAIL_MISMATCH = "invitation.emailMismatch";
+
+    // F-006 / ADR-0013: the account is bound to another organization (staff/family rule)
+    public static final String INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION = "invitation.accountInOtherOrganization";
+
+    /**
+     * Non-403 codes audited with outcome {@code denied} rather than {@code error} (F-006 design 5.4): a
+     * business rule refused the action, nothing failed.
+     */
+    public static final Set<String> DENIED_CODES = Set.of(INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION);
 
     /** Audit-only code (never an HTTP response): the invitation email could not be handed to the provider. */
     public static final String MAIL_DELIVERY_FAILED = "mail.deliveryFailed";

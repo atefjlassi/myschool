@@ -36,7 +36,8 @@ class MembershipRepositoryIT {
                 ORG_A,
                 OWNER_A,
                 () -> membershipRepository.save(Membership.builder()
-                        .userId(OWNER_B.id())
+                        // F-006: a second role in A for a staff account of A (OWNER_B would break ADR-0013)
+                        .userId(TenantFixture.TEACHER_A.id())
                         .role(Role.DIRECTOR)
                         .status(MembershipStatus.ACTIVE)
                         .build()));
@@ -84,7 +85,7 @@ class MembershipRepositoryIT {
         List<UUID> tenants = fixture.asTenant(
                 ORG_A,
                 OWNER_A,
-                () -> membershipRepository.findByUserId(TenantFixture.TEACHER_AB.id()).stream()
+                () -> membershipRepository.findByUserId(TenantFixture.PARENT_AB.id()).stream()
                         .map(Membership::getTenantId)
                         .toList());
 

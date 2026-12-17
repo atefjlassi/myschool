@@ -53,7 +53,9 @@ class KeycloakRealmIT {
 
     private static final String ORG_A = "0193b1c2-7a00-7000-8000-00000000000a";
     private static final String ORG_B = "0193b1c2-7a00-7000-8000-00000000000b";
-    private static final String TEACHER_ID = "0193b1c2-7a00-7000-8000-000000000104";
+    /** F-006: parent@ (PARENT @A and @B) is the dev account with two organizations (ADR-0013). */
+    private static final String PARENT_ID = "0193b1c2-7a00-7000-8000-000000000106";
+
     private static final String MAIL_FROM = "no-reply@myschool.local";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -125,7 +127,7 @@ class KeycloakRealmIT {
     // AC-11 / Decision 3 [VERIFY]: attribute change + refresh -> new tenant_id, no re-login
     @Test
     void refresh_afterActiveTenantAttributeChanged_issuesNewTenantClaim() throws Exception {
-        JsonNode tokens = login("teacher@myschool.local");
+        JsonNode tokens = login("parent@myschool.local");
         assertThat(claims(tokens.get("access_token").asString())
                         .get("tenant_id")
                         .asString())
@@ -136,7 +138,7 @@ class KeycloakRealmIT {
                 .baseUrl(keycloak.getAuthServerUrl() + "/admin/realms/" + REALM)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + serviceAccountToken())
                 .build();
-        new KeycloakUserAdminClient(adminClient).setActiveTenant(UUID.randomUUID(), TEACHER_ID, UUID.fromString(ORG_B));
+        new KeycloakUserAdminClient(adminClient).setActiveTenant(UUID.randomUUID(), PARENT_ID, UUID.fromString(ORG_B));
 
         JsonNode refreshed = tokenRequest(Map.of(
                 "grant_type",
@@ -154,9 +156,9 @@ class KeycloakRealmIT {
 
         // the adapter kept the other attributes
         JsonNode user = JSON.readTree(
-                adminClient.get().uri("/users/{id}", TEACHER_ID).retrieve().body(String.class));
-        assertThat(user.path("attributes").path("locale").get(0).asString()).isEqualTo("ar");
-        assertThat(user.path("firstName").asString()).isEqualTo("Karim");
+                adminClient.get().uri("/users/{id}", PARENT_ID).retrieve().body(String.class));
+        assertThat(user.path("attributes").path("locale").get(0).asString()).isEqualTo("fr");
+        assertThat(user.path("firstName").asString()).isEqualTo("Mounir");
     }
 
     // AC-13 / design 6: the service account can manage users but nothing else

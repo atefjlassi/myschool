@@ -349,6 +349,9 @@ paths:
         fail the request: `emailDelivery` is `FAILED`. Allowed only while the organization is
         `TRIAL` or `ACTIVE` (`409 invitation.organizationUnavailable`); one pending invitation per
         email and role (`409 invitation.alreadyPending`). Audited as `invitation.sent`.
+        Refused with `409 invitation.accountInOtherOrganization` when the email's Keycloak account
+        already has an active membership in another organization (ADR-0013); nothing is stored or
+        sent. Keycloak unavailable: `503 identity.providerUnavailable`.
       tags: [platform-invitations]
       x-roles: [PLATFORM_ADMIN]
       requestBody:
@@ -374,6 +377,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /api/v1/platform/organizations/{organizationId}/invitations/{invitationId}/resend:
     parameters:
@@ -385,6 +390,9 @@ paths:
       description: |
         Only `PENDING` invitations (expired ones included); otherwise `409 invitation.notPending`.
         The previous link stops working. Audited as `invitation.resent`.
+        Refused with `409 invitation.accountInOtherOrganization` when the email's Keycloak account
+        already has an active membership in another organization (ADR-0013); nothing is stored or
+        sent. Keycloak unavailable: `503 identity.providerUnavailable`.
       tags: [platform-invitations]
       x-roles: [PLATFORM_ADMIN]
       responses:
@@ -402,6 +410,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /api/v1/platform/organizations/{organizationId}/invitations/{invitationId}/revoke:
     parameters:
@@ -546,6 +556,9 @@ paths:
         transaction audited as `invitation.accepted`. Repeating the call by the same user after
         success answers `200` again. The client then calls `POST /api/v1/me/active-tenant` with
         `organizationId` and refreshes its token.
+        Refused with `409 invitation.accountInOtherOrganization` when the signed-in account holds a
+        staff role in another organization, or the invited role is a staff role and the account
+        belongs to another organization (ADR-0013). Nothing is written; the invitation stays pending.
       tags: [invitations]
       x-roles: [AUTHENTICATED]
       responses:
@@ -680,7 +693,9 @@ components:
       description: |
         State conflict. Codes: `organization.invalidTransition`, `organization.slugTaken`,
         `organization.slugLocked`, `organization.readOnly`, `resource.conflict` (stale `version`),
-        `invitation.alreadyPending`, `invitation.notPending`, `invitation.organizationUnavailable`.
+        `invitation.alreadyPending`, `invitation.notPending`, `invitation.organizationUnavailable`,
+        `invitation.accountInOtherOrganization` (ADR-0013: the account, or the Keycloak account of the
+        invited email, already belongs to another organization in a way the staff/family rule forbids).
       content:
         application/problem+json:
           schema:

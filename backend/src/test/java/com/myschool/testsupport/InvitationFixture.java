@@ -48,12 +48,22 @@ public final class InvitationFixture {
 
     public static Created insert(
             TenantFixture fixture, UUID tenantId, String email, String language, Instant expiresAt) {
+        return insert(fixture, tenantId, email, "OWNER", language, expiresAt);
+    }
+
+    /** F-006: PENDING invitation for {@code role} (e.g. a family role, not sendable from the console yet). */
+    public static Created pendingWithRole(TenantFixture fixture, UUID tenantId, String email, String role) {
+        return insert(fixture, tenantId, email, role, "fr", Instant.now().plus(Duration.ofDays(7)));
+    }
+
+    private static Created insert(
+            TenantFixture fixture, UUID tenantId, String email, String role, String language, Instant expiresAt) {
         String token = newToken();
         UUID id = UUID.randomUUID();
         fixture.asOwner(() -> fixture.owner()
                 .sql("INSERT INTO invitation (id, tenant_id, email, role, language, token_hash, status, expires_at,"
-                        + " sent_count, last_sent_at) VALUES (?, ?, ?, 'OWNER', ?, ?, 'PENDING', ?, 1, now())")
-                .params(id, tenantId, email, language, hash(token), Timestamp.from(expiresAt))
+                        + " sent_count, last_sent_at) VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?, 1, now())")
+                .params(id, tenantId, email, role, language, hash(token), Timestamp.from(expiresAt))
                 .update());
         return new Created(id, token);
     }

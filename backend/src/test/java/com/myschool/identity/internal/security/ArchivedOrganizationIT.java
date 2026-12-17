@@ -4,7 +4,7 @@ import static com.myschool.testsupport.ProblemAssertions.assertProblem;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static com.myschool.testsupport.TenantFixture.PARENT_AB;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -47,15 +47,15 @@ class ArchivedOrganizationIT {
                 .uri("/api/v1/me")
                 .header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_A, ORG_A))
                 .exchange());
-        JsonNode teacher = Json.body(mvc.get()
+        JsonNode parent = Json.body(mvc.get()
                 .uri("/api/v1/me")
-                .header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_A))
+                .header(HttpHeaders.AUTHORIZATION, fixture.bearer(PARENT_AB, ORG_A))
                 .exchange());
 
         assertThat(owner.get("activeTenant").isNull()).isTrue();
         assertThat(owner.get("roles").size()).isZero();
         assertThat(owner.get("organizations").size()).isZero();
-        assertThat(teacher.get("organizations").findValuesAsString("id")).containsExactly(ORG_B.toString());
+        assertThat(parent.get("organizations").findValuesAsString("id")).containsExactly(ORG_B.toString());
     }
 
     // AC-9: tenant endpoints refuse it
@@ -76,7 +76,7 @@ class ArchivedOrganizationIT {
         assertProblem(
                 mvc.post()
                         .uri("/api/v1/me/active-tenant")
-                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_B))
+                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(PARENT_AB, ORG_B))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"organizationId\":\"" + ORG_A + "\"}")
                         .exchange(),
@@ -93,6 +93,6 @@ class ArchivedOrganizationIT {
                         .param(ORG_A)
                         .query(Long.class)
                         .single()))
-                .isEqualTo(2);
+                .isEqualTo(3);
     }
 }

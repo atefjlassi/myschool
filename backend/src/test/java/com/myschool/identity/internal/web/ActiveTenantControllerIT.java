@@ -5,7 +5,7 @@ import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.ORG_WITHOUT_MEMBERS;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static com.myschool.testsupport.TenantFixture.PARENT_AB;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -48,9 +48,9 @@ class ActiveTenantControllerIT {
     // AC-11: member -> 204, attribute recorded for the user's Keycloak subject
     @Test
     void setActiveTenant_member_204AndKeycloakUpdated() {
-        assertThat(post(fixture.bearer(TEACHER_AB, ORG_A), body(ORG_B))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(post(fixture.bearer(PARENT_AB, ORG_A), body(ORG_B))).hasStatus(HttpStatus.NO_CONTENT);
 
-        verify(keycloakUserAdminClient).setActiveTenant(TEACHER_AB.id(), TEACHER_AB.sub(), ORG_B);
+        verify(keycloakUserAdminClient).setActiveTenant(PARENT_AB.id(), PARENT_AB.sub(), ORG_B);
     }
 
     // AC-11: tenant-optional: works without a tenant claim (first login)
@@ -80,9 +80,9 @@ class ActiveTenantControllerIT {
     // AC-11: revoked membership is not a switch target
     @Test
     void setActiveTenant_revokedMembership_403() {
-        fixture.revokeMembership(TenantFixture.MEMBERSHIP_TEACHER_B);
+        fixture.revokeMembership(TenantFixture.MEMBERSHIP_PARENT_B);
 
-        assertProblem(post(fixture.bearer(TEACHER_AB, ORG_A), body(ORG_B)), HttpStatus.FORBIDDEN, "tenant.forbidden");
+        assertProblem(post(fixture.bearer(PARENT_AB, ORG_A), body(ORG_B)), HttpStatus.FORBIDDEN, "tenant.forbidden");
         verifyNoInteractions(keycloakUserAdminClient);
     }
 
@@ -95,7 +95,7 @@ class ActiveTenantControllerIT {
                 .setActiveTenant(any(), anyString(), any());
 
         assertProblem(
-                post(fixture.bearer(TEACHER_AB, ORG_A), body(ORG_B)),
+                post(fixture.bearer(PARENT_AB, ORG_A), body(ORG_B)),
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "identity.providerUnavailable");
     }
@@ -103,7 +103,7 @@ class ActiveTenantControllerIT {
     // AC-11: validation error -> 400 request.invalid with field errors
     @Test
     void setActiveTenant_missingOrganizationId_400RequestInvalid() {
-        MvcTestResult result = post(fixture.bearer(TEACHER_AB, ORG_A), "{}");
+        MvcTestResult result = post(fixture.bearer(PARENT_AB, ORG_A), "{}");
 
         assertProblem(result, HttpStatus.BAD_REQUEST, "request.invalid");
         assertThat(result).bodyJson().satisfies(json -> {
@@ -117,7 +117,7 @@ class ActiveTenantControllerIT {
     @Test
     void setActiveTenant_malformedUuid_400RequestMalformed() {
         assertProblem(
-                post(fixture.bearer(TEACHER_AB, ORG_A), "{\"organizationId\":\"nope\"}"),
+                post(fixture.bearer(PARENT_AB, ORG_A), "{\"organizationId\":\"nope\"}"),
                 HttpStatus.BAD_REQUEST,
                 "request.malformed");
     }

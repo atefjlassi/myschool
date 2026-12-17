@@ -29,15 +29,28 @@ INSERT INTO app_user (id, keycloak_sub, email, display_name, preferred_locale) V
     ('0193b1c2-7a00-7000-8000-000000000201', '0193b1c2-7a00-7000-8000-000000000101', 'admin@myschool.local', 'Admin Plateforme', 'fr'),
     ('0193b1c2-7a00-7000-8000-000000000202', '0193b1c2-7a00-7000-8000-000000000102', 'owner.a@myschool.local', 'Sami Trabelsi', 'fr'),
     ('0193b1c2-7a00-7000-8000-000000000203', '0193b1c2-7a00-7000-8000-000000000103', 'secretary.b@myschool.local', 'Leila Mansour', 'fr'),
-    ('0193b1c2-7a00-7000-8000-000000000204', '0193b1c2-7a00-7000-8000-000000000104', 'teacher@myschool.local', 'Karim Haddad', 'ar')
+    ('0193b1c2-7a00-7000-8000-000000000204', '0193b1c2-7a00-7000-8000-000000000104', 'teacher.a@myschool.local', 'Karim Haddad', 'ar'),
+    ('0193b1c2-7a00-7000-8000-000000000205', '0193b1c2-7a00-7000-8000-000000000105', 'teacher.b@myschool.local', 'Nour Ben Salah', 'fr'),
+    ('0193b1c2-7a00-7000-8000-000000000206', '0193b1c2-7a00-7000-8000-000000000106', 'parent@myschool.local', 'Mounir Gharbi', 'fr')
 ON CONFLICT DO NOTHING;
+
+-- F-006: teacher@ became teacher.a@ (ON CONFLICT DO NOTHING keeps old values; UserProvisioner also
+-- overwrites the email from the token).
+UPDATE app_user SET email = 'teacher.a@myschool.local' WHERE id = '0193b1c2-7a00-7000-8000-000000000204';
+
+-- F-006 / ADR-0013: a staff account belongs to one organization. teacher.a's former TEACHER @B membership
+-- is removed (a DB seeded before F-006 must be reset anyway: docker compose down -v, README).
+DELETE FROM membership WHERE id = '0193b1c2-7a00-7000-8000-000000000304';
 
 -- admin@myschool.local has no membership (PLATFORM_ADMIN comes from the Keycloak realm role).
 INSERT INTO membership (id, tenant_id, user_id, role, establishment_id, status) VALUES
     ('0193b1c2-7a00-7000-8000-000000000301', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000202', 'OWNER', NULL, 'ACTIVE'),
     ('0193b1c2-7a00-7000-8000-000000000302', '0193b1c2-7a00-7000-8000-00000000000b', '0193b1c2-7a00-7000-8000-000000000203', 'SECRETARY', NULL, 'ACTIVE'),
     ('0193b1c2-7a00-7000-8000-000000000303', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000204', 'TEACHER', NULL, 'ACTIVE'),
-    ('0193b1c2-7a00-7000-8000-000000000304', '0193b1c2-7a00-7000-8000-00000000000b', '0193b1c2-7a00-7000-8000-000000000204', 'TEACHER', NULL, 'ACTIVE')
+    -- F-006: teacher.b TEACHER @B only; parent PARENT @A and @B (family-only account keeps the switcher)
+    ('0193b1c2-7a00-7000-8000-000000000305', '0193b1c2-7a00-7000-8000-00000000000b', '0193b1c2-7a00-7000-8000-000000000205', 'TEACHER', NULL, 'ACTIVE'),
+    ('0193b1c2-7a00-7000-8000-000000000306', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000206', 'PARENT', NULL, 'ACTIVE'),
+    ('0193b1c2-7a00-7000-8000-000000000307', '0193b1c2-7a00-7000-8000-00000000000b', '0193b1c2-7a00-7000-8000-000000000206', 'PARENT', NULL, 'ACTIVE')
 ON CONFLICT DO NOTHING;
 
 -- F-004: one pending OWNER invitation for El Amal, sent to an address with no Keycloak account yet

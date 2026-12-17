@@ -2,7 +2,7 @@ package com.myschool.identity.internal.domain;
 
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -37,7 +37,7 @@ class MembershipConstraintsIT {
                         OWNER_A,
                         () -> jdbcClient
                                 .sql("INSERT INTO membership (tenant_id, user_id, role) VALUES (?, ?, 'TEACHER')")
-                                .params(ORG_A, TEACHER_AB.id())
+                                .params(ORG_A, TEACHER_A.id())
                                 .update()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uq_membership_tenant_user_role_establishment");
@@ -53,7 +53,7 @@ class MembershipConstraintsIT {
                         .sql(
                                 "INSERT INTO membership (tenant_id, user_id, role, establishment_id) VALUES (?, ?, 'TEACHER', ?),"
                                         + " (?, ?, 'TEACHER', ?)")
-                        .params(ORG_A, TEACHER_AB.id(), UUID.randomUUID(), ORG_A, TEACHER_AB.id(), UUID.randomUUID())
+                        .params(ORG_A, TEACHER_A.id(), UUID.randomUUID(), ORG_A, TEACHER_A.id(), UUID.randomUUID())
                         .update());
 
         assertThat(inserted).isEqualTo(2);
@@ -66,7 +66,7 @@ class MembershipConstraintsIT {
                         ORG_A,
                         OWNER_A,
                         () -> membershipRepository.saveAndFlush(Membership.builder()
-                                .userId(TEACHER_AB.id())
+                                .userId(TEACHER_A.id())
                                 .role(Role.OWNER)
                                 .establishmentId(UUID.randomUUID())
                                 .status(MembershipStatus.ACTIVE)

@@ -2,6 +2,7 @@ package com.myschool.shared.tenant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myschool.TestcontainersConfiguration;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
 import jakarta.persistence.EntityManagerFactory;
@@ -32,13 +33,24 @@ class RlsCoverageIT {
      */
     private static final String AUDIT_EVENT = "audit_event";
 
+    /**
+     * F-006 design 2.2 / ADR-0013 section 5: {@code account_binding_tenant} has a {@code tenant_id} column
+     * but is global bookkeeping maintained only by a SECURITY DEFINER trigger: RLS enabled, NOT forced,
+     * zero policies, no privilege for the app role, no entity (checked below and in
+     * AccountBindingPrivilegesIT).
+     */
+    private static final String ACCOUNT_BINDING_TENANT = "account_binding_tenant";
+
     // AC-3
     @Test
     void tenantTables_all_haveRlsEnabledForcedAndTenantIsolationPolicy() {
         List<String> tenantTables = tenantTables();
-        assertThat(tenantTables).contains("membership", "invitation", AUDIT_EVENT);
+        assertThat(tenantTables).contains("membership", "invitation", AUDIT_EVENT, ACCOUNT_BINDING_TENANT);
 
         for (String table : tenantTables) {
+            if (table.equals(ACCOUNT_BINDING_TENANT)) {
+                continue; // documented exception, see accountBindingTenant_exception_noAppAccessNoEntity
+            }
             Map<String, Object> rls = fixture.owner()
                     .sql("SELECT relrowsecurity, relforcerowsecurity FROM pg_class"
                             + " WHERE relname = ? AND relnamespace = 'public'::regnamespace")
@@ -101,6 +113,40 @@ class RlsCoverageIT {
                 .doesNotContain("app.tenant_id");
     }
 
+    // F-006 AC-5: the only tenant_id table without tenant_isolation: RLS on but not forced, zero policies,
+    // no app-role privilege at all, not mapped by any entity
+    @Test
+    void accountBindingTenant_exception_noAppAccessNoEntity() {
+        assertThat(fixture.owner()
+                        .sql("SELECT relrowsecurity, relforcerowsecurity FROM pg_class"
+                                + " WHERE relname = ? AND relnamespace = 'public'::regnamespace")
+                        .param(ACCOUNT_BINDING_TENANT)
+                        .query()
+                        .singleRow())
+                .containsEntry("relrowsecurity", true)
+                .containsEntry("relforcerowsecurity", false);
+        assertThat(fixture.owner()
+                        .sql("SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = ?")
+                        .param(ACCOUNT_BINDING_TENANT)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+        for (String privilege : List.of("SELECT", "INSERT", "UPDATE", "DELETE")) {
+            assertThat(fixture.owner()
+                            .sql("SELECT has_table_privilege(?, ?, ?)")
+                            .params(TestcontainersConfiguration.APP_USER, ACCOUNT_BINDING_TENANT, privilege)
+                            .query(Boolean.class)
+                            .single())
+                    .as(privilege)
+                    .isFalse();
+        }
+        assertThat(entityManagerFactory.getMetamodel().getEntities().stream()
+                        .map(EntityType::getJavaType)
+                        .filter(type -> type.isAnnotationPresent(Table.class))
+                        .map(type -> type.getAnnotation(Table.class).name()))
+                .doesNotContain(ACCOUNT_BINDING_TENANT, "account_binding");
+    }
+
     // AC-1 (database side): every table with tenant_id is mapped by a TenantAwareEntity
     @Test
     void tenantTables_all_mappedByTenantAwareEntity() {
@@ -113,6 +159,9 @@ class RlsCoverageIT {
         for (String table : tenantTables()) {
             if (table.equals(AUDIT_EVENT)) {
                 continue; // written by shared AuditLog with JdbcClient, not an entity (ADR-0010)
+            }
+            if (table.equals(ACCOUNT_BINDING_TENANT)) {
+                continue; // maintained by a trigger only, never an entity (F-006)
             }
             assertThat(entitiesByTable).as("entity for " + table).containsKey(table);
             assertThat(TenantAwareEntity.class).as(table).isAssignableFrom(entitiesByTable.get(table));

@@ -37,7 +37,7 @@ class TenantFixtureIT {
                         .query(UUID.class)
                         .list()))
                 .containsOnly(ORG_A, ORG_B)
-                .hasSize(5);
+                .hasSize(6);
     }
 
     // AC-6

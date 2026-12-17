@@ -3,6 +3,8 @@ package com.myschool.identity.internal.invitation;
 import static com.myschool.identity.internal.invitation.InvitationAuditActions.TARGET_INVITATION;
 
 import com.myschool.identity.MembershipChanged;
+import com.myschool.identity.internal.domain.AccountBindingViolation;
+import com.myschool.identity.internal.domain.AccountBindings;
 import com.myschool.identity.internal.domain.Invitation;
 import com.myschool.identity.internal.domain.InvitationRepository;
 import com.myschool.identity.internal.domain.InvitationStatus;
@@ -34,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -53,6 +56,7 @@ public class PublicInvitationService {
     private final InvitationTokenLookup lookup;
     private final InvitationRepository invitationRepository;
     private final MembershipRepository membershipRepository;
+    private final AccountBindings accountBindings;
     private final OrganizationApi organizationApi;
     private final KeycloakUserAdminClient keycloak;
     private final TenantContext tenantContext;
@@ -218,6 +222,10 @@ public class PublicInvitationService {
                                 ProblemCodes.INVITATION_EMAIL_MISMATCH,
                                 "Signed-in email is not the invited one or is not verified");
                     }
+                    // F-006 AC-6 (ADR-0013): only the owner of the invited mailbox learns the binding bit.
+                    if (!accountBindings.allows(user.userId(), invitation.getTenantId(), invitation.getRole())) {
+                        throw accountInOtherOrganization();
+                    }
                     grantMembership(user.userId(), invitation.getRole());
                     invitation.setStatus(InvitationStatus.ACCEPTED);
                     invitation.setAcceptedAt(now);
@@ -235,16 +243,35 @@ public class PublicInvitationService {
             Membership membership = existing.get();
             if (membership.getStatus() != MembershipStatus.ACTIVE) {
                 membership.setStatus(MembershipStatus.ACTIVE);
-                membershipRepository.saveAndFlush(membership);
+                saveMembership(membership);
             }
             return;
         }
-        membershipRepository.saveAndFlush(Membership.builder()
+        saveMembership(Membership.builder()
                 .userId(userId)
                 .role(role)
                 .establishmentId(null)
                 .status(MembershipStatus.ACTIVE)
                 .build());
+    }
+
+    /** F-006 race net: the database guard refused the membership after the pre-check passed. */
+    private void saveMembership(Membership membership) {
+        try {
+            membershipRepository.saveAndFlush(membership);
+        } catch (DataIntegrityViolationException e) {
+            if (AccountBindingViolation.matches(e)) {
+                throw accountInOtherOrganization();
+            }
+            throw e;
+        }
+    }
+
+    static ApiProblemException accountInOtherOrganization() {
+        return new ApiProblemException(
+                HttpStatus.CONFLICT,
+                ProblemCodes.INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION,
+                "Account is bound to another organization");
     }
 
     static boolean emailMatches(AcceptingUser user, String invitedEmail) {

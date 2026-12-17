@@ -2,10 +2,14 @@ package com.myschool.identity.internal.invitation;
 
 import static com.myschool.identity.internal.invitation.InvitationAuditActions.TARGET_INVITATION;
 
+import com.myschool.identity.internal.domain.AccountBindings;
+import com.myschool.identity.internal.domain.AppUser;
+import com.myschool.identity.internal.domain.AppUserRepository;
 import com.myschool.identity.internal.domain.Invitation;
 import com.myschool.identity.internal.domain.InvitationRepository;
 import com.myschool.identity.internal.domain.InvitationStatus;
 import com.myschool.identity.internal.domain.Role;
+import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationStatus;
 import com.myschool.shared.audit.AuditEntry;
@@ -17,6 +21,7 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -29,6 +34,10 @@ import org.springframework.stereotype.Service;
  * Platform console invitations (F-004 AC-2, AC-6, AC-13, AC-19): writes run in {@code
  * runAsPlatformInTenant} (tenant-owned rows, no RLS bypass), wrapped in {@link AuditLog#guard}; the
  * email is sent after the commit. Not {@code @Transactional}.
+ *
+ * <p>F-006 AC-8 (ADR-0013 section 3.3): create and resend refuse an email whose Keycloak account is already
+ * bound to another organization. Keycloak is looked up outside any DB transaction; unavailable means
+ * {@code 503 identity.providerUnavailable} (fail closed).
  */
 @Service
 @RequiredArgsConstructor
@@ -42,6 +51,9 @@ public class PlatformInvitationService {
     private static final String UNIQUE_VIOLATION = "23505";
 
     private final InvitationRepository invitationRepository;
+    private final AppUserRepository appUserRepository;
+    private final AccountBindings accountBindings;
+    private final KeycloakUserAdminClient keycloak;
     private final OrganizationApi organizationApi;
     private final TenantContext tenantContext;
     private final AuditLog auditLog;
@@ -67,9 +79,11 @@ public class PlatformInvitationService {
                 .build();
         Issued issued = auditLog.guard(template, () -> {
             requireOrganization(organizationId);
+            String normalized = email.strip().toLowerCase(Locale.ROOT);
+            Optional<UUID> account = accountOf(normalized);
             return tenantContext.runAsPlatformInTenant(organizationId, REASON_INVITE, () -> {
                 requireOpen(organizationId);
-                String normalized = email.strip().toLowerCase(Locale.ROOT);
+                requireBindable(account, organizationId, role);
                 if (invitationRepository.existsByEmailAndRoleAndStatus(normalized, role, InvitationStatus.PENDING)) {
                     throw alreadyPending();
                 }
@@ -108,9 +122,16 @@ public class PlatformInvitationService {
                 .build();
         Issued issued = auditLog.guard(template, () -> {
             requireOrganization(organizationId);
+            // F-006: read email and role first, so Keycloak is never called inside a DB transaction.
+            Invitee invitee = tenantContext.runAsPlatformInTenant(organizationId, REASON_RESEND, () -> {
+                Invitation pending = findPending(invitationId, false);
+                return new Invitee(pending.getEmail(), pending.getRole());
+            });
+            Optional<UUID> account = accountOf(invitee.email());
             return tenantContext.runAsPlatformInTenant(organizationId, REASON_RESEND, () -> {
-                Invitation invitation = findPending(invitationId);
+                Invitation invitation = findPending(invitationId, true);
                 requireOpen(organizationId);
+                requireBindable(account, organizationId, invitee.role());
                 Instant now = Instant.now(clock);
                 String token = InvitationTokens.generate();
                 invitation.setTokenHash(InvitationTokens.hash(token));
@@ -135,7 +156,7 @@ public class PlatformInvitationService {
         return auditLog.guard(template, () -> {
             requireOrganization(organizationId);
             return tenantContext.runAsPlatformInTenant(organizationId, REASON_REVOKE, () -> {
-                Invitation invitation = findPending(invitationId);
+                Invitation invitation = findPending(invitationId, true);
                 invitation.setStatus(InvitationStatus.REVOKED);
                 invitation.setRevokedAt(Instant.now(clock));
                 invitation.setRevokedBy(tenantContext.currentUserId().orElse(null));
@@ -153,11 +174,42 @@ public class PlatformInvitationService {
         return new InvitationIssue(invitation, link, sent);
     }
 
-    private Invitation findPending(UUID invitationId) {
-        Invitation invitation = invitationRepository
-                .findByIdForUpdate(invitationId)
-                .orElseThrow(() -> new ApiProblemException(
-                        HttpStatus.NOT_FOUND, ProblemCodes.INVITATION_NOT_FOUND, "Invitation not found"));
+    /** Email and role of a pending invitation (immutable once created); never logged. */
+    private record Invitee(String email, Role role) {
+
+        @Override
+        public String toString() {
+            return "Invitee[role=" + role + "]";
+        }
+    }
+
+    /**
+     * F-006 design 5.1 / 0: Keycloak id of the email, then our {@code app_user.id}. A Keycloak account
+     * without an {@code app_user} row never signed in, so it has no membership (AC-9). Outside any DB
+     * transaction ({@code app_user} has no RLS); Keycloak failures are {@code 503}.
+     */
+    private Optional<UUID> accountOf(String email) {
+        return keycloak.findUserIdByEmail(email)
+                .flatMap(appUserRepository::findByKeycloakSub)
+                .map(AppUser::getId);
+    }
+
+    /** AC-8: refused without storing or sending anything; audited {@code denied} (ProblemCodes.DENIED_CODES). */
+    private void requireBindable(Optional<UUID> account, UUID organizationId, Role role) {
+        if (account.isPresent() && !accountBindings.allows(account.get(), organizationId, role)) {
+            throw new ApiProblemException(
+                    HttpStatus.CONFLICT,
+                    ProblemCodes.INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION,
+                    "Invited account is bound to another organization");
+        }
+    }
+
+    private Invitation findPending(UUID invitationId, boolean lock) {
+        Optional<Invitation> found = lock
+                ? invitationRepository.findByIdForUpdate(invitationId)
+                : invitationRepository.findById(invitationId);
+        Invitation invitation = found.orElseThrow(() -> new ApiProblemException(
+                HttpStatus.NOT_FOUND, ProblemCodes.INVITATION_NOT_FOUND, "Invitation not found"));
         if (invitation.getStatus() != InvitationStatus.PENDING) {
             throw new ApiProblemException(
                     HttpStatus.CONFLICT, ProblemCodes.INVITATION_NOT_PENDING, "Invitation is not pending");

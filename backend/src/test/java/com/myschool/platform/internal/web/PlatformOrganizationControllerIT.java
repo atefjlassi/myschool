@@ -3,7 +3,7 @@ package com.myschool.platform.internal.web;
 import static com.myschool.testsupport.ProblemAssertions.assertProblem;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.PLATFORM_ADMIN;
-import static com.myschool.testsupport.TenantFixture.TEACHER_AB;
+import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myschool.testsupport.InvitationFixture;
@@ -123,7 +123,7 @@ class PlatformOrganizationControllerIT {
         assertProblem(
                 mvc.post()
                         .uri(BASE)
-                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_AB, ORG_A))
+                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(TEACHER_A, ORG_A))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(Json.write(validBody("École X")))
                         .exchange(),

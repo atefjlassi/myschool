@@ -14,6 +14,20 @@ public enum Role {
     PARENT,
     STUDENT;
 
+    /**
+     * ADR-0013 staff/family classification. Exhaustive switch without {@code default}: a new role does not
+     * compile until it is classified. Must match the SQL {@code membership_role_is_staff} (RoleClassificationIT).
+     *
+     * @return true for staff roles ({@code OWNER, DIRECTOR, SECRETARY, ACCOUNTANT, TEACHER}), false for
+     *     family roles ({@code PARENT, STUDENT})
+     */
+    public boolean isStaff() {
+        return switch (this) {
+            case OWNER, DIRECTOR, SECRETARY, ACCOUNTANT, TEACHER -> true;
+            case PARENT, STUDENT -> false;
+        };
+    }
+
     /** Spring Security authority, e.g. {@code ROLE_OWNER} for {@code hasRole('OWNER')}. */
     public String authority() {
         return "ROLE_" + name();
