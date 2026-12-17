@@ -41,7 +41,14 @@ jobs:
           java-version: 21
           cache: maven
           cache-dependency-path: backend/pom.xml
-      # Testcontainers uses the runner's Docker daemon.
+      # Testcontainers uses the runner's Docker daemon and pulls from Docker Hub (ryuk, postgres,
+      # keycloak). Anonymous pulls on hosted runners hit 401s and rate limits: pull as a user.
+      # Secrets: DOCKERHUB_USERNAME, DOCKERHUB_TOKEN (read-only access token).
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build and test
         run: ./mvnw -B verify
       - name: Upload test reports
