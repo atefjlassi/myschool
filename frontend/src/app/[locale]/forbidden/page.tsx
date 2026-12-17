@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { StatusPage } from '@/components/status-page';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
 /** Forbidden codes with their own explanation on this page (F-004 AC-9). */
@@ -17,9 +17,9 @@ export default async function ForbiddenPage({ searchParams }: PageProps<'/[local
       title={t('forbidden.title')}
       description={explained ? t(`codes.${explained}`) : t('forbidden.description')}
     >
-      <Button asChild>
-        <Link href="/">{t('home')}</Link>
-      </Button>
+      <Link className={buttonVariants()} href="/">
+        {t('home')}
+      </Link>
     </StatusPage>
   );
 }

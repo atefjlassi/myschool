@@ -1,7 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import type { PageMetadata } from './types';
 
 /** Previous/next links of a paginated list; `hrefFor(page)` keeps the current filters. */
@@ -23,20 +23,24 @@ export function Pager({
       </span>
       <span className="flex gap-2">
         {hasPrev ? (
-          <Button asChild variant="outline" size="sm">
-            <NextLink href={hrefs.prev} data-testid="pager-prev">
-              <ChevronLeftIcon className="rtl:rotate-180" />
-              {t('previous')}
-            </NextLink>
-          </Button>
+          <NextLink
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            href={hrefs.prev}
+            data-testid="pager-prev"
+          >
+            <ChevronLeftIcon className="rtl:rotate-180" />
+            {t('previous')}
+          </NextLink>
         ) : null}
         {hasNext ? (
-          <Button asChild variant="outline" size="sm">
-            <NextLink href={hrefs.next} data-testid="pager-next">
-              {t('next')}
-              <ChevronRightIcon className="rtl:rotate-180" />
-            </NextLink>
-          </Button>
+          <NextLink
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            href={hrefs.next}
+            data-testid="pager-next"
+          >
+            {t('next')}
+            <ChevronRightIcon className="rtl:rotate-180" />
+          </NextLink>
         ) : null}
       </span>
     </nav>

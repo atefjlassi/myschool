@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { getInvitationPreview } from '@/features/invitations/data';
 import { InvitationFrame } from '@/features/invitations/InvitationFrame';
 import {
@@ -49,12 +49,15 @@ export default async function InvitationPage({
           </div>
           <div className="flex flex-col gap-2 border-t pt-4">
             <h2 className="font-medium">{t('existingAccount')}</h2>
-            <Button asChild variant="outline">
-              {/* Full navigation: /auth/login is a route handler. */}
-              <a href={loginToAcceptHref(locale, token)} data-testid="login-to-accept">
-                {t('login')}
-              </a>
-            </Button>
+
+            {/* Full navigation: /auth/login is a route handler. */}
+            <a
+              className={buttonVariants({ variant: 'outline' })}
+              href={loginToAcceptHref(locale, token)}
+              data-testid="login-to-accept"
+            >
+              {t('login')}
+            </a>
           </div>
         </div>
       </InvitationPreviewCard>

@@ -1,6 +1,6 @@
 # ADR-0007 — Next.js frontend (replaces Angular)
 
-**Status:** accepted · 2026-12-05 · supersedes the frontend parts of ADR-0004 and ADR-0006
+**Status:** accepted · 2026-12-05 · supersedes the frontend parts of ADR-0004 and ADR-0006 · §5 primitives and theme amended by ADR-0012 (Base UI, TailAdmin)
 
 ## Context
 The frontend skeleton was built in Angular (F-001). We switch to Next.js (React) before any product feature exists, so the cost is limited to the F-001 skeleton. The backend, the OpenAPI contract and the multi-tenancy/auth model are unchanged.

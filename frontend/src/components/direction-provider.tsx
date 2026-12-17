@@ -1,9 +1,9 @@
 'use client';
 
-import { Direction } from 'radix-ui';
+import { DirectionProvider as BaseDirectionProvider } from '@base-ui/react/direction-provider';
 import type { ReactNode } from 'react';
 
-/** Radix primitives (menus, sheet) follow the document direction (ADR-0007 §5). */
+/** Base UI primitives (menus, sheet, dialog) follow the document direction (ADR-0012). */
 export function DirectionProvider({ dir, children }: { dir: 'ltr' | 'rtl'; children: ReactNode }) {
-  return <Direction.Provider dir={dir}>{children}</Direction.Provider>;
+  return <BaseDirectionProvider direction={dir}>{children}</BaseDirectionProvider>;
 }

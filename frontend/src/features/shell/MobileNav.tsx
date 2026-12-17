@@ -14,16 +14,18 @@ export function MobileNav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden"
-          aria-label={t('shell.openNavigation')}
-          data-testid="mobile-nav-trigger"
-        >
-          <MenuIcon />
-        </Button>
+      <SheetTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            aria-label={t('shell.openNavigation')}
+            data-testid="mobile-nav-trigger"
+          />
+        }
+      >
+        <MenuIcon />
       </SheetTrigger>
       <SheetContent
         side="start"

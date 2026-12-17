@@ -1,6 +1,6 @@
 # Frontend conventions
 
-Stack (ADR-0007): Next.js 16 App Router, React 19, TypeScript, next-intl, Tailwind CSS v4 + shadcn/ui, react-hook-form + zod, TanStack Query (only where needed), openapi-typescript + openapi-fetch, Vitest + Testing Library, Playwright.
+Stack (ADR-0007, ADR-0012): Next.js 16 App Router, React 19, TypeScript, next-intl, Tailwind CSS v4 + shadcn/ui on Base UI with TailAdmin tokens, react-hook-form + zod, TanStack Query (only where needed), openapi-typescript + openapi-fetch, Vitest + Testing Library, Playwright.
 
 **Next.js is the BFF**: the browser talks only to Next; Next talks to Spring with the user's token. Tokens and the backend URL never reach the browser.
 
@@ -28,6 +28,7 @@ e2e/                              # Playwright specs + stub backend
 - No `fetch` to Spring from client components. If a client component needs live data, add a route handler and call it (TanStack Query).
 - Never expose secrets: only `NEXT_PUBLIC_*` vars reach the browser, and we don't put backend URLs or tokens there.
 - **No hardcoded user-facing text.** Every string goes in `messages/fr.json` AND `messages/ar.json` (same keys). Use `getTranslations` (server) / `useTranslations` (client).
+- **Design system (ADR-0012)**: TailAdmin tokens (`brand-*`, `gray-*`, `shadow-theme-*`, `text-title-*`). Compose with Base UI `render`, never `asChild`; a link styled as a button is `<Link className={buttonVariants()}>`. Status colours follow the ADR-0012 table. `/[locale]/design` shows the ui components in fr/ar (dev only).
 - **RTL-safe styling**: Tailwind logical utilities only (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s`). Never `ml-*`, `mr-*`, `pl-*`, `left-*`, `text-left`. Direction-dependent icons get `rtl:rotate-180`.
 - Numbers/dates via next-intl formatters with `fr-TN` / `ar-TN` (Latin digits). Money via `formatMoney` (TND, 3 decimals) — never float math on money; display what the backend computes.
 - Forms: react-hook-form + zod; ProblemDetail `code` → translated message; field errors mapped to inputs.

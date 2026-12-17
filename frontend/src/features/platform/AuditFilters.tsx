@@ -1,6 +1,6 @@
 import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -80,9 +80,10 @@ export function AuditFilters({
         <Button type="submit" data-testid="audit-filters-apply">
           {t('filters.apply')}
         </Button>
-        <Button asChild variant="outline">
-          <NextLink href={basePath}>{t('filters.reset')}</NextLink>
-        </Button>
+
+        <NextLink className={buttonVariants({ variant: 'outline' })} href={basePath}>
+          {t('filters.reset')}
+        </NextLink>
       </div>
     </form>
   );

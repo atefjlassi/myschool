@@ -1,6 +1,6 @@
 import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -50,9 +50,10 @@ export function OrganizationFilters({
         <Button type="submit" data-testid="filters-apply">
           {t('apply')}
         </Button>
-        <Button asChild variant="outline">
-          <NextLink href={basePath}>{t('reset')}</NextLink>
-        </Button>
+
+        <NextLink className={buttonVariants({ variant: 'outline' })} href={basePath}>
+          {t('reset')}
+        </NextLink>
       </div>
       <fieldset className="flex flex-wrap gap-x-4 gap-y-2 md:col-span-3">
         <legend className="mb-1 text-sm font-medium">{t('status')}</legend>

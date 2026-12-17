@@ -1,6 +1,6 @@
 import NextLink from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import type { CurrentUser } from '@/features/me/data';
 import { organizationName } from '@/features/me/org-name';
 import { PLATFORM_CONSOLE_PATH } from './nav-items';
@@ -46,11 +46,14 @@ export function HomeContent({ me, tenantChanged }: { me: CurrentUser; tenantChan
       ) : me.user.platformAdmin ? (
         <div data-testid="home-platform-admin" className="flex flex-col items-start gap-3">
           <p className="rounded-lg border bg-card p-4">{t('home.platformAdminNoTenant')}</p>
-          <Button asChild>
-            <NextLink href={PLATFORM_CONSOLE_PATH} data-testid="home-platform-console">
-              {t('shell.platformConsole')}
-            </NextLink>
-          </Button>
+
+          <NextLink
+            className={buttonVariants()}
+            href={PLATFORM_CONSOLE_PATH}
+            data-testid="home-platform-console"
+          >
+            {t('shell.platformConsole')}
+          </NextLink>
         </div>
       ) : (
         <p data-testid="home-no-tenant" className="rounded-lg border bg-card p-4">
