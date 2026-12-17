@@ -51,7 +51,7 @@ Every R1 feature needs a logged-in user, an active tenant, roles, and a guarante
 - **AC-20** Routes under `/fr/...` and `/ar/...` (next-intl); `/` redirects to the user's preferred locale (cookie, else `fr`). `<html lang dir>` matches; Arabic renders RTL with an Arabic-capable font.
 - **AC-21** Shell layout: header (organization name, user menu with name + role, language switcher, tenant switcher shown only with ≥ 2 organizations, logout), sidebar with role-filtered navigation placeholders, main area. Usable at 375 px width (collapsible sidebar).
 - **AC-22** Home page shows "Bienvenue / مرحبا {name}", active organization and roles, from `GET /api/v1/me`.
-- **AC-23** Tenant switch from the header: changes active organization, page reloads with the new organization's name and roles; no logout.
+- **AC-23** *(since ADR-0013 / F-006, only family-only accounts have several organizations)* Tenant switch from the header: changes active organization, page reloads with the new organization's name and roles; no logout.
 - **AC-24** All shell strings exist in `messages/fr.json` and `messages/ar.json` (parity test); no physical-direction CSS.
 
 ### End-to-end proof
