@@ -18,7 +18,7 @@ test('AC-11: the owner sees the plan expiry banner (10 days left), fr and ar', a
 });
 
 test('AC-11: non-owners never see the plan banner', async ({ page }) => {
-  await login(page, 'teacher@myschool.local');
+  await login(page, 'teacher.a@myschool.local');
   await expect(page.getByTestId('home-welcome')).toBeVisible();
   await expect(page.getByTestId('banner-plan-expiry')).toHaveCount(0);
 });
@@ -47,9 +47,9 @@ test('AC-9: an archived organization disappears; its only member gets "no active
   await expect(page.getByTestId('header-organization')).toHaveText('Aucune organisation');
   await expect(page.getByTestId('home-no-tenant')).toBeVisible();
 
-  // The teacher (A + B) no longer gets B in the switcher (only one organization left).
-  const teacher = await page.context().browser()!.newPage();
-  await login(teacher, 'teacher@myschool.local');
-  await expect(teacher.getByTestId('tenant-switcher')).toHaveCount(0);
-  await teacher.close();
+  // The parent (A + B) no longer gets B in the switcher (only one organization left).
+  const parent = await page.context().browser()!.newPage();
+  await login(parent, 'parent@myschool.local');
+  await expect(parent.getByTestId('tenant-switcher')).toHaveCount(0);
+  await parent.close();
 });

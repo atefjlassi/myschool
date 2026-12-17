@@ -115,7 +115,8 @@
         "organizationUnavailable": "L'organisation n'est pas disponible pour le moment.",
         "alreadyPending": "Une invitation est déjà en attente pour cet email : utilisez « Renvoyer ».",
         "notPending": "Cette invitation n'est plus en attente.",
-        "emailMismatch": "Vous êtes connecté avec un autre compte que celui invité. Connectez-vous avec le compte invité."
+        "emailMismatch": "Vous êtes connecté avec un autre compte que celui invité. Connectez-vous avec le compte invité.",
+        "accountInOtherOrganization": "Ce compte appartient déjà à une autre organisation. Demandez une invitation avec une autre adresse e-mail."
       }
     },
     "fields": {
@@ -124,6 +125,9 @@
         "invalid": "Valeur invalide.",
         "tooLong": "Texte trop long.",
         "format": "Format invalide."
+      },
+      "invitation": {
+        "accountInOtherOrganization": "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse."
       }
     }
   },

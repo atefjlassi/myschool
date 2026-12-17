@@ -42,7 +42,7 @@ test('invite an owner, set the password through Keycloak, accept, land in the ne
   // 3. Invitee (no session): public preview → "create my account".
   const invitee = await browser.newPage();
   const response = await invitee.goto(shownLink);
-  expect(response?.headers()['referrer-policy']).toBe('no-referrer');
+  expect(response?.headers()['referrer-policy']).toBe('same-origin');
   await expect(invitee.getByTestId('invitation-organization')).toContainText(orgName);
   await invitee.getByTestId('request-account').click();
   await expect(invitee.getByTestId('account-requested')).toBeVisible();
@@ -77,4 +77,26 @@ test('dev seed invitation (El Amal) preview is valid or already used (AC-5)', as
   const state = await page.getByTestId('invitation-preview').getAttribute('data-state');
   expect(['VALID', 'ACCEPTED']).toContain(state);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+});
+
+// F-006 AC-8 (ADR-0013) on the real stack: Keycloak lookup → app_user → account binding check.
+test('console: inviting teacher.a@ (TEACHER of Les Oliviers) as owner of El Amal is refused', async ({
+  page,
+}) => {
+  await page.goto('/auth/login');
+  await keycloakLogin(page, 'admin@myschool.local');
+  await expect(page).toHaveURL(/\/fr\/platform\/organizations$/);
+  await page.goto('/fr/platform/organizations?q=amal');
+  await page.getByTestId('organization-row-el-amal').getByRole('link').click();
+  await expect(page.getByTestId('organization-title')).toHaveText('École El Amal');
+  const before = await page.getByTestId('invitation-email').allTextContents();
+
+  await page.getByLabel('Email du promoteur').fill('teacher.a@myschool.local');
+  await page.getByTestId('invite-submit').click();
+  await expect(page.getByTestId('email-error')).toHaveText(
+    "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse.",
+  );
+  await expect(page.getByTestId('invitation-link-dialog')).toHaveCount(0);
+  await page.reload();
+  expect(await page.getByTestId('invitation-email').allTextContents()).toEqual(before);
 });

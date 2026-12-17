@@ -218,6 +218,36 @@ describe('platform console actions (F-004 §10.1)', () => {
     });
   });
 
+  it('F-006 AC-8: invite 409 accountInOtherOrganization → email field error; 503 → code', async () => {
+    fetchMock.mockResolvedValueOnce(problem(409, 'invitation.accountInOtherOrganization'));
+    fetchMock.mockResolvedValueOnce(problem(503, 'identity.providerUnavailable'));
+    const { inviteOwner } = await import('./actions');
+    const values = { email: 'teacher.a@myschool.local', language: 'fr' };
+    await expect(inviteOwner(ORG, {}, form(values))).resolves.toEqual({
+      values,
+      fieldErrors: { email: 'invitation.accountInOtherOrganization' },
+    });
+    await expect(inviteOwner(ORG, {}, form(values))).resolves.toEqual({
+      values,
+      code: 'identity.providerUnavailable',
+    });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('F-006 AC-8: resend 409 accountInOtherOrganization and 503 are returned as codes', async () => {
+    fetchMock.mockResolvedValueOnce(problem(409, 'invitation.accountInOtherOrganization'));
+    fetchMock.mockResolvedValueOnce(problem(503, 'identity.providerUnavailable'));
+    const { resendInvitation } = await import('./actions');
+    await expect(resendInvitation({ organizationId: ORG, invitationId: INV })).resolves.toEqual({
+      ok: false,
+      code: 'invitation.accountInOtherOrganization',
+    });
+    await expect(resendInvitation({ organizationId: ORG, invitationId: INV })).resolves.toEqual({
+      ok: false,
+      code: 'identity.providerUnavailable',
+    });
+  });
+
   it('network failure → server.error', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
     const { revokeInvitation } = await import('./actions');

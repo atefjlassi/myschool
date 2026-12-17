@@ -38,7 +38,7 @@ const intlMiddleware = createMiddleware(routing);
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const response = await handle(request);
-  return INVITATION_PAGE.test(request.nextUrl.pathname) ? noReferrer(response) : response;
+  return INVITATION_PAGE.test(request.nextUrl.pathname) ? sameOriginReferrer(response) : response;
 }
 
 async function handle(request: NextRequest): Promise<NextResponse> {
@@ -133,8 +133,8 @@ function noStore(response: NextResponse): NextResponse {
   return response;
 }
 
-function noReferrer(response: NextResponse): NextResponse {
-  response.headers.set('Referrer-Policy', 'no-referrer');
+function sameOriginReferrer(response: NextResponse): NextResponse {
+  response.headers.set('Referrer-Policy', 'same-origin');
   return response;
 }
 

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { login, signInOnStub, stub } from './helpers';
+import { login, ORG_B, ORG_C, seedInvitation, signInOnStub, stub } from './helpers';
 
 // F-004 platform console against the stub (AC-1, AC-2, AC-6, AC-7, AC-10, AC-12, AC-21).
 test.beforeEach(async () => {
@@ -195,4 +195,74 @@ test('platform admin: console entry in the user menu of the app shell', async ({
   await page.getByTestId('user-menu').click();
   await page.getByTestId('platform-console-link').click();
   await expect(page).toHaveURL('/fr/platform/organizations');
+});
+
+test('F-006 AC-8: inviting an account of another organization is refused under the email field', async ({
+  page,
+}) => {
+  await adminLogin(page);
+  await page.goto(`/fr/platform/organizations/${ORG_B}`);
+  const before = await page.getByTestId('invitation-email').count();
+
+  // teacher.a is TEACHER @ A: it cannot become OWNER of El Amal (ADR-0013).
+  await page.getByLabel('Email du promoteur').fill('Teacher.A@myschool.local');
+  await page.getByTestId('invite-submit').click();
+  await expect(page.getByTestId('email-error')).toHaveText(
+    "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse.",
+  );
+  await expect(page.getByLabel('Email du promoteur')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Email du promoteur')).toHaveValue('Teacher.A@myschool.local');
+  await expect(page.getByTestId('invite-error')).toHaveCount(0);
+  await expect(page.getByTestId('invitation-link-dialog')).toHaveCount(0);
+  // Nothing stored.
+  await expect(page.getByTestId('invitation-email')).toHaveCount(before);
+
+  // A parent of A and B is a family account: still refused for a staff role (OWNER).
+  await page.getByLabel('Email du promoteur').fill('parent@myschool.local');
+  await page.getByTestId('invite-submit').click();
+  await expect(page.getByTestId('email-error')).toContainText('autre organisation');
+
+  // 503 identity.providerUnavailable (Keycloak down, fail closed): message on top.
+  await stub('/__stub/fail', {
+    method: 'POST',
+    path: `/api/v1/platform/organizations/${ORG_B}/invitations`,
+    status: 503,
+    code: 'identity.providerUnavailable',
+  });
+  await page.getByLabel('Email du promoteur').fill('owner.new@t.tn');
+  await page.getByTestId('invite-submit').click();
+  await expect(page.getByTestId('invite-error')).toHaveText(
+    "Le service d'identité est indisponible. Réessayez dans quelques instants.",
+  );
+  await expect(page.getByTestId('email-error')).toHaveCount(0);
+});
+
+test('F-006 AC-8: resending to an account of another organization is refused, link unchanged', async ({
+  page,
+}) => {
+  // A pending invitation created before teacher.a was bound (seeded directly in the stub).
+  await seedInvitation({ organizationId: ORG_C, email: 'teacher.a@myschool.local' });
+  await adminLogin(page);
+  await page.goto(`/fr/platform/organizations/${ORG_C}`);
+  await expect(page.getByTestId('invitation-email')).toHaveText('teacher.a@myschool.local');
+  const meta = await page.getByTestId('invitation-list').textContent();
+
+  await page.getByTestId('invitation-resend').click();
+  await expect(page.getByTestId('invitation-error')).toHaveText(
+    "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse.",
+  );
+  await expect(page.getByTestId('invitation-link-dialog')).toHaveCount(0);
+  // No rotation: same send count and dates.
+  await expect(page.getByTestId('invitation-list')).toHaveText(meta ?? '');
+
+  const { audit } = (await stub('/__stub/platform')) as {
+    audit: Array<{ action: string; outcome: string; errorCode: string | null }>;
+  };
+  expect(audit).toContainEqual(
+    expect.objectContaining({
+      action: 'invitation.resent',
+      outcome: 'denied',
+      errorCode: 'invitation.accountInOtherOrganization',
+    }),
+  );
 });

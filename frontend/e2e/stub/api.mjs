@@ -2,13 +2,15 @@
 // issued by oidc.mjs and derives user + tenant from it, like the real resource server.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { jwtVerify } from 'jose';
-import { sha256, state } from './data.mjs';
+import { accountByEmail, bindingAllows, sha256, state } from './data.mjs';
 import { ISSUER, publicKey } from './oidc.mjs';
 
 const APP_URL = process.env.STUB_APP_URL ?? 'http://localhost:3100';
 const DAY = 86_400_000;
 const INVITATION_VALIDITY = 7 * DAY;
 const ACCOUNT_COOLDOWN_MS = 5 * 60_000;
+/** F-006 (ADR-0013): the account is bound to another organization. */
+const ACCOUNT_IN_OTHER_ORGANIZATION = 'invitation.accountInOtherOrganization';
 
 function json(res, status, body, type = 'application/json', headers = {}) {
   res.writeHead(status, { 'Content-Type': type, ...headers });
@@ -476,6 +478,18 @@ async function handlePlatform(req, res, url, auth) {
       if (!['TRIAL', 'ACTIVE'].includes(org.status))
         return problem(res, 409, 'invitation.organizationUnavailable', 'Conflict');
       const email = body.email.toLowerCase();
+      const account = accountByEmail(email);
+      if (account && !bindingAllows(account, org.id, body.role)) {
+        // F-006 AC-8: nothing stored, no email sent.
+        audit(req, {
+          actor: user,
+          action: 'invitation.sent',
+          tenantId: org.id,
+          outcome: 'denied',
+          errorCode: ACCOUNT_IN_OTHER_ORGANIZATION,
+        });
+        return problem(res, 409, ACCOUNT_IN_OTHER_ORGANIZATION, 'Conflict');
+      }
       if (
         [...state.invitations.values()].some(
           (i) => i.organizationId === org.id && i.email === email && i.status === 'PENDING',
@@ -518,6 +532,20 @@ async function handlePlatform(req, res, url, auth) {
           targetId: inv.id,
         });
         return json(res, 200, invitationSummary(inv));
+      }
+      const account = accountByEmail(inv.email);
+      if (account && !bindingAllows(account, org.id, inv.role)) {
+        // F-006 AC-8: no rotation, no email.
+        audit(req, {
+          actor: user,
+          action: 'invitation.resent',
+          tenantId: org.id,
+          targetType: 'INVITATION',
+          targetId: inv.id,
+          outcome: 'denied',
+          errorCode: ACCOUNT_IN_OTHER_ORGANIZATION,
+        });
+        return problem(res, 409, ACCOUNT_IN_OTHER_ORGANIZATION, 'Conflict');
       }
       const token = newToken(); // rotates: the old link dies
       inv.tokenHash = sha256(token);
@@ -626,6 +654,9 @@ function acceptInvitation(req, res, token, { user }) {
     return fail(409, 'invitation.organizationUnavailable');
   if (user.username.toLowerCase() !== inv.email)
     return fail(403, 'invitation.emailMismatch', 'denied');
+  // F-006 AC-6: nothing written, the invitation stays PENDING.
+  if (!bindingAllows(user, inv.organizationId, inv.role))
+    return fail(409, ACCOUNT_IN_OTHER_ORGANIZATION, 'denied');
   if (!user.memberships.some((m) => m.tenantId === inv.organizationId && m.role === inv.role)) {
     user.memberships.push({ tenantId: inv.organizationId, role: inv.role });
   }

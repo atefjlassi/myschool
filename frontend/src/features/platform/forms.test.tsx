@@ -91,6 +91,39 @@ describe('InviteOwnerForm (AC-2)', () => {
     renderWithIntl(<InviteOwnerForm action={vi.fn()} onIssued={vi.fn()} disabled />);
     expect(screen.getByTestId('invite-submit')).toBeDisabled();
   });
+
+  it('accountInOtherOrganization (F-006 AC-8) → message under the email field, no top error', async () => {
+    const action = vi.fn().mockResolvedValue({
+      values: { email: 'teacher.a@myschool.local', language: 'fr' },
+      fieldErrors: { email: 'invitation.accountInOtherOrganization' },
+    });
+    const onIssued = vi.fn();
+    const user = userEvent.setup();
+    renderWithIntl(<InviteOwnerForm action={action} onIssued={onIssued} />);
+    await user.click(screen.getByTestId('invite-submit'));
+    expect(await screen.findByTestId('email-error')).toHaveTextContent(
+      "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse.",
+    );
+    const email = screen.getByRole('textbox', { name: 'Email du promoteur' });
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveValue('teacher.a@myschool.local');
+    expect(screen.queryByTestId('invite-error')).not.toBeInTheDocument();
+    expect(onIssued).not.toHaveBeenCalled();
+  });
+
+  it('identity.providerUnavailable (503, Keycloak down) → message on top', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <InviteOwnerForm
+        action={vi.fn().mockResolvedValue({ code: 'identity.providerUnavailable' })}
+        onIssued={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByTestId('invite-submit'));
+    expect(await screen.findByTestId('invite-error')).toHaveTextContent(
+      "Le service d'identité est indisponible.",
+    );
+  });
 });
 
 describe('InvitationList (AC-6)', () => {
@@ -138,6 +171,29 @@ describe('InvitationList (AC-6)', () => {
     await waitFor(() =>
       expect(revoke).toHaveBeenCalledWith({ organizationId: ORG, invitationId: base.id }),
     );
+  });
+
+  it.each([
+    [
+      'invitation.accountInOtherOrganization',
+      "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse.",
+    ],
+    ['identity.providerUnavailable', "Le service d'identité est indisponible."],
+  ])('resend %s (F-006 AC-8) → console message, no link', async (code, text) => {
+    const onIssued = vi.fn();
+    const user = userEvent.setup();
+    renderWithIntl(
+      <InvitationList
+        organizationId={ORG}
+        invitations={[base]}
+        resend={vi.fn().mockResolvedValue({ ok: false, code })}
+        revoke={vi.fn()}
+        onIssued={onIssued}
+      />,
+    );
+    await user.click(screen.getByTestId('invitation-resend'));
+    expect(await screen.findByTestId('invitation-error')).toHaveTextContent(text);
+    expect(onIssued).not.toHaveBeenCalled();
   });
 
   it('409 notPending → translated message', async () => {

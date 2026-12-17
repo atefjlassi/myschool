@@ -144,6 +144,40 @@ describe('AcceptInvitationButton (AC-3, AC-4)', () => {
     expect(screen.queryByTestId('accept-invitation')).not.toBeInTheDocument();
   });
 
+  it.each([
+    [
+      'fr',
+      'Ce compte appartient déjà à une autre organisation. Demandez une invitation avec une autre adresse e-mail.',
+      'Me connecter avec un autre compte',
+    ],
+    [
+      'ar',
+      'هذا الحساب مرتبط بمؤسسة أخرى. اطلب دعوة بعنوان بريد إلكتروني آخر.',
+      'تسجيل الدخول بحساب آخر',
+    ],
+  ] as const)(
+    '%s accountInOtherOrganization (F-006 AC-7) → message and a logout form',
+    async (locale, message, logout) => {
+      const user = userEvent.setup();
+      const { container } = renderWithIntl(
+        <AcceptInvitationButton
+          token={TOKEN}
+          action={vi.fn().mockResolvedValue({ code: 'invitation.accountInOtherOrganization' })}
+        />,
+        locale,
+      );
+      await user.click(screen.getByTestId('accept-invitation'));
+      expect(await screen.findByTestId('accept-error')).toHaveTextContent(message);
+      expect(screen.getByTestId('accept-logout')).toHaveTextContent(logout);
+      expect(container.querySelector('form[action="/auth/logout"]')).toHaveAttribute(
+        'method',
+        'post',
+      );
+      expect(screen.queryByTestId('accept-invitation')).not.toBeInTheDocument();
+      if (locale === 'ar') expect(screen.getByTestId('root')).toHaveAttribute('dir', 'rtl');
+    },
+  );
+
   it('other codes keep the button for a retry', async () => {
     const user = userEvent.setup();
     const action = vi.fn().mockResolvedValue({ code: 'tenant.switchFailed' });

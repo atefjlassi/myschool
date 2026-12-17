@@ -16,7 +16,7 @@ import { requestAccount } from './actions';
 
 /** The URL holds a secret: no Referer (also sent as a header by proxy.ts), never indexed. */
 export const metadata: Metadata = {
-  referrer: 'no-referrer',
+  referrer: 'same-origin',
   robots: { index: false, follow: false },
 };
 

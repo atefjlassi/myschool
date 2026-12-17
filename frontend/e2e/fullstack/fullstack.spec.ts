@@ -68,11 +68,12 @@ test('owner A: login → org A; Arabic → RTL; logout → Keycloak login (+ Ara
   console.log(`Screenshot: ${shot}`);
 });
 
-test('teacher: switch tenant from the header → the other organization is shown, no logout', async ({
+// F-006 AC-12: only family accounts span two organizations (ADR-0013); parent@ is PARENT @ A and @ B.
+test('parent: switch tenant from the header → the other organization is shown, no logout', async ({
   page,
 }) => {
   await page.goto('/fr');
-  await keycloakLogin(page, 'teacher@myschool.local');
+  await keycloakLogin(page, 'parent@myschool.local');
 
   const orgs = ['École Les Oliviers', 'École El Amal'];
   const header = page.getByTestId('header-organization');
@@ -86,7 +87,7 @@ test('teacher: switch tenant from the header → the other organization is shown
     await page.getByRole('menuitem', { name }).click();
     await expect(header).toHaveText(name);
     await expect(page.getByTestId('home-organization')).toHaveText(name);
-    await expect(page.getByTestId('home-roles')).toHaveText('Enseignant');
+    await expect(page.getByTestId('home-roles')).toHaveText('Parent');
   }
 
   await switchTo(target);

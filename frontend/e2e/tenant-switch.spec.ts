@@ -5,8 +5,10 @@ test.beforeEach(async () => {
   await stub('/__stub/reset', {});
 });
 
-test('AC-23: teacher switches from organization A to B without logging out', async ({ page }) => {
-  await login(page, 'teacher@myschool.local');
+// F-006 AC-12: a staff account belongs to one organization (ADR-0013); the switching account is
+// the parent (PARENT @ A and @ B).
+test('AC-23: parent switches from organization A to B without logging out', async ({ page }) => {
+  await login(page, 'parent@myschool.local');
   await expect(page.getByTestId('header-organization')).toHaveText('École Les Oliviers');
 
   await page.getByTestId('tenant-switcher').click();
@@ -14,7 +16,7 @@ test('AC-23: teacher switches from organization A to B without logging out', asy
 
   await expect(page.getByTestId('header-organization')).toHaveText('École El Amal');
   await expect(page.getByTestId('home-organization')).toHaveText('École El Amal');
-  await expect(page.getByTestId('home-roles')).toHaveText('Enseignant');
+  await expect(page.getByTestId('home-roles')).toHaveText('Parent');
   await expect(page).toHaveURL('/fr');
 
   // Still the same session after a reload (new tenant persisted in the cookie).
@@ -28,8 +30,8 @@ test('§6: a switch in another session is detected at refresh and announced', as
   await stub('/__stub/config', { accessTokenTtl: 10 }); // every request refreshes
   const laptop = await browser.newPage();
   const phone = await browser.newPage({ storageState: undefined });
-  await login(laptop, 'teacher@myschool.local');
-  await login(phone, 'teacher@myschool.local', '/ar');
+  await login(laptop, 'parent@myschool.local');
+  await login(phone, 'parent@myschool.local', '/ar');
 
   await laptop.getByTestId('tenant-switcher').click();
   await laptop.getByTestId(`tenant-option-${ORG_B}`).click();
@@ -39,4 +41,13 @@ test('§6: a switch in another session is detected at refresh and announced', as
   await expect(phone).toHaveURL('/ar?tenantChanged=1');
   await expect(phone.getByTestId('tenant-changed-notice')).toContainText('مدرسة الأمل');
   await expect(phone.getByTestId('header-organization')).toHaveText('مدرسة الأمل');
+});
+
+test('F-006 AC-10/AC-12: a staff account (teacher.a) has one organization and no switcher', async ({
+  page,
+}) => {
+  await login(page, 'teacher.a@myschool.local');
+  await expect(page.getByTestId('header-organization')).toHaveText('École Les Oliviers');
+  await expect(page.getByTestId('home-roles')).toHaveText('Enseignant');
+  await expect(page.getByTestId('tenant-switcher')).toHaveCount(0);
 });
