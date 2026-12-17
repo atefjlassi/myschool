@@ -14,9 +14,9 @@ import { loginToAcceptHref } from '@/features/invitations/token';
 import { clientIp, invitationPreviewLimiter } from '@/lib/rate-limit';
 import { requestAccount } from './actions';
 
-/** The URL holds a secret: no Referer (also sent as a header by proxy.ts), never indexed. */
+/** The URL holds a secret: Referer is the origin only (`strict-origin`, also sent as a header by proxy.ts), never indexed. */
 export const metadata: Metadata = {
-  referrer: 'same-origin',
+  referrer: 'strict-origin',
   robots: { index: false, follow: false },
 };
 

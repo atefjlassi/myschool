@@ -193,7 +193,7 @@ Secure `__Host-` cookies work on `http://localhost` only; testing from another d
   organization, action and Tunis calendar days, newest first). Every BFF → API call sends an `X-Request-Id`.
   Console strings live in `frontend/messages/platform/fr.json` (merged for `fr` only).
 - **Invitation pages** (FR/AR): `/{locale}/invitations/{token}` is public (exact 43-character token in
-  `proxy.ts`), sent with `Referrer-Policy: same-origin` and `Cache-Control: no-store`, and rate-limited per client IP
+  `proxy.ts`), sent with `Referrer-Policy: strict-origin` and `Cache-Control: no-store`, and rate-limited per client IP
   by the BFF (preview 30/min, "Créer mon compte" 5/min; `INVITATION_PREVIEW_RATE_LIMIT` /
   `INVITATION_ACCOUNT_RATE_LIMIT` override them, e2e only). The client IP is read from the right of
   `X-Forwarded-For`: set `TRUSTED_PROXY_HOPS` to the number of trusted proxies in front of Next (default 1). "Créer mon compte" asks Keycloak to email a "choose your

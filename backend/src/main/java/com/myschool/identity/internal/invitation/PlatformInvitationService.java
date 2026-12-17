@@ -79,6 +79,8 @@ public class PlatformInvitationService {
                 .build();
         Issued issued = auditLog.guard(template, () -> {
             requireOrganization(organizationId);
+            // F-006 review: unlocked status check first, so a closed organization never calls Keycloak
+            requireOpen(organizationId);
             String normalized = email.strip().toLowerCase(Locale.ROOT);
             Optional<UUID> account = accountOf(normalized);
             return tenantContext.runAsPlatformInTenant(organizationId, REASON_INVITE, () -> {
@@ -127,6 +129,8 @@ public class PlatformInvitationService {
                 Invitation pending = findPending(invitationId, false);
                 return new Invitee(pending.getEmail(), pending.getRole());
             });
+            // F-006 review: unlocked status check before Keycloak; re-checked on the locked row below
+            requireOpen(organizationId);
             Optional<UUID> account = accountOf(invitee.email());
             return tenantContext.runAsPlatformInTenant(organizationId, REASON_RESEND, () -> {
                 Invitation invitation = findPending(invitationId, true);

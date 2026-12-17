@@ -120,25 +120,25 @@ describe('proxy.ts', () => {
       const TOKEN = 'dev-only-invitation-token-el-amal-owner-b00';
 
       it.each([`/fr/invitations/${TOKEN}`, `/ar/invitations/${TOKEN}`])(
-        'the preview %s is public, no-store and same-origin referrer',
+        'the preview %s is public, no-store and strict-origin referrer',
         async (path) => {
           const res = await proxy(await request(path));
           expect(res.headers.get('location')).toBeNull();
           expect(res.headers.get('cache-control')).toBe('private, no-store');
-          expect(res.headers.get('referrer-policy')).toBe('same-origin');
+          expect(res.headers.get('referrer-policy')).toBe('strict-origin');
         },
       );
 
-      it('/accept needs a session (login, back to accept), still same-origin referrer', async () => {
+      it('/accept needs a session (login, back to accept), still strict-origin referrer', async () => {
         const path = `/fr/invitations/${TOKEN}/accept`;
         const res = await proxy(await request(path));
         expect(res.headers.get('location')).toBe(
           `http://localhost:3000/auth/login?returnTo=${encodeURIComponent(path)}`,
         );
-        expect(res.headers.get('referrer-policy')).toBe('same-origin');
+        expect(res.headers.get('referrer-policy')).toBe('strict-origin');
         const signedIn = await proxy(await request(path, { session: await makeSession() }));
         expect(signedIn.headers.get('location')).toBeNull();
-        expect(signedIn.headers.get('referrer-policy')).toBe('same-origin');
+        expect(signedIn.headers.get('referrer-policy')).toBe('strict-origin');
       });
 
       it.each(['/fr/invitations/short', `/fr/invitations/${TOKEN}x`, '/fr/invitations'])(

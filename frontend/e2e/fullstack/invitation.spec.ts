@@ -42,7 +42,7 @@ test('invite an owner, set the password through Keycloak, accept, land in the ne
   // 3. Invitee (no session): public preview → "create my account".
   const invitee = await browser.newPage();
   const response = await invitee.goto(shownLink);
-  expect(response?.headers()['referrer-policy']).toBe('same-origin');
+  expect(response?.headers()['referrer-policy']).toBe('strict-origin');
   await expect(invitee.getByTestId('invitation-organization')).toContainText(orgName);
   await invitee.getByTestId('request-account').click();
   await expect(invitee.getByTestId('account-requested')).toBeVisible();

@@ -38,10 +38,6 @@ ON CONFLICT DO NOTHING;
 -- overwrites the email from the token).
 UPDATE app_user SET email = 'teacher.a@myschool.local' WHERE id = '0193b1c2-7a00-7000-8000-000000000204';
 
--- F-006 / ADR-0013: a staff account belongs to one organization. teacher.a's former TEACHER @B membership
--- is removed (a DB seeded before F-006 must be reset anyway: docker compose down -v, README).
-DELETE FROM membership WHERE id = '0193b1c2-7a00-7000-8000-000000000304';
-
 -- admin@myschool.local has no membership (PLATFORM_ADMIN comes from the Keycloak realm role).
 INSERT INTO membership (id, tenant_id, user_id, role, establishment_id, status) VALUES
     ('0193b1c2-7a00-7000-8000-000000000301', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000202', 'OWNER', NULL, 'ACTIVE'),

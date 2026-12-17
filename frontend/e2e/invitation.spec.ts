@@ -6,17 +6,17 @@ test.beforeEach(async () => {
   await stub('/__stub/reset', {});
 });
 
-test('AC-5: valid preview in fr and ar, public, same-origin referrer, no-store', async ({
+test('AC-5: valid preview in fr and ar, public, strict-origin referrer, no-store', async ({
   page,
 }) => {
   const response = await page.goto(`/fr/invitations/${DEV_INVITATION_TOKEN}`);
-  expect(response?.headers()['referrer-policy']).toBe('same-origin');
+  expect(response?.headers()['referrer-policy']).toBe('strict-origin');
   expect(response?.headers()['cache-control']).toBe('private, no-store');
   await expect(page.getByTestId('invitation-preview')).toHaveAttribute('data-state', 'VALID');
   await expect(page.getByTestId('invitation-organization')).toHaveText(
     'Vous êtes invité à rejoindre École El Amal en tant que Promoteur.',
   );
-  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'same-origin');
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'strict-origin');
 
   await page.goto(`/ar/invitations/${DEV_INVITATION_TOKEN}`);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -189,7 +189,7 @@ for (const [locale, message, organization] of [
 }
 
 // Regression (F-004 defect found in F-006): with `no-referrer` the browser sent `Origin: null` on the
-// logout POST and `/auth/logout` (ADR-0008 §4) refused it. Invitation pages now use `same-origin`.
+// logout POST and `/auth/logout` (ADR-0008 §4) refused it. Invitation pages now use `strict-origin` (origin only, never the token path).
 test('logout from the accept page reaches the login page', async ({ page }) => {
   const token = await seedInvitation({ organizationId: ORG_C, email: 'teacher.a@myschool.local' });
   await page.goto(`/fr/invitations/${token}/accept`);

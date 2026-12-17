@@ -248,3 +248,9 @@ The user approved the design and all five recommendations:
 3. Audit outcome `denied` for `invitation.accountInOtherOrganization` via `DENIED_CODES` in `AuditLog.failure`.
 4. Existing dev DBs: the migration fails with a clear message; `docker compose down -v` (README note).
 5. `requestAccount` unchanged.
+
+### Review follow-ups (2026-12-17)
+- **`account_binding_allows` chaining (accepted residual risk):** the function takes any user and tenant id, so repeated calls from the app role could reveal which single organization an account belongs to. Not reachable through the API (callers pass the caller's own id or a platform-admin lookup; `AccountBindingsArchTest` restricts Java callers). Relevant only for SQL injection or a new caller; recorded in ADR-0013 §5.
+- **Erasure (future INPDP feature):** `account_binding` rows are kept at `tenant_count = 0` and reference `app_user`. Deleting an `app_user` must first delete its `account_binding*` rows as the owner role (or a later migration adds `ON DELETE CASCADE` on both binding FKs; safe, since `fk_membership_user` already blocks deleting a user with memberships).
+- **Data-only restores** (`pg_restore --data-only` into an existing schema): exclude `account_binding*` and restore with triggers enabled, or rebuild the binding tables from `membership` afterwards. A full restore is safe (triggers are created in post-data).
+- **Referrer-Policy:** invitation pages use `strict-origin` (F-004 §6.6 updated): the token path is never sent as Referer, and the logout POST carries a real `Origin`.

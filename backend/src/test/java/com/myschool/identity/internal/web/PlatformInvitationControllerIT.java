@@ -11,6 +11,7 @@ import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
 import com.myschool.shared.mail.EmailMessage;
@@ -311,6 +312,51 @@ class PlatformInvitationControllerIT {
 
         assertProblem(create(ORG_B, INVITEE, "fr"), HttpStatus.SERVICE_UNAVAILABLE, "identity.providerUnavailable");
         assertThat(invitationCount(ORG_B)).isZero();
+        assertThat(fixture.emails().messages()).isEmpty();
+    }
+
+    // F-006 review: a closed organization is refused before any Keycloak call
+    @Test
+    void create_suspendedOrg_409WithoutKeycloakCall() {
+        fixture.setOrganizationStatus(ORG_A, "SUSPENDED");
+
+        assertProblem(create(ORG_A, INVITEE, "fr"), HttpStatus.CONFLICT, "invitation.organizationUnavailable");
+        verifyNoInteractions(keycloakUserAdminClient);
+    }
+
+    // F-006 review: closed organization + Keycloak down -> 409 (not 503)
+    @Test
+    void create_suspendedOrgKeycloakDown_409NotUnavailable() {
+        fixture.setOrganizationStatus(ORG_A, "SUSPENDED");
+        given(keycloakUserAdminClient.findUserIdByEmail(anyString()))
+                .willThrow(new ApiProblemException(
+                        HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"));
+
+        assertProblem(create(ORG_A, INVITEE, "fr"), HttpStatus.CONFLICT, "invitation.organizationUnavailable");
+        assertThat(fixture.emails().messages()).isEmpty();
+    }
+
+    // F-006 review: resend in a closed organization is refused before any Keycloak call
+    @Test
+    void resend_suspendedOrg_409WithoutKeycloakCall() {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_B, INVITEE, "fr");
+        fixture.setOrganizationStatus(ORG_B, "SUSPENDED");
+
+        assertProblem(resend(ORG_B, invitation.id()), HttpStatus.CONFLICT, "invitation.organizationUnavailable");
+        verifyNoInteractions(keycloakUserAdminClient);
+        assertThat(InvitationFixture.row(fixture, invitation.id())).containsEntry("sent_count", 1);
+    }
+
+    // F-006 review: resend, closed organization + Keycloak down -> 409 (not 503)
+    @Test
+    void resend_suspendedOrgKeycloakDown_409NotUnavailable() {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_B, INVITEE, "fr");
+        fixture.setOrganizationStatus(ORG_B, "ARCHIVED");
+        given(keycloakUserAdminClient.findUserIdByEmail(anyString()))
+                .willThrow(new ApiProblemException(
+                        HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"));
+
+        assertProblem(resend(ORG_B, invitation.id()), HttpStatus.CONFLICT, "invitation.organizationUnavailable");
         assertThat(fixture.emails().messages()).isEmpty();
     }
 
