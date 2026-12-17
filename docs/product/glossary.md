@@ -18,6 +18,8 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Guardian | Tuteur / Parent | الولي | |
 | Family | Famille / Foyer | العائلة | Billing account; groups siblings and guardians (ADR-0005) |
 | Membership | Rôle / Affectation | الصلاحية | User × role × establishment (or all) within a tenant |
+| Staff role | Rôle du personnel | دور الإطار | `OWNER`, `DIRECTOR`, `SECRETARY`, `ACCOUNTANT`, `TEACHER`; an account with one belongs to a single organization (ADR-0013) |
+| Family role | Rôle familial | دور عائلي | `PARENT`, `STUDENT`; an account with only these may belong to several organizations |
 | Role `OWNER` | Promoteur | الباعث | Organization-wide |
 | Role `DIRECTOR` | Directeur | المدير | |
 | Role `SECRETARY` | Secrétaire | الكاتب | |
