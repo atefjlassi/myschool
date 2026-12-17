@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { StatusPage } from '@/components/status-page';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { toErrorCode } from '@/lib/api/problem';
 
@@ -15,14 +15,15 @@ export default async function ErrorPage({ searchParams }: PageProps<'/[locale]/e
       title={t('generic.title')}
       description={t(`codes.${errorCode}` as 'codes.unknown')}
     >
-      <Button asChild>
-        {/* A full navigation on purpose: /auth/login is a route handler, not a page. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/auth/login">{t('login')}</a>
-      </Button>
-      <Button asChild variant="outline">
-        <Link href="/">{t('home')}</Link>
-      </Button>
+      {/* A full navigation on purpose: /auth/login is a route handler, not a page. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a className={buttonVariants()} href="/auth/login">
+        {t('login')}
+      </a>
+
+      <Link className={buttonVariants({ variant: 'outline' })} href="/">
+        {t('home')}
+      </Link>
     </StatusPage>
   );
 }

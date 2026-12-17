@@ -198,5 +198,43 @@
     "title": "Assistant de configuration",
     "welcome": "Bienvenue ! Vous êtes maintenant le promoteur de {organization}.",
     "soon": "L'assistant de configuration de votre établissement arrive bientôt."
+  },
+  "design": {
+    "title": "Système de design",
+    "buttons": "Boutons",
+    "primary": "Encaisser",
+    "outline": "Exporter",
+    "ghost": "Plus tard",
+    "destructive": "Supprimer",
+    "disabled": "Désactivé",
+    "link": "Lien",
+    "badges": "Badges",
+    "badge": {
+      "primary": "Primaire",
+      "success": "Payé",
+      "error": "En retard",
+      "warning": "Partiel",
+      "info": "Excusé",
+      "gray": "Annulé",
+      "withIcon": "Présent",
+      "solid": "Absent"
+    },
+    "fields": "Champs",
+    "nameFr": "Nom (français)",
+    "nameFrHint": "Tel qu'il apparaît sur le bulletin",
+    "nameAr": "Nom (arabe)",
+    "nameArHint": "Obligatoire pour les documents officiels",
+    "amount": "Montant (TND)",
+    "amountError": "3 décimales au maximum (millimes)",
+    "select": "Mode de paiement",
+    "cash": "Espèces",
+    "cheque": "Chèque",
+    "dialog": "Dialogue",
+    "openDialog": "Annuler un reçu",
+    "dialogTitle": "Annuler ce reçu ?",
+    "dialogBody": "Le reçu reste dans le journal d'audit avec le motif d'annulation.",
+    "cancel": "Annuler",
+    "confirm": "Annuler le reçu",
+    "close": "Fermer"
   }
 }

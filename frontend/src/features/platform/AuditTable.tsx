@@ -3,10 +3,10 @@ import { Badge } from '@/components/ui/badge';
 import { formatDateTime } from '@/lib/dates';
 import { AUDIT_ACTIONS, type AuditAction, type AuditEvent } from './types';
 
-const OUTCOME_VARIANT = {
+const OUTCOME_COLOR = {
   ok: 'success',
-  started: 'secondary',
-  denied: 'danger',
+  started: 'gray',
+  denied: 'error',
   error: 'warning',
 } as const;
 
@@ -52,7 +52,7 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
                 <span className="block font-mono text-xs text-muted-foreground">{e.action}</span>
               </td>
               <td className="px-3 py-2">
-                <Badge variant={OUTCOME_VARIANT[e.outcome]} data-testid="audit-outcome">
+                <Badge color={OUTCOME_COLOR[e.outcome]} data-testid="audit-outcome">
                   {t(`outcomes.${e.outcome}`)}
                 </Badge>
               </td>
