@@ -520,6 +520,9 @@ Minors' data: there are no student fields anywhere here. Parent login is later (
 | Q14 | **Per-school branding** (school logo/name) on the login page? | Out of scope. With one realm the school is unknown before login. Realm-level options (Keycloak 26 Organizations, or a subdomain per school feeding a theme variable) are possible later. Revisit when a school asks for it. Note that the invitation page in the app already shows the organization name. |
 | Q15 | **"Session expired" message:** when the app session ends, the user lands on a plain login page. Keycloak cannot show an app-specific message without custom work. Acceptable? | Accept. The app already handles expiry with a redirect. Keycloak's own "attempt expired" message covers the case of a login page left open too long. |
 
+### Decisions (Gate 1b, 2026-12-19)
+The user approved the design: **direction B (split screen)** and every recommendation above (Q1–Q15), i.e. "M" wordmark placeholder with "MySchool" in Latin script; lockout message identical to invalid credentials with the permanent hint; "Adresse e-mail" label; language chosen on the login page carried into the app; e-mails themed in F-007, one language per user; invitation-only line shown; "log me out of other devices" shown and checked; first/last name only; error page sends invitees back to their invitation link; strong focus outline now, app-wide border contrast fix separately; no per-school branding; plain login page after session expiry; no support contact until a channel exists.
+
 ## 9. Spec gaps the design revealed (for the product owner)
 
 1. Locale continuity between the Keycloak page and the app (Q5).

@@ -52,3 +52,6 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Absence | Absence | غياب | |
 | Lateness | Retard | تأخير | |
 | CIN | CIN | بطاقة التعريف الوطنية | Sensitive PII |
+| Login page | Page de connexion | صفحة تسجيل الدخول | Keycloak theme `myschool` (F-007); one page for all schools |
+| Password reset | Réinitialisation du mot de passe | إعادة تعيين كلمة المرور | "Mot de passe oublié ?" / "نسيت كلمة المرور؟"; link valid 30 min |
+| Account activation | Activation du compte | تفعيل الحساب | Invitee's first setup by Keycloak action e-mail (ADR-0011): check name, choose password; link valid 24 h |

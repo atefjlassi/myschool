@@ -12,6 +12,7 @@ Each feature has a spec in `docs/features/<id>-<slug>.md` once it reaches `spec`
 | F-004 | Platform console: organizations, plan & lifecycle, owner invitation, password reset/policy, minimal audit log | done |
 | F-005 | Tenant-facing audit (access/changes to student & payment data); minimal platform audit folded into F-004 on 2026-12-15 | idea |
 | F-006 | One staff account per organization (ADR-0013): staff roles bound to one organization, parents keep one account; invitation refusal, seed split | done |
+| F-007 | Branded login pages (platform polish): Keycloak login + e-mail theme `myschool`, FR/AR + RTL, split layout, neutral errors, language carried back into the app | spec |
 
 ## R1 — "Inscriptions & Paiements" (first sellable version)
 Goal: an owner can onboard mid-year, enroll students and know exactly who owes what.
