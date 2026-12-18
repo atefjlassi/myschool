@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, signInOnStub, stats, stub } from './helpers';
+import { login, openUserMenu, signInOnStub, stats, stub } from './helpers';
 
 test.beforeEach(async () => {
   await stub('/__stub/reset', {});
@@ -83,7 +83,7 @@ test('AC-18: logout ends the app and IdP sessions; Back shows no protected data'
   await login(page, 'owner.a@myschool.local');
   await expect(page.getByTestId('home-welcome')).toBeVisible();
 
-  await page.getByTestId('user-menu').click();
+  await openUserMenu(page);
   await page.getByTestId('logout').click();
 
   await expect(page.getByRole('heading', { name: 'Stub Keycloak login' })).toBeVisible();

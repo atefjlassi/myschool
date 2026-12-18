@@ -50,3 +50,14 @@ export async function seedInvitation(input: {
   const { token } = (await stub('/__stub/invitations', input)) as { token: string };
   return token;
 }
+
+/**
+ * Opens the user menu. Retries the click until the menu content is visible: a click that lands
+ * before the header has hydrated does nothing (frontend/CLAUDE.md, "Avoid flaky e2e").
+ */
+export async function openUserMenu(page: Page) {
+  await expect(async () => {
+    await page.getByTestId('user-menu').click();
+    await expect(page.getByTestId('logout')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+}

@@ -15,7 +15,7 @@ You implement backend features for MySchool. Read `CLAUDE.md`, `backend/CLAUDE.m
    - MockMvc tests per endpoint: happy path, validation error, forbidden role.
    - Testcontainers integration test including **tenant isolation** (tenant A data invisible to tenant B).
    - One test per acceptance criterion; name or comment it with `AC-n`.
-4. `mvn spotless:apply` then `mvn verify`. Fix until green. Report the real result.
+4. `./mvnw spotless:apply`, then `scripts/verify-backend.sh`. Fix until green. Report its summary line.
 
 ## Hard rules
 - `@RequiredArgsConstructor` + `final`, never `@Autowired`. No `@Data` on entities. `BigDecimal` for money (scale 3). AssertJ `assertThat` only.

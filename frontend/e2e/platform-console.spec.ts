@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { login, ORG_B, ORG_C, seedInvitation, signInOnStub, stub } from './helpers';
+import { login, openUserMenu, ORG_B, ORG_C, seedInvitation, signInOnStub, stub } from './helpers';
 
 // F-004 platform console against the stub (AC-1, AC-2, AC-6, AC-7, AC-10, AC-12, AC-21).
 test.beforeEach(async () => {
@@ -179,7 +179,7 @@ test('AC-12: an owner cannot open the console; no console entry in the user menu
   page,
 }) => {
   await login(page, 'owner.a@myschool.local');
-  await page.getByTestId('user-menu').click();
+  await openUserMenu(page);
   await expect(page.getByTestId('logout')).toBeVisible();
   await expect(page.getByTestId('platform-console-link')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -192,7 +192,7 @@ test('AC-12: an owner cannot open the console; no console entry in the user menu
 test('platform admin: console entry in the user menu of the app shell', async ({ page }) => {
   await login(page, 'admin@myschool.local', '/fr');
   await expect(page.getByTestId('home-platform-console')).toBeVisible();
-  await page.getByTestId('user-menu').click();
+  await openUserMenu(page);
   await page.getByTestId('platform-console-link').click();
   await expect(page).toHaveURL('/fr/platform/organizations');
 });
