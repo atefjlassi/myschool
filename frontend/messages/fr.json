@@ -117,6 +117,38 @@
         "notPending": "Cette invitation n'est plus en attente.",
         "emailMismatch": "Vous êtes connecté avec un autre compte que celui invité. Connectez-vous avec le compte invité.",
         "accountInOtherOrganization": "Ce compte appartient déjà à une autre organisation. Demandez une invitation avec une autre adresse e-mail."
+      },
+      "establishment": {
+        "notFound": "Établissement introuvable.",
+        "duplicateName": "Un établissement porte déjà ce nom.",
+        "inUse": "Cet établissement a déjà une année scolaire, des services ou du personnel : il ne peut pas être supprimé."
+      },
+      "academicYear": {
+        "notFound": "Année scolaire introuvable.",
+        "duplicateLabel": "Cette année scolaire existe déjà pour cet établissement.",
+        "overlap": "Ces dates chevauchent une autre année scolaire de cet établissement.",
+        "inUse": "Des niveaux sont ouverts dans cette année : elle ne peut pas être supprimée."
+      },
+      "offeredLevel": {
+        "notFound": "Niveau introuvable.",
+        "inUse": "Ce niveau a des classes : désactivez-le au lieu de le supprimer."
+      },
+      "class": {
+        "notFound": "Classe introuvable.",
+        "duplicateName": "Certains noms de classe existent déjà cette année. Renommez-les.",
+        "inUse": "Cette classe est utilisée : désactivez-la au lieu de la supprimer."
+      },
+      "service": {
+        "notFound": "Service introuvable.",
+        "duplicateName": "Un service porte déjà ce nom.",
+        "inUse": "Ce service est utilisé : désactivez-le au lieu de le supprimer."
+      },
+      "setup": {
+        "stepIncomplete": "Cette étape n'est pas encore complète : ajoutez les éléments demandés.",
+        "incomplete": "Certaines étapes ne sont pas terminées : complétez-les ci-dessous."
+      },
+      "collection": {
+        "limitExceeded": "Le nombre maximal est atteint."
       }
     },
     "fields": {
@@ -128,6 +160,34 @@
       },
       "invitation": {
         "accountInOtherOrganization": "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse."
+      },
+      "academicYear": {
+        "labelFormat": "Format attendu : 2026-2027 (deux années qui se suivent).",
+        "endBeforeStart": "La fin doit être après le début.",
+        "tooLong": "L'année scolaire ne peut pas dépasser 400 jours."
+      },
+      "term": {
+        "count": "Il faut exactement 3 trimestres.",
+        "ordinal": "Numéro de trimestre invalide.",
+        "endBeforeStart": "La fin du trimestre doit être après son début.",
+        "outsideYear": "Le trimestre doit être compris dans l'année scolaire.",
+        "overlap": "Le trimestre doit commencer après la fin du précédent."
+      },
+      "catalog": {
+        "unknownLevel": "Niveau inconnu."
+      },
+      "offeredLevel": {
+        "sectionRequired": "Choisissez au moins une section.",
+        "sectionNotAllowed": "Section non proposée à ce niveau.",
+        "inUse": "Ce niveau a des classes."
+      },
+      "class": {
+        "offeredLevelInvalid": "Ce niveau n'est pas ouvert cette année.",
+        "duplicateName": "Ce nom est déjà utilisé.",
+        "patternNoCounter": "Pour plusieurs classes, le modèle doit contenir '{n}' ou '{letter}'.",
+        "tooLong": "Nom de classe trop long (30 caractères au plus).",
+        "format": "Lettres, chiffres, espace, point, tiret ou barre uniquement.",
+        "count": "Entre 0 et 30 classes."
       }
     }
   },
@@ -198,11 +258,6 @@
       "switchAccount": "Me connecter avec un autre compte"
     }
   },
-  "setup": {
-    "title": "Assistant de configuration",
-    "welcome": "Bienvenue ! Vous êtes maintenant le promoteur de {organization}.",
-    "soon": "L'assistant de configuration de votre établissement arrive bientôt."
-  },
   "design": {
     "title": "Système de design",
     "buttons": "Boutons",
@@ -240,5 +295,211 @@
     "cancel": "Annuler",
     "confirm": "Annuler le reçu",
     "close": "Fermer"
+  },
+  "setup": {
+    "title": "Assistant de configuration",
+    "subtitle": "Configurez {organization} : établissements, année scolaire, niveaux, classes et services.",
+    "common": {
+      "optional": "facultatif",
+      "saved": "Enregistré.",
+      "saving": "Enregistrement…",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "active": "Actif",
+      "inactive": "Désactivé",
+      "activate": "Réactiver",
+      "deactivate": "Désactiver",
+      "soon": "Bientôt",
+      "fixErrors": "Corrigez les champs signalés puis recommencez.",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "nav": {
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "stepper": {
+      "label": "Étapes de la configuration",
+      "completed": "terminée"
+    },
+    "steps": {
+      "ORGANIZATION": "Organisation",
+      "ESTABLISHMENTS": "Établissements",
+      "ACADEMIC_YEAR": "Année scolaire",
+      "LEVELS": "Niveaux et sections",
+      "CLASSES": "Classes",
+      "SERVICES": "Services",
+      "DONE": "Terminé"
+    },
+    "fields": {
+      "phone": "Téléphone",
+      "phoneHint": "Ex. 71 000 000 ou +216 71 000 000",
+      "email": "Email",
+      "addressFr": "Adresse (français)",
+      "addressAr": "Adresse (arabe)"
+    },
+    "organization": {
+      "description": "Les informations légales imprimées sur les reçus et documents.",
+      "legal": "Identité légale",
+      "legalNameFr": "Raison sociale (français)",
+      "legalNameFrHint": "Contactez le support pour la modifier.",
+      "legalNameAr": "Raison sociale (arabe)",
+      "taxId": "Matricule fiscal",
+      "logo": "Logo",
+      "contact": "Coordonnées",
+      "warnLegalNameAr": "La raison sociale en arabe manque : elle sera nécessaire avant d'imprimer des documents."
+    },
+    "preview": {
+      "title": "Aperçu de l'en-tête des documents",
+      "missingAr": "Nom arabe manquant"
+    },
+    "establishments": {
+      "description": "Ajoutez vos établissements (une école, un collège…) avec les cycles proposés.",
+      "nameFr": "Nom de l'établissement (français)",
+      "nameAr": "Nom de l'établissement (arabe)",
+      "cycles": "Cycles proposés",
+      "splitQuestion": "Même directeur et même carnet de reçus pour tous les cycles ?",
+      "splitSame": "Oui : un seul établissement avec plusieurs cycles",
+      "splitPerCycle": "Non : un établissement par cycle",
+      "directorNameFr": "Nom du directeur (français)",
+      "directorNameAr": "Nom du directeur (arabe)",
+      "authorizationNumber": "Numéro d'autorisation",
+      "warnNameAr": "Le nom arabe de l'établissement manque (nécessaire avant d'imprimer des documents).",
+      "warnDirectorNameAr": "Le nom arabe du directeur manque (nécessaire sur les documents).",
+      "warnLegalNameAr": "La raison sociale en arabe de l'organisation manque.",
+      "empty": "Aucun établissement pour l'instant.",
+      "open": "Ouvrir",
+      "add": "Ajouter un établissement",
+      "addTitle": "Nouvel établissement",
+      "editTitle": "Modifier l'établissement",
+      "create": "Créer",
+      "deleteTitle": "Supprimer l'établissement ?",
+      "deleteDescription": "« {name} » sera supprimé. Impossible s'il a déjà une année scolaire ou des services."
+    },
+    "academicYear": {
+      "description": "Dates de l'année scolaire et des trois trimestres.",
+      "copyFrom": "Copier depuis un autre établissement",
+      "copy": "Copier",
+      "copyNone": "Les autres établissements n'ont pas encore d'année scolaire.",
+      "label": "Année scolaire",
+      "labelHint": "Ex. 2026-2027",
+      "startDate": "Début",
+      "endDate": "Fin",
+      "terms": "Trimestres",
+      "termsHint": "Les trimestres peuvent être séparés par des vacances, sans se chevaucher.",
+      "termNames": {
+        "1": "Trimestre 1",
+        "2": "Trimestre 2",
+        "3": "Trimestre 3"
+      },
+      "termStart": "Début",
+      "termEnd": "Fin",
+      "delete": "Supprimer l'année {label}",
+      "deleteTitle": "Supprimer l'année scolaire ?",
+      "deleteDescription": "L'année {label} et ses trimestres seront supprimés. Impossible si des niveaux y sont ouverts."
+    },
+    "inUse": {
+      "title": "Élément utilisé",
+      "description": "Ces éléments sont déjà utilisés et ne peuvent pas être supprimés. Vous pouvez les désactiver.",
+      "deactivate": "Désactiver"
+    },
+    "levels": {
+      "description": "Cochez les niveaux ouverts cette année, et les sections au lycée.",
+      "hint": "Les niveaux des cycles de l'établissement sont pré-cochés. Décochez ceux qui ne sont pas ouverts.",
+      "sections": "Sections (au moins une)",
+      "customize": "Personnaliser",
+      "customizeHint": "Libellés et codes courts utilisés pour nommer les classes.",
+      "labelFr": "Libellé (français)",
+      "labelAr": "Libellé (arabe)",
+      "shortCode": "Code court",
+      "deactivateTitle": "Désactiver ce niveau ?",
+      "deactivateDescription": "{count, plural, =0 {Aucune classe ne sera désactivée.} one {# classe sera désactivée.} other {# classes seront désactivées.}}"
+    },
+    "classes": {
+      "description": "Créez les classes de chaque niveau en une fois, puis ajustez la liste.",
+      "generateTitle": "Générer les classes",
+      "patternHint": "Modèle : '{code}' = code du niveau, '{n}' = 1, 2, 3…, '{letter}' = A, B, C… Ex. '{code}{n}' donne 7B1, 7B2.",
+      "level": "Niveau",
+      "count": "Nombre",
+      "pattern": "Modèle",
+      "capacity": "Capacité",
+      "existingCount": "{count, plural, one {# classe existante} other {# classes existantes}}",
+      "generate": "Générer",
+      "generatedTitle": "{count, plural, one {# classe à créer} other {# classes à créer}}",
+      "name": "Nom",
+      "createButton": "{count, plural, =0 {Créer} one {Créer # classe} other {Créer # classes}}",
+      "existingTitle": "{count, plural, one {# classe enregistrée} other {# classes enregistrées}}",
+      "noLevels": "Aucun niveau ouvert cette année : choisissez d'abord les niveaux."
+    },
+    "services": {
+      "description": "Les services vendus par l'établissement (les tarifs viendront plus tard). Cette étape peut rester vide.",
+      "addTitle": "Ajouter des services",
+      "custom": "Service personnalisé",
+      "empty": "Aucun service pour l'instant.",
+      "type": "Type",
+      "nameFr": "Nom (français)",
+      "nameAr": "Nom (arabe)",
+      "warnNameAr": "Nom arabe manquant : nécessaire avant d'imprimer des reçus.",
+      "existingTitle": "Services enregistrés",
+      "types": {
+        "CANTEEN": "Cantine",
+        "TRANSPORT": "Transport",
+        "DAYCARE": "Garderie",
+        "STUDY": "Étude",
+        "CLUB": "Club",
+        "OTHER": "Autre"
+      },
+      "suggestions": {
+        "CANTEEN": {
+          "nameFr": "Cantine",
+          "nameAr": "المطعم المدرسي"
+        },
+        "TRANSPORT": {
+          "nameFr": "Transport",
+          "nameAr": "النقل المدرسي"
+        },
+        "DAYCARE": {
+          "nameFr": "Garderie",
+          "nameAr": "المحضنة"
+        },
+        "STUDY": {
+          "nameFr": "Étude",
+          "nameAr": "دروس المراجعة"
+        },
+        "CLUB": {
+          "nameFr": "Club",
+          "nameAr": "نادي"
+        }
+      }
+    },
+    "done": {
+      "description": "Vérifiez que tout est prêt, puis terminez la configuration.",
+      "completed": "La configuration est terminée. Vous pouvez tout modifier dans Paramètres.",
+      "missing": "{count, plural, one {# étape reste à faire.} other {# étapes restent à faire.}}",
+      "ready": "Toutes les étapes sont faites.",
+      "organization": "Organisation",
+      "todo": "à faire",
+      "checklist": "Configuration",
+      "nextActions": "Ensuite",
+      "inviteStaff": "Inviter le personnel",
+      "importStudents": "Importer les élèves (Excel)",
+      "finish": "Terminer la configuration",
+      "home": "Aller à l'accueil"
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "tabs": {
+      "organization": "Organisation",
+      "establishments": "Établissements"
+    },
+    "establishmentTabs": "Paramètres de l'établissement",
+    "overview": "Aperçu",
+    "academicYears": "Années scolaires",
+    "years": "Années scolaires",
+    "newYear": "Nouvelle année",
+    "noYear": "Aucune année scolaire pour cet établissement. Créez-en une d'abord."
   }
 }

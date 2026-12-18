@@ -1,11 +1,17 @@
 // Seed data of the stub, mirroring backend/src/main/resources/db/seed/local/R__local_seed.sql and
 // docker/keycloak/myschool-users-0.json (same ids, names, memberships).
 import { createHash } from 'node:crypto';
+import { seedSetup } from './setup-seed.mjs';
 
 export const ORG_A = '0193b1c2-7a00-7000-8000-00000000000a';
 export const ORG_B = '0193b1c2-7a00-7000-8000-00000000000b';
 /** Stub-only TRIAL organization without members (invitation scenarios). */
 export const ORG_C = '0193b1c2-7a00-7000-8000-00000000000c';
+/** Stub-only ACTIVE organization with an owner and nothing set up (F-101 wizard specs). */
+export const ORG_D = '0193b1c2-7a00-7000-8000-00000000000d';
+/** F-101: Les Oliviers' establishment of the local seed, and a stub-only second one. */
+export const EST_A1 = '0193b1c2-7a00-7000-8000-000000000501';
+export const EST_A2 = '0193b1c2-7a00-7000-8000-000000000502';
 
 /** Public, dev-only invitation token of the local seed (owner.b → El Amal). */
 export const DEV_INVITATION_TOKEN = 'dev-only-invitation-token-el-amal-owner-b00';
@@ -51,6 +57,7 @@ function seedOrganizations() {
     ),
     organization(ORG_B, 'el-amal', 'École El Amal', 'مدرسة الأمل', 'ACTIVE', tunisDate(365)),
     organization(ORG_C, 'ecole-ennour', 'École Ennour', 'مدرسة النور', 'TRIAL', tunisDate(200)),
+    organization(ORG_D, 'ecole-ennakhil', 'École Ennakhil', null, 'ACTIVE', tunisDate(300)),
   ];
 }
 
@@ -114,6 +121,25 @@ export const USERS = [
       { tenantId: ORG_B, role: 'PARENT' },
     ],
   },
+  // Stub only (F-101): owner of the empty organization D, and a DIRECTOR of Les Oliviers' E1.
+  {
+    id: '0193b1c2-7a00-7000-8000-0000000001d1',
+    username: 'owner.d@stub.local',
+    name: 'Hela Ben Ali',
+    locale: 'fr',
+    activeTenantId: ORG_D,
+    platformAdmin: false,
+    memberships: [{ tenantId: ORG_D, role: 'OWNER' }],
+  },
+  {
+    id: '0193b1c2-7a00-7000-8000-0000000001d2',
+    username: 'director.a@stub.local',
+    name: 'Ridha Jaziri',
+    locale: 'fr',
+    activeTenantId: ORG_A,
+    platformAdmin: false,
+    memberships: [{ tenantId: ORG_A, role: 'DIRECTOR', establishmentId: EST_A1 }],
+  },
   // Stub only: an account without any membership yet (accepts invitations to any organization).
   {
     id: '0193b1c2-7a00-7000-8000-0000000001f1',
@@ -165,6 +191,8 @@ export const state = {
   audit: [],
   /** F-004: request ids received on platform calls (specs check the BFF sends them) */
   requestIds: [],
+  /** F-101: tenant-owned academic structure (setup.mjs) */
+  setup: null,
 };
 
 export function reset() {
@@ -178,6 +206,7 @@ export function reset() {
   state.invitations = new Map();
   state.audit = [];
   state.requestIds = [];
+  state.setup = seedSetup();
   const now = new Date();
   // Dev seed invitation (owner.b has no account), as in R__local_seed.sql.
   state.invitations.set('0193b1c2-7a00-7000-8000-0000000000e1', {

@@ -1,0 +1,344 @@
+{
+  "catalogVersion": 1,
+  "cycles": [
+    {
+      "id": "0f101000-0000-7000-8000-000000000001",
+      "code": "PRESCHOOL",
+      "labelFr": "Préscolaire",
+      "labelAr": "المرحلة ما قبل المدرسية",
+      "levels": [
+        {
+          "id": "0f101000-0000-7000-8001-000000000001",
+          "code": "PRESCHOOL_PS",
+          "labelFr": "Petite section (3 ans)",
+          "labelAr": "القسم الصغير (3 سنوات)",
+          "shortCode": "PS",
+          "sectionMode": "NONE",
+          "sortOrder": 1,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000002",
+          "code": "PRESCHOOL_MS",
+          "labelFr": "Moyenne section (4 ans)",
+          "labelAr": "القسم المتوسط (4 سنوات)",
+          "shortCode": "MS",
+          "sectionMode": "NONE",
+          "sortOrder": 2,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000003",
+          "code": "PRESCHOOL_GS",
+          "labelFr": "Grande section / Année préparatoire (5 ans)",
+          "labelAr": "السنة التحضيرية (5 سنوات)",
+          "shortCode": "GS",
+          "sectionMode": "NONE",
+          "sortOrder": 3,
+          "sections": []
+        }
+      ]
+    },
+    {
+      "id": "0f101000-0000-7000-8000-000000000002",
+      "code": "PRIMARY",
+      "labelFr": "Primaire",
+      "labelAr": "المرحلة الابتدائية",
+      "levels": [
+        {
+          "id": "0f101000-0000-7000-8001-000000000004",
+          "code": "PRIMARY_1",
+          "labelFr": "1ère année de base",
+          "labelAr": "السنة الأولى أساسي",
+          "shortCode": "1B",
+          "sectionMode": "NONE",
+          "sortOrder": 4,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000005",
+          "code": "PRIMARY_2",
+          "labelFr": "2ème année de base",
+          "labelAr": "السنة الثانية أساسي",
+          "shortCode": "2B",
+          "sectionMode": "NONE",
+          "sortOrder": 5,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000006",
+          "code": "PRIMARY_3",
+          "labelFr": "3ème année de base",
+          "labelAr": "السنة الثالثة أساسي",
+          "shortCode": "3B",
+          "sectionMode": "NONE",
+          "sortOrder": 6,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000007",
+          "code": "PRIMARY_4",
+          "labelFr": "4ème année de base",
+          "labelAr": "السنة الرابعة أساسي",
+          "shortCode": "4B",
+          "sectionMode": "NONE",
+          "sortOrder": 7,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000008",
+          "code": "PRIMARY_5",
+          "labelFr": "5ème année de base",
+          "labelAr": "السنة الخامسة أساسي",
+          "shortCode": "5B",
+          "sectionMode": "NONE",
+          "sortOrder": 8,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000009",
+          "code": "PRIMARY_6",
+          "labelFr": "6ème année de base",
+          "labelAr": "السنة السادسة أساسي",
+          "shortCode": "6B",
+          "sectionMode": "NONE",
+          "sortOrder": 9,
+          "sections": []
+        }
+      ]
+    },
+    {
+      "id": "0f101000-0000-7000-8000-000000000003",
+      "code": "PREPARATORY",
+      "labelFr": "Préparatoire (collège)",
+      "labelAr": "المرحلة الإعدادية",
+      "levels": [
+        {
+          "id": "0f101000-0000-7000-8001-000000000010",
+          "code": "PREPARATORY_7",
+          "labelFr": "7ème année de base",
+          "labelAr": "السنة السابعة أساسي",
+          "shortCode": "7B",
+          "sectionMode": "NONE",
+          "sortOrder": 10,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000011",
+          "code": "PREPARATORY_8",
+          "labelFr": "8ème année de base",
+          "labelAr": "السنة الثامنة أساسي",
+          "shortCode": "8B",
+          "sectionMode": "NONE",
+          "sortOrder": 11,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000012",
+          "code": "PREPARATORY_9",
+          "labelFr": "9ème année de base",
+          "labelAr": "السنة التاسعة أساسي",
+          "shortCode": "9B",
+          "sectionMode": "NONE",
+          "sortOrder": 12,
+          "sections": []
+        }
+      ]
+    },
+    {
+      "id": "0f101000-0000-7000-8000-000000000004",
+      "code": "SECONDARY",
+      "labelFr": "Secondaire",
+      "labelAr": "المرحلة الثانوية",
+      "levels": [
+        {
+          "id": "0f101000-0000-7000-8001-000000000013",
+          "code": "SECONDARY_1",
+          "labelFr": "1ère année secondaire (tronc commun)",
+          "labelAr": "السنة الأولى ثانوي (جذع مشترك)",
+          "shortCode": "1S",
+          "sectionMode": "NONE",
+          "sortOrder": 13,
+          "sections": []
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000014",
+          "code": "SECONDARY_2",
+          "labelFr": "2ème année secondaire",
+          "labelAr": "السنة الثانية ثانوي",
+          "shortCode": "2",
+          "sectionMode": "REQUIRED",
+          "sortOrder": 14,
+          "sections": [
+            {
+              "id": "0f101000-0000-7000-8002-000000000001",
+              "code": "LETTERS",
+              "labelFr": "Lettres",
+              "labelAr": "آداب",
+              "shortCode": "L",
+              "sortOrder": 1
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000002",
+              "code": "SCIENCES",
+              "labelFr": "Sciences",
+              "labelAr": "علوم",
+              "shortCode": "S",
+              "sortOrder": 2
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000003",
+              "code": "ECONOMY_SERVICES",
+              "labelFr": "Économie et services",
+              "labelAr": "اقتصاد وخدمات",
+              "shortCode": "ES",
+              "sortOrder": 3
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000004",
+              "code": "IT_TECHNOLOGIES",
+              "labelFr": "Technologies de l'informatique",
+              "labelAr": "تكنولوجيا الإعلامية",
+              "shortCode": "TI",
+              "sortOrder": 4
+            }
+          ]
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000015",
+          "code": "SECONDARY_3",
+          "labelFr": "3ème année secondaire",
+          "labelAr": "السنة الثالثة ثانوي",
+          "shortCode": "3",
+          "sectionMode": "REQUIRED",
+          "sortOrder": 15,
+          "sections": [
+            {
+              "id": "0f101000-0000-7000-8002-000000000001",
+              "code": "LETTERS",
+              "labelFr": "Lettres",
+              "labelAr": "آداب",
+              "shortCode": "L",
+              "sortOrder": 1
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000005",
+              "code": "MATHEMATICS",
+              "labelFr": "Mathématiques",
+              "labelAr": "رياضيات",
+              "shortCode": "M",
+              "sortOrder": 2
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000006",
+              "code": "EXPERIMENTAL_SCIENCES",
+              "labelFr": "Sciences expérimentales",
+              "labelAr": "علوم تجريبية",
+              "shortCode": "SE",
+              "sortOrder": 3
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000007",
+              "code": "TECHNICAL_SCIENCES",
+              "labelFr": "Sciences techniques",
+              "labelAr": "العلوم التقنية",
+              "shortCode": "T",
+              "sortOrder": 4
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000008",
+              "code": "COMPUTER_SCIENCE",
+              "labelFr": "Sciences de l'informatique",
+              "labelAr": "علوم الإعلامية",
+              "shortCode": "I",
+              "sortOrder": 5
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000009",
+              "code": "ECONOMICS_MANAGEMENT",
+              "labelFr": "Économie et gestion",
+              "labelAr": "اقتصاد وتصرف",
+              "shortCode": "EG",
+              "sortOrder": 6
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000010",
+              "code": "SPORT",
+              "labelFr": "Sport",
+              "labelAr": "رياضة",
+              "shortCode": "SP",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "id": "0f101000-0000-7000-8001-000000000016",
+          "code": "SECONDARY_4",
+          "labelFr": "4ème année secondaire",
+          "labelAr": "السنة الرابعة ثانوي",
+          "shortCode": "4",
+          "sectionMode": "REQUIRED",
+          "sortOrder": 16,
+          "sections": [
+            {
+              "id": "0f101000-0000-7000-8002-000000000001",
+              "code": "LETTERS",
+              "labelFr": "Lettres",
+              "labelAr": "آداب",
+              "shortCode": "L",
+              "sortOrder": 1
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000005",
+              "code": "MATHEMATICS",
+              "labelFr": "Mathématiques",
+              "labelAr": "رياضيات",
+              "shortCode": "M",
+              "sortOrder": 2
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000006",
+              "code": "EXPERIMENTAL_SCIENCES",
+              "labelFr": "Sciences expérimentales",
+              "labelAr": "علوم تجريبية",
+              "shortCode": "SE",
+              "sortOrder": 3
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000007",
+              "code": "TECHNICAL_SCIENCES",
+              "labelFr": "Sciences techniques",
+              "labelAr": "العلوم التقنية",
+              "shortCode": "T",
+              "sortOrder": 4
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000008",
+              "code": "COMPUTER_SCIENCE",
+              "labelFr": "Sciences de l'informatique",
+              "labelAr": "علوم الإعلامية",
+              "shortCode": "I",
+              "sortOrder": 5
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000009",
+              "code": "ECONOMICS_MANAGEMENT",
+              "labelFr": "Économie et gestion",
+              "labelAr": "اقتصاد وتصرف",
+              "shortCode": "EG",
+              "sortOrder": 6
+            },
+            {
+              "id": "0f101000-0000-7000-8002-000000000010",
+              "code": "SPORT",
+              "labelFr": "Sport",
+              "labelAr": "رياضة",
+              "shortCode": "SP",
+              "sortOrder": 7
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

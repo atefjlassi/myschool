@@ -90,10 +90,11 @@ test('AC-4: existing user logs in from the preview, accepts, lands in setup in t
   await expect(page.getByTestId('invitation-organization')).toContainText('École Ennour');
   await page.getByTestId('accept-invitation').click();
 
-  await expect(page).toHaveURL('/fr/setup');
+  // F-101: /setup resumes at the first step of the new (empty) organization.
+  await expect(page).toHaveURL('/fr/setup/organization');
   await expect(page.getByTestId('setup-page')).toContainText('Assistant de configuration');
   await expect(page.getByTestId('header-organization')).toHaveText('École Ennour');
-  await expect(page.getByTestId('setup-organization')).toContainText('promoteur de École Ennour');
+  await expect(page.getByTestId('setup-organization')).toContainText('École Ennour');
 
   // The invitation is now used.
   await page.goto(`/fr/invitations/${token}`);
@@ -113,7 +114,7 @@ test('the accept page without session starts a login and comes back (Keycloak re
   await signInOnStub(page, 'newcomer@stub.local');
   await expect(page).toHaveURL(`/ar/invitations/${token}/accept`);
   await page.getByTestId('accept-invitation').click();
-  await expect(page).toHaveURL('/ar/setup');
+  await expect(page).toHaveURL('/ar/setup/organization');
   await expect(page.getByTestId('header-organization')).toHaveText('مدرسة النور');
 });
 

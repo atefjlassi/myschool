@@ -30,17 +30,17 @@ export function normalizePhone(raw: string): string | null {
   return /^\+[1-9]\d{7,14}$/.test(s) ? s : null;
 }
 
-const requiredText = (max: number) => z.string().trim().min(1, REQUIRED).max(max, TOO_LONG);
+export const requiredText = (max: number) => z.string().trim().min(1, REQUIRED).max(max, TOO_LONG);
 
 /** Optional text: blank → `null` (clears the value on update). */
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z
     .string()
     .trim()
     .max(max, TOO_LONG)
     .transform((v) => (v === '' ? null : v));
 
-const phone = z
+export const phone = z
   .string()
   .trim()
   .min(1, REQUIRED)
@@ -53,7 +53,7 @@ const phone = z
     return normalized;
   });
 
-const optionalEmail = z
+export const optionalEmail = z
   .string()
   .trim()
   .max(320, TOO_LONG)
@@ -61,7 +61,7 @@ const optionalEmail = z
   .pipe(z.union([z.literal(''), z.email(FORMAT)]))
   .transform((v) => (v === '' ? null : v));
 
-const taxId = z
+export const taxId = z
   .string()
   .trim()
   .max(20, TOO_LONG)

@@ -1,12 +1,31 @@
+import { redirect } from 'next/navigation';
 import { getMe } from '@/features/me/data';
+import { fetchSetupProgress } from '@/features/setup/data';
+import { shouldRedirectToSetup } from '@/features/setup/steps';
+import type { SetupProgress } from '@/features/setup/types';
 import { HomeContent } from '@/features/shell/HomeContent';
 import { getSystemInfo, type SystemInfo } from '@/features/system/data';
 import { SystemInfoCard } from '@/features/system/SystemInfoCard';
+import { requireSession } from '@/lib/auth/get-session';
 
-/** Home (AC-22) + backend version footer line (F-001). */
-export default async function HomePage({ searchParams }: PageProps<'/[locale]'>) {
+/**
+ * Home (AC-22) + backend version footer line (F-001). F-101 AC-1 (design §8.3, Gate 2 Q9): an
+ * OWNER whose setup is not finished is sent to the wizard, from this page only.
+ */
+export default async function HomePage({ params, searchParams }: PageProps<'/[locale]'>) {
+  const { locale } = await params;
   const { tenantChanged } = await searchParams;
   const me = await getMe(); // cached: same call as the layout
+  if (me.roles.includes('OWNER')) {
+    let progress: SetupProgress | null = null;
+    try {
+      progress = await fetchSetupProgress(await requireSession());
+    } catch (e) {
+      // Never block the home page on the wizard check.
+      console.error('Failed to load setup progress', e instanceof Error ? e.message : e);
+    }
+    if (shouldRedirectToSetup(me.roles, progress)) redirect(`/${locale}/setup`);
+  }
   let info: SystemInfo | undefined;
   try {
     info = await getSystemInfo();

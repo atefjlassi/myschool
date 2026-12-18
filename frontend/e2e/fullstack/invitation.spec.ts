@@ -62,7 +62,8 @@ test('invite an owner, set the password through Keycloak, accept, land in the ne
   if (KEYCLOAK.test(invitee.url())) await keycloakLogin(invitee, email, password);
   await expect(invitee).toHaveURL(/\/fr\/invitations\/[A-Za-z0-9_-]{43}\/accept$/);
   await invitee.getByTestId('accept-invitation').click();
-  await expect(invitee).toHaveURL(/\/fr\/setup$/);
+  // F-101: /setup resumes at the first wizard step of the new organization.
+  await expect(invitee).toHaveURL(/\/fr\/setup\/organization$/);
   await expect(invitee.getByTestId('header-organization')).toHaveText(orgName);
   await expect(invitee.getByTestId('setup-organization')).toContainText(orgName);
 

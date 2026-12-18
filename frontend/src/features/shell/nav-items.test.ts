@@ -19,6 +19,14 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     expect(keys(['PARENT'])).toEqual(['home', 'payments', 'grades', 'attendance']);
   });
 
+  it('F-101: Settings is a real item for the owner and directors only (AC-9/AC-10)', () => {
+    expect(keys(['DIRECTOR'])).toContain('settings');
+    expect(NAV_ITEMS.find((i) => i.key === 'settings')?.placeholder).toBeUndefined();
+    for (const role of ['SECRETARY', 'ACCOUNTANT', 'TEACHER', 'PARENT', 'STUDENT'] as const) {
+      expect(keys([role])).not.toContain('settings');
+    }
+  });
+
   it('unions the items of several roles without duplicates', () => {
     expect(keys(['TEACHER', 'ACCOUNTANT'])).toEqual([
       'home',

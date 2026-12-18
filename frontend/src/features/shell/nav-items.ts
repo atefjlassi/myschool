@@ -54,7 +54,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'TEACHER', 'PARENT'],
     placeholder: true,
   },
-  { key: 'settings', href: '/settings', roles: ['OWNER'], placeholder: true },
+  // F-101 (design §8.1): Settings for the owner and directors (AC-9/AC-10).
+  { key: 'settings', href: '/settings', roles: ['OWNER', 'DIRECTOR'] },
 ];
 
 export function navItemsFor(roles: readonly MembershipRole[]): NavItem[] {

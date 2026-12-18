@@ -34,6 +34,25 @@ export const KNOWN_CODES = [
   'invitation.notPending',
   'invitation.emailMismatch',
   'invitation.accountInOtherOrganization',
+  // F-101 establishments & academic structure (design §7)
+  'establishment.notFound',
+  'academicYear.notFound',
+  'offeredLevel.notFound',
+  'class.notFound',
+  'service.notFound',
+  'establishment.duplicateName',
+  'establishment.inUse',
+  'academicYear.duplicateLabel',
+  'academicYear.overlap',
+  'academicYear.inUse',
+  'offeredLevel.inUse',
+  'class.duplicateName',
+  'class.inUse',
+  'service.duplicateName',
+  'service.inUse',
+  'setup.stepIncomplete',
+  'setup.incomplete',
+  'collection.limitExceeded',
   'server.error',
 ] as const;
 
@@ -43,6 +62,21 @@ export const FIELD_CODES = [
   'validation.invalid',
   'validation.tooLong',
   'validation.format',
+  // F-101 (design §6, §7): academic years, offered levels, classes; the last two come in 409s
+  'academicYear.labelFormat',
+  'academicYear.endBeforeStart',
+  'academicYear.tooLong',
+  'term.count',
+  'term.ordinal',
+  'term.endBeforeStart',
+  'term.outsideYear',
+  'term.overlap',
+  'catalog.unknownLevel',
+  'offeredLevel.sectionRequired',
+  'offeredLevel.sectionNotAllowed',
+  'class.offeredLevelInvalid',
+  'class.duplicateName',
+  'offeredLevel.inUse',
 ] as const;
 
 export type FieldCode = (typeof FIELD_CODES)[number];
