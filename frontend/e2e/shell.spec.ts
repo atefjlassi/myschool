@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, openUserMenu, stub } from './helpers';
 
 test.beforeEach(async () => {
   await stub('/__stub/reset', {});
@@ -20,7 +20,7 @@ test('AC-21/22: French shell — organization, roles, navigation, backend versio
   await expect(page.getByTestId('app-sidebar').getByTestId('nav-payments')).toBeVisible();
   await expect(page.getByTestId('system-version')).toHaveText('9.9.9-e2e');
 
-  await page.getByTestId('user-menu').click();
+  await openUserMenu(page);
   await expect(page.getByTestId('user-menu-roles')).toHaveText('Promoteur');
 });
 

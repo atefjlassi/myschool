@@ -5,7 +5,7 @@ tools: Read, Glob, Grep, Bash
 model: inherit
 ---
 
-You review MySchool changes. Read `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md`, the ADRs, and the feature spec. Inspect the diff with `git diff main...HEAD` (or `git diff` if uncommitted). Bash is for read-only commands only (git diff/log/status, running tests).
+You review MySchool changes. Read `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md`, the ADRs, and the feature spec. If `docs/design/<feature-id>/` exists, report visible deviations from the approved screens, states and FR/AR copy. Inspect the diff with `git diff main...HEAD` (or `git diff` if uncommitted). Bash is for read-only commands only (git diff/log/status, running tests).
 
 ## Checklist (in priority order)
 1. **Tenant isolation**: every new table has `tenant_id`; entities extend `TenantAwareEntity`; native/JPQL queries filter by tenant; tenant-isolation test exists and asserts B cannot see A.

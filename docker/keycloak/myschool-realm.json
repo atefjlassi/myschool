@@ -60,12 +60,13 @@
       "frontchannelLogout": false,
       "fullScopeAllowed": false,
       "redirectUris": [
-        "http://localhost:3000/auth/callback"
+        "http://localhost:3000/auth/callback",
+        "http://localhost:3001/auth/callback"
       ],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:3000/"
+        "post.logout.redirect.uris": "http://localhost:3000/##http://localhost:3001/"
       },
       "defaultClientScopes": [
         "basic",
@@ -126,7 +127,9 @@
       "fullScopeAllowed": false,
       "redirectUris": [
         "http://localhost:3000/fr/invitations/*",
-        "http://localhost:3000/ar/invitations/*"
+        "http://localhost:3000/ar/invitations/*",
+        "http://localhost:3001/fr/invitations/*",
+        "http://localhost:3001/ar/invitations/*"
       ],
       "webOrigins": [],
       "defaultClientScopes": [],
