@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySchool · F-007 Pages de connexion · prototype</title>
+<meta name="claude:search" content="Clickable prototype of the MySchool login pages in French and Arabic. A toolbar switches page, state, language, desktop or mobile width and two visual directions: a centered card or a split screen. Covers sign-in, forgotten password, account activation, choosing a password, expiry and error pages, and email previews.">
+<style>
+/* ===== TailAdmin tokens copied from frontend/src/app/globals.css (ADR-0012) ===== */
+:root{
+  --brand-50:#ecf3ff;--brand-100:#dde9ff;--brand-200:#c2d6ff;--brand-300:#9cb9ff;--brand-400:#7592ff;
+  --brand-500:#465fff;--brand-600:#3641f5;--brand-700:#2a31d8;--brand-800:#252dae;--brand-900:#262e89;--brand-950:#161950;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;--gray-400:#9ca3af;--gray-500:#6b7280;
+  --gray-600:#4b5563;--gray-700:#374151;--gray-800:#1f2937;--gray-900:#111827;
+  --red-50:#fef2f2;--red-200:#fecaca;--red-500:#ef4444;--red-700:#b91c1c;
+  --green-50:#f0fdf4;--green-200:#bbf7d0;--green-500:#22c55e;--green-700:#15803d;
+  --amber-50:#fffbeb;--amber-200:#fde68a;--amber-800:#92400e;
+  --shadow-xs:0 1px 2px 0 rgba(16,24,40,.05);
+  --shadow-sm:0 1px 3px 0 rgba(16,24,40,.1),0 1px 2px 0 rgba(16,24,40,.06);
+  --shadow-lg:0 12px 16px -4px rgba(16,24,40,.08),0 4px 6px -2px rgba(16,24,40,.03);
+  --radius:10px;
+  /* Self-hosted in the real theme (Outfit + Inter fallback + Noto Sans Arabic woff2 from frontend/src/fonts). Prototype uses local fonts only. */
+  --font-latin:'Outfit','Inter',ui-sans-serif,system-ui,'Segoe UI',Roboto,Arial,sans-serif;
+  --font-arabic:'Noto Sans Arabic','Outfit','Segoe UI',Tahoma,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e9ebf0;font-family:var(--font-latin);color:var(--gray-800);font-size:14px}
+
+/* ===== Prototype toolbar (not part of the design; always LTR, French) ===== */
+.tb{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;
+  padding:10px 16px;background:var(--gray-900);color:#fff;font:13px/1.3 system-ui,'Segoe UI',Arial,sans-serif}
+.tb strong{font-weight:600;margin-inline-end:8px}
+.tb label{display:flex;align-items:center;gap:6px;color:var(--gray-300)}
+.tb select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--gray-600);background:var(--gray-800);color:#fff;max-width:280px}
+.tb .seg{display:inline-flex;border:1px solid var(--gray-600);border-radius:8px;overflow:hidden}
+.tb .seg button{font:inherit;color:var(--gray-300);background:transparent;border:0;padding:6px 10px;cursor:pointer}
+.tb .seg button[aria-pressed="true"]{background:var(--brand-500);color:#fff}
+.tb .seg button:focus-visible,.tb select:focus-visible{outline:2px solid var(--brand-300);outline-offset:1px}
+.tb .note{color:var(--gray-400);font-size:12px;margin-inline-start:auto}
+
+.stage{display:flex;justify-content:center;padding:16px}
+#device{container-type:inline-size;container-name:dev;width:100%;min-height:calc(100vh - 90px);background:#fff;
+  box-shadow:0 0 0 1px var(--gray-300);overflow:hidden}
+#device.mobile{width:390px;min-height:800px;border-radius:28px;box-shadow:0 0 0 10px var(--gray-900),0 20px 40px rgba(0,0,0,.25)}
+
+/* ===== Keycloak page (what the theme will render) ===== */
+.kc{min-height:100%;font-family:var(--font-latin);font-size:14px;line-height:1.5;color:var(--gray-800);background:var(--gray-50);position:relative}
+.kc[lang="ar"]{font-family:var(--font-arabic);font-size:15px;line-height:1.7}
+.kc a{color:var(--brand-600)}
+.kc :focus-visible{outline:2px solid var(--brand-500);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* wordmark (placeholder, no logo yet) */
+.wm{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--gray-900)}
+.mono{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--brand-500);color:#fff;
+  font:700 22px/1 var(--font-latin);letter-spacing:-.5px;box-shadow:var(--shadow-xs)}
+.wm-text{font:600 20px/1 var(--font-latin);letter-spacing:-.2px}
+
+/* language switch */
+.lang{display:inline-flex;list-style:none;margin:0;padding:3px;gap:2px;border:1px solid var(--gray-200);border-radius:10px;background:#fff}
+.lang a{display:flex;align-items:center;min-height:36px;padding-inline:12px;border-radius:8px;text-decoration:none;color:var(--gray-600);font-weight:500;font-size:14px}
+.lang a[lang="ar"]{font-family:var(--font-arabic);font-size:15px}
+.lang a[lang="fr"]{font-family:var(--font-latin)}
+.lang a:hover{background:var(--gray-100);color:var(--gray-800)}
+.lang a[aria-current="true"]{background:var(--brand-50);color:var(--brand-700)}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 32px}
+.foot{padding:20px 32px;text-align:center;color:var(--gray-500);font-size:13px}
+
+/* --- Direction A: centered card --- */
+.kcA{display:flex;flex-direction:column;overflow:hidden}
+.kcA .glow{position:absolute;inset-block-start:-180px;inset-inline-start:-160px;width:560px;height:560px;border-radius:50%;
+  background:radial-gradient(closest-side,var(--brand-100),rgba(221,233,255,0) 100%);pointer-events:none}
+.kcA .glow2{position:absolute;inset-block-end:-220px;inset-inline-end:-200px;width:520px;height:520px;border-radius:50%;
+  background:radial-gradient(closest-side,var(--brand-50),rgba(236,243,255,0) 100%);pointer-events:none}
+.kcA .topbar,.kcA main,.kcA .foot{position:relative}
+.kcA main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:24px 16px 8px}
+.card{width:100%;max-width:440px;background:#fff;border:1px solid var(--gray-200);border-radius:16px;box-shadow:var(--shadow-sm);padding:32px}
+
+/* --- Direction B: split (TailAdmin sign-in pattern) --- */
+.kcB{display:grid;grid-template-columns:1fr 1fr;background:#fff}
+.kcB .col{display:flex;flex-direction:column;min-height:100%}
+.kcB .topbar{justify-content:flex-end}
+.kcB main{flex:1;display:flex;justify-content:center;align-items:center;padding:16px 32px}
+.kcB .formwrap{width:100%;max-width:400px;padding-block:24px}
+.band{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--brand-950);color:#fff;padding:20px 16px;min-height:112px}
+.band .wm{color:#fff}
+.band .hello{color:var(--brand-200);font-size:14px;display:flex;gap:8px;align-items:center}
+.band .hello [lang="ar"]{font-family:var(--font-arabic);font-size:15px}
+.panel{position:relative;overflow:hidden;background:var(--brand-950);color:#fff;display:flex;align-items:center;justify-content:center;padding:48px}
+.panel::before{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);
+  background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+.panel .sq{position:absolute;width:96px;height:96px;border-radius:20px;background:rgba(70,95,255,.35)}
+.panel .sq.s1{inset-block-start:48px;inset-inline-end:48px}
+.panel .sq.s2{inset-block-end:64px;inset-inline-start:56px;width:56px;height:56px;border-radius:14px;background:rgba(156,185,255,.25)}
+.panel .inner{position:relative;text-align:center;max-width:380px}
+.panel .mono{width:64px;height:64px;border-radius:18px;font-size:34px;background:var(--brand-500)}
+.panel .pname{font:600 30px/1.2 var(--font-latin);margin:16px 0 24px}
+.panel .wfr{font:500 20px/1.4 var(--font-latin);margin:0}
+.panel .war{font:500 22px/1.6 var(--font-arabic);margin:4px 0 20px}
+.panel .tag{color:var(--brand-200);margin:0;font-size:15px}
+
+@container dev (max-width: 899px){
+  .kcB{grid-template-columns:1fr}
+  .kcB .panel{display:none}
+  .kcB .band{display:flex}
+  .kcB main{align-items:flex-start}
+}
+@container dev (max-width: 639px){
+  .topbar{padding:12px 16px}
+  .foot{padding:16px}
+  .card{padding:24px;border-radius:14px}
+  .kcA main{padding:8px 16px}
+  .kcB main{padding:8px 16px}
+  .kcB .formwrap{padding-block:16px}
+  .lang a{min-height:44px}
+  .wm-text{font-size:18px}
+  .mono{width:36px;height:36px;font-size:20px;border-radius:10px}
+}
+
+/* typography */
+.h1{font-size:24px;line-height:32px;font-weight:600;color:var(--gray-900);margin:0 0 6px}
+.h1:focus{outline:none}
+.kc[lang="ar"] .h1{font-size:25px;line-height:38px}
+.sub{color:var(--gray-500);margin:0 0 24px}
+.muted{color:var(--gray-500)}
+.center{text-align:center}
+.small{font-size:13px}
+
+/* form */
+form{display:flex;flex-direction:column;gap:20px;margin:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.label{font-size:14px;font-weight:500;color:var(--gray-700)}
+.input{width:100%;height:44px;border:1px solid var(--gray-300);border-radius:var(--radius);background:#fff;padding-inline:16px;
+  font:400 16px/1.2 var(--font-latin);color:var(--gray-800);box-shadow:var(--shadow-xs);transition:border-color .15s,box-shadow .15s}
+.kc[lang="ar"] .input{font-family:var(--font-arabic)}
+.input.ltr{font-family:var(--font-latin)}
+.kc[dir="rtl"] .input.ltr{text-align:end}
+.input:focus{border-color:var(--brand-300);box-shadow:0 0 0 3px rgba(70,95,255,.2);outline:none}
+.input:focus-visible{outline:2px solid var(--brand-500);outline-offset:2px}
+.input[aria-invalid="true"]{border-color:var(--red-500)}
+.input[aria-invalid="true"]:focus{box-shadow:0 0 0 3px rgba(239,68,68,.2)}
+.input[readonly]{background:var(--gray-100);color:var(--gray-700);box-shadow:none}
+.help{font-size:13px;color:var(--gray-500);margin:0}
+.ferr{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:var(--red-700);margin:0}
+.ferr svg{flex:none;width:16px;height:16px;margin-block-start:2px}
+.pw{position:relative}
+.pw .input{padding-inline:48px}
+.pw .eye{position:absolute;inset-block-start:0;inset-inline-end:0;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--gray-500);border-radius:var(--radius);cursor:pointer}
+.pw .eye:hover{color:var(--gray-800)}
+.pw .eye svg{width:20px;height:20px}
+.row-end{display:flex;justify-content:flex-end;margin-block-start:-8px}
+.link{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--brand-600);font-weight:500;text-decoration:none}
+.link:hover{text-decoration:underline;text-underline-offset:4px}
+.link svg{width:18px;height:18px}
+.kc[dir="rtl"] .flip{transform:scaleX(-1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:10px 20px;border-radius:var(--radius);
+  border:1px solid transparent;background:var(--brand-500);color:#fff;font-family:inherit;font-weight:500;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:var(--shadow-xs);text-decoration:none}
+.btn:hover{background:var(--brand-600)}
+.btn:disabled{background:var(--brand-300);cursor:not-allowed}
+.btn.outline{background:#fff;color:var(--gray-700);border-color:var(--gray-300)}
+.btn.outline:hover{background:var(--gray-50);color:var(--gray-800)}
+.stack{display:flex;flex-direction:column;gap:12px;margin-block-start:24px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--gray-700);cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--brand-500);margin:0;flex:none}
+
+/* alerts */
+.alert{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid;margin:0 0 20px;font-size:14px}
+.alert:focus{outline:2px solid var(--brand-500);outline-offset:2px}
+.alert svg{flex:none;width:20px;height:20px;margin-block-start:1px}
+.alert p{margin:0}
+.alert .at{font-weight:600;margin-block-end:2px}
+.alert ul{margin:6px 0 0;padding-inline-start:18px}
+.alert ul a{color:var(--red-700);text-decoration:underline;text-underline-offset:3px}
+.alert.err{background:var(--red-50);border-color:var(--red-200);color:var(--red-700)}
+.alert.ok{background:var(--green-50);border-color:var(--green-200);color:var(--green-700)}
+.alert.warn{background:var(--amber-50);border-color:var(--amber-200);color:var(--amber-800)}
+.alert.info{background:var(--brand-50);border-color:var(--brand-200);color:var(--brand-800)}
+.alert .hint{margin-block-start:4px;font-size:13px}
+
+/* rules */
+.rules{margin:0;padding:12px 14px;border-radius:12px;background:var(--gray-50);border:1px solid var(--gray-200);font-size:13px;color:var(--gray-600)}
+.rules p{margin:0 0 6px;font-weight:500;color:var(--gray-700)}
+.rules ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rules li{display:flex;gap:8px;align-items:center}
+.rules li svg{width:16px;height:16px;flex:none;color:var(--gray-400)}
+.rules li.ok{color:var(--green-700)} .rules li.ok svg{color:var(--green-700)}
+.rules li.bad{color:var(--red-700)} .rules li.bad svg{color:var(--red-700)}
+
+/* steps (actions intro) */
+.steps{list-style:none;margin:0 0 20px;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--gray-200);border-radius:12px;background:#fff;font-weight:500;color:var(--gray-800)}
+.steps .n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brand-50);color:var(--brand-700);font:600 14px/1 var(--font-latin);flex:none}
+.note{display:flex;gap:8px;align-items:center;color:var(--gray-600);font-size:13px;margin:0 0 24px}
+.note svg{width:16px;height:16px;flex:none;color:var(--gray-500)}
+
+/* status pages */
+.badge-ico{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;margin-block-end:16px}
+.badge-ico svg{width:28px;height:28px}
+.badge-ico.ok{background:var(--green-50);color:var(--green-700)}
+.badge-ico.err{background:var(--red-50);color:var(--red-700)}
+.badge-ico.info{background:var(--brand-50);color:var(--brand-600)}
+.badge-ico.warn{background:var(--amber-50);color:var(--amber-800)}
+.body{color:var(--gray-600);margin:0}
+.ref{margin-block-start:16px;font-size:12px;color:var(--gray-500)}
+.ref bdi{font-family:ui-monospace,Consolas,monospace}
+
+/* e-mail preview */
+.mailbg{min-height:100%;background:var(--gray-50);padding:24px 12px}
+.mailmeta{max-width:600px;margin:0 auto 12px;font:13px/1.6 system-ui,'Segoe UI',Arial,sans-serif;color:var(--gray-600);background:#fff;border:1px dashed var(--gray-300);border-radius:10px;padding:10px 14px}
+.mailmeta b{color:var(--gray-800);font-weight:600}
+.mail{max-width:600px;margin:0 auto;background:#fff;border:1px solid var(--gray-200);border-radius:16px;overflow:hidden}
+.mail .mh{padding:20px 28px;border-block-end:1px solid var(--gray-200)}
+.mail .mh .mono{width:32px;height:32px;font-size:18px;border-radius:9px}
+.mail .mh .wm-text{font-size:17px}
+.mail .mb{padding:28px}
+.mail h2{font-size:20px;line-height:30px;margin:0 0 16px;color:var(--gray-900)}
+.mail p{margin:0 0 14px;color:var(--gray-700);line-height:1.6}
+.mail .mbtn{display:inline-block;background:var(--brand-500);color:#fff;text-decoration:none;font-weight:500;padding:12px 22px;border-radius:10px;margin:6px 0 20px}
+.mail .mg{color:var(--gray-500);font-size:13px}
+.mail .mf{padding:16px 28px;border-block-start:1px solid var(--gray-200);font-size:12px;color:var(--gray-500)}
+.mail .mf a{color:var(--brand-600);word-break:break-all}
+.mailfoot{max-width:600px;margin:12px auto 0;text-align:center;font-size:12px;color:var(--gray-500)}
+.kc[lang="ar"] .mail{font-family:'Noto Sans Arabic',Tahoma,Arial,sans-serif}
+</style>
+</head>
+<body>
+
+<div class="tb" dir="ltr" role="region" aria-label="Barre d'outils du prototype">
+  <strong>F-007 · Prototype</strong>
+  <label>Page <select id="tb-page"></select></label>
+  <label>État <select id="tb-state"></select></label>
+  <span class="seg" role="group" aria-label="Langue">
+    <button type="button" data-tb-lang="fr" aria-pressed="true">FR</button>
+    <button type="button" data-tb-lang="ar" aria-pressed="false">AR</button>
+  </span>
+  <span class="seg" role="group" aria-label="Largeur">
+    <button type="button" data-tb-width="desktop" aria-pressed="true">Bureau</button>
+    <button type="button" data-tb-width="mobile" aria-pressed="false">Mobile</button>
+  </span>
+  <span class="seg" role="group" aria-label="Direction visuelle">
+    <button type="button" data-tb-dir="A" aria-pressed="false">A · Carte centrée</button>
+    <button type="button" data-tb-dir="B" aria-pressed="true">B · Écran partagé</button>
+  </span>
+  <span class="note">Données fictives · aucune requête réseau</span>
+</div>
+
+<div class="stage"><div id="device" class="desktop"><div id="kc" class="kc" lang="fr" dir="ltr"></div></div></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Copy (same keys as README §4) ---------- */
+var C = {
+fr:{
+ 'ms.brand':'MySchool','ms.language':'Langue','ms.footer':'© 2026 MySchool',
+ 'ms.errorSummary':'Veuillez corriger les points suivants :',
+ 'ms.pw.show':'Afficher le mot de passe','ms.pw.hide':'Masquer le mot de passe',
+ 'ms.backToLogin':'Retour à la connexion','ms.backToApp':'Retour à MySchool',
+ 'ms.panel.tagline':'Élèves, classes, paiements et notes de votre école, au même endroit.',
+ 'login.docTitle':'Connexion · MySchool','login.title':'Connexion',
+ 'login.subtitle':"Connectez-vous pour accéder à l'espace de votre école.",
+ 'login.email':'Adresse e-mail','login.password':'Mot de passe','login.forgot':'Mot de passe oublié ?',
+ 'login.submit':'Se connecter','login.submitting':'Connexion en cours…',
+ 'login.inviteOnly':'Les comptes MySchool sont créés sur invitation.',
+ 'login.err.invalid':'Adresse e-mail ou mot de passe incorrect.',
+ 'login.err.lockHint':'Après plusieurs essais incorrects, la connexion est bloquée quelques minutes pour votre sécurité.',
+ 'login.err.locked':'Connexion momentanément bloquée après plusieurs essais. Patientez quelques minutes, puis réessayez ou choisissez « Mot de passe oublié ? ».',
+ 'login.err.timeout':'Votre tentative de connexion a expiré. Veuillez vous reconnecter.',
+ 'login.err.disabled':"Ce compte est désactivé. Contactez l'administration de votre école.",
+ 'login.err.missingEmail':'Saisissez votre adresse e-mail.','login.err.missingPassword':'Saisissez votre mot de passe.',
+ 'login.sent.title':'Vérifiez votre boîte e-mail',
+ 'login.sent.body':'Si un compte MySchool correspond à cette adresse, vous allez recevoir un e-mail avec un lien pour choisir un nouveau mot de passe. Le lien est valable 30 minutes. Pensez à regarder dans les courriers indésirables.',
+ 'forgot.docTitle':'Mot de passe oublié · MySchool','forgot.title':'Mot de passe oublié',
+ 'forgot.intro':"Saisissez l'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+ 'forgot.submit':'Envoyer le lien',
+ 'actions.title':'Activez votre compte','actions.intro':'Pour terminer la création de votre compte MySchool, suivez ces étapes :',
+ 'actions.step.profile':'Vérifier votre nom','actions.step.password':'Choisir votre mot de passe',
+ 'actions.personal':'Ce lien est personnel. Ne le partagez pas.','actions.start':'Commencer',
+ 'profile.title':'Vos informations','profile.intro':"Vérifiez votre nom tel qu'il apparaîtra dans MySchool.",
+ 'profile.email':'Adresse e-mail','profile.emailHelp':"L'adresse de votre invitation. Elle ne peut pas être modifiée ici.",
+ 'profile.firstName':'Prénom','profile.lastName':'Nom','profile.submit':'Continuer',
+ 'profile.err.firstName':'Saisissez votre prénom.','profile.err.lastName':'Saisissez votre nom.',
+ 'profile.err.chars':'Ce champ contient des caractères non autorisés.','profile.err.length':'Texte trop long (255 caractères au plus).',
+ 'password.title':'Choisissez votre mot de passe','password.intro':'Il vous servira à vous connecter à MySchool.',
+ 'password.new':'Nouveau mot de passe','password.confirm':'Confirmez le mot de passe','password.rules':'Votre mot de passe doit :',
+ 'password.rule.length':'contenir au moins 10 caractères','password.rule.notEmail':'être différent de votre adresse e-mail',
+ 'password.rule.history':'être différent de vos 3 derniers mots de passe','password.rule.done':'(fait)',
+ 'password.tip':'Astuce : une phrase de plusieurs mots est facile à retenir et difficile à deviner.',
+ 'password.logoutOthers':'Me déconnecter de mes autres appareils','password.submit':'Enregistrer le mot de passe',
+ 'password.err.missing':'Saisissez un mot de passe.','password.err.mismatch':'Les deux mots de passe ne sont pas identiques.',
+ 'password.err.minLength':'Le mot de passe doit contenir au moins 10 caractères.',
+ 'password.err.maxLength':'Le mot de passe ne doit pas dépasser 128 caractères.',
+ 'password.err.notEmail':'Le mot de passe ne doit pas être votre adresse e-mail.',
+ 'password.err.history':'Vous avez déjà utilisé ce mot de passe récemment. Choisissez-en un autre.',
+ 'done.setup.title':'Votre compte est prêt','done.setup.body':'Votre mot de passe est enregistré. Continuez pour vous connecter et accepter votre invitation.','done.setup.cta':'Continuer',
+ 'done.reset.title':'Mot de passe modifié','done.reset.body':'Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.','done.reset.cta':'Se connecter',
+ 'expired.title':'Cette page a expiré','expired.body':'Vous êtes resté longtemps sur la page, ou vous avez utilisé le bouton Retour du navigateur.',
+ 'expired.restart':'Recommencer la connexion','expired.continue':"Continuer là où j'en étais",
+ 'error.title':'Une erreur est survenue','error.body':"Nous n'avons pas pu terminer l'opération. Revenez à MySchool et réessayez.",'error.ref':'Référence :',
+ 'error.link.title':'Lien expiré ou déjà utilisé',
+ 'error.link.body':"Ce lien n'est plus valable : il a expiré ou a déjà servi. Demandez un nouveau lien ci-dessous. Si vous avez reçu une invitation, rouvrez le lien de l'invitation pour recevoir un nouvel e-mail.",
+ 'error.link.cta':'Demander un nouveau lien',
+ 'error.cookie.title':'Cookies désactivés','error.cookie.body':'La connexion a besoin des cookies. Activez-les dans votre navigateur, puis recommencez.','error.cookie.cta':'Recommencer la connexion',
+ 'error.other.title':'Une autre session est ouverte','error.other.body':'Vous êtes déjà connecté avec un autre compte dans ce navigateur. Déconnectez-vous, puis rouvrez le lien.','error.other.cta':'Se déconnecter',
+ 'logout.title':'Se déconnecter ?','logout.body':'Vous allez être déconnecté de MySchool sur ce navigateur.','logout.confirm':'Se déconnecter',
+ 'loggedOut.title':'Vous êtes déconnecté','loggedOut.body':'Si cet ordinateur est partagé, fermez le navigateur.','loggedOut.cta':'Se reconnecter',
+ 'email.hello':'Bonjour Amel,',
+ 'email.reset.subject':'Réinitialisez votre mot de passe MySchool','email.reset.title':'Réinitialisez votre mot de passe',
+ 'email.reset.body':"Quelqu'un a demandé à changer le mot de passe de votre compte MySchool. Si c'est vous, cliquez sur le bouton ci-dessous.",
+ 'email.reset.cta':'Choisir un nouveau mot de passe','email.reset.validity':"Ce lien est valable 30 minutes et ne fonctionne qu'une fois.",
+ 'email.reset.ignore':"Vous n'avez rien demandé ? Ignorez cet e-mail : votre mot de passe reste inchangé.",
+ 'email.setup.subject':'Activez votre compte MySchool','email.setup.title':'Activez votre compte',
+ 'email.setup.body':"Votre compte MySchool a été créé. Pour l'activer, vérifiez votre nom et choisissez votre mot de passe.",
+ 'email.setup.cta':'Activer mon compte','email.setup.validity':"Ce lien est valable 24 heures et ne fonctionne qu'une fois. Il est personnel : ne le transférez pas.",
+ 'email.fallback':'Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :',
+ 'email.footer':'E-mail automatique envoyé par MySchool. Merci de ne pas y répondre.',
+ 'proto.app.title':'Vous êtes dans MySchool',
+ 'proto.app.body':"Ici l'application reprend la main (/auth/callback puis la page demandée). Hors périmètre de ce prototype.",
+ 'proto.mail.from':'De','proto.mail.to':'À','proto.mail.subject':'Objet'
+},
+ar:{
+ 'ms.brand':'MySchool','ms.language':'اللغة','ms.footer':'© 2026 MySchool',
+ 'ms.errorSummary':'يرجى تصحيح ما يلي:',
+ 'ms.pw.show':'إظهار كلمة المرور','ms.pw.hide':'إخفاء كلمة المرور',
+ 'ms.backToLogin':'العودة إلى تسجيل الدخول','ms.backToApp':'العودة إلى MySchool',
+ 'ms.panel.tagline':'تلاميذ مدرستك وأقسامها ودفوعاتها وأعدادها، في مكان واحد.',
+ 'login.docTitle':'تسجيل الدخول · MySchool','login.title':'تسجيل الدخول',
+ 'login.subtitle':'سجّل الدخول للوصول إلى فضاء مدرستك.',
+ 'login.email':'البريد الإلكتروني','login.password':'كلمة المرور','login.forgot':'نسيت كلمة المرور؟',
+ 'login.submit':'تسجيل الدخول','login.submitting':'جارٍ تسجيل الدخول…',
+ 'login.inviteOnly':'تُنشأ حسابات MySchool عن طريق دعوة.',
+ 'login.err.invalid':'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+ 'login.err.lockHint':'بعد عدّة محاولات خاطئة، يُوقَف تسجيل الدخول لبضع دقائق حفاظًا على أمانك.',
+ 'login.err.locked':'تسجيل الدخول متوقّف مؤقتًا بعد عدّة محاولات. انتظر بضع دقائق ثم أعد المحاولة أو اختر «نسيت كلمة المرور؟».',
+ 'login.err.timeout':'انتهت مهلة محاولة تسجيل الدخول. يرجى إعادة تسجيل الدخول.',
+ 'login.err.disabled':'هذا الحساب معطّل. اتصل بإدارة مدرستك.',
+ 'login.err.missingEmail':'أدخل بريدك الإلكتروني.','login.err.missingPassword':'أدخل كلمة المرور.',
+ 'login.sent.title':'تحقّق من بريدك الإلكتروني',
+ 'login.sent.body':'إذا كان هناك حساب MySchool مرتبط بهذا العنوان، فستصلك رسالة فيها رابط لاختيار كلمة مرور جديدة. الرابط صالح لمدة 30 دقيقة. تحقّق أيضًا من مجلد الرسائل غير المرغوب فيها.',
+ 'forgot.docTitle':'نسيت كلمة المرور · MySchool','forgot.title':'نسيت كلمة المرور',
+ 'forgot.intro':'أدخل البريد الإلكتروني لحسابك. سنرسل إليك رابطًا لاختيار كلمة مرور جديدة.',
+ 'forgot.submit':'إرسال الرابط',
+ 'actions.title':'فعّل حسابك','actions.intro':'لإتمام إنشاء حسابك على MySchool، اتّبع الخطوات التالية:',
+ 'actions.step.profile':'التحقق من اسمك','actions.step.password':'اختيار كلمة المرور',
+ 'actions.personal':'هذا الرابط شخصي. لا تشاركه مع أحد.','actions.start':'ابدأ',
+ 'profile.title':'معلوماتك','profile.intro':'تحقّق من اسمك كما سيظهر في MySchool.',
+ 'profile.email':'البريد الإلكتروني','profile.emailHelp':'عنوان دعوتك. لا يمكن تعديله هنا.',
+ 'profile.firstName':'الاسم','profile.lastName':'اللقب','profile.submit':'مواصلة',
+ 'profile.err.firstName':'أدخل اسمك.','profile.err.lastName':'أدخل لقبك.',
+ 'profile.err.chars':'يحتوي هذا الحقل على رموز غير مسموح بها.','profile.err.length':'النص طويل جدًا (255 حرفًا على الأكثر).',
+ 'password.title':'اختر كلمة المرور','password.intro':'ستستعملها لتسجيل الدخول إلى MySchool.',
+ 'password.new':'كلمة المرور الجديدة','password.confirm':'تأكيد كلمة المرور','password.rules':'يجب أن تكون كلمة المرور:',
+ 'password.rule.length':'مكوّنة من 10 أحرف على الأقل','password.rule.notEmail':'مختلفة عن بريدك الإلكتروني',
+ 'password.rule.history':'مختلفة عن آخر 3 كلمات مرور استعملتها','password.rule.done':'(تمّ)',
+ 'password.tip':'نصيحة: جملة من عدّة كلمات سهلة التذكّر وصعبة التخمين.',
+ 'password.logoutOthers':'تسجيل خروجي من أجهزتي الأخرى','password.submit':'حفظ كلمة المرور',
+ 'password.err.missing':'أدخل كلمة مرور.','password.err.mismatch':'كلمتا المرور غير متطابقتين.',
+ 'password.err.minLength':'يجب أن تتكوّن كلمة المرور من 10 أحرف على الأقل.',
+ 'password.err.maxLength':'يجب ألّا تتجاوز كلمة المرور 128 حرفًا.',
+ 'password.err.notEmail':'يجب ألّا تكون كلمة المرور هي بريدك الإلكتروني.',
+ 'password.err.history':'سبق أن استعملت كلمة المرور هذه مؤخرًا. اختر كلمة أخرى.',
+ 'done.setup.title':'حسابك جاهز','done.setup.body':'تم حفظ كلمة المرور. واصل لتسجيل الدخول وقبول دعوتك.','done.setup.cta':'مواصلة',
+ 'done.reset.title':'تم تغيير كلمة المرور','done.reset.body':'يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.','done.reset.cta':'تسجيل الدخول',
+ 'expired.title':'انتهت صلاحية هذه الصفحة','expired.body':'بقيت مدّة طويلة على الصفحة، أو استعملت زر الرجوع في المتصفّح.',
+ 'expired.restart':'إعادة تسجيل الدخول من البداية','expired.continue':'المواصلة من حيث توقّفت',
+ 'error.title':'حدث خطأ','error.body':'تعذّر إتمام العملية. عُد إلى MySchool وأعد المحاولة.','error.ref':'المرجع:',
+ 'error.link.title':'رابط منتهي الصلاحية أو مستعمل',
+ 'error.link.body':'لم يعد هذا الرابط صالحًا: انتهت صلاحيته أو سبق استعماله. اطلب رابطًا جديدًا أدناه. إذا وصلتك دعوة، أعد فتح رابط الدعوة لتصلك رسالة جديدة.',
+ 'error.link.cta':'طلب رابط جديد',
+ 'error.cookie.title':'ملفات تعريف الارتباط معطّلة','error.cookie.body':'يحتاج تسجيل الدخول إلى ملفات تعريف الارتباط (cookies). فعّلها في متصفّحك ثم أعد المحاولة.','error.cookie.cta':'إعادة تسجيل الدخول من البداية',
+ 'error.other.title':'توجد جلسة أخرى مفتوحة','error.other.body':'أنت متصل بحساب آخر في هذا المتصفّح. سجّل الخروج ثم أعد فتح الرابط.','error.other.cta':'تسجيل الخروج',
+ 'logout.title':'تسجيل الخروج؟','logout.body':'سيتم تسجيل خروجك من MySchool على هذا المتصفّح.','logout.confirm':'تسجيل الخروج',
+ 'loggedOut.title':'تم تسجيل خروجك','loggedOut.body':'إذا كان هذا الحاسوب مشتركًا، أغلق المتصفّح.','loggedOut.cta':'إعادة تسجيل الدخول',
+ 'email.hello':'مرحبًا آمال،',
+ 'email.reset.subject':'إعادة تعيين كلمة مرور MySchool','email.reset.title':'أعد تعيين كلمة المرور',
+ 'email.reset.body':'طُلب تغيير كلمة مرور حسابك على MySchool. إن كنت صاحب الطلب، انقر على الزر أدناه.',
+ 'email.reset.cta':'اختيار كلمة مرور جديدة','email.reset.validity':'هذا الرابط صالح لمدة 30 دقيقة ويُستعمل مرة واحدة فقط.',
+ 'email.reset.ignore':'لم تطلب ذلك؟ تجاهل هذه الرسالة: تبقى كلمة مرورك دون تغيير.',
+ 'email.setup.subject':'فعّل حسابك على MySchool','email.setup.title':'فعّل حسابك',
+ 'email.setup.body':'تم إنشاء حسابك على MySchool. لتفعيله، تحقّق من اسمك واختر كلمة المرور.',
+ 'email.setup.cta':'تفعيل حسابي','email.setup.validity':'هذا الرابط صالح لمدة 24 ساعة ويُستعمل مرة واحدة فقط. وهو شخصي: لا تُعِد إرساله إلى أحد.',
+ 'email.fallback':'الزر لا يعمل؟ انسخ هذا الرابط في متصفّحك:',
+ 'email.footer':'رسالة آلية من MySchool. يرجى عدم الرد عليها.',
+ 'proto.app.title':'أنت الآن في MySchool',
+ 'proto.app.body':'هنا تتولّى التطبيقة المواصلة (/auth/callback ثم الصفحة المطلوبة). خارج نطاق هذا النموذج.',
+ 'proto.mail.from':'من','proto.mail.to':'إلى','proto.mail.subject':'الموضوع'
+}};
+
+/* ---------- Fake sample data (no real people) ---------- */
+var SAMPLE = {
+  email:'amel.trabelsi@ecole-exemple.tn',
+  first:{fr:'Amel',ar:'آمال'}, last:{fr:'Trabelsi',ar:'الطرابلسي'},
+  ref:'kc-7f3c-91ab', link:'https://auth.myschool.example/realms/myschool/login-actions/action-token?key=eyJhbGciOi…'
+};
+
+/* ---------- Pages and states ---------- */
+var PAGES = {
+  login:{label:'1 · Connexion (login.ftl)',states:{'default':'Par défaut',submitting:'Envoi en cours',required:'Champs manquants',invalid:'Identifiants incorrects',locked:'Bloqué, option message distinct (Q3)',timeout:'Tentative expirée',sent:'E-mail de réinitialisation envoyé',disabled:'Compte désactivé'}},
+  forgot:{label:'2 · Mot de passe oublié (login-reset-password.ftl)',states:{'default':'Par défaut',required:'Champ manquant'}},
+  actions:{label:'3 · Activer le compte, intro (info.ftl)',states:{'default':'Deux étapes (nouveau compte)',one:'Une étape (compte existant)'}},
+  profile:{label:'4 · Vos informations (login-update-profile.ftl)',states:{'default':'Vide',filled:'Rempli',required:'Champs manquants',chars:'Caractères non autorisés'}},
+  password:{label:'5 · Choisir le mot de passe (login-update-password.ftl)',states:{'default':'Par défaut',filled:'Saisi (règle cochée en direct)',missing:'Vide',mismatch:'Non identiques',short:'Trop court',email:'Égal à l\u2019e-mail',history:'Déjà utilisé',long:'Trop long'}},
+  done:{label:'6 · Info : terminé (info.ftl)',states:{setup:'Compte prêt (invitation)',reset:'Mot de passe modifié (sans session)'}},
+  expired:{label:'7 · Page expirée (login-page-expired.ftl)',states:{'default':'Par défaut'}},
+  error:{label:'8 · Erreur (error.ftl)',states:{generic:'Générique',link:'Lien expiré / déjà utilisé',cookie:'Cookies désactivés',other:'Autre session ouverte'}},
+  logout:{label:'9 · Déconnexion (logout-confirm.ftl / info.ftl)',states:{confirm:'Confirmation (repli)',done:'Déconnecté'}},
+  email:{label:'10 · E-mails (aperçu)',states:{reset:'Réinitialisation du mot de passe',setup:'Activation du compte'}},
+  app:{label:'· Application (hors périmètre)',states:{'default':'Retour dans l\u2019app'}}
+};
+
+var S = {page:'login',state:'default',lang:'fr',width:'desktop',dir:'B',vals:{},pwCtx:'setup',focus:false};
+
+/* ---------- Helpers ---------- */
+function t(k){var v=C[S.lang][k];return v!==undefined?v:(C.fr[k]!==undefined?C.fr[k]:k);}
+var IC = {
+ eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+ alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ back:'<path d="M15 6l-6 6 6 6"/>',
+ logout:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>',
+ x:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+ dot:'<circle cx="12" cy="12" r="4"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'
+};
+function icon(n,cls){return '<svg class="'+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+IC[n]+'</svg>';}
+function attr(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+function wordmark(){return '<span class="wm"><span class="mono" aria-hidden="true">M</span><span class="wm-text" lang="en" dir="ltr">MySchool</span></span>';}
+function langSwitch(){
+  return '<nav aria-label="'+attr(t('ms.language'))+'"><ul class="lang">'+
+   '<li><a href="#" lang="fr" dir="ltr" data-lang="fr"'+(S.lang==='fr'?' aria-current="true"':'')+'>Français</a></li>'+
+   '<li><a href="#" lang="ar" dir="rtl" data-lang="ar"'+(S.lang==='ar'?' aria-current="true"':'')+'>العربية</a></li></ul></nav>';
+}
+function alertBox(type,html,opts){
+  opts=opts||{};
+  var ic={err:'alert',ok:'check',warn:'lock',info:'info'}[type];
+  return '<div class="alert '+type+'" role="'+(type==='err'||type==='warn'?'alert':'status')+'" tabindex="-1"'+(opts.focus?' data-focus':'')+'>'+icon(ic)+'<div>'+
+    (opts.title?'<p class="at">'+opts.title+'</p>':'')+html+'</div></div>';
+}
+function summary(items){
+  if(!items.length) return '';
+  return alertBox('err','<p class="at">'+t('ms.errorSummary')+'</p><ul>'+items.map(function(i){return '<li><a href="#'+i.id+'" data-jump="'+i.id+'">'+i.msg+'</a></li>';}).join('')+'</ul>',{focus:true});
+}
+function field(o){
+  var desc=[]; if(o.help) desc.push(o.id+'-help'); if(o.describe) desc.push(o.describe); if(o.error) desc.push(o.id+'-error');
+  var input='<input class="input'+(o.ltr?' ltr':'')+'" id="'+o.id+'" name="'+o.id+'" type="'+(o.type||'text')+'"'+
+    (o.ltr?' dir="ltr"':(o.auto?' dir="auto"':''))+
+    (o.autocomplete?' autocomplete="'+o.autocomplete+'"':'')+
+    (o.inputmode?' inputmode="'+o.inputmode+'"':'')+
+    (o.ltr&&o.type!=='password'?' autocapitalize="none" spellcheck="false"':'')+
+    (o.readonly?' readonly aria-readonly="true"':' required')+
+    (o.value?' value="'+attr(o.value)+'"':'')+
+    (o.error?' aria-invalid="true"':'')+
+    (desc.length?' aria-describedby="'+desc.join(' ')+'"':'')+
+    (o.autofocus?' data-autofocus':'')+'>';
+  if(o.type==='password'){
+    input='<div class="pw">'+input+'<button type="button" class="eye" data-eye="'+o.id+'" aria-controls="'+o.id+'" aria-pressed="false" aria-label="'+attr(t('ms.pw.show'))+'">'+icon('eye')+'</button></div>';
+  }
+  return '<div class="field"><label class="label" for="'+o.id+'">'+o.label+'</label>'+input+
+    (o.help?'<p class="help" id="'+o.id+'-help">'+o.help+'</p>':'')+
+    (o.after||'')+
+    (o.error?'<p class="ferr" id="'+o.id+'-error">'+icon('alert')+'<span>'+o.error+'</span></p>':'')+'</div>';
+}
+function btn(label,o){o=o||{};return '<button class="btn'+(o.outline?' outline':'')+'" type="'+(o.type||'submit')+'"'+(o.go?' data-go="'+o.go+'"':'')+(o.disabled?' disabled aria-disabled="true"':'')+'>'+label+'</button>';}
+function linkGo(label,go,ico){return '<a class="link" href="#" data-go="'+go+'">'+(ico?icon(ico,'flip'):'')+'<span>'+label+'</span></a>';}
+function heading(k,focus){return '<h1 class="h1" tabindex="-1"'+(focus?' data-focus':'')+'>'+t(k)+'</h1>';}
+function nameVal(which){return S.lang==='ar'?SAMPLE[which].ar:SAMPLE[which].fr;}
+
+/* ---------- Page renderers ---------- */
+var R = {};
+
+R.login=function(st){
+  var v=S.vals, top='', errs=[], eErr='', pErr='', email='', submitting=false;
+  if(st==='invalid'){email=v.email||SAMPLE.email;top=alertBox('err','<p>'+t('login.err.invalid')+'</p><p class="hint">'+t('login.err.lockHint')+'</p>',{focus:true});}
+  else if(st==='locked'){email=v.email||SAMPLE.email;top=alertBox('warn','<p>'+t('login.err.locked')+'</p>',{focus:true});}
+  else if(st==='timeout'){top=alertBox('info','<p>'+t('login.err.timeout')+'</p>',{focus:true});}
+  else if(st==='disabled'){email=SAMPLE.email;top=alertBox('err','<p>'+t('login.err.disabled')+'</p>',{focus:true});}
+  else if(st==='sent'){top=alertBox('ok','<p>'+t('login.sent.body')+'</p>',{title:t('login.sent.title'),focus:true});}
+  else if(st==='required'){
+    email=v.email||'';
+    if(!email){eErr=t('login.err.missingEmail');errs.push({id:'username',msg:eErr});}
+    pErr=t('login.err.missingPassword');errs.push({id:'password',msg:pErr});
+    top=summary(errs);
+  }
+  else if(st==='submitting'){email=SAMPLE.email;submitting=true;}
+  var fEmail=field({id:'username',label:t('login.email'),ltr:true,inputmode:'email',autocomplete:'username',value:email,error:eErr,autofocus:!email&&!top});
+  var fPw=field({id:'password',label:t('login.password'),type:'password',ltr:true,autocomplete:'current-password',error:pErr,value:submitting?'••••••••••••':'',autofocus:!!email&&!top});
+  return heading('login.title')+'<p class="sub">'+t('login.subtitle')+'</p>'+top+
+    '<form id="kc-form-login" data-form="login" novalidate>'+fEmail+fPw+
+    '<div class="row-end">'+linkGo(t('login.forgot'),'forgot')+'</div>'+
+    (submitting?'<button class="btn" type="submit" disabled aria-disabled="true"><span class="spin" aria-hidden="true"></span>'+t('login.submitting')+'</button>':btn(t('login.submit')))+
+    '</form><p class="muted center small" style="margin:20px 0 0">'+t('login.inviteOnly')+'</p>';
+};
+
+R.forgot=function(st){
+  var err='',top='';
+  if(st==='required'){err=t('login.err.missingEmail');top=summary([{id:'username',msg:err}]);}
+  return heading('forgot.title')+'<p class="sub">'+t('forgot.intro')+'</p>'+top+
+   '<form id="kc-reset-password-form" data-form="forgot" novalidate>'+
+   field({id:'username',label:t('login.email'),ltr:true,inputmode:'email',autocomplete:'username',value:S.vals.email||'',error:err,autofocus:!top})+
+   btn(t('forgot.submit'))+'</form>'+
+   '<div class="center" style="margin-top:12px">'+linkGo(t('ms.backToLogin'),'login','back')+'</div>';
+};
+
+R.actions=function(st){
+  var steps=st==='one'?['actions.step.password']:['actions.step.profile','actions.step.password'];
+  return '<div class="badge-ico info">'+icon('user')+'</div>'+heading('actions.title',true)+'<p class="sub">'+t('actions.intro')+'</p>'+
+   '<ol class="steps">'+steps.map(function(k,i){return '<li><span class="n" aria-hidden="true">'+(i+1)+'</span><span>'+t(k)+'</span></li>';}).join('')+'</ol>'+
+   '<p class="note">'+icon('lock')+'<span>'+t('actions.personal')+'</span></p>'+
+   btn(t('actions.start'),{type:'button',go:st==='one'?'password':'profile'});
+};
+
+R.profile=function(st){
+  var v=S.vals,f='',l='',fe='',le='',top='';
+  if(st==='filled'){f=nameVal('first');l=nameVal('last');}
+  if(st==='required'){f=v.first||'';l=v.last||'';var e=[];
+    if(!f){fe=t('profile.err.firstName');e.push({id:'firstName',msg:fe});}
+    if(!l){le=t('profile.err.lastName');e.push({id:'lastName',msg:le});}
+    top=summary(e);}
+  if(st==='chars'){f=(S.lang==='ar'?'آمال':'Amel')+' <3';l=nameVal('last');fe=t('profile.err.chars');top=summary([{id:'firstName',msg:fe}]);}
+  return heading('profile.title')+'<p class="sub">'+t('profile.intro')+'</p>'+top+
+   '<form id="kc-update-profile-form" data-form="profile" novalidate>'+
+   field({id:'email',label:t('profile.email'),ltr:true,readonly:true,value:SAMPLE.email,help:t('profile.emailHelp')})+
+   field({id:'firstName',label:t('profile.firstName'),auto:true,autocomplete:'given-name',value:f,error:fe,autofocus:!top})+
+   field({id:'lastName',label:t('profile.lastName'),auto:true,autocomplete:'family-name',value:l,error:le})+
+   btn(t('profile.submit'))+'</form>';
+};
+
+function rules(bad,okLen){
+  function li(k,cls){var ic=cls==='ok'?'check':(cls==='bad'?'x':'dot');
+    return '<li class="'+(cls||'')+'" data-rule="'+k+'">'+icon(ic)+'<span>'+t('password.rule.'+k)+'</span>'+(cls==='ok'?'<span class="sr-only"> '+t('password.rule.done')+'</span>':'')+'</li>';}
+  return '<div class="rules" id="pw-rules"><p>'+t('password.rules')+'</p><ul>'+
+   li('length',bad==='length'?'bad':(okLen?'ok':''))+li('notEmail',bad==='notEmail'?'bad':'')+li('history',bad==='history'?'bad':'')+'</ul></div>';
+}
+R.password=function(st){
+  var ne='',ce='',bad='',okLen=false,vNew='',vConf='',top='';
+  var map={missing:['new','password.err.missing'],mismatch:['confirm','password.err.mismatch'],short:['new','password.err.minLength'],
+           email:['new','password.err.notEmail'],history:['new','password.err.history'],long:['new','password.err.maxLength']};
+  if(map[st]){ if(map[st][0]==='new') ne=t(map[st][1]); else ce=t(map[st][1]);
+    top=summary([{id:map[st][0]==='new'?'password-new':'password-confirm',msg:t(map[st][1])}]); }
+  bad={short:'length',email:'notEmail',history:'history',long:'length'}[st]||'';
+  if(st==='filled'){vNew='Cartable-Jasmin-2026';vConf='Cartable-Jasmin-2026';okLen=true;}
+  return heading('password.title')+'<p class="sub">'+t('password.intro')+'</p>'+top+
+   '<form id="kc-passwd-update-form" data-form="password" novalidate>'+
+   '<input type="text" name="username" value="'+SAMPLE.email+'" autocomplete="username" class="sr-only" tabindex="-1" aria-hidden="true">'+
+   field({id:'password-new',label:t('password.new'),type:'password',ltr:true,autocomplete:'new-password',value:vNew,error:ne,describe:'pw-rules',after:rules(bad,okLen),autofocus:!top})+
+   field({id:'password-confirm',label:t('password.confirm'),type:'password',ltr:true,autocomplete:'new-password',value:vConf,error:ce})+
+   '<p class="help">'+t('password.tip')+'</p>'+
+   '<label class="check"><input type="checkbox" id="logout-sessions" name="logout-sessions" checked><span>'+t('password.logoutOthers')+'</span></label>'+
+   btn(t('password.submit'))+'</form>';
+};
+
+R.done=function(st){
+  var k=st==='reset'?'done.reset':'done.setup';
+  return '<div class="badge-ico ok">'+icon('check')+'</div>'+heading(k+'.title',true)+'<p class="body">'+t(k+'.body')+'</p>'+
+   '<div class="stack">'+btn(t(k+'.cta'),{type:'button',go:st==='reset'?'login':'app'})+'</div>';
+};
+
+R.expired=function(){
+  return '<div class="badge-ico warn">'+icon('clock')+'</div>'+heading('expired.title',true)+'<p class="body">'+t('expired.body')+'</p>'+
+   '<div class="stack">'+btn(t('expired.restart'),{type:'button',go:'login'})+btn(t('expired.continue'),{type:'button',go:'login',outline:true})+'</div>';
+};
+
+R.error=function(st){
+  var h='',b='',acts='',ref='';
+  if(st==='link'){h='error.link.title';b='error.link.body';acts=btn(t('error.link.cta'),{type:'button',go:'forgot'})+'<div class="center">'+linkGo(t('ms.backToLogin'),'login','back')+'</div>';}
+  else if(st==='cookie'){h='error.cookie.title';b='error.cookie.body';acts=btn(t('error.cookie.cta'),{type:'button',go:'login'});}
+  else if(st==='other'){h='error.other.title';b='error.other.body';acts=btn(t('error.other.cta'),{type:'button',go:'logout:done'})+btn(t('ms.backToApp'),{type:'button',go:'app',outline:true});}
+  else {h='error.title';b='error.body';acts=btn(t('ms.backToApp'),{type:'button',go:'app'});ref='<p class="ref">'+t('error.ref')+' <bdi>'+SAMPLE.ref+'</bdi></p>';}
+  return '<div class="badge-ico err">'+icon('alert')+'</div>'+heading(h,true)+'<p class="body">'+t(b)+'</p><div class="stack">'+acts+'</div>'+ref;
+};
+
+R.logout=function(st){
+  if(st==='done') return '<div class="badge-ico ok">'+icon('check')+'</div>'+heading('loggedOut.title',true)+'<p class="body">'+t('loggedOut.body')+'</p><div class="stack">'+btn(t('loggedOut.cta'),{type:'button',go:'login'})+'</div>';
+  return '<div class="badge-ico info">'+icon('logout','flip')+'</div>'+heading('logout.title',true)+'<p class="body">'+t('logout.body')+'</p><div class="stack">'+
+    btn(t('logout.confirm'),{type:'button',go:'logout:done'})+'<div class="center">'+linkGo(t('ms.backToApp'),'app','back')+'</div></div>';
+};
+
+R.app=function(){
+  return '<div class="badge-ico info">'+icon('user')+'</div>'+heading('proto.app.title',true)+'<p class="body">'+t('proto.app.body')+'</p><div class="stack">'+linkGo(t('ms.backToLogin'),'login','back')+'</div>';
+};
+
+function renderEmail(st){
+  var k=st==='setup'?'email.setup':'email.reset';
+  return '<div class="mailbg"><div class="mailmeta" role="note">'+
+    '<div><b>'+t('proto.mail.from')+' :</b> <bdi>MySchool &lt;no-reply@myschool.example&gt;</bdi></div>'+
+    '<div><b>'+t('proto.mail.to')+' :</b> <bdi>'+SAMPLE.email+'</bdi></div>'+
+    '<div><b>'+t('proto.mail.subject')+' :</b> '+t(k+'.subject')+'</div></div>'+
+    '<article class="mail"><div class="mh">'+wordmark()+'</div><div class="mb">'+
+    '<h2>'+t(k+'.title')+'</h2><p>'+t('email.hello')+'</p><p>'+t(k+'.body')+'</p>'+
+    '<a class="mbtn" href="#" data-go="'+(st==='setup'?'actions':'password:reset')+'">'+t(k+'.cta')+'</a>'+
+    '<p class="mg">'+t(k+'.validity')+'</p>'+(st==='setup'?'':'<p class="mg">'+t('email.reset.ignore')+'</p>')+
+    '</div><div class="mf">'+t('email.fallback')+'<br><a href="#" dir="ltr">'+SAMPLE.link+'</a></div></article>'+
+    '<p class="mailfoot">'+t('email.footer')+'</p></div>';
+}
+
+/* ---------- Layouts ---------- */
+function layoutA(content){
+  return '<div class="kcA" style="min-height:inherit">'+
+   '<div class="glow" aria-hidden="true"></div><div class="glow2" aria-hidden="true"></div>'+
+   '<header class="topbar">'+wordmark()+langSwitch()+'</header>'+
+   '<main><div class="card">'+content+'</div></main>'+
+   '<footer class="foot">'+t('ms.footer')+'</footer></div>';
+}
+function layoutB(content){
+  return '<div class="kcB" style="min-height:inherit">'+
+   '<div class="col">'+
+     '<div class="band">'+wordmark()+'<span class="hello"><span lang="fr" dir="ltr">Bienvenue</span><span aria-hidden="true">·</span><span lang="ar" dir="rtl">مرحبًا بكم</span></span></div>'+
+     '<header class="topbar">'+langSwitch()+'</header>'+
+     '<main><div class="formwrap">'+content+'</div></main>'+
+     '<footer class="foot">'+t('ms.footer')+'</footer>'+
+   '</div>'+
+   '<aside class="panel"><span class="sq s1" aria-hidden="true"></span><span class="sq s2" aria-hidden="true"></span><div class="inner">'+
+     '<span class="mono" aria-hidden="true">M</span><p class="pname" lang="en" dir="ltr">MySchool</p>'+
+     '<p class="wfr" lang="fr" dir="ltr">Bienvenue sur MySchool</p>'+
+     '<p class="war" lang="ar" dir="rtl">مرحبًا بكم في MySchool</p>'+
+     '<p class="tag">'+t('ms.panel.tagline')+'</p>'+
+   '</div></aside></div>';
+}
+
+/* ---------- Render ---------- */
+var root=document.getElementById('kc'), device=document.getElementById('device');
+function render(){
+  root.setAttribute('lang',S.lang); root.setAttribute('dir',S.lang==='ar'?'rtl':'ltr');
+  root.style.minHeight=S.width==='mobile'?'800px':'calc(100vh - 90px)';
+  device.className=S.width;
+  if(S.page==='email'){root.innerHTML=renderEmail(S.state);}
+  else{var c=R[S.page](S.state); root.innerHTML=S.dir==='A'?layoutA(c):layoutB(c);}
+  var titles={login:'login.docTitle',forgot:'forgot.docTitle'};
+  document.title=(titles[S.page]?t(titles[S.page]):PAGES[S.page].label)+' · prototype F-007';
+  syncToolbar();
+  if(S.focus){
+    var f=root.querySelector('[data-focus]')||root.querySelector('[data-autofocus]')||root.querySelector('.h1');
+    if(f) f.focus();
+    S.focus=false;
+  }
+}
+function go(page,state,keepVals){
+  if(page.indexOf(':')>0){var p=page.split(':');page=p[0];state=p[1];}
+  if(page==='password'&&state==='reset'){S.pwCtx='reset';state='default';}
+  else if(page==='password'&&!keepVals&&S.page!=='password'){ if(S.page!=='email') S.pwCtx='setup'; }
+  S.page=page; S.state=state||Object.keys(PAGES[page].states)[0];
+  if(!keepVals) S.vals={};
+  S.focus=true; render();
+}
+
+/* ---------- Toolbar ---------- */
+var selPage=document.getElementById('tb-page'), selState=document.getElementById('tb-state');
+Object.keys(PAGES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=PAGES[k].label;selPage.appendChild(o);});
+function syncToolbar(){
+  selPage.value=S.page;
+  selState.innerHTML='';
+  var st=PAGES[S.page].states;
+  Object.keys(st).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=st[k];selState.appendChild(o);});
+  selState.value=S.state;
+  [].forEach.call(document.querySelectorAll('[data-tb-lang]'),function(b){b.setAttribute('aria-pressed',String(b.dataset.tbLang===S.lang));});
+  [].forEach.call(document.querySelectorAll('[data-tb-width]'),function(b){b.setAttribute('aria-pressed',String(b.dataset.tbWidth===S.width));});
+  [].forEach.call(document.querySelectorAll('[data-tb-dir]'),function(b){b.setAttribute('aria-pressed',String(b.dataset.tbDir===S.dir));});
+}
+selPage.addEventListener('change',function(){S.page=selPage.value;S.state=Object.keys(PAGES[S.page].states)[0];S.vals={};S.pwCtx='setup';render();});
+selState.addEventListener('change',function(){S.state=selState.value;S.vals={};render();});
+document.querySelector('.tb').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.tbLang){S.lang=b.dataset.tbLang;render();}
+  if(b.dataset.tbWidth){S.width=b.dataset.tbWidth;render();}
+  if(b.dataset.tbDir){S.dir=b.dataset.tbDir;render();}
+});
+
+/* ---------- In-page interactions (what the theme's tiny JS would do, plus prototype navigation) ---------- */
+root.addEventListener('click',function(e){
+  var a=e.target.closest('[data-lang]');
+  if(a){e.preventDefault();S.lang=a.dataset.lang;S.focus=false;render();return;}
+  var eye=e.target.closest('[data-eye]');
+  if(eye){var inp=document.getElementById(eye.dataset.eye);var show=inp.type==='password';inp.type=show?'text':'password';
+    eye.setAttribute('aria-pressed',String(show));eye.setAttribute('aria-label',show?t('ms.pw.hide'):t('ms.pw.show'));eye.innerHTML=icon(show?'eyeOff':'eye');return;}
+  var j=e.target.closest('[data-jump]');
+  if(j){e.preventDefault();var el=document.getElementById(j.dataset.jump);if(el)el.focus();return;}
+  var g=e.target.closest('[data-go]');
+  if(g){e.preventDefault();go(g.dataset.go);}
+});
+root.addEventListener('input',function(e){
+  if(e.target.id==='password-new'){var li=root.querySelector('[data-rule="length"]');if(!li)return;
+    var ok=e.target.value.length>=10;li.className=ok?'ok':'';li.querySelector('svg').outerHTML=icon(ok?'check':'dot');
+    var sr=li.querySelector('.sr-only');if(ok&&!sr){li.insertAdjacentHTML('beforeend','<span class="sr-only"> '+t('password.rule.done')+'</span>');}else if(!ok&&sr){sr.remove();}}
+});
+root.addEventListener('submit',function(e){
+  e.preventDefault();
+  var f=e.target, val=function(id){var el=f.querySelector('#'+id);return el?el.value.trim():'';};
+  var form=f.dataset.form;
+  if(form==='login'){
+    var em=val('username'),pw=val('password');
+    if(!em||!pw){S.vals={email:em};S.page='login';S.state='required';S.focus=true;render();return;}
+    S.page='login';S.state='submitting';S.focus=false;render();
+    setTimeout(function(){go('app');},900);
+  } else if(form==='forgot'){
+    var em2=val('username');
+    if(!em2){S.state='required';S.vals={};S.focus=true;render();return;}
+    go('login','sent');
+  } else if(form==='profile'){
+    var fi=val('firstName'),la=val('lastName');
+    if(!fi||!la){S.vals={first:fi,last:la};S.state='required';S.focus=true;render();return;}
+    S.pwCtx='setup';go('password','default');
+  } else if(form==='password'){
+    var n=f.querySelector('#password-new').value,c=f.querySelector('#password-confirm').value,st='';
+    if(!n) st='missing'; else if(n.length>128) st='long'; else if(n.length<10) st='short';
+    else if(n.toLowerCase()===SAMPLE.email) st='email'; else if(n!==c) st='mismatch';
+    if(st){S.state=st;S.focus=true;render();return;}
+    go('done',S.pwCtx==='reset'?'reset':'setup');
+  }
+});
+
+render();
+})();
+</script>
+</body>
+</html>
