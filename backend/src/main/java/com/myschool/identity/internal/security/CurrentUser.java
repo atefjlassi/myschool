@@ -1,7 +1,8 @@
 package com.myschool.identity.internal.security;
 
-import com.myschool.identity.internal.domain.Grant;
-import com.myschool.identity.internal.domain.Role;
+import com.myschool.shared.security.AccessGrant;
+import com.myschool.shared.security.AccessGrants;
+import com.myschool.shared.security.Role;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -19,11 +20,12 @@ import org.jspecify.annotations.Nullable;
  * @param platformAdmin Keycloak realm role {@code PLATFORM_ADMIN}
  */
 public record CurrentUser(
-        UUID userId, String subject, @Nullable UUID tenantId, Set<Grant> grants, boolean platformAdmin) {
+        UUID userId, String subject, @Nullable UUID tenantId, Set<AccessGrant> grants, boolean platformAdmin)
+        implements AccessGrants {
 
     public List<Role> roles() {
         return grants.stream()
-                .map(Grant::role)
+                .map(AccessGrant::role)
                 .distinct()
                 .sorted(Comparator.naturalOrder())
                 .toList();

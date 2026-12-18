@@ -3,7 +3,6 @@ package com.myschool.shared.internal.web;
 import com.myschool.shared.logging.LogSafe;
 import com.myschool.shared.web.ApiProblem;
 import com.myschool.shared.web.ApiProblemException;
-import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
 import com.myschool.shared.web.RateLimitedException;
 import jakarta.validation.ConstraintViolationException;
@@ -45,9 +44,7 @@ class ProblemExceptionHandler extends ResponseEntityExceptionHandler {
             log.error("API problem {}: {}", ex.getCode(), ex.getMessage());
         }
         ProblemDetail detail = ApiProblem.of(ex.getStatus(), ex.getCode(), path(request));
-        if (ex instanceof FieldValidationException invalid) {
-            ApiProblem.withErrors(detail, invalid.getErrors());
-        }
+        ApiProblem.withErrors(detail, ex.getErrors());
         ResponseEntity<Object> response = problem(detail);
         if (ex instanceof RateLimitedException limited) {
             return ResponseEntity.status(response.getStatusCode())

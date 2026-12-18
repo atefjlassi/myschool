@@ -1,5 +1,6 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getMe } from '@/features/me/data';
+import { DraftScopeProvider } from '@/features/setup/use-form-draft';
 import { AppShell } from '@/features/shell/AppShell';
 import { TenantBanners } from '@/features/shell/TenantBanners';
 import { requireSession } from '@/lib/auth/get-session';
@@ -17,7 +18,8 @@ export default async function AppLayout({ children, params }: LayoutProps<'/[loc
       activeTenantId={session.activeTenantId}
       banners={<TenantBanners me={me} today={todayInTunis()} />}
     >
-      {children}
+      {/* F-101 AC-11: unsaved wizard drafts are keyed per signed-in user. */}
+      <DraftScopeProvider userId={me.user.id}>{children}</DraftScopeProvider>
     </AppShell>
   );
 }

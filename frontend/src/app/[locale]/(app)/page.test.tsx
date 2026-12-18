@@ -1,0 +1,77 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const deps = vi.hoisted(() => ({
+  getMe: vi.fn(),
+  fetchSetupProgress: vi.fn(),
+  requireSession: vi.fn(async () => ({ accessToken: 't' })),
+  redirect: vi.fn((url: string) => {
+    throw Object.assign(new Error('NEXT_REDIRECT'), { digest: `NEXT_REDIRECT;replace;${url}` });
+  }),
+}));
+vi.mock('@/features/me/data', () => ({ getMe: deps.getMe }));
+vi.mock('@/features/setup/data', () => ({ fetchSetupProgress: deps.fetchSetupProgress }));
+vi.mock('@/lib/auth/get-session', () => ({ requireSession: deps.requireSession }));
+vi.mock('@/features/system/data', () => ({ getSystemInfo: async () => ({ version: '1' }) }));
+vi.mock('@/features/shell/HomeContent', () => ({ HomeContent: () => null }));
+vi.mock('@/features/system/SystemInfoCard', () => ({ SystemInfoCard: () => null }));
+vi.mock('next/navigation', () => ({
+  redirect: deps.redirect,
+  unstable_rethrow: (e: unknown) => {
+    if (e instanceof Error && e.message === 'NEXT_REDIRECT') throw e;
+  },
+}));
+
+const props = (locale = 'fr') =>
+  ({
+    params: Promise.resolve({ locale }),
+    searchParams: Promise.resolve({}),
+  }) as unknown as PageProps<'/[locale]'>;
+
+const me = (roles: string[]) => ({ user: { id: 'u' }, roles, activeTenant: null });
+
+describe('home page wizard redirect (F-101 AC-1, design §8.3)', () => {
+  beforeEach(() => {
+    deps.redirect.mockClear();
+    deps.fetchSetupProgress.mockReset();
+  });
+
+  it('an OWNER with unfinished setup goes to /{locale}/setup', async () => {
+    deps.getMe.mockResolvedValue(me(['OWNER']));
+    deps.fetchSetupProgress.mockResolvedValue({ completed: false });
+    const { default: HomePage } = await import('./page');
+    await expect(HomePage(props('ar'))).rejects.toThrow('NEXT_REDIRECT');
+    expect(deps.redirect).toHaveBeenCalledWith('/ar/setup');
+  });
+
+  it('no redirect once setup is done, or for a DIRECTOR (progress not even read)', async () => {
+    const { default: HomePage } = await import('./page');
+    deps.getMe.mockResolvedValue(me(['OWNER']));
+    deps.fetchSetupProgress.mockResolvedValue({ completed: true });
+    await expect(HomePage(props())).resolves.toBeTruthy();
+    deps.getMe.mockResolvedValue(me(['DIRECTOR']));
+    await expect(HomePage(props())).resolves.toBeTruthy();
+    expect(deps.fetchSetupProgress).toHaveBeenCalledTimes(1);
+    expect(deps.redirect).not.toHaveBeenCalled();
+  });
+
+  it('a backend error never blocks the home page', async () => {
+    deps.getMe.mockResolvedValue(me(['OWNER']));
+    deps.fetchSetupProgress.mockRejectedValue(new Error('boom'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { default: HomePage } = await import('./page');
+    await expect(HomePage(props())).resolves.toBeTruthy();
+  });
+
+  it('a login redirect (401 from the API client) is not swallowed', async () => {
+    deps.getMe.mockResolvedValue(me(['OWNER']));
+    deps.fetchSetupProgress.mockRejectedValue(
+      Object.assign(new Error('NEXT_REDIRECT'), { digest: 'NEXT_REDIRECT;replace;/auth/login' }),
+    );
+    const { default: HomePage } = await import('./page');
+    await expect(HomePage(props())).rejects.toMatchObject({
+      digest: 'NEXT_REDIRECT;replace;/auth/login',
+    });
+    expect(deps.redirect).not.toHaveBeenCalled();
+  });
+});

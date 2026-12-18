@@ -2,8 +2,8 @@ package com.myschool.identity.internal.invitation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.myschool.identity.internal.domain.Role;
 import com.myschool.shared.mail.EmailMessage;
+import com.myschool.shared.security.Role;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

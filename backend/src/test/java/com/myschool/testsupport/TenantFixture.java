@@ -53,12 +53,22 @@ public class TenantFixture {
     public static final TestUser PLATFORM_ADMIN = user(5, "admin@test.local", "Platform Admin", true);
     public static final TestUser TEACHER_A = user(6, "teacher.a@test.local", "Teacher A", false);
 
+    /** F-101: DIRECTOR of establishment {@link #ESTABLISHMENT_A1} only (created by {@link #withEstablishments()}). */
+    public static final TestUser DIRECTOR_A1 = user(7, "director.a1@test.local", "Director A1", false);
+
+    /** F-101 establishments ({@link #withEstablishments()}): two in ORG_A, one in ORG_B. */
+    public static final UUID ESTABLISHMENT_A1 = UUID.fromString("00000000-0000-7000-8000-000000000501");
+
+    public static final UUID ESTABLISHMENT_A2 = UUID.fromString("00000000-0000-7000-8000-000000000502");
+    public static final UUID ESTABLISHMENT_B1 = UUID.fromString("00000000-0000-7000-8000-000000000503");
+
     public static final UUID MEMBERSHIP_OWNER_A = membershipId(1);
     public static final UUID MEMBERSHIP_OWNER_B = membershipId(2);
     public static final UUID MEMBERSHIP_SECRETARY_B = membershipId(3);
     public static final UUID MEMBERSHIP_PARENT_A = membershipId(4);
     public static final UUID MEMBERSHIP_PARENT_B = membershipId(5);
     public static final UUID MEMBERSHIP_TEACHER_A = membershipId(6);
+    public static final UUID MEMBERSHIP_DIRECTOR_A1 = membershipId(7);
 
     private final JdbcClient owner;
     private final TransactionTemplate ownerTransaction;
@@ -128,6 +138,84 @@ public class TenantFixture {
         publicInvitationRateLimiter.reset();
         SecurityContextHolder.clearContext();
         TenantTestSupport.clear();
+    }
+
+    /**
+     * F-101 (design 11): establishments {@link #ESTABLISHMENT_A1}, {@link #ESTABLISHMENT_A2} (ORG_A, created
+     * in this order) and {@link #ESTABLISHMENT_B1} (ORG_B), and {@link #DIRECTOR_A1}, a DIRECTOR whose
+     * membership is scoped to ESTABLISHMENT_A1. Call after {@link #reset()}.
+     */
+    public void withEstablishments() {
+        asOwner(() -> {
+            insertEstablishment(ESTABLISHMENT_A1, ORG_A, "Alpha Primaire", "PRIMARY", "now() - interval '2 minutes'");
+            insertEstablishment(ESTABLISHMENT_A2, ORG_A, "Alpha Collège", "PREPARATORY", "now() - interval '1 minute'");
+            insertEstablishment(ESTABLISHMENT_B1, ORG_B, "Beta Primaire", "PRIMARY", "now()");
+            owner.sql("INSERT INTO app_user (id, keycloak_sub, email, display_name) VALUES (?, ?, ?, ?)")
+                    .params(DIRECTOR_A1.id(), DIRECTOR_A1.sub(), DIRECTOR_A1.email(), DIRECTOR_A1.displayName())
+                    .update();
+            owner.sql("INSERT INTO membership (id, tenant_id, user_id, role, establishment_id)"
+                            + " VALUES (?, ?, ?, 'DIRECTOR', ?)")
+                    .params(MEMBERSHIP_DIRECTOR_A1, ORG_A, DIRECTOR_A1.id(), ESTABLISHMENT_A1)
+                    .update();
+            return null;
+        });
+        userProvisioner.invalidateAll();
+        membershipAuthorities.evictAll();
+    }
+
+    /** Ids of one row in each F-101 structure table (see {@link #insertStructure}). */
+    public record StructureIds(
+            UUID establishmentId, UUID yearId, UUID termId, UUID offeredLevelId, UUID classId, UUID serviceId) {}
+
+    /**
+     * Inserts (owner connection, RLS bypass) a year 2026-2027 with term 1, offered level PRIMARY_1, class
+     * "1B1", service "Cantine" and the ACADEMIC_YEAR setup step for {@code establishmentId} of
+     * {@code tenantId}.
+     */
+    public StructureIds insertStructure(UUID tenantId, UUID establishmentId) {
+        StructureIds ids = new StructureIds(
+                establishmentId,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID());
+        asOwner(() -> {
+            owner.sql("INSERT INTO academic_year (id, tenant_id, establishment_id, label, start_date, end_date)"
+                            + " VALUES (?, ?, ?, '2026-2027', DATE '2026-09-15', DATE '2027-06-30')")
+                    .params(ids.yearId(), tenantId, establishmentId)
+                    .update();
+            owner.sql("INSERT INTO term (id, tenant_id, establishment_id, academic_year_id, ordinal, start_date,"
+                            + " end_date) VALUES (?, ?, ?, ?, 1, DATE '2026-09-15', DATE '2026-12-19')")
+                    .params(ids.termId(), tenantId, establishmentId, ids.yearId())
+                    .update();
+            owner.sql("INSERT INTO offered_level (id, tenant_id, establishment_id, academic_year_id, catalog_level_id,"
+                            + " catalog_version, label_fr, label_ar, short_code, sort_order)"
+                            + " VALUES (?, ?, ?, ?, ?::uuid, 1, '1ère année de base', 'السنة الأولى أساسي', '1B', 400)")
+                    .params(ids.offeredLevelId(), tenantId, establishmentId, ids.yearId(), CatalogIds.PRIMARY_1)
+                    .update();
+            owner.sql("INSERT INTO school_class (id, tenant_id, establishment_id, academic_year_id, offered_level_id,"
+                            + " name) VALUES (?, ?, ?, ?, ?, '1B1')")
+                    .params(ids.classId(), tenantId, establishmentId, ids.yearId(), ids.offeredLevelId())
+                    .update();
+            owner.sql("INSERT INTO school_service (id, tenant_id, establishment_id, type, name_fr)"
+                            + " VALUES (?, ?, ?, 'CANTEEN', 'Cantine')")
+                    .params(ids.serviceId(), tenantId, establishmentId)
+                    .update();
+            owner.sql("INSERT INTO setup_progress (tenant_id, establishment_id, step, completed_at)"
+                            + " VALUES (?, ?, 'ACADEMIC_YEAR', now())")
+                    .params(tenantId, establishmentId)
+                    .update();
+            return null;
+        });
+        return ids;
+    }
+
+    private void insertEstablishment(UUID id, UUID tenantId, String nameFr, String cycle, String createdAt) {
+        owner.sql("INSERT INTO establishment (id, tenant_id, name_fr, cycles, created_at) VALUES (?, ?, ?,"
+                        + " ARRAY[?]::varchar[], " + createdAt + ")")
+                .params(id, tenantId, nameFr, cycle)
+                .update();
     }
 
     /** {@code Authorization} header value for {@code user}; {@code tenantId} null = no claim. */

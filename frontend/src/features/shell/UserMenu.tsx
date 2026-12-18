@@ -15,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { clearAllDrafts } from '@/features/setup/use-form-draft';
 import { PLATFORM_CONSOLE_PATH } from './nav-items';
 
 function initials(name: string): string {
@@ -89,7 +90,14 @@ export function UserMenu({
               {t('platformConsole')}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem data-testid="logout" onClick={() => formRef.current?.requestSubmit()}>
+          <DropdownMenuItem
+            data-testid="logout"
+            onClick={() => {
+              // F-101 AC-11: unsaved wizard drafts never outlive the session.
+              clearAllDrafts();
+              formRef.current?.requestSubmit();
+            }}
+          >
             <LogOutIcon className="rtl:rotate-180" />
             {t('logout')}
           </DropdownMenuItem>

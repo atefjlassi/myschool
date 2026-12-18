@@ -31,7 +31,7 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Nav: Marks | Notes | الأعداد | Sidebar placeholder (R2) |
 | Nav: Absences | Absences | الغيابات | Sidebar placeholder (R2) |
 | OfferedLevel | Niveau ouvert | المستوى المفتوح | A catalog level the establishment offers this year |
-| Service | Service / Prestation | خدمة | Cantine, transport, garderie, étude, club |
+| Service (`SchoolService`) | Service / Prestation | خدمة | Cantine, transport, garderie, étude, club; code name `SchoolService` (module `finance`, F-101) because `Service` clashes with Spring |
 | Subscription | Abonnement | اشتراك | Student × service × period |
 | Matricule | Matricule | المعرف | Student number, unique per organization |
 | OpeningBalance | Solde d'ouverture | الرصيد الافتتاحي | Paid/owed amounts before onboarding mid-year |

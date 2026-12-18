@@ -16,9 +16,9 @@ import static org.mockito.BDDMockito.willReturn;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.myschool.identity.internal.domain.AccountBindings;
-import com.myschool.identity.internal.domain.Role;
 import com.myschool.identity.internal.invitation.PublicInvitationService;
 import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
+import com.myschool.shared.security.Role;
 import com.myschool.shared.tenant.TenantScope;
 import com.myschool.testsupport.InvitationFixture;
 import com.myschool.testsupport.Json;

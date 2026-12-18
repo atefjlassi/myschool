@@ -7,9 +7,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.github.benmanes.caffeine.cache.Ticker;
-import com.myschool.identity.internal.domain.Grant;
 import com.myschool.identity.internal.domain.MembershipQueries;
-import com.myschool.identity.internal.domain.Role;
+import com.myschool.shared.security.AccessGrant;
+import com.myschool.shared.security.Role;
 import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
@@ -36,12 +36,12 @@ class MembershipAuthoritiesCacheTest {
     // AC-9
     @Test
     void load_sameKeyTwice_queriesOnce() {
-        given(queries.activeGrants(USER, TENANT_A)).willReturn(Set.of(new Grant(Role.OWNER, null)));
+        given(queries.activeGrants(USER, TENANT_A)).willReturn(Set.of(new AccessGrant(Role.OWNER, null)));
 
-        Set<Grant> first = authorities.load(USER, TENANT_A);
-        Set<Grant> second = authorities.load(USER, TENANT_A);
+        Set<AccessGrant> first = authorities.load(USER, TENANT_A);
+        Set<AccessGrant> second = authorities.load(USER, TENANT_A);
 
-        assertThat(first).containsExactly(new Grant(Role.OWNER, null));
+        assertThat(first).containsExactly(new AccessGrant(Role.OWNER, null));
         assertThat(second).isEqualTo(first);
         verify(queries, times(1)).activeGrants(USER, TENANT_A);
     }
@@ -49,7 +49,7 @@ class MembershipAuthoritiesCacheTest {
     // AC-9: key is (userId, tenantId)
     @Test
     void load_otherTenant_queriesSeparately() {
-        given(queries.activeGrants(USER, TENANT_A)).willReturn(Set.of(new Grant(Role.TEACHER, null)));
+        given(queries.activeGrants(USER, TENANT_A)).willReturn(Set.of(new AccessGrant(Role.TEACHER, null)));
         given(queries.activeGrants(USER, TENANT_B)).willReturn(Set.of());
 
         assertThat(authorities.load(USER, TENANT_A)).hasSize(1);
@@ -74,7 +74,7 @@ class MembershipAuthoritiesCacheTest {
     @Test
     void load_after60Seconds_reloads() {
         given(queries.activeGrants(USER, TENANT_A))
-                .willReturn(Set.of(new Grant(Role.OWNER, null)))
+                .willReturn(Set.of(new AccessGrant(Role.OWNER, null)))
                 .willReturn(Set.of());
 
         assertThat(authorities.load(USER, TENANT_A)).isNotEmpty();
@@ -89,7 +89,7 @@ class MembershipAuthoritiesCacheTest {
     // AC-9: eviction hook for the future MembershipChanged listener
     @Test
     void evict_cachedKey_reloadsOnNextCall() {
-        given(queries.activeGrants(USER, TENANT_A)).willReturn(Set.of(new Grant(Role.OWNER, null)));
+        given(queries.activeGrants(USER, TENANT_A)).willReturn(Set.of(new AccessGrant(Role.OWNER, null)));
 
         authorities.load(USER, TENANT_A);
         authorities.evict(USER, TENANT_A);

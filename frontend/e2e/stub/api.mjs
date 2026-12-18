@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { jwtVerify } from 'jose';
 import { accountByEmail, bindingAllows, sha256, state } from './data.mjs';
 import { ISSUER, publicKey } from './oidc.mjs';
+import { handleSetup } from './setup.mjs';
 
 const APP_URL = process.env.STUB_APP_URL ?? 'http://localhost:3100';
 const DAY = 86_400_000;
@@ -718,6 +719,9 @@ export async function handleApi(req, res, url) {
     await handlePlatform(req, res, url, auth);
     return true;
   }
+
+  // F-101: organization profile, catalog, establishments, academic structure, setup progress.
+  if (await handleSetup(req, res, url, auth)) return true;
 
   if (route === 'GET /api/v1/me') {
     json(res, 200, currentUser(auth));

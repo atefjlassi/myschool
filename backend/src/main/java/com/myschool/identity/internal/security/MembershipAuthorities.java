@@ -3,8 +3,8 @@ package com.myschool.identity.internal.security;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Ticker;
-import com.myschool.identity.internal.domain.Grant;
 import com.myschool.identity.internal.domain.MembershipQueries;
+import com.myschool.shared.security.AccessGrant;
 import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
@@ -24,9 +24,9 @@ public class MembershipAuthorities {
     record Key(UUID userId, UUID tenantId) {}
 
     private final MembershipQueries membershipQueries;
-    private final Cache<Key, Set<Grant>> cache;
+    private final Cache<Key, Set<AccessGrant>> cache;
 
-    public static Cache<Key, Set<Grant>> newCache(Ticker ticker) {
+    public static Cache<Key, Set<AccessGrant>> newCache(Ticker ticker) {
         return Caffeine.newBuilder()
                 .expireAfterWrite(TTL)
                 .maximumSize(MAX_ENTRIES)
@@ -34,7 +34,7 @@ public class MembershipAuthorities {
                 .build();
     }
 
-    public Set<Grant> load(UUID userId, UUID tenantId) {
+    public Set<AccessGrant> load(UUID userId, UUID tenantId) {
         return cache.get(
                 new Key(userId, tenantId), key -> Set.copyOf(membershipQueries.activeGrants(userId, tenantId)));
     }

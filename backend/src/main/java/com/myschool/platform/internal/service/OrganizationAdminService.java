@@ -300,14 +300,14 @@ public class OrganizationAdminService {
         return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    private static <T> T required(String field, @Nullable T value) {
+    static <T> T required(String field, @Nullable T value) {
         if (value == null) {
             throw new FieldValidationException(field, ProblemCodes.VALIDATION_REQUIRED);
         }
         return value;
     }
 
-    private static @Nullable String taxId(@Nullable String value) {
+    static @Nullable String taxId(@Nullable String value) {
         String taxId = trimToNull(value);
         if (taxId == null) {
             return null;
@@ -319,7 +319,7 @@ public class OrganizationAdminService {
         return taxId;
     }
 
-    private static String phone(@Nullable String value) {
+    static String phone(@Nullable String value) {
         String phone = required(OrganizationPatch.PHONE, trimToNull(value));
         if (!PHONE.matcher(phone).matches()) {
             throw new FieldValidationException(OrganizationPatch.PHONE, ProblemCodes.VALIDATION_FORMAT);
@@ -327,7 +327,7 @@ public class OrganizationAdminService {
         return phone;
     }
 
-    private static @Nullable String email(@Nullable String value) {
+    static @Nullable String email(@Nullable String value) {
         String email = trimToNull(value);
         return email == null ? null : email.toLowerCase(Locale.ROOT);
     }

@@ -1,0 +1,40 @@
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { requireSetupAccess } from '@/features/setup/data';
+import { SubNav } from '@/features/setup/SubNav';
+
+/**
+ * Settings (AC-9, design §8.1): `OWNER` or `DIRECTOR`; the organization tab is the owner's only
+ * (AC-10). The same forms as the wizard, without the stepper.
+ */
+export default async function SettingsLayout({
+  children,
+  params,
+}: LayoutProps<'/[locale]/settings'>) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const { isOwner } = await requireSetupAccess();
+  const t = await getTranslations('settings');
+  const items = [
+    ...(isOwner
+      ? [
+          {
+            href: '/settings/organization',
+            label: t('tabs.organization'),
+            testId: 'settings-tab-organization',
+          },
+        ]
+      : []),
+    {
+      href: '/settings/establishments',
+      label: t('tabs.establishments'),
+      testId: 'settings-tab-establishments',
+    },
+  ];
+  return (
+    <div className="flex flex-col gap-6" data-testid="settings-page">
+      <h1 className="text-title-lg font-semibold text-gray-800 dark:text-white/90">{t('title')}</h1>
+      <SubNav label={t('title')} items={items} />
+      <div className="flex min-w-0 flex-col gap-6">{children}</div>
+    </div>
+  );
+}

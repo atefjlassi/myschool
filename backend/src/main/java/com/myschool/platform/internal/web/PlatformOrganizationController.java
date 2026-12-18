@@ -9,6 +9,7 @@ import com.myschool.api.model.OrganizationStatusChangeRequest;
 import com.myschool.api.model.OrganizationUpdateRequest;
 import com.myschool.platform.internal.service.OrganizationAdminService;
 import com.myschool.platform.internal.service.OrganizationView;
+import com.myschool.shared.web.PresentFieldsAdvice;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;

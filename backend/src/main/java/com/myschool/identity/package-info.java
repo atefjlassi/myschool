@@ -3,7 +3,9 @@
  *
  * <p>Other modules may only use types in this root package or its published events.
  */
-@ApplicationModule(displayName = "Identity")
+@ApplicationModule(
+        displayName = "Identity",
+        allowedDependencies = {"platform", "shared"})
 package com.myschool.identity;
 
 import org.springframework.modulith.ApplicationModule;

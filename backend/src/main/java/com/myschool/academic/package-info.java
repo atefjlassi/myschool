@@ -3,7 +3,9 @@
  *
  * <p>Other modules may only use types in this root package or its published events.
  */
-@ApplicationModule(displayName = "Academic")
+@ApplicationModule(
+        displayName = "Academic",
+        allowedDependencies = {"platform", "shared"})
 package com.myschool.academic;
 
 import org.springframework.modulith.ApplicationModule;

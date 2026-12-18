@@ -1,5 +1,6 @@
 package com.myschool.identity.internal.domain;
 
+import com.myschool.shared.security.Role;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

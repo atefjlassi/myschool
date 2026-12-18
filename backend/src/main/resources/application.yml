@@ -60,6 +60,9 @@ myschool:
     brevo:
       api-key: ${BREVO_API_KEY:}
       base-url: https://api.brevo.com
+  # F-101 design 6.2: terms per academic year, platform-wide (the database allows 1..6)
+  academic:
+    terms-per-year: 3
   invitation:
     validity: P7D
     account-email-lifespan: PT24H
