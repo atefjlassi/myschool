@@ -2,6 +2,17 @@
 
 All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), grouped by release (see `docs/product/roadmap.md`).
 
+## [Unreleased] — R1 "Inscriptions & Paiements" (in progress)
+
+### Added
+- **F-101 Establishments & academic structure: setup wizard** ([#14](https://github.com/atefjlassi/myschool/pull/14); ADR-0014)
+  - Setup wizard with resume: organization profile, establishments, academic year and terms (copy from another establishment), offered levels and sections from the Tunisian reference catalog (FR/AR), bulk class creation, services; Settings pages to edit everything afterwards.
+  - Establishment scope: a director only reaches their own establishment(s); composite tenant foreign keys on every tenant table.
+  - **FR :** Assistant de démarrage : établissements, année scolaire, niveaux et sections du programme tunisien, classes et services.
+
+### Documentation
+- UML-style architecture diagrams (Mermaid) in `docs/architecture/`: system context, backend modules, use cases, domain model, sequences, state machines.
+
 ## [Unreleased] — R0 Foundation
 
 **FR :** Socle technique du projet : backend, frontend, environnement local et intégration continue.

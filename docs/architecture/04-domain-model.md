@@ -1,0 +1,166 @@
+# 4. Domain model (class diagram)
+
+Entities as persisted (Flyway migrations up to `V202612171160`). Audit columns (`created_*`, `updated_*`) and `version` are left out. Stereotypes:
+- **«tenant»**: has `tenant_id`, Hibernate `@TenantId`, RLS `ENABLE + FORCE` (ADR-0002, ADR-0009). Links between tenant tables include `tenant_id` on both sides (ADR-0014).
+- **«global»**: no tenant; either platform-owned or a read-only reference catalog.
+- **«guard»**: bookkeeping maintained by database triggers; the app role cannot read it (ADR-0013).
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Organization {
+        «global»
+        UUID id
+        String slug
+        String legalNameFr
+        String legalNameAr
+        String taxId
+        String phone, email
+        String addressFr, addressAr
+        OrganizationStatus status
+        Integer planMaxStudents
+        LocalDate planExpiresOn
+    }
+    class AppUser {
+        «global»
+        UUID id
+        String keycloakSub
+        String email
+        String displayName
+        String preferredLocale
+    }
+    class Membership {
+        «tenant»
+        Role role
+        UUID establishmentId [0..1]
+        MembershipStatus status
+    }
+    class Invitation {
+        «tenant»
+        String email
+        Role role
+        String language
+        String tokenHash
+        InvitationStatus status
+        Instant expiresAt
+        int sentCount
+        Instant accountEmailSentAt
+    }
+    class AccountBinding {
+        «guard»
+        int tenantCount
+        UUID staffTenantId [0..1]
+    }
+    class AuditEvent {
+        «global, append-only»
+        Instant occurredAt
+        String actorType
+        UUID actorUserId
+        UUID tenantId [0..1]
+        String action
+        String outcome
+        String requestId
+    }
+    class Establishment {
+        «tenant»
+        String nameFr
+        String nameAr
+        List~Cycle~ cycles
+        String directorNameFr, directorNameAr
+        String phone
+        String authorizationNumber
+    }
+    class SetupProgress {
+        «tenant»
+        SetupStep step
+        UUID establishmentId [0..1]
+        Instant completedAt
+    }
+    class AcademicYear {
+        «tenant»
+        String label
+        LocalDate startDate
+        LocalDate endDate
+    }
+    class Term {
+        «tenant»
+        short ordinal
+        LocalDate startDate
+        LocalDate endDate
+    }
+    class OfferedLevel {
+        «tenant»
+        String labelFr, labelAr
+        String shortCode
+        int catalogVersion
+        boolean active
+    }
+    class SchoolClass {
+        «tenant»
+        String name
+        Short capacity
+        boolean active
+    }
+    class SchoolService {
+        «tenant»
+        SchoolServiceType type
+        String nameFr, nameAr
+        boolean active
+    }
+    class CatalogCycle {
+        «global, read-only»
+        String code
+        String labelFr, labelAr
+    }
+    class CatalogLevel {
+        «global, read-only»
+        String code
+        String labelFr, labelAr
+        String shortCode
+        String sectionMode
+    }
+    class CatalogSection {
+        «global, read-only»
+        String code
+        String labelFr, labelAr
+    }
+
+    Organization "1" *-- "0..*" Establishment : tenant
+    Organization "1" *-- "0..*" Membership : tenant
+    Organization "1" *-- "0..*" Invitation : tenant
+    Organization "1" *-- "0..*" SetupProgress : tenant
+    AppUser "1" -- "0..*" Membership : holds
+    AppUser "1" -- "0..1" AccountBinding : guarded by
+    Invitation "0..*" --> "0..1" AppUser : acceptedBy
+    Membership "0..*" --> "0..1" Establishment : scoped to (null = all)
+    Establishment "1" *-- "0..*" AcademicYear
+    Establishment "1" *-- "0..*" SchoolService
+    Establishment "1" -- "0..*" SetupProgress : per-establishment steps
+    AcademicYear "1" *-- "1..6" Term : ordinal (3 by default)
+    AcademicYear "1" *-- "0..*" OfferedLevel
+    OfferedLevel "1" *-- "0..*" SchoolClass
+    OfferedLevel "0..*" --> "1" CatalogLevel : copied from
+    OfferedLevel "0..*" --> "0..1" CatalogSection : copied from
+    CatalogCycle "1" *-- "1..*" CatalogLevel
+    CatalogLevel "0..*" -- "0..*" CatalogSection : allowed pairs
+```
+
+**Enumerations**
+
+| Enum | Values |
+|---|---|
+| `Role` | staff: `OWNER`, `DIRECTOR`, `SECRETARY`, `ACCOUNTANT`, `TEACHER`; family: `PARENT`, `STUDENT` |
+| `OrganizationStatus` | `TRIAL`, `ACTIVE`, `SUSPENDED`, `ARCHIVED` (see diagram 6) |
+| `InvitationStatus` | `PENDING`, `ACCEPTED`, `REVOKED` (+ expired, derived from `expiresAt`) |
+| `MembershipStatus` | `ACTIVE`, `REVOKED` |
+| `Cycle` | `PRESCHOOL`, `PRIMARY`, `PREPARATORY`, `SECONDARY` |
+| `SetupStep` | organization-level: `ORGANIZATION`, `ESTABLISHMENTS`, `DONE`; per establishment: `ACADEMIC_YEAR`, `LEVELS`, `CLASSES`, `SERVICES` |
+| `SchoolServiceType` | `CANTEEN`, `TRANSPORT`, `DAYCARE`, `STUDY`, `CLUB`, `OTHER` |
+
+**Invariants worth knowing**
+- `OWNER` memberships and invitations are organization-wide (`establishmentId` null).
+- An account with a staff role has memberships in **one** organization only; family-only accounts may have several (ADR-0013, enforced by the `AccountBinding` triggers).
+- Class names are unique per academic year (case-insensitive); establishment names per organization; offered level per (year, catalog level, section).
+- Offered levels are **copies** of catalog entries (labels can be edited per school); the catalog itself is versioned (`catalog_release`) and never written by the app.
+- An offered level or class that is referenced cannot be deleted: deactivate it instead (F-101 AC-8).

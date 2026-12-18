@@ -1,0 +1,75 @@
+# 2. Backend modules (component diagram)
+
+Spring Modulith with explicitly annotated modules (ADR-0001). Each arrow is an allowed dependency declared in the module's `package-info.java` and checked by `ModularityTest`. A module exposes only its root package; `internal` packages are private.
+
+```mermaid
+flowchart TB
+    subgraph shared["shared (OPEN)"]
+        direction LR
+        tenant["tenant<br/>TenantContext, TenantScope,<br/>runAsPlatform / runAsPlatformInTenant / runInTenant"]
+        security["security<br/>Role, AccessGrant(s),<br/>establishmentAccess bean"]
+        audit["audit<br/>AuditLog (record, guard)"]
+        web["web<br/>ProblemDetail + codes, PresentFieldsAdvice,<br/>RequestIdFilter, LogSafe"]
+        persistence["persistence<br/>TenantAwareEntity, DataIntegrity"]
+        mailp["mail<br/>SMTP / Brevo senders, FR/AR templates"]
+    end
+
+    subgraph platform["platform"]
+        direction LR
+        org["Organization<br/>(console + owner profile)"]
+        est["Establishment<br/>EstablishmentApi"]
+        setup["SetupProgress<br/>SetupStepRequirement (SPI)"]
+    end
+
+    subgraph identity["identity"]
+        direction LR
+        user["AppUser, Membership,<br/>CurrentUser (implements AccessGrants)"]
+        inv["Invitations<br/>(console + public)"]
+        kcclient["Keycloak admin client"]
+        binding["AccountBindings<br/>(ADR-0013 guard)"]
+    end
+
+    subgraph academic["academic"]
+        direction LR
+        catalog["Reference catalog<br/>(global, read-only)"]
+        structure["AcademicYear, Term,<br/>OfferedLevel, SchoolClass<br/>AcademicStructureApi"]
+        spi["SetupStepRequirement impl<br/>ACADEMIC_YEAR, LEVELS, CLASSES"]
+    end
+
+    subgraph finance["finance"]
+        svc["SchoolService<br/>SchoolServiceApi"]
+    end
+
+    subgraph later["Placeholders (no code yet)"]
+        direction LR
+        student["student"]
+        grading["grading"]
+        attendance["attendance"]
+        communication["communication"]
+    end
+
+    platform --> shared
+    identity --> platform
+    identity --> shared
+    academic --> platform
+    academic --> shared
+    finance --> platform
+    finance --> shared
+    spi -. "implements SPI<br/>(no platform → academic edge)" .-> setup
+    later -.-> shared
+```
+
+**Rules visible here**
+- `platform` depends on nothing but `shared`, so every module may depend on it (establishments live there for that reason, ADR-0014 §3).
+- `platform` asks `academic` whether a setup step is satisfied through the `SetupStepRequirement` SPI, so there is no dependency cycle.
+- Cross-tenant work goes through `TenantContext` only (`runAsPlatform*` for platform admins, `runInTenant` for invitation acceptance; callers restricted by ArchUnit, ADR-0011).
+- Every endpoint with `{establishmentId}` is guarded by `@establishmentAccess.can(...)` (ADR-0014 §1; ArchUnit + contract-driven IT).
+
+**Public APIs between modules**
+
+| Provider | API | Used by |
+|---|---|---|
+| `platform` | `EstablishmentApi` (`findSummary`, `findAll`, `exists`, `lock`), `Cycle`, `SetupStep`, `SetupStepRequirement` | `academic`, `finance`, `identity` |
+| `academic` | `AcademicStructureApi` (`currentYear`, `offeredLevels`, `classes`, `findClass`) | F-103 enrollment, F-109 import (later) |
+| `finance` | `SchoolServiceApi.findActive` | F-104 fee plans (later) |
+| `shared` | `TenantContext`, `AuditLog`, `EstablishmentAccess`, `Role` | everyone |

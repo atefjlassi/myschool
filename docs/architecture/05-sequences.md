@@ -1,0 +1,133 @@
+# 5. Sequence diagrams
+
+## 5.1 Login (BFF, OIDC code + PKCE)
+ADR-0008. Tokens never reach the browser.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User (browser)
+    participant N as Next.js BFF
+    participant K as Keycloak
+    participant A as Spring API
+
+    U->>N: GET /fr (no session)
+    N-->>U: 302 /auth/login (returnTo kept)
+    U->>N: GET /auth/login
+    N->>N: create PKCE verifier + state + nonce (short-lived cookie)
+    N-->>U: 302 Keycloak authorize (client myschool-web, ui_locales=fr)
+    U->>K: login form (password policy, FR/AR theme)
+    K-->>U: 302 /auth/callback?code&state
+    U->>N: GET /auth/callback
+    N->>K: token request (code + verifier, client secret)
+    K-->>N: access token (tenant_id claim), refresh token, id token
+    N->>A: GET /api/v1/me (Bearer)
+    A-->>N: user, active organization, roles, organizations
+    N-->>U: Set-Cookie __Host-myschool_session (encrypted JWE), 302 returnTo
+    Note over N,K: proxy.ts refreshes the access token before expiry,<br/>a tenant switch = set active_tenant_id attribute + refresh
+```
+
+## 5.2 One API request through tenant isolation
+ADR-0002, ADR-0009, ADR-0014. The tenant comes only from the JWT.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant N as Next.js (Server Action)
+    participant F as Security filters
+    participant C as Controller
+    participant S as Service
+    participant T as TenantAwareJpaTransactionManager
+    participant DB as PostgreSQL (RLS)
+
+    N->>F: PUT /api/v1/establishments/{id}/academic-years/{yearId}<br/>Bearer JWT, X-Request-Id
+    F->>F: validate JWT, read tenant_id claim
+    F->>F: load memberships → AccessGrants (cached 60 s)
+    F->>C: authenticated principal (CurrentUser)
+    C->>C: @PreAuthorize @establishmentAccess.can(#establishmentId, 'OWNER','DIRECTOR')
+    alt director of another establishment
+        C-->>N: 403 auth.forbidden
+    end
+    C->>S: replaceYear(...)
+    S->>T: begin transaction
+    T->>DB: set_config app.tenant_id / app.user_id / app.platform (transaction-local)
+    S->>DB: SELECT ... FOR UPDATE establishment (serialize overlap check)
+    S->>DB: UPDATE academic_year, terms (version check)
+    DB->>DB: RLS policy tenant_isolation filters every row
+    S->>T: commit (settings reset automatically)
+    S-->>C: result
+    C-->>N: 200 JSON  (errors: RFC 9457 ProblemDetail with i18n code)
+```
+
+## 5.3 Owner invitation, end to end
+F-004, ADR-0011, ADR-0013.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as Platform admin
+    actor I as Invitee
+    participant N as Next.js BFF
+    participant A as Spring API
+    participant K as Keycloak
+    participant M as Mail
+    participant DB as PostgreSQL
+
+    P->>N: console: invite owner (email, language)
+    N->>A: POST /platform/organizations/{id}/invitations
+    A->>DB: organization open? (TRIAL / ACTIVE)
+    A->>K: find user by email (Admin API)
+    A->>DB: account_binding_allows(user, tenant, OWNER)?
+    alt bound to another organization
+        A-->>N: 409 invitation.accountInOtherOrganization
+    end
+    A->>DB: runAsPlatformInTenant: INSERT invitation (SHA-256 token hash), audit
+    A->>M: invitation email (FR/AR) with link /{lang}/invitations/{token}
+    A-->>N: 201 + one-time link (shown once)
+
+    I->>N: open link (public page, per-IP rate limit, Referrer-Policy strict-origin)
+    N->>A: GET /invitations/{token} (preview)
+    A-->>N: organization name, role, expiry
+    I->>N: "Créer mon compte"
+    N->>A: POST /invitations/{token}/account
+    A->>DB: lock invitation, check token, status, 5-min cooldown, reserve
+    A->>K: create user (no password), execute-actions-email<br/>(client myschool-invitations, redirect to /accept)
+    K->>M: "choose your password" email
+    I->>K: set profile + password (policy enforced)
+    K-->>I: redirect /{lang}/invitations/{token}/accept
+    I->>N: accept page → normal login (5.1) → back to accept
+    N->>A: POST /invitations/{token}/accept (Bearer)
+    A->>DB: runInTenant: lock invitation, recheck, account_binding_allows,<br/>INSERT membership OWNER (trigger updates account_binding), mark ACCEPTED, audit
+    A-->>N: 200
+    N->>A: POST /me/active-tenant → Keycloak attribute
+    N->>K: refresh token (new tenant_id)
+    N-->>I: redirect /{lang}/setup (wizard, 5.4)
+```
+
+## 5.4 Setup wizard step (resume and completion)
+F-101.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Owner
+    participant N as Next.js BFF
+    participant A as Spring API
+    participant P as platform (SetupProgressService)
+    participant Ac as academic (SPI impl)
+
+    O->>N: GET /fr (home)
+    N->>A: GET /setup-progress
+    A-->>N: nextStep = {ACADEMIC_YEAR, establishmentId}
+    N-->>O: redirect /fr/setup/{establishmentId}/academic-year
+    O->>N: submit year + 3 terms (Server Action, zod)
+    N->>A: POST /establishments/{id}/academic-years
+    A-->>N: 201 (or 400 field errors terms[i].startDate ...)
+    N->>A: POST /setup-progress/completed-steps {ACADEMIC_YEAR, establishmentId}
+    A->>P: completeStep
+    P->>Ac: SetupStepRequirement.isSatisfied(establishmentId)?
+    Ac-->>P: true (a year exists)
+    P-->>A: progress with next step LEVELS
+    A-->>N: 200
+    N-->>O: navigate to /fr/setup/{id}/levels (draft cleared)
+```
