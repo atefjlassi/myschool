@@ -18,7 +18,7 @@ Goal: an owner can onboard mid-year, enroll students and know exactly who owes w
 Onboarding is **assisted** (we create the organization); self-serve signup is "Later".
 | ID | Feature | Status |
 |---|---|---|
-| F-101 | Establishments & academic structure: setup wizard from the Tunisian template | in-progress |
+| F-101 | Establishments & academic structure: setup wizard from the Tunisian template | done |
 | F-102 | Families, students & guardians (bilingual) | idea |
 | F-109 | Excel import (families + students) with preview and error report | approved |
 | F-103 | Enrollment into classes | idea |
