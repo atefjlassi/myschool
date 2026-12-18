@@ -1,7 +1,7 @@
 # F-007 — Branded login pages
 
 - **Release:** R0 (platform polish)
-- **Status:** spec — derived from the approved F-007 design (Gate 1b, 2026-12-19); awaiting user approval
+- **Status:** approved (2026-12-19) — derived from the approved F-007 design (Gate 1b, 2026-12-19)
 - **Modules:** Keycloak theme `myschool` (login + email) under `docker/keycloak/themes/myschool/`, realm settings (`docker/keycloak/myschool-realm.json`); frontend BFF `/auth/callback` (language carry-over); e2e (full stack). No backend module, no database change.
 - **Builds on:** F-002 (Keycloak login via BFF, AC-13 FR/AR login theme, AC-18 logout), F-004 (AC-14…16 password reset, policy, emails; §6.4 account setup), F-006 — ADR-0003, ADR-0004, ADR-0008, ADR-0011, ADR-0012
 - **Design (binding):** `docs/design/F-007-login-pages/README.md` (direction **B, split screen**; decisions Q1–Q15 of Gate 1b) and `docs/design/F-007-login-pages/prototype.html`
