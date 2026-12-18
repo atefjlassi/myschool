@@ -9,6 +9,8 @@ SaaS for **private school owners in Tunisia**. One platform, many schools. UI in
 - `docs/features/` — one spec per feature. Code is written only from an approved spec.
 - `docs/adr/` — architecture decisions. Don't contradict an ADR; propose a new one.
 - `docs/api/openapi.yaml` — the API contract. Source of truth between backend and frontend.
+- `docs/testing/manual-test-scenarios.md` — hand-run scenarios per feature (IDs `MT-Fxxx-nn`). Each feature PR adds or updates its scenarios.
+- `docs/architecture/` — UML-style diagrams (Mermaid). Update them when a feature changes what they show.
 
 ## Non-negotiables
 1. **Tenant isolation.** Every tenant-owned table has `tenant_id`. Every query is tenant-scoped (Hibernate `@TenantId`). A cross-tenant leak is a P0 bug. See ADR-0002.
