@@ -116,6 +116,32 @@ class SchoolServiceControllerIT {
         assertProblem(api.delete(item + "?version=1", OWNER_A, ORG_A), HttpStatus.NOT_FOUND, "service.notFound");
     }
 
+    // Review fix: an explicit null on type, nameFr or active -> 400 validation.required; nothing changed
+    @Test
+    void update_explicitNullOnRequired_400() {
+        JsonNode created = api.postJson(uri, Map.of("type", "CLUB", "nameFr", "Club"), OWNER_A, ORG_A);
+        String item = uri + "/" + created.get("id").asString();
+
+        for (String field : java.util.List.of("type", "nameFr", "active")) {
+            Map<String, Object> patch = new HashMap<>();
+            patch.put("version", 0);
+            patch.put(field, null);
+
+            MvcTestResult result = api.patch(item, patch, OWNER_A, ORG_A);
+
+            assertProblem(result, HttpStatus.BAD_REQUEST, "request.invalid");
+            assertThat(Json.body(result).get("errors").toString())
+                    .as(field)
+                    .contains("{\"field\":\"" + field + "\",\"code\":\"validation.required\"}");
+        }
+        assertThat(Json.body(api.get(uri, OWNER_A, ORG_A))
+                        .get("content")
+                        .get(0)
+                        .get("version")
+                        .asLong())
+                .isZero();
+    }
+
     // AC-10 / AC-12: scope and isolation
     @Test
     void scopeAndIsolation() {

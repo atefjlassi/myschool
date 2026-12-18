@@ -1006,8 +1006,10 @@ paths:
       description: |
         Takes the desired selection; in one transaction the server creates the missing
         level/section pairs (copied from the catalog with its FR/AR labels, short code and
-        `catalogVersion`), reactivates inactive selected pairs and deletes unselected ones. No
-        `version`: the last write wins. Field errors on `levels[i]`: `catalog.unknownLevel`,
+        `catalogVersion`) and deletes unselected ones. Pairs already offered are left untouched,
+        including their `active` flag and `version`: an inactive pair stays inactive (reactivate it with
+        `PATCH {active: true}`). No `version`: the last write wins; two concurrent saves inserting the
+        same pair answer `409 resource.conflict` for the loser. Field errors on `levels[i]`: `catalog.unknownLevel`,
         `offeredLevel.sectionRequired`, `offeredLevel.sectionNotAllowed`. An unselected pair that
         has classes fails the whole request with `409 offeredLevel.inUse` and
         `errors[{field: "offeredLevels[<id>]", code: "offeredLevel.inUse"}]` (deactivate it instead).
@@ -1047,7 +1049,8 @@ paths:
       operationId: updateOfferedLevel
       summary: Rename, re-code, deactivate or reactivate an offered level
       description: |
-        Absent properties are unchanged. `version` is required. Deactivating also deactivates the
+        Absent properties are unchanged; an explicit `null` is `400 validation.required`. `version`
+        is required. Deactivating also deactivates the
         level's classes in the same transaction; reactivating does not cascade.
       tags: [offered-levels]
       x-roles: [OWNER, DIRECTOR]
@@ -1170,7 +1173,10 @@ paths:
       summary: Rename a class, change its capacity, deactivate or reactivate it
       description: |
         Merge semantics; `capacity: null` clears it. `version` is required. Renaming runs the same
-        duplicate check as the creation (`409 class.duplicateName`, field `name`).
+        duplicate check as the creation (`409 class.duplicateName`, field `name`). Reactivating a
+        class (`active: true`) whose offered level is inactive answers `400` with field `active` and
+        code `class.offeredLevelInvalid`. An explicit `null` on `name` or `active` is
+        `validation.required`.
       tags: [school-classes]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -1283,7 +1289,9 @@ paths:
     patch:
       operationId: updateSchoolService
       summary: Update a service (partial update)
-      description: 'Merge semantics; `nameAr: null` clears it. `version` is required.'
+      description: |
+        Merge semantics; `nameAr: null` clears it; an explicit `null` on `type`, `nameFr` or `active`
+        is `400 validation.required`. `version` is required.
       tags: [school-services]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true

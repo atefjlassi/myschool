@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** {@link EstablishmentApi} over the current tenant's establishments. */
@@ -34,6 +35,12 @@ class EstablishmentDirectory implements EstablishmentApi {
     @Override
     public boolean exists(UUID establishmentId) {
         return repository.existsById(establishmentId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lock(UUID establishmentId) {
+        return repository.findForUpdateById(establishmentId).isPresent();
     }
 
     static EstablishmentSummary summary(Establishment e) {

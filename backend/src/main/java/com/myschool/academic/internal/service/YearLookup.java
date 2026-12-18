@@ -27,6 +27,13 @@ class YearLookup {
         }
     }
 
+    /** Like {@link #requireEstablishment} and locks the establishment row until the end of the transaction. */
+    void lockEstablishment(UUID establishmentId) {
+        if (!establishmentApi.lock(establishmentId)) {
+            throw ApiProblemException.notFound(ProblemCodes.ESTABLISHMENT_NOT_FOUND);
+        }
+    }
+
     AcademicYear requireYear(UUID establishmentId, UUID academicYearId) {
         requireEstablishment(establishmentId);
         return academicYearRepository

@@ -47,7 +47,12 @@ class CompositeTenantFkIT {
                                EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.conrelid
                                         AND a.attname = 'tenant_id' AND a.attnum = ANY (c.conkey)) AS child_has,
                                EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.confrelid
-                                        AND a.attname = 'tenant_id' AND a.attnum = ANY (c.confkey)) AS parent_has
+                                        AND a.attname = 'tenant_id' AND a.attnum = ANY (c.confkey)) AS parent_has,
+                               array_position(c.conkey, (SELECT a.attnum FROM pg_attribute a WHERE a.attrelid = c.conrelid
+                                                           AND a.attname = 'tenant_id'))
+                                 = array_position(c.confkey, (SELECT a.attnum FROM pg_attribute a
+                                                               WHERE a.attrelid = c.confrelid
+                                                                 AND a.attname = 'tenant_id')) AS aligned
                           FROM pg_constraint c
                          WHERE c.contype = 'f'
                            AND c.connamespace = 'public'::regnamespace
@@ -72,7 +77,9 @@ class CompositeTenantFkIT {
                 .allSatisfy(row -> assertThat(row)
                         .as(row.get("conname") + " " + row.get("child") + " -> " + row.get("parent"))
                         .containsEntry("child_has", true)
-                        .containsEntry("parent_has", true));
+                        .containsEntry("parent_has", true)
+                        // tenant_id must reference tenant_id (same position in both column lists)
+                        .containsEntry("aligned", true));
     }
 
     // AC-12: even with the RLS bypass, a row of tenant A cannot reference tenant B's parent (23503)

@@ -53,7 +53,8 @@ public class AcademicYearService {
 
     @Transactional
     public AcademicYear create(UUID establishmentId, AcademicYearCommand command) {
-        yearLookup.requireEstablishment(establishmentId);
+        // serialises the overlap / duplicate-label / count checks of one establishment (no lost race)
+        yearLookup.lockEstablishment(establishmentId);
         AcademicYearValidator.validate(command, properties.termsPerYear());
         if (repository.countByEstablishmentId(establishmentId) >= MAX_YEARS) {
             throw ApiProblemException.conflict(ProblemCodes.COLLECTION_LIMIT_EXCEEDED);
@@ -77,6 +78,7 @@ public class AcademicYearService {
         if (command.getVersion() == null) {
             throw new FieldValidationException("version", ProblemCodes.VALIDATION_REQUIRED);
         }
+        yearLookup.lockEstablishment(establishmentId);
         AcademicYear year = yearLookup.requireYear(establishmentId, academicYearId);
         checkVersion(year.getVersion(), command.getVersion());
         AcademicYearValidator.validate(command, properties.termsPerYear());

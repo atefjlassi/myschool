@@ -36,6 +36,7 @@ public class SchoolServiceService implements SchoolServiceApi {
 
     static final int MAX_SERVICES = 50;
     static final String UNIQUE_NAME = "uq_school_service_establishment_name";
+    static final List<String> REQUIRED_ON_PATCH = List.of("type", "nameFr", "active");
 
     private final SchoolServiceRepository repository;
     private final EstablishmentApi establishmentApi;
@@ -55,6 +56,16 @@ public class SchoolServiceService implements SchoolServiceApi {
 
         boolean has(String property) {
             return present != null && present.contains(property);
+        }
+
+        @Nullable
+        Object value(String property) {
+            return switch (property) {
+                case "type" -> type;
+                case "nameFr" -> nameFr;
+                case "active" -> active;
+                default -> throw new IllegalArgumentException(property);
+            };
         }
     }
 
@@ -97,6 +108,11 @@ public class SchoolServiceService implements SchoolServiceApi {
         SchoolService service = find(establishmentId, schoolServiceId);
         if (patch.getVersion() == null || !Objects.equals(service.getVersion(), patch.getVersion())) {
             throw new ApiProblemException(HttpStatus.CONFLICT, ProblemCodes.RESOURCE_CONFLICT, "Stale version");
+        }
+        for (String required : REQUIRED_ON_PATCH) {
+            if (patch.has(required) && patch.value(required) == null) {
+                throw new FieldValidationException(required, ProblemCodes.VALIDATION_REQUIRED);
+            }
         }
         if (patch.getType() != null) {
             service.setType(patch.getType());

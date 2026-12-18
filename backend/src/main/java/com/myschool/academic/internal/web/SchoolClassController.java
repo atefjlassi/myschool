@@ -52,6 +52,8 @@ class SchoolClassController implements SchoolClassesApi {
         SchoolClassPatch patch = SchoolClassPatch.builder()
                 .version(request.getVersion())
                 .name(request.getName())
+                .namePresent(PresentFieldsAdvice.present().contains("name"))
+                .activePresent(PresentFieldsAdvice.present().contains("active"))
                 .capacityPresent(PresentFieldsAdvice.present().contains("capacity"))
                 .capacity(request.getCapacity())
                 .active(request.getActive())

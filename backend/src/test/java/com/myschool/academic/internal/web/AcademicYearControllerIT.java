@@ -23,9 +23,12 @@ import com.myschool.testsupport.CatalogIds;
 import com.myschool.testsupport.Json;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -126,6 +129,51 @@ class AcademicYearControllerIT {
                 "academicYear.overlap");
         assertThat(api.post(years(ESTABLISHMENT_A2), yearBody("2026-2027"), OWNER_A, ORG_A))
                 .hasStatus(HttpStatus.CREATED);
+    }
+
+    // Review fix: overlapping years created concurrently are serialised by the establishment row lock:
+    // one 201, one 409 academicYear.overlap (without the lock both checks would pass)
+    @Test
+    void create_concurrentOverlappingYears_oneOverlapConflict() throws Exception {
+        Map<String, Object> second = yearBody("2027-2028");
+        second.put("startDate", "2027-06-01");
+        second.put(
+                "terms",
+                List.of(
+                        term(1, "2027-06-01", "2027-12-19"),
+                        term(2, "2028-01-04", "2028-03-13"),
+                        term(3, "2028-03-29", "2028-06-30")));
+
+        List<CompletableFuture<MvcTestResult>> calls = fixture.asOwner(() -> {
+            // hold the establishment row so both requests are in flight before either can proceed
+            fixture.owner()
+                    .sql("SELECT id FROM establishment WHERE id = ? FOR UPDATE")
+                    .param(ESTABLISHMENT_A1)
+                    .query()
+                    .listOfRows();
+            List<CompletableFuture<MvcTestResult>> started = List.of(
+                    CompletableFuture.supplyAsync(
+                            () -> api.post(years(ESTABLISHMENT_A1), yearBody("2026-2027"), OWNER_A, ORG_A)),
+                    CompletableFuture.supplyAsync(() -> api.post(years(ESTABLISHMENT_A1), second, OWNER_A, ORG_A)));
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return started;
+        });
+
+        List<Integer> statuses = new ArrayList<>();
+        for (CompletableFuture<MvcTestResult> call : calls) {
+            MvcTestResult result = call.get(30, TimeUnit.SECONDS);
+            statuses.add(result.getResponse().getStatus());
+            if (result.getResponse().getStatus() == 409) {
+                assertThat(Json.body(result).get("code").asString()).isEqualTo("academicYear.overlap");
+            }
+        }
+        assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+        assertThat(Json.body(api.get(years(ESTABLISHMENT_A1), OWNER_A, ORG_A)).get("content"))
+                .hasSize(1);
     }
 
     // AC-3 / AC-9: replace the whole aggregate (copied dates edited); version required and checked

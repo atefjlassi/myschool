@@ -42,6 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class OfferedLevelService {
 
     static final String LABEL_SEPARATOR = " — ";
+    static final String UNIQUE_PAIR = "uq_offered_level_pair";
 
     private final OfferedLevelRepository repository;
     private final SchoolClassRepository schoolClassRepository;
@@ -58,6 +59,11 @@ public class OfferedLevelService {
     @AllArgsConstructor
     public static class OfferedLevelPatch {
         private Long version;
+
+        /** Properties sent (an explicit null on one of them is a 400). */
+        @Builder.Default
+        private Set<String> present = Set.of();
+
         private String labelFr;
         private String labelAr;
         private String shortCode;
@@ -69,7 +75,10 @@ public class OfferedLevelService {
         return repository.findByAcademicYearIdOrderBySortOrderAscIdAsc(academicYearId);
     }
 
-    /** Desired selection: creates missing copies, reactivates, deletes unselected (409 if they have classes). */
+    /**
+     * Desired selection: creates missing copies and deletes unselected ones (409 if they have classes).
+     * Pairs already offered are not modified (an inactive one stays inactive: reactivate with PATCH).
+     */
     @Transactional
     public List<OfferedLevel> set(UUID establishmentId, UUID academicYearId, List<Selection> selection) {
         AcademicYear year = yearLookup.requireYear(establishmentId, academicYearId);
@@ -82,10 +91,7 @@ public class OfferedLevelService {
         for (OfferedLevel level : existing) {
             Pair pair = new Pair(level.getCatalogLevelId(), level.getCatalogSectionId());
             if (desired.containsKey(pair)) {
-                present.add(pair);
-                if (!Boolean.TRUE.equals(level.getActive())) {
-                    level.setActive(true);
-                }
+                present.add(pair); // left untouched: active flag, labels and version are kept
             } else {
                 removed.add(level);
             }
@@ -111,6 +117,10 @@ public class OfferedLevelService {
         try {
             repository.flush();
         } catch (DataIntegrityViolationException e) {
+            if (DataIntegrity.isUniqueViolation(e, UNIQUE_PAIR)) {
+                // a concurrent save inserted the same pair: last write wins, this one lost the race
+                throw ApiProblemException.conflict(ProblemCodes.RESOURCE_CONFLICT);
+            }
             throw DataIntegrity.inUseOr(e, ProblemCodes.OFFERED_LEVEL_IN_USE);
         }
         return repository.findByAcademicYearIdOrderBySortOrderAscIdAsc(academicYearId);
@@ -122,14 +132,17 @@ public class OfferedLevelService {
             UUID establishmentId, UUID academicYearId, UUID offeredLevelId, OfferedLevelPatch patch) {
         OfferedLevel level = find(establishmentId, academicYearId, offeredLevelId);
         AcademicYearService.checkVersion(level.getVersion(), patch.getVersion());
-        if (patch.getLabelFr() != null) {
+        if (patch.getPresent().contains("labelFr") || patch.getLabelFr() != null) {
             level.setLabelFr(required("labelFr", patch.getLabelFr()));
         }
-        if (patch.getLabelAr() != null) {
+        if (patch.getPresent().contains("labelAr") || patch.getLabelAr() != null) {
             level.setLabelAr(required("labelAr", patch.getLabelAr()));
         }
-        if (patch.getShortCode() != null) {
+        if (patch.getPresent().contains("shortCode") || patch.getShortCode() != null) {
             level.setShortCode(required("shortCode", patch.getShortCode()));
+        }
+        if (patch.getPresent().contains("active") && patch.getActive() == null) {
+            throw new FieldValidationException("active", ProblemCodes.VALIDATION_REQUIRED);
         }
         if (patch.getActive() != null) {
             boolean deactivating = Boolean.TRUE.equals(level.getActive()) && !patch.getActive();
@@ -218,8 +231,8 @@ public class OfferedLevelService {
         return desired;
     }
 
-    private static String required(String field, String value) {
-        String trimmed = value.strip();
+    private static String required(String field, @Nullable String value) {
+        String trimmed = value == null ? "" : value.strip();
         if (trimmed.isEmpty()) {
             throw new FieldValidationException(field, ProblemCodes.VALIDATION_REQUIRED);
         }

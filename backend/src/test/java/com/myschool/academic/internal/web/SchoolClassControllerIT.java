@@ -140,6 +140,49 @@ class SchoolClassControllerIT {
                 .isTrue();
     }
 
+    // Review fix: a class cannot be reactivated under an inactive offered level; explicit nulls -> required
+    @Test
+    void update_reactivateUnderInactiveLevel_400() {
+        String id = Json.body(api.post(uri, batch(newClass(primary1, "1B1")), OWNER_A, ORG_A))
+                .get("content")
+                .get(0)
+                .get("id")
+                .asString();
+        // deactivating the level cascades to the class (version 1)
+        api.patch(
+                offeredLevels(ESTABLISHMENT_A1, yearId) + "/" + primary1,
+                Map.of("version", 0, "active", false),
+                OWNER_A,
+                ORG_A);
+
+        MvcTestResult result = api.patch(uri + "/" + id, Map.of("version", 1, "active", true), OWNER_A, ORG_A);
+
+        assertProblem(result, HttpStatus.BAD_REQUEST, "request.invalid");
+        assertThat(Json.body(result).get("errors").toString())
+                .contains("{\"field\":\"active\",\"code\":\"class.offeredLevelInvalid\"}");
+
+        api.patch(
+                offeredLevels(ESTABLISHMENT_A1, yearId) + "/" + primary1,
+                Map.of("version", 1, "active", true),
+                OWNER_A,
+                ORG_A);
+        assertThat(Json.body(api.patch(uri + "/" + id, Map.of("version", 1, "active", true), OWNER_A, ORG_A))
+                        .get("active")
+                        .asBoolean())
+                .isTrue();
+
+        for (String field : List.of("name", "active")) {
+            Map<String, Object> patch = new HashMap<>();
+            patch.put("version", 2);
+            patch.put(field, null);
+            assertThat(Json.body(api.patch(uri + "/" + id, patch, OWNER_A, ORG_A))
+                            .get("errors")
+                            .toString())
+                    .as(field)
+                    .contains("{\"field\":\"" + field + "\",\"code\":\"validation.required\"}");
+        }
+    }
+
     // AC-7: the unique index is the race backstop: concurrent identical batches -> one 201, one 409
     @Test
     void create_concurrentBatches_oneConflict() throws Exception {

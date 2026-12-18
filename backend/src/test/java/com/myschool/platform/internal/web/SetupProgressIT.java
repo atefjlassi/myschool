@@ -28,6 +28,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -161,6 +163,43 @@ class SetupProgressIT {
                 .containsEntry("tenant_id", ORG_A)
                 .containsEntry("target_type", "ORGANIZATION")
                 .containsEntry("actor_user_id", OWNER_A.id());
+    }
+
+    // Review fix: DONE completed concurrently -> 200 idempotent, and no false "error" audit row
+    @Test
+    void complete_doneRace_idempotentWithoutErrorAudit() throws Exception {
+        fixture.withEstablishments();
+        complete("ORGANIZATION", null, OWNER_A, ORG_A);
+        complete("ESTABLISHMENTS", null, OWNER_A, ORG_A);
+        insertEstablishmentSteps(ESTABLISHMENT_A1);
+        insertEstablishmentSteps(ESTABLISHMENT_A2);
+
+        CompletableFuture<MvcTestResult> done = fixture.asOwner(() -> {
+            fixture.owner()
+                    .sql("INSERT INTO setup_progress (tenant_id, step, completed_at) VALUES (?, 'DONE', now())")
+                    .param(ORG_A)
+                    .update();
+            // the request passes its checks, then blocks on the unique key until this transaction commits
+            CompletableFuture<MvcTestResult> call =
+                    CompletableFuture.supplyAsync(() -> complete("DONE", null, OWNER_A, ORG_A));
+            sleep(1500);
+            return call;
+        });
+
+        MvcTestResult result = done.get(30, TimeUnit.SECONDS);
+        assertThat(result).hasStatusOk();
+        assertThat(Json.body(result).get("completed").asBoolean()).isTrue();
+        assertThat(fixture.auditRows("setup.completed"))
+                .extracting(row -> row.get("outcome"))
+                .doesNotContain("error");
+    }
+
+    private static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     // AC-10: a DIRECTOR sees only E1's steps, no organization steps, and cannot complete org steps / DONE

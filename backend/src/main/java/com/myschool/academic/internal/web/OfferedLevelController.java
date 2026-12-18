@@ -8,6 +8,7 @@ import com.myschool.api.model.OfferedLevel;
 import com.myschool.api.model.OfferedLevelList;
 import com.myschool.api.model.OfferedLevelSelection;
 import com.myschool.api.model.OfferedLevelUpdateRequest;
+import com.myschool.shared.web.PresentFieldsAdvice;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ class OfferedLevelController implements OfferedLevelsApi {
             UUID establishmentId, UUID academicYearId, UUID offeredLevelId, OfferedLevelUpdateRequest request) {
         OfferedLevelPatch patch = OfferedLevelPatch.builder()
                 .version(request.getVersion())
+                .present(PresentFieldsAdvice.present())
                 .labelFr(request.getLabelFr())
                 .labelAr(request.getLabelAr())
                 .shortCode(request.getShortCode())

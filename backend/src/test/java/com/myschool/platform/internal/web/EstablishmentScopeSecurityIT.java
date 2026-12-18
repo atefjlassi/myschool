@@ -111,6 +111,25 @@ class EstablishmentScopeSecurityIT {
                 .isLessThan(500);
     }
 
+    static Stream<Operation> directorScopedOperations() {
+        return scopedOperations().filter(operation -> operation.roles().contains("DIRECTOR"));
+    }
+
+    // AC-10: a DIRECTOR of A1 passes authorization on A1 for every operation open to DIRECTOR
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("directorScopedOperations")
+    void scopedOperation_directorOnOwnEstablishment_notRefused(Operation operation) {
+        String path = OpenApiOperations.concretePath(operation)
+                .replace(ESTABLISHMENT_A2.toString(), ESTABLISHMENT_A1.toString());
+
+        MvcTestResult result = call(operation, path, DIRECTOR_A1, ORG_A);
+
+        assertThat(result.getResponse().getStatus())
+                .as(operation + " " + Json.body(result))
+                .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+                .isLessThan(500);
+    }
+
     // AC-10: roles outside x-roles (TEACHER of A, SECRETARY of B) -> 403
     @ParameterizedTest(name = "{0}")
     @MethodSource("scopedOperations")

@@ -17,4 +17,11 @@ public interface EstablishmentApi {
     List<EstablishmentSummary> findAll();
 
     boolean exists(UUID establishmentId);
+
+    /**
+     * Locks the establishment row ({@code SELECT … FOR UPDATE}) until the end of the caller's transaction
+     * (required), to serialise check-then-insert rules scoped to one establishment (e.g. no overlapping
+     * academic years). False if it does not exist in the tenant.
+     */
+    boolean lock(UUID establishmentId);
 }

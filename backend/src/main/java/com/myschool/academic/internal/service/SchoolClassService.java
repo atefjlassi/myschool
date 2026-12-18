@@ -64,6 +64,8 @@ public class SchoolClassService {
     public static class SchoolClassPatch {
         private Long version;
         private String name;
+        private boolean namePresent;
+        private boolean activePresent;
         private boolean capacityPresent;
         private Integer capacity;
         private Boolean active;
@@ -144,6 +146,12 @@ public class SchoolClassService {
     public SchoolClass update(UUID establishmentId, UUID academicYearId, UUID schoolClassId, SchoolClassPatch patch) {
         SchoolClass schoolClass = find(establishmentId, academicYearId, schoolClassId);
         AcademicYearService.checkVersion(schoolClass.getVersion(), patch.getVersion());
+        if (patch.isNamePresent() && patch.getName() == null) {
+            throw new FieldValidationException("name", ProblemCodes.VALIDATION_REQUIRED);
+        }
+        if (patch.isActivePresent() && patch.getActive() == null) {
+            throw new FieldValidationException("active", ProblemCodes.VALIDATION_REQUIRED);
+        }
         if (patch.getName() != null) {
             String name = normalise(patch.getName());
             String nameCode = nameError(name);
@@ -165,6 +173,15 @@ public class SchoolClassService {
                     patch.getCapacity() == null ? null : patch.getCapacity().shortValue());
         }
         if (patch.getActive() != null) {
+            boolean reactivating = patch.getActive() && !Boolean.TRUE.equals(schoolClass.getActive());
+            if (reactivating
+                    && offeredLevelRepository
+                            .findByIdAndAcademicYearId(schoolClass.getOfferedLevelId(), academicYearId)
+                            .map(level -> !Boolean.TRUE.equals(level.getActive()))
+                            .orElse(true)) {
+                // a class cannot be active under an inactive offered level (reactivate the level first)
+                throw new FieldValidationException("active", ProblemCodes.CLASS_OFFERED_LEVEL_INVALID);
+            }
             schoolClass.setActive(patch.getActive());
         }
         repository.save(schoolClass);

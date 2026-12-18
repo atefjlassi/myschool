@@ -10,6 +10,7 @@ import static com.myschool.testsupport.ApiCalls.years;
 import static com.myschool.testsupport.CatalogIds.EXPERIMENTAL_SCIENCES;
 import static com.myschool.testsupport.CatalogIds.LETTERS;
 import static com.myschool.testsupport.CatalogIds.MATHEMATICS;
+import static com.myschool.testsupport.CatalogIds.PREPARATORY_7;
 import static com.myschool.testsupport.CatalogIds.PRIMARY_1;
 import static com.myschool.testsupport.CatalogIds.PRIMARY_2;
 import static com.myschool.testsupport.CatalogIds.RETIRED_OR_UNKNOWN;
@@ -30,9 +31,12 @@ import com.myschool.testsupport.ApiCalls;
 import com.myschool.testsupport.Json;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -173,18 +177,88 @@ class OfferedLevelControllerIT {
                 .extracting(n -> n.get("active").asBoolean())
                 .containsExactly(false, false);
 
-        JsonNode reselected = Json.body(
-                        api.put(uri, selection(level(SECONDARY_3, EXPERIMENTAL_SCIENCES)), OWNER_A, ORG_A))
-                .get("content");
-        assertThat(reselected.get(0).get("active").asBoolean()).isTrue();
-        assertThat(Json.body(api.get(classes(ESTABLISHMENT_A1, yearId), OWNER_A, ORG_A))
-                        .get("content"))
-                .extracting(n -> n.get("active").asBoolean())
-                .containsExactly(false, false);
         assertProblem(
                 api.patch(uri + "/" + levelId, Map.of("version", 0, "active", true), OWNER_A, ORG_A),
                 HttpStatus.CONFLICT,
                 "resource.conflict");
+        JsonNode reactivated =
+                Json.body(api.patch(uri + "/" + levelId, Map.of("version", 1, "active", true), OWNER_A, ORG_A));
+        assertThat(reactivated.get("active").asBoolean()).isTrue();
+        assertThat(Json.body(api.get(classes(ESTABLISHMENT_A1, yearId), OWNER_A, ORG_A))
+                        .get("content"))
+                .extracting(n -> n.get("active").asBoolean())
+                .containsExactly(false, false);
+    }
+
+    // Review fix (design 6.3): re-PUT with an inactive pair keeps it inactive; untouched pairs keep their version
+    @Test
+    void set_again_inactivePairStaysInactiveVersionsUnchanged() {
+        JsonNode levels = Json.body(api.put(uri, selection(level(PRIMARY_1), level(PRIMARY_2)), OWNER_A, ORG_A))
+                .get("content");
+        String primary1 = levels.get(0).get("id").asString();
+        api.patch(uri + "/" + primary1, Map.of("version", 0, "active", false), OWNER_A, ORG_A);
+
+        JsonNode after = Json.body(api.put(
+                        uri, selection(level(PRIMARY_1), level(PRIMARY_2), level(PREPARATORY_7)), OWNER_A, ORG_A))
+                .get("content");
+
+        assertThat(after).hasSize(3);
+        assertThat(after.get(0).get("id").asString()).isEqualTo(primary1);
+        assertThat(after.get(0).get("active").asBoolean()).isFalse();
+        assertThat(after.get(0).get("version").asLong()).isEqualTo(1);
+        assertThat(after.get(1).get("active").asBoolean()).isTrue();
+        assertThat(after.get(1).get("version").asLong()).isZero();
+    }
+
+    // Review fix: a concurrent save inserting the same pair -> 409 resource.conflict (unique index backstop)
+    @Test
+    void set_concurrentInsertOfSamePair_409Conflict() throws Exception {
+        CompletableFuture<MvcTestResult> put = fixture.asOwner(() -> {
+            fixture.owner()
+                    .sql("INSERT INTO offered_level (tenant_id, establishment_id, academic_year_id, catalog_level_id,"
+                            + " catalog_version, label_fr, label_ar, short_code, sort_order)"
+                            + " VALUES (?, ?, ?, ?::uuid, 1, 'x', 'x', '1B', 400)")
+                    .params(ORG_A, ESTABLISHMENT_A1, yearId, PRIMARY_1)
+                    .update();
+            // the PUT reads no pair, then blocks on the unique index until this transaction commits
+            CompletableFuture<MvcTestResult> call =
+                    CompletableFuture.supplyAsync(() -> api.put(uri, selection(level(PRIMARY_1)), OWNER_A, ORG_A));
+            sleep(1500);
+            return call;
+        });
+
+        assertProblem(put.get(30, TimeUnit.SECONDS), HttpStatus.CONFLICT, "resource.conflict");
+        assertThat(Json.body(api.get(uri, OWNER_A, ORG_A)).get("content")).hasSize(1);
+    }
+
+    // Review fix: an explicit null on a required property -> 400 validation.required
+    @Test
+    void update_explicitNull_400Required() {
+        String levelId = Json.body(api.put(uri, selection(level(PRIMARY_1)), OWNER_A, ORG_A))
+                .get("content")
+                .get(0)
+                .get("id")
+                .asString();
+        for (String field : List.of("labelFr", "labelAr", "shortCode", "active")) {
+            Map<String, Object> patch = new HashMap<>();
+            patch.put("version", 0);
+            patch.put(field, null);
+
+            MvcTestResult result = api.patch(uri + "/" + levelId, patch, OWNER_A, ORG_A);
+
+            assertProblem(result, HttpStatus.BAD_REQUEST, "request.invalid");
+            assertThat(Json.body(result).get("errors").toString())
+                    .as(field)
+                    .contains("{\"field\":\"" + field + "\",\"code\":\"validation.required\"}");
+        }
+    }
+
+    static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     // AC-8: an unreferenced offered level can be deleted

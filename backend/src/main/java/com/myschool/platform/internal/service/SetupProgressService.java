@@ -88,21 +88,28 @@ public class SetupProgressService {
         boolean owner = establishmentAccess.hasAnyRole(OWNER);
         checkRoleAndShape(step, establishmentId, owner);
         EstablishmentScope scope = establishmentAccess.scope(STAFF_ROLES);
+        if (step == SetupStep.DONE) {
+            AuditEntry template = AuditEntry.builder(SETUP_COMPLETED)
+                    .tenantId(tenantContext.requireTenant())
+                    .target(TARGET_ORGANIZATION, tenantContext.requireTenant())
+                    .build();
+            // the concurrent-completion race is resolved inside the guard: it is not a failure to audit
+            return auditLog.guard(
+                    template,
+                    () -> idempotent(() -> transactions.inTransaction(
+                            () -> completeInTransaction(step, null, owner, scope, template))));
+        }
+        return idempotent(() ->
+                transactions.inTransaction(() -> completeInTransaction(step, establishmentId, owner, scope, null)));
+    }
+
+    /** A unique violation on the step means it was completed concurrently: answer the progress (idempotent). */
+    private ProgressView idempotent(java.util.function.Supplier<ProgressView> completion) {
         try {
-            if (step == SetupStep.DONE) {
-                AuditEntry template = AuditEntry.builder(SETUP_COMPLETED)
-                        .tenantId(tenantContext.requireTenant())
-                        .target(TARGET_ORGANIZATION, tenantContext.requireTenant())
-                        .build();
-                return auditLog.guard(
-                        template,
-                        () -> transactions.inTransaction(
-                                () -> completeInTransaction(step, null, owner, scope, template)));
-            }
-            return transactions.inTransaction(() -> completeInTransaction(step, establishmentId, owner, scope, null));
+            return completion.get();
         } catch (DataIntegrityViolationException e) {
             if (DataIntegrity.isUniqueViolation(e, UNIQUE_STEP)) {
-                return get(); // completed concurrently: idempotent
+                return get();
             }
             throw e;
         }
