@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { redirect, unstable_rethrow } from 'next/navigation';
 import { getMe } from '@/features/me/data';
 import { fetchSetupProgress } from '@/features/setup/data';
 import { shouldRedirectToSetup } from '@/features/setup/steps';
@@ -21,6 +21,8 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     try {
       progress = await fetchSetupProgress(await requireSession());
     } catch (e) {
+      // Login redirect (401) and other Next control flow must pass through.
+      unstable_rethrow(e);
       // Never block the home page on the wizard check.
       console.error('Failed to load setup progress', e instanceof Error ? e.message : e);
     }

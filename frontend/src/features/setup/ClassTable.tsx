@@ -158,6 +158,8 @@ export function ClassTable({
                 </TableCell>
                 <TableCell>
                   <ActiveBadge active={c.active} />
+                  {/* e.g. class.offeredLevelInvalid: its level is deactivated */}
+                  <FieldErrorText code={err(c, 'active')} testId="class-active-error" />
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1.5">

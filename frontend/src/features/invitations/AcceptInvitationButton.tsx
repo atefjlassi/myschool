@@ -1,8 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState, useTransition } from 'react';
+import { useState, useSyncExternalStore, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
+import { clearStoredDrafts } from '@/features/setup/draft-storage';
+
+const noSubscription = () => () => undefined;
 
 /**
  * Codes that only another account can fix, so the retry button becomes a logout: the invitee is
@@ -29,6 +32,12 @@ export function AcceptInvitationButton({
   const tCodes = useTranslations('errors.codes');
   const [code, setCode] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Disabled until hydrated: a click on the server-rendered button would otherwise do nothing.
+  const hydrated = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
   function accept() {
     setCode(null);
@@ -51,13 +60,13 @@ export function AcceptInvitationButton({
         </p>
       )}
       {code && LOGOUT_CODES.has(code) ? (
-        <form action="/auth/logout" method="post">
+        <form action="/auth/logout" method="post" onSubmit={clearStoredDrafts}>
           <Button type="submit" variant="outline" data-testid="accept-logout">
             {t('switchAccount')}
           </Button>
         </form>
       ) : (
-        <Button onClick={accept} disabled={pending} data-testid="accept-invitation">
+        <Button onClick={accept} disabled={pending || !hydrated} data-testid="accept-invitation">
           {pending ? t('accepting') : t('confirm')}
         </Button>
       )}

@@ -229,38 +229,45 @@ describe('setup Server Actions (design §8.5)', () => {
         establishmentId: E1,
         academicYearId: YEAR,
         selection: { levels: [] },
-        keepInactive: [],
         unchanged: false,
       }),
     ).resolves.toEqual({ ok: false, code: 'offeredLevel.inUse', inUse: [LEVEL] });
   });
 
-  it('offered levels: kept deactivated pairs are deactivated again after the PUT', async () => {
+  it('offered levels: one PUT (no PATCH round-trip), then the step; unchanged skips the PUT', async () => {
     const catalogLevelId = '0f101000-0000-7000-8001-000000000004';
     fetchMock
       .mockResolvedValueOnce(
         Response.json({
           content: [
-            { id: LEVEL, catalogLevelId, catalogSectionId: null, active: true, version: 5 },
+            { id: LEVEL, catalogLevelId, catalogSectionId: null, active: false, version: 5 },
           ],
         }),
       )
-      .mockResolvedValueOnce(Response.json({ id: LEVEL, active: false, version: 6 }))
       .mockResolvedValueOnce(progress({ step: 'CLASSES', establishmentId: E1 }));
     const { saveOfferedLevels } = await import('./actions');
-    await expect(
-      saveOfferedLevels({
-        tenantId: TENANT,
-        mode: 'wizard',
-        establishmentId: E1,
-        academicYearId: YEAR,
-        selection: { levels: [{ catalogLevelId, catalogSectionIds: [] }] },
-        keepInactive: [catalogLevelId],
-        unchanged: false,
-      }),
-    ).resolves.toEqual({ ok: true, next: `/setup/${E1}/classes` });
-    expect(call(1).method).toBe('PATCH');
-    expect(await call(1).json()).toEqual({ version: 5, active: false });
+    const input = {
+      tenantId: TENANT,
+      mode: 'wizard' as const,
+      establishmentId: E1,
+      academicYearId: YEAR,
+      selection: { levels: [{ catalogLevelId, catalogSectionIds: [] }] },
+      unchanged: false,
+    };
+    await expect(saveOfferedLevels(input)).resolves.toEqual({
+      ok: true,
+      next: `/setup/${E1}/classes`,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(call(0).method).toBe('PUT');
+    expect(await call(0).json()).toEqual({ levels: [{ catalogLevelId, catalogSectionIds: [] }] });
+    expect(call(1).url).toBe('http://backend.test/api/v1/setup-progress/completed-steps');
+
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValueOnce(progress({ step: 'CLASSES', establishmentId: E1 }));
+    await saveOfferedLevels({ ...input, unchanged: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(call(0).url).toBe('http://backend.test/api/v1/setup-progress/completed-steps');
   });
 
   it('services: stops at the first failure, reports the row and how many were created', async () => {

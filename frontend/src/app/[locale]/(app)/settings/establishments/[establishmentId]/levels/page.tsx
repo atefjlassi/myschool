@@ -53,7 +53,11 @@ export default async function LevelsSettingsPage({
         catalog={catalog}
         cycles={ctx.establishment.cycles}
         offered={offered}
-        actions={{ save: saveOfferedLevels, deactivate: deactivateOfferedLevels }}
+        actions={{
+          save: saveOfferedLevels,
+          deactivate: deactivateOfferedLevels,
+          update: updateOfferedLevel,
+        }}
       />
       {offered.length > 0 && (
         <OfferedLevelsTable

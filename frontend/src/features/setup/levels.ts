@@ -69,15 +69,3 @@ export function isUnchanged(
   const current = offered.map((o) => pairKey(o.catalogLevelId, o.catalogSectionId)).sort();
   return next.length === current.length && next.every((k, i) => k === current[i]);
 }
-
-/** Existing deactivated pairs that stay selected: kept, and kept inactive (AC-8). */
-export function keptInactive(
-  selection: OfferedLevelSelectionInput,
-  offered: readonly OfferedLevel[],
-): string[] {
-  const selected = new Set(selectedPairKeys(selection));
-  return offered
-    .filter((o) => !o.active)
-    .map((o) => pairKey(o.catalogLevelId, o.catalogSectionId))
-    .filter((k) => selected.has(k));
-}

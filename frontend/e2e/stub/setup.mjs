@@ -176,6 +176,14 @@ const normalizeName = (name) =>
     .trim()
     .replace(/\s+/g, ' ');
 
+/** Merge PATCH: an explicit `null` on a required field is `validation.required` (backend rule). */
+function requiredNotNull(body, fields, errors) {
+  for (const field of fields) {
+    if (has(body, field) && body[field] === null)
+      errors.push({ field, code: 'validation.required' });
+  }
+}
+
 function optionalText(body, field, max, errors) {
   if (!has(body, field) || body[field] === null) return;
   if (typeof body[field] !== 'string') errors.push({ field, code: 'validation.invalid' });
@@ -646,12 +654,7 @@ async function offeredLevels(req, res, who, url, establishmentId, year, levelId)
       );
     }
     for (const o of removed) state.setup.offeredLevels.delete(o.id);
-    for (const o of existing) {
-      if (desired.has(keyOf(o)) && !o.active) {
-        o.active = true;
-        o.version++;
-      }
-    }
+    // Existing pairs keep their `active` flag (reactivation only via PATCH {active: true}).
     for (const [key, { level, section }] of desired) {
       if (existing.some((o) => keyOf(o) === key)) continue;
       const o = {
@@ -683,6 +686,7 @@ async function offeredLevels(req, res, who, url, establishmentId, year, levelId)
     if (!body || !Number.isInteger(body.version))
       return fail(res, [{ field: 'version', code: 'validation.required' }]);
     const errors = [];
+    requiredNotNull(body, ['labelFr', 'labelAr', 'shortCode', 'active'], errors);
     for (const [f, max] of [
       ['labelFr', 160],
       ['labelAr', 160],
@@ -808,6 +812,12 @@ async function schoolClasses(req, res, who, url, establishmentId, year, classId)
     if (!body || !Number.isInteger(body.version))
       return fail(res, [{ field: 'version', code: 'validation.required' }]);
     const errors = [];
+    requiredNotNull(body, ['name', 'active'], errors);
+    // Backend: a class cannot be reactivated under a deactivated level.
+    const level = state.setup.offeredLevels.get(c.offeredLevelId);
+    if (body.active === true && level && !level.active) {
+      errors.push({ field: 'active', code: 'class.offeredLevelInvalid' });
+    }
     const name = has(body, 'name') ? normalizeName(body.name) : null;
     if (name !== null && nameError(name)) errors.push({ field: 'name', code: nameError(name) });
     if (has(body, 'capacity') && !capacityOk(body.capacity))
@@ -889,6 +899,7 @@ async function schoolServices(req, res, who, url, establishmentId, serviceId) {
     if (!body || !Number.isInteger(body.version))
       return fail(res, [{ field: 'version', code: 'validation.required' }]);
     const errors = [];
+    requiredNotNull(body, ['type', 'nameFr', 'active'], errors);
     if (has(body, 'nameFr') && blank(body.nameFr))
       errors.push({ field: 'nameFr', code: 'validation.required' });
     if (has(body, 'type') && !SERVICE_TYPES.includes(body.type))

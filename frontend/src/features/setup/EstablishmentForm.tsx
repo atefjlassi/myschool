@@ -38,6 +38,7 @@ export function EstablishmentForm({
   organization,
   errors,
   showSplit,
+  minSplitCycles = 2,
   split,
   onSplitChange,
   pending,
@@ -51,6 +52,8 @@ export function EstablishmentForm({
   organization: { legalNameFr: string; legalNameAr?: string | null };
   errors?: Record<string, string>;
   showSplit: boolean;
+  /** 1 after a partial one-per-cycle creation (the retry may have a single cycle left). */
+  minSplitCycles?: number;
   split: SplitChoice;
   onSplitChange: (split: SplitChoice) => void;
   pending: boolean;
@@ -68,7 +71,7 @@ export function EstablishmentForm({
       ...values,
       cycles: checked ? [...values.cycles, code] : values.cycles.filter((c) => c !== code),
     });
-  const splitting = showSplit && values.cycles.length >= 2 && split === 'split';
+  const splitting = showSplit && values.cycles.length >= minSplitCycles && split === 'split';
   const splitNames = splitting
     ? cycles
         .filter((c) => values.cycles.includes(c.code))
@@ -138,7 +141,7 @@ export function EstablishmentForm({
         <FieldErrorText id="est-cycles-error" code={err('cycles')} testId="est-cycles-error" />
       </fieldset>
 
-      {showSplit && values.cycles.length >= 2 && (
+      {showSplit && values.cycles.length >= minSplitCycles && (
         <fieldset className="flex flex-col gap-2 rounded-xl border border-brand-200 bg-brand-50/50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10">
           <legend className="px-1 text-sm font-medium text-gray-800 dark:text-white/90">
             {t('establishments.splitQuestion')}

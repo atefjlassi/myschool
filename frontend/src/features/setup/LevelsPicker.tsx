@@ -3,19 +3,14 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { deactivateOfferedLevels, saveOfferedLevels } from './actions';
+import { Button } from '@/components/ui/button';
+import type { deactivateOfferedLevels, saveOfferedLevels, updateOfferedLevel } from './actions';
 import { ActiveBadge } from './ActiveBadge';
 import { label, pairKey } from './catalog-label';
 import { FieldErrorText } from './FieldText';
 import { FormFeedback } from './FormFeedback';
 import { InUseDialog } from './InUseDialog';
-import {
-  initialLevelsState,
-  isUnchanged,
-  keptInactive,
-  type LevelsState,
-  selectionOf,
-} from './levels';
+import { initialLevelsState, isUnchanged, type LevelsState, selectionOf } from './levels';
 import { selectionErrors } from './schemas';
 import type { Catalog, CatalogCycle, CatalogLevel, Cycle, OfferedLevel } from './types';
 import { draftKey, useFormDraft } from './use-form-draft';
@@ -47,7 +42,12 @@ export function LevelsPicker({
   cycles: Cycle[];
   offered: OfferedLevel[];
   previousHref?: string | null;
-  actions: { save: typeof saveOfferedLevels; deactivate: typeof deactivateOfferedLevels };
+  actions: {
+    save: typeof saveOfferedLevels;
+    deactivate: typeof deactivateOfferedLevels;
+    /** Reactivation (PATCH `active: true`): saving the selection never reactivates. */
+    update: typeof updateOfferedLevel;
+  };
 }) {
   const t = useTranslations('setup');
   const locale = useLocale();
@@ -63,6 +63,39 @@ export function LevelsPicker({
   const [submitted, setSubmitted] = useState<string[]>([]);
   const { pending, failure, saved, run, setFailure } = useSetupAction();
   const deactivation = useSetupAction();
+  const reactivation = useSetupAction();
+
+  /** A ticked pair that exists deactivated: badge + "Réactiver" (AC-8). */
+  function inactiveMark(pair: OfferedLevel | undefined, ticked: boolean) {
+    if (!pair || pair.active) return null;
+    return (
+      <>
+        <ActiveBadge active={false} />
+        {ticked && (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={reactivation.pending}
+            data-testid={`reactivate-${pair.shortCode}`}
+            onClick={() =>
+              reactivation.run(() =>
+                actions.update({
+                  tenantId,
+                  establishmentId,
+                  academicYearId,
+                  offeredLevelId: pair.id,
+                  patch: { version: pair.version, active: true },
+                }),
+              )
+            }
+          >
+            {t('common.activate')}
+          </Button>
+        )}
+      </>
+    );
+  }
   const byKey = useMemo(
     () => new Map(offered.map((o) => [pairKey(o.catalogLevelId, o.catalogSectionId), o])),
     [offered],
@@ -94,7 +127,7 @@ export function LevelsPicker({
     }));
   }
 
-  function save(next: LevelsState, extraKeepInactive: string[] = []) {
+  function save(next: LevelsState) {
     const selection = selectionOf(catalog, next);
     setSubmitted(selection.levels.map((l) => l.catalogLevelId));
     const errors = selectionErrors(selection, catalog);
@@ -111,8 +144,7 @@ export function LevelsPicker({
           establishmentId,
           academicYearId,
           selection,
-          keepInactive: [...new Set([...keptInactive(selection, offered), ...extraKeepInactive])],
-          unchanged: extraKeepInactive.length === 0 && isUnchanged(selection, offered),
+          unchanged: isUnchanged(selection, offered),
         }),
       { onSuccess: clearDraft },
     );
@@ -123,7 +155,10 @@ export function LevelsPicker({
     save(state);
   }
 
-  /** AC-8: deactivate the in-use levels, keep them (inactive) in the selection, save again. */
+  /**
+   * AC-8: deactivate the in-use levels (PATCH), keep them in the selection, then save again: the
+   * PUT keeps their `active: false`.
+   */
   function deactivateInUse() {
     const levels = (failure?.inUse ?? [])
       .map((id) => offered.find((o) => o.id === id))
@@ -144,7 +179,7 @@ export function LevelsPicker({
       {
         onSuccess: () => {
           setState(next);
-          save(next, keys);
+          save(next);
         },
       },
     );
@@ -165,7 +200,7 @@ export function LevelsPicker({
           />
           <span>{label(level, locale)}</span>
           <span className="text-xs text-gray-500 tabular-nums">({level.shortCode})</span>
-          {existing && !existing.active && <ActiveBadge active={false} />}
+          {inactiveMark(existing, ticked)}
         </label>
         {ticked && level.sectionMode === 'REQUIRED' && (
           <fieldset className="ms-6 flex flex-col gap-1.5">
@@ -184,7 +219,7 @@ export function LevelsPicker({
                       data-testid={`section-check-${level.code}-${section.code}`}
                     />
                     <span>{label(section, locale)}</span>
-                    {pair && !pair.active && <ActiveBadge active={false} />}
+                    {inactiveMark(pair, state.sections.includes(key))}
                   </label>
                 );
               })}
@@ -210,7 +245,9 @@ export function LevelsPicker({
   return (
     <form onSubmit={submit} noValidate data-testid="levels-form" className="flex flex-col gap-6">
       <FormFeedback
-        failure={failure?.inUse ? { ...failure, code: undefined } : failure}
+        failure={
+          failure?.inUse ? { ...failure, code: undefined } : (failure ?? reactivation.failure)
+        }
         saved={saved}
         testId="levels"
       />

@@ -1,16 +1,28 @@
 'use client';
 
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+} from 'react';
 
 /**
  * Unsaved wizard input survives a language switch (AC-11, design §8.6): switching locale remounts
  * the page, so form values live in `sessionStorage` (never `localStorage`; no minors' data) under
- * one key per (tenant, step, establishment). Cleared on a successful save and on logout.
+ * one key per (user, tenant, step, establishment): the user comes from `DraftScopeProvider` (app
+ * layout), so another account signing in on the same tab never sees these drafts. Cleared on a
+ * successful save and on logout (user menu, invitation "switch account").
  *
  * Hydration-safe: the server snapshot is "no draft", so the first render uses the server data and
  * the stored draft (if any) replaces it right after hydration.
  */
-export const DRAFT_PREFIX = 'myschool.draft.';
+import { clearStoredDrafts, DRAFT_PREFIX } from './draft-storage';
+
+export { DRAFT_PREFIX };
 
 const listeners = new Set<() => void>();
 const memory = new Map<string, string>();
@@ -52,16 +64,27 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+/** Signed-in user id, prefixed to every draft key (set once by the `(app)` layout). */
+const DraftScope = createContext('anonymous');
+
+export function DraftScopeProvider({ userId, children }: { userId: string; children?: ReactNode }) {
+  return createElement(DraftScope.Provider, { value: userId }, children);
+}
+
+/** `myschool.draft.<user>.<parts…>`: the stored key of `key` for `userId`. */
+export function scopedDraftKey(userId: string, key: string): string {
+  return key.startsWith(DRAFT_PREFIX)
+    ? `${DRAFT_PREFIX}${userId}.${key.slice(DRAFT_PREFIX.length)}`
+    : key;
+}
+
 export function draftKey(...parts: Array<string | null | undefined>): string {
   return DRAFT_PREFIX + parts.map((p) => p ?? '-').join('.');
 }
 
 /** Removes every wizard draft (logout). */
 export function clearAllDrafts() {
-  const s = storage();
-  if (s) {
-    for (const key of Object.keys(s)) if (key.startsWith(DRAFT_PREFIX)) s.removeItem(key);
-  }
+  clearStoredDrafts();
   memory.clear();
   for (const listener of listeners) listener();
 }
@@ -71,9 +94,10 @@ export function clearAllDrafts() {
  * stores a new draft; `clear` drops it (back to `initial`).
  */
 export function useFormDraft<T>(
-  key: string,
+  draftKeyOfForm: string,
   initial: T,
 ): [T, (next: T | ((prev: T) => T)) => void, () => void, boolean] {
+  const key = scopedDraftKey(useContext(DraftScope), draftKeyOfForm);
   const raw = useSyncExternalStore(
     subscribe,
     () => read(key),

@@ -250,8 +250,8 @@ export async function deleteAcademicYear(input: {
 const yearRef = z.object({ establishmentId: uuid, academicYearId: uuid });
 
 /**
- * AC-5/AC-6/AC-8. `unchanged`: the selection equals what exists, nothing to write (avoids
- * reactivating deactivated levels just by pressing "Suivant").
+ * AC-5/AC-6/AC-8. The `PUT` keeps the `active` flag of existing pairs (deactivated levels stay
+ * deactivated). `unchanged`: the selection equals what exists, nothing to write.
  */
 export async function saveOfferedLevels(input: {
   tenantId: string;
@@ -259,7 +259,6 @@ export async function saveOfferedLevels(input: {
   establishmentId: string;
   academicYearId: string;
   selection: unknown;
-  keepInactive: string[];
   unchanged: boolean;
 }): Promise<ActionResult> {
   const session = await guard(input?.tenantId);
@@ -267,11 +266,7 @@ export async function saveOfferedLevels(input: {
   const mode = modeSchema.safeParse(input.mode);
   const ref = yearRef.safeParse(input);
   const selection = offeredLevelSelectionSchema.safeParse(input.selection);
-  const keep = z
-    .array(z.string().max(80))
-    .max(100)
-    .safeParse(input.keepInactive ?? []);
-  if (!mode.success || !ref.success || !selection.success || !keep.success) return INVALID;
+  if (!mode.success || !ref.success || !selection.success) return INVALID;
   const { establishmentId, academicYearId } = ref.data;
   if (!input.unchanged) {
     const result = await api.setOfferedLevels(
@@ -279,7 +274,6 @@ export async function saveOfferedLevels(input: {
       establishmentId,
       academicYearId,
       selection.data,
-      new Set(keep.data),
     );
     if (!result.ok) {
       revalidate();

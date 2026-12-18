@@ -47,6 +47,26 @@ test('AC-8: removing a level that has classes offers to deactivate it instead', 
   await expect(
     page.locator('[data-testid="class-row"][data-name="9B1"]').getByTestId('badge-inactive'),
   ).toBeVisible();
+  // A class cannot be reactivated while its level is deactivated.
+  const class9B1 = page.locator('[data-testid="class-row"][data-name="9B1"]');
+  await class9B1.getByTestId('class-toggle').click();
+  await expect(class9B1.getByTestId('class-active-error')).toHaveText(
+    "Ce niveau n'est pas ouvert cette année.",
+  );
+
+  // Saving the selection keeps the level deactivated; "Réactiver" (PATCH) brings it back.
+  await page.getByTestId('est-tab-levels').click();
+  await expect(page.getByTestId('level-check-PREPARATORY_9')).toBeChecked();
+  await page.getByTestId('settings-save').click();
+  await expect(page.getByTestId('levels-saved')).toBeVisible();
+  await expect(page.getByTestId('level-PREPARATORY_9').getByTestId('badge-inactive')).toBeVisible();
+  await page.getByTestId('reactivate-9B').click();
+  await expect(page.getByTestId('level-PREPARATORY_9').getByTestId('badge-inactive')).toHaveCount(
+    0,
+  );
+  await expect(
+    page.locator('[data-testid="offered-level-row"][data-code="9B"]').getByTestId('badge-active'),
+  ).toBeVisible();
 });
 
 test('AC-10: a DIRECTOR sees only their establishment, no organization tab, no wizard redirect', async ({

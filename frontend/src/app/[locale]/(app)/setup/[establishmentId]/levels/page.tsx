@@ -52,7 +52,11 @@ export default async function LevelsStepPage({
         cycles={ctx.establishment.cycles}
         offered={offered}
         previousHref={previousHref(ctx.progress, { step: 'LEVELS', establishmentId })}
-        actions={{ save: saveOfferedLevels, deactivate: deactivateOfferedLevels }}
+        actions={{
+          save: saveOfferedLevels,
+          deactivate: deactivateOfferedLevels,
+          update: updateOfferedLevel,
+        }}
       />
       {offered.length > 0 && (
         <OfferedLevelsTable

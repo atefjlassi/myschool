@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import catalog from '../../../e2e/stub/catalog.json';
-import { initialLevelsState, isUnchanged, keptInactive, selectionOf } from './levels';
+import { initialLevelsState, isUnchanged, selectionOf } from './levels';
 import type { Catalog, OfferedLevel } from './types';
 
 const CATALOG = catalog as Catalog;
@@ -55,13 +55,11 @@ describe('levels picker state (AC-5, AC-6)', () => {
     ]);
   });
 
-  it('detects an unchanged selection and the kept deactivated pairs', () => {
+  it('detects an unchanged selection (deactivated pairs count as existing)', () => {
     const existing = [offered(L.PRIMARY_1.id, null), offered(L.PRIMARY_2.id, null, false)];
     const same = selectionOf(CATALOG, { levels: [L.PRIMARY_1.id, L.PRIMARY_2.id], sections: [] });
     expect(isUnchanged(same, existing)).toBe(true);
-    expect(keptInactive(same, existing)).toEqual([L.PRIMARY_2.id]);
     const fewer = selectionOf(CATALOG, { levels: [L.PRIMARY_1.id], sections: [] });
     expect(isUnchanged(fewer, existing)).toBe(false);
-    expect(keptInactive(fewer, existing)).toEqual([]);
   });
 });

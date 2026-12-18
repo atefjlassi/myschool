@@ -159,7 +159,7 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
           catalog={CATALOG}
           cycles={['PREPARATORY', 'SECONDARY']}
           offered={[]}
-          actions={{ save: vi.fn(), deactivate: vi.fn() }}
+          actions={{ save: vi.fn(), deactivate: vi.fn(), update: vi.fn() }}
         />,
         locale,
       );
@@ -185,7 +185,7 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
         catalog={CATALOG}
         cycles={['SECONDARY']}
         offered={[]}
-        actions={{ save, deactivate: vi.fn() }}
+        actions={{ save, deactivate: vi.fn(), update: vi.fn() }}
       />,
     );
     await user.click(screen.getByTestId('level-check-SECONDARY_2'));
@@ -211,7 +211,7 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
         catalog={CATALOG}
         cycles={['PREPARATORY']}
         offered={[]}
-        actions={{ save, deactivate: vi.fn() }}
+        actions={{ save, deactivate: vi.fn(), update: vi.fn() }}
       />,
     );
     await user.click(screen.getByTestId('level-check-PREPARATORY_9'));
@@ -230,7 +230,7 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
     });
   });
 
-  it('in use (AC-8): the dialog deactivates the level and saves again keeping it', async () => {
+  it('in use (AC-8): the dialog deactivates the level (PATCH) and saves again keeping it', async () => {
     const level7 = offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710');
     const save = vi
       .fn()
@@ -247,7 +247,7 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
         catalog={CATALOG}
         cycles={['PREPARATORY']}
         offered={[level7]}
-        actions={{ save, deactivate }}
+        actions={{ save, deactivate, update: vi.fn() }}
       />,
     );
     await user.click(screen.getByTestId('level-check-PREPARATORY_7'));
@@ -258,9 +258,45 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(deactivate.mock.calls[0][0].levels).toEqual([{ id: level7.id, version: 0 }]);
     expect(save.mock.calls[1][0]).toMatchObject({
-      keepInactive: [L.PREPARATORY_7.id],
-      unchanged: false,
+      unchanged: true, // PATCH deactivated it; the PUT is skipped (nothing else changed)
     });
+  });
+
+  it('a ticked deactivated level shows "Désactivé" and reactivates by PATCH only', async () => {
+    const level7 = {
+      ...offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710'),
+      active: false,
+      version: 4,
+    };
+    const save = vi.fn();
+    const update = vi.fn().mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <LevelsPicker
+        tenantId={TENANT}
+        mode="settings"
+        establishmentId={E1}
+        academicYearId={YEAR}
+        catalog={CATALOG}
+        cycles={['PREPARATORY']}
+        offered={[level7]}
+        actions={{ save, deactivate: vi.fn(), update }}
+      />,
+      'ar',
+    );
+    const row = screen.getByTestId('level-PREPARATORY_7');
+    expect(within(row).getByTestId('badge-inactive')).toHaveTextContent('معطّل');
+    await user.click(within(row).getByTestId('reactivate-7B'));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith({
+        tenantId: TENANT,
+        establishmentId: E1,
+        academicYearId: YEAR,
+        offeredLevelId: level7.id,
+        patch: { version: 4, active: true },
+      }),
+    );
+    expect(save).not.toHaveBeenCalled();
   });
 });
 

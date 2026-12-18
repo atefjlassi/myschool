@@ -3,7 +3,6 @@ import { unstable_rethrow } from 'next/navigation';
 import { apiFor } from '@/lib/api/client';
 import { fieldErrorsOf, isProblemDetail, toErrorCode } from '@/lib/api/problem';
 import type { Session } from '@/lib/auth/session';
-import { pairKey } from './catalog-label';
 import type {
   AcademicYearInput,
   ClassBatchInput,
@@ -187,16 +186,14 @@ export function updateOfferedLevel(
 }
 
 /**
- * AC-5/AC-8: sets the selection. The bulk `PUT` reactivates every selected pair, so pairs the
- * user keeps while deactivated (`keepInactive`, catalog pair keys) are deactivated again right
- * after; their classes were already deactivated with them.
+ * AC-5/AC-8: sets the selection. The bulk `PUT` creates missing pairs and deletes unselected ones;
+ * existing pairs keep their `active` flag (reactivation is a `PATCH {active: true}`).
  */
 export async function setOfferedLevels(
   session: Session,
   establishmentId: string,
   academicYearId: string,
   selection: OfferedLevelSelectionInput,
-  keepInactive: ReadonlySet<string>,
 ): Promise<Mutation<OfferedLevel[]>> {
   const result = await call('Set offered levels', () =>
     apiFor(session).PUT(
@@ -204,20 +201,7 @@ export async function setOfferedLevels(
       { params: { path: { establishmentId, academicYearId } }, body: selection },
     ),
   );
-  if (!result.ok) return result;
-  const levels = result.data.content;
-  const out: OfferedLevel[] = [];
-  for (const level of levels) {
-    if (level.active && keepInactive.has(pairKey(level.catalogLevelId, level.catalogSectionId))) {
-      const patched = await updateOfferedLevel(session, establishmentId, academicYearId, level.id, {
-        version: level.version,
-        active: false,
-      });
-      if (!patched.ok) return patched;
-      out.push(patched.data);
-    } else out.push(level);
-  }
-  return { ok: true, data: out };
+  return result.ok ? { ok: true, data: result.data.content } : result;
 }
 
 export function deleteOfferedLevel(

@@ -22,6 +22,7 @@ import type {
 } from './actions';
 import { label } from './catalog-label';
 import { EMPTY_ESTABLISHMENT, EstablishmentForm, type SplitChoice } from './EstablishmentForm';
+import { establishmentItems, remainingCycles } from './establishment-split';
 import { FormFeedback } from './FormFeedback';
 import type { EstablishmentValues } from './schemas';
 import type { ActionFailure, CatalogCycle, Establishment } from './types';
@@ -49,6 +50,8 @@ type DialogDraft = {
   editingId: string | null;
   values: EstablishmentValues;
   split: SplitChoice;
+  /** A one-per-cycle creation partly succeeded: the retry stays one-per-cycle. */
+  splitStarted?: boolean;
 };
 
 const CLOSED: DialogDraft = {
@@ -132,21 +135,24 @@ export function EstablishmentsManager({
       );
       return;
     }
+    // Decided from the dialog, not from the list: after a partial failure the first
+    // establishments exist, and the retry must still create one per remaining cycle.
     const splitting =
-      establishments.length === 0 && dialog.split === 'split' && values.cycles.length >= 2;
-    const items = splitting
-      ? cycles
-          .filter((c) => values.cycles.includes(c.code))
-          .map((c) => ({
-            ...values,
-            cycles: [c.code],
-            nameFr: `${values.nameFr.trim()} — ${c.labelFr}`,
-            nameAr: values.nameAr.trim() ? `${values.nameAr.trim()} — ${c.labelAr}` : '',
-          }))
-      : [values];
+      dialog.split === 'split' && (values.cycles.length >= 2 || !!dialog.splitStarted);
+    const items = establishmentItems(values, cycles, splitting);
     save.run(() => actions.create({ tenantId, items }), {
       onSuccess: clearDialog,
-      onFailure: setFormFailure,
+      onFailure: (failure) => {
+        setFormFailure(failure);
+        const created = (failure as ActionFailure & { created?: number }).created ?? 0;
+        if (splitting && created > 0) {
+          setDialog((d) => ({
+            ...d,
+            splitStarted: true,
+            values: { ...d.values, cycles: remainingCycles(d.values, cycles, created) },
+          }));
+        }
+      },
     });
   }
 
@@ -281,7 +287,8 @@ export function EstablishmentsManager({
             cycles={cycles}
             organization={organization}
             errors={formFailure?.fieldErrors}
-            showSplit={!editing && establishments.length === 0}
+            showSplit={!editing && (establishments.length === 0 || dialog.split === 'split')}
+            minSplitCycles={dialog.splitStarted ? 1 : 2}
             split={dialog.split}
             onSplitChange={(split) => setDialog((d) => ({ ...d, split }))}
             pending={save.pending}
