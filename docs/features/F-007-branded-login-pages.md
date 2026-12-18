@@ -156,3 +156,418 @@ None needs a user decision: the user settled the product choices at Gate 1b (Q1�
 6. **Locale and RTL helpers [VERIFY]:** whether `locale.rtl` exists in 26 (else derive `dir` from the language tag), and whether `auth.attemptedUsername` prefills the forgot-password form (AC-15).
 7. **Error reference [VERIFY]:** whether a Keycloak error id is available to `error.ftl` for the "Référence : …" line. If not, the line is dropped.
 8. **Locale claim [VERIFY]:** whether the token already carries `locale` (default `profile` scope mapper) or needs a mapper (AC-34). The architect confirms it.
+
+## Design
+
+Architect, 2026-12-19. Inputs: this spec, design README + prototype (direction B, binding), ADR-0003/0004/0008/0011/0012, realm and users JSON, `docker-compose.yml`, `frontend/src/app/auth/*`, `frontend/src/lib/auth/*`, `globals.css`, `KeycloakRealmIT`, `KeycloakInvitationIT`, `frontend/e2e/fullstack/*`.
+
+**Summary.** There is no backend module, no table, no event and no OpenAPI change. F-007 adds three things:
+- a **plain FreeMarker** Keycloak theme `myschool` (login + email) with `parent=base`, in `docker/keycloak/themes/myschool/`, mounted into the dev container and into every Testcontainers Keycloak
+- realm settings: theme names and user-profile permissions
+- a small change in the BFF `/auth/callback`: the language chosen on the Keycloak page is read from the validated ID token's `locale` claim, the `returnTo` locale segment is swapped, and `NEXT_LOCALE` is updated
+
+The ADR is a Gate 2 question (G1).
+
+### §1 Theme tooling and structure
+
+#### §1.1 Plain FreeMarker, not Keycloakify (decided)
+| Criterion | Plain FreeMarker | Keycloakify |
+|---|---|---|
+| Works without JS (AC-40) | yes, server-rendered | **no**: the pages are a React SPA, so every page needs JS. This alone rules it out. |
+| Build / dependencies | none. Files are mounted as they are, and the edit-reload loop works with `start-dev`. | `keycloakify` + Vite + a Maven/Java step to build the theme jar inside the frontend toolchain. New dependencies need approval, and the build gets heavier. |
+| Keycloak 26.x upgrades | templates follow the `base` contract (`registrationLayout`, `url.*`, `messagesPerField`) | follows Keycloakify releases that track Keycloak, which adds another upgrade axis |
+| Size of the job | 8 small templates + 1 layout + 2 e-mails | the same screens in JSX, plus the plumbing |
+
+The team writes HTML/CSS (frontend-dev) in FreeMarker. The cost is two template conventions (JSX in the app, FTL in Keycloak). It is contained in one folder.
+
+#### §1.2 Parent theme: `parent=base`, `import=common/keycloak` (decided; settles Open question 4, part 3)
+- We replace `template.ftl` and every designed page. `keycloak.v2` would only add PatternFly 5 CSS (heavy), dark-mode handling and its own `field.ftl`/`buttons.ftl` macros, which our markup would not use. With `parent=keycloak.v2`, the pages we do not design (AC-6) would emit PF5 classes our CSS does not style.
+- `base` holds all message bundles, including Keycloak's `messages_ar`. So inheriting from `base` keeps every key we do not override. `base` pages call `<@layout.registrationLayout …; section>` with the `header`/`form`/`info`/`socialProviders` sections and use `properties.kc*Class`. Our `template.ftl` keeps **the same macro name and parameters** (`displayInfo`, `displayMessage`, `displayRequiredFields`, `bodyClass`). `theme.properties` maps the main `kc*Class` properties (`kcInputClass`, `kcButtonPrimaryClass`, `kcLabelClass`, `kcFormGroupClass`, `kcAlert*`…) onto our CSS classes, so AC-6 pages render inside our layout with a decent look.
+- `import=common/keycloak` stays so that `base` pages that load `${url.resourcesCommonPath}/…` scripts (WebAuthn etc.) keep working. Keycloak serves those itself, so AC-5 still holds. We link no common CSS.
+- Keycloak 24 removed `update-user-profile.ftl`. `login-update-profile.ftl` is the UPDATE_PROFILE template and renders the user profile (Red Hat build of Keycloak 24 migration notes). **We override `login-update-profile.ftl` only** (Open question 4, part 1, settled; the IT re-checks it, §5).
+
+#### §1.3 Files (all new)
+```
+docker/keycloak/themes/myschool/
+├── login/
+│   ├── theme.properties          parent=base, import=common/keycloak, locales=fr,ar, kc*Class mappings,
+│   │                             msPasswordMinLength / msPasswordMaxLength / msPasswordHistory (fallback, §1.6)
+│   ├── template.ftl              direction B layout: <html lang dir>, skip link, language switch, panel/band,
+│   │                             <main> with one <h1>, footer; macro registrationLayout (base-compatible)
+│   ├── ms-components.ftl         our macros: textField, passwordField (show/hide), errorSummary, alert, icon,
+│   │                             backLink, submitButton (imported by our pages only)
+│   ├── login.ftl                 3.1
+│   ├── login-reset-password.ftl  3.2
+│   ├── info.ftl                  3.3 activation intro + 3.6 info variants + logged out (§1.5)
+│   ├── login-update-profile.ftl  3.4
+│   ├── login-update-password.ftl 3.5
+│   ├── login-page-expired.ftl    3.7
+│   ├── error.ftl                 3.8 (§1.5)
+│   ├── logout-confirm.ftl        3.9
+│   ├── messages/messages_fr.properties, messages_ar.properties
+│   └── resources/
+│       ├── css/myschool.css      hand-written, tokens as CSS variables, logical properties only
+│       ├── js/myschool.js        progressive enhancement only (§1.7), loaded with `defer`, no inline JS
+│       └── fonts/Outfit-latin-wght.woff2, Inter-latin-wght.woff2, NotoSansArabic-arabic-wght.woff2,
+│                 OFL-Outfit.txt, OFL-Inter.txt, OFL-NotoSansArabic.txt
+└── email/
+    ├── theme.properties          parent=base, locales=fr,ar
+    ├── html/template.ftl         macro emailLayout (tables, inline CSS, dir), used by all Keycloak e-mails
+    ├── html/password-reset.ftl, html/executeActions.ftl
+    ├── text/password-reset.ftl, text/executeActions.ftl
+    └── messages/messages_fr.properties, messages_ar.properties
+```
+`select-authenticator.ftl`, `register.ftl`, OTP, WebAuthn, IdP, terms and identity-first templates are **not** overridden (AC-6). They render through our `template.ftl`.
+
+#### §1.4 Shared layout rules (`template.ftl`)
+- `<html lang="${msg('ms.lang')}" dir="${msg('ms.dir')}">`, with `ms.lang=fr|ar` and `ms.dir=ltr|rtl` in each bundle. Direction then comes from **the same bundle as the text**, so the two cannot disagree. We do not depend on `locale.rtl`. It exists in the `base` template (keycloak#33642 shows that `keycloak.v2` once dropped it), but we do not need it. This settles Open question 6, part 1.
+- Language switch: one `<a href="${l.url}" lang hreflang aria-current>` per `locale.supported`. These are **links, never forms**: the ITs take the first `<form action>` as the page form. Labels come from `ms.lang.fr`/`ms.lang.ar` (each in its own script).
+- Panel/band: a static wordmark. The welcome lines are `ms.panel.welcomeFr` (in a `lang="fr" dir="ltr"` element) and `ms.panel.welcomeAr` (in a `lang="ar" dir="rtl"` element). Both keys have **the same value in both bundles**, so both lines always render.
+- `<title>`: `${msg('ms.<page>.docTitle')}`. This is a FreeMarker variable each page sets before it calls the layout.
+- Server messages: the layout renders **no** generic message box for our pages. Each page decides how a message shows (alert, summary or field). For non-designed pages (`displayMessage=true`), the layout renders a generic alert.
+- No inline `style`/`script`. `<link rel="stylesheet" href="${url.resourcesPath}/css/myschool.css">` and `<script defer src="${url.resourcesPath}/js/myschool.js">`. No `<link rel=preconnect>` and no remote URL anywhere (AC-5).
+- Stable ids (AC-42): `#kc-form-login`, `#username`, `#password`, `#kc-login`, `#kc-reset-password-form`, `#password-new`, `#password-confirm`, `#firstName`, `#lastName`, `#email`. Field error ids follow the Keycloak pattern **`input-error-<field>`** (`input-error-username`, `input-error-password`, `input-error-password-confirm`, `input-error-firstName`, `input-error-lastName`). `helpers.ts › completeKeycloakActions` selects `[id^="input-error"]`. Error summary `#ms-error-summary`, single alert `#ms-alert`, page heading `#ms-title`.
+- Form contracts kept from `base` (ITs and Keycloak depend on them):
+  - login posts `username`, `password` and a hidden `credentialId` to `url.loginAction`
+  - forgot password links to `url.loginResetCredentialsUrl`
+  - the password page posts `password-new`, `password-confirm` and `logout-sessions=on`, with a hidden `username` (`readonly`, visually hidden, `autocomplete="username"`)
+  - info "proceed" actions are `<a href="${actionUri}">` styled as a button. `KeycloakInvitationIT.PROCEED_LINK` follows `href`s, so it must not be a form.
+
+#### §1.5 Page logic that is not plain markup
+**Login (`login.ftl`).**
+
+Keycloak reports failed credentials as `message` plus `messagesPerField` on `username`/`password`. We set one text, the AC-9 copy, for every key that can show for a failed sign-in, in both bundles:
+- `invalidUserMessage`
+- `invalidPasswordMessage`
+- `invalidUsernameMessage`
+- `invalidUsernameOrEmailMessage`
+- `accountTemporarilyDisabledMessage`
+- `accountPermanentlyDisabledMessage`
+- plus `accountDisabledMessage` (only if the spike says so, §5 item 2)
+
+The template appends `ms.login.lockHint` when `message.summary == msg('invalidUserMessage')`. All the mapped keys render the same text, so locked, unknown and wrong-password cases produce byte-identical alerts (AC-9, AC-10). This needs no knowledge of which key Keycloak used, so Open question 1 no longer matters for correctness. The spike only records the key.
+
+Other alerts and fields:
+
+| Case | What renders |
+|---|---|
+| `message.type == 'success'` | success alert with title `ms.login.sent.title`. The body is `emailSentMessage`, overridden with the neutral copy. |
+| `loginTimeout` (info) | info alert |
+| field-only errors, if Keycloak reports a missing field per field | error summary with links |
+| e-mail input | value `${login.username!''}` |
+| password input | never prefilled |
+| focus | `autofocus` on `#username`, or on `#password` when the username is prefilled |
+
+**Forgot password.** Value `${auth.attemptedUsername!''}` (AC-15, whatever the spike finds).
+
+**Choose password (`login-update-password.ftl`).**
+- Rules list numbers come from §1.6.
+- Which rule failed: the template compares `messagesPerField.get('password')` with `msg('invalidPasswordMinLengthMessage', min)` to turn the length rule red (AC-24).
+- `invalidPasswordNotUsernameMessage` and `invalidPasswordNotEmailMessage` get the same text.
+- Error placement: mismatch goes on `#password-confirm`, everything else on `#password-new`.
+- Checkbox `logout-sessions` is checked by default (AC-22). Focus on `#password-new`.
+
+**Profile (`login-update-profile.ftl`).**
+- It renders **explicit fields**: `email` (read-only input, `readonly aria-readonly`, help text), `firstName` and `lastName` (`dir="auto"`, `autocomplete`). It does not loop over all profile attributes, so no username or extra attribute can appear, whatever the profile holds.
+- Errors come from `messagesPerField`. We override `missingFirstNameMessage`, `missingLastNameMessage`, `error-invalid-length` and `error-person-name-invalid-character` (key names re-checked by the IT, §5 item 4).
+
+**Info (`info.ftl`), variant chosen in this order:**
+
+| # | Condition | Page |
+|---|---|---|
+| 1 | `requiredActions??` (execute-actions confirmation) | activation intro: a numbered list from `requiredActions` mapped to `ms.actions.step.UPDATE_PROFILE` / `UPDATE_PASSWORD`, "Commencer" = `<a href="${actionUri}">` (AC-18) |
+| 2 | `client?? && client.clientId == 'myschool-invitations'` | "Votre compte est prêt", "Continuer" → `pageRedirectUri` / `client.baseUrl` / `actionUri` (AC-27) |
+| 3 | `message.summary == msg('successLogoutMessage')` (key re-checked) | "Vous êtes déconnecté" (AC-31) |
+| 4 | `message.summary == msg('accountPasswordUpdatedMessage')`, or a reset flow with no client redirect | "Mot de passe modifié" (AC-26) |
+| 5 | anything else | generic info: the summary as body, and a back-to-app link if one exists |
+
+Note: variant 1 applies to **every** execute-actions link. Today only invitations send one (F-004, later F-107). If an admin ever sends execute-actions for another reason, the copy "Activez votre compte" would be wrong (§8 risk R6).
+
+**Error (`error.ftl`).** The variant comes from `message.summary` compared with `msg(key)`. We override each key with our body copy:
+- **link expired or used:** `expiredActionTokenNoSessionMessage`, `expiredActionTokenSessionExistsMessage`, `expiredActionMessage`, `expiredCodeMessage`, `invalidCodeMessage`, `staleCodeMessage` [VERIFY list]
+- **cookies blocked:** `cookieNotFoundMessage`
+- **another session:** `differentUserAuthenticated`. We override it **without `{0}`**, so the username can never print, and the comparison works because MessageFormat ignores unused arguments.
+- **generic:** anything else. The summary text is **not** shown, so no raw key or exception can leak (AC-30).
+
+"Référence : …": the `base` `error.ftl` gets no error id. **The line is dropped** (Open question 7 fallback). The spike only confirms that no id exists.
+
+**Logout confirm.** It posts to `url.logoutConfirmAction` with `session_code`. "Retour à MySchool" goes to `client.baseUrl` if present, else the app URL.
+
+#### §1.6 Password-rule numbers (business rule "numbers come from the realm")
+- Error messages: Keycloak passes the policy value as `{0}`. This is already realm-driven.
+- Always-visible rules list: if the `login-update-password` model exposes the password policy (a `passwordPolicies` attribute is mentioned for 26.x, **[VERIFY, new]**), use it. Otherwise the numbers come from `theme.properties` (`msPasswordMinLength=10`, `msPasswordMaxLength=128`, `msPasswordHistory=3`). In that case a **drift guard** in `KeycloakThemeIT` parses the realm `passwordPolicy` and fails if it disagrees with the theme properties. The live length tick reads `data-min-length` from the same value.
+
+#### §1.7 CSS, fonts, JS
+- **Tokens without a build step.** `myschool.css` starts with a `:root` block copied from the prototype:
+  - `brand-50…950` (hex equivalents of `globals.css` `--color-brand-*`)
+  - gray, red, green and amber hex values from design §6 (the contrast ratios were computed on these values)
+  - radius 10 px, `shadow-theme-xs/sm`
+
+  **Sync guard:** a Vitest test `frontend/src/test/keycloak-theme-sync.test.ts` reads `globals.css` and `docker/keycloak/themes/myschool/login/resources/css/myschool.css`. It fails if any `brand-*` value differs, and if any of the 3 woff2 files differs byte-for-byte from `frontend/src/app/fonts/` (SHA-256). Tailwind v4's default grays are defined in oklch, not in `globals.css`, so the theme keeps the design's hex grays. That is a documented, intended difference.
+- **Fonts:** the three variable woff2 files from **`frontend/src/app/fonts/`** (the spec's `frontend/src/fonts/` path is wrong, see spec issue S1), with their `OFL-*.txt` next to them (SIL OFL 1.1 allows bundling and redistribution when the licence is included). Stack: Latin `Outfit, Inter, ui-sans-serif, system-ui, sans-serif`. `html[lang=ar] body`: `'Noto Sans Arabic', Outfit, …` at 15 px / 1.7. `font-display: swap`. There is no Arabic preload on French pages. Note: `@font-face` `unicode-range` limits downloads anyway.
+- **CSS rules:**
+  - logical properties only (`margin-inline-*`, `inset-inline-*`, `text-align: start/end`); a grep check in `KeycloakThemeIT` (§6.1) fails on `left|right` in properties
+  - `[dir=rtl] .ms-icon-back { transform: scaleX(-1) }`
+  - inputs `font-size: 16px`, 44 px heights
+  - `:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px }`
+  - `prefers-reduced-motion` stops the spinner
+  - breakpoint 900 px for panel → band
+- **JS (`myschool.js`, about 80 lines, no dependencies):**
+  1. reveal the show/hide buttons (`hidden` by default) and wire `aria-pressed` / `aria-label` / `type`
+  2. on submit: disable the button, swap the label to `data-busy-label`, ignore a second submit
+  3. focus `#ms-error-summary`, else `#ms-alert`, else `[data-autofocus-title]` (info/error/expired pages)
+  4. live length tick on `#password-new`
+
+  Without JS every page still works (AC-40). Keycloak's default CSP has no `script-src`, but we stay compatible with a strict CSP (no inline JS) anyway.
+
+### §2 E-mail theme
+- `email/theme.properties`: `parent=base`, `locales=fr,ar`. We override `html/template.ftl` (the `emailLayout` macro), so **every** Keycloak e-mail (including ones we do not design, such as `email-verification`) gets the MySchool layout and direction. Body texts come from `base` when we do not override them.
+- **Layout:** a 600 px single-column table, inline CSS only, no `<img>`, no web fonts. The wordmark is styled HTML text. The button is a `brand-500` "bulletproof" table-cell link, with the fallback link underneath (`word-break: break-all`). The footer sits outside the card.
+- **Direction and language:** `<html lang="${msg('ms.lang')}" dir="${msg('ms.dir')}">` and `dir` on the main table, the same trick as §1.4. This removes any dependency on a `locale` variable in the e-mail model. AR font stack: `'Noto Sans Arabic', Tahoma, Arial, sans-serif`. AR alignment `right` (inline CSS cannot use logical values reliably in mail clients, so `text-align` is set explicitly per `ms.dir`: `${(msg('ms.dir') == 'rtl')?then('right','left')}`).
+- **Greeting:** `user.firstName?has_content` → `msg('ms.email.hello', user.firstName)`, else `msg('ms.email.helloNoName')`.
+- **Reset (`password-reset.ftl`):** subject key `passwordResetSubject` (overridden). Variables `link`, `linkExpiration` (minutes).
+- **Activation (`executeActions.ftl`):** subject key `executeActionsSubject`. The body picks `ms.email.setup.body.both` when `requiredActions?seq_contains('UPDATE_PROFILE')`, else `ms.email.setup.body.passwordOnly`.
+- **Validity text:** computed by our own FTL macro from `linkExpiration`: under 60 → `ms.expiry.minutes` (`{0} minutes` / `{0} دقيقة`), else `ms.expiry.hours` (`{0,choice,1#1 heure|1<{0} heures}` / `{0} ساعة`). This gives "30 minutes" and "24 heures" as the design says. Keycloak's `linkExpirationFormatter` would print "1 jour" for 1440 min. The value still comes from the token lifespan (AC-32).
+- **Text part:** the same content and order, the link on its own line, no HTML.
+- **E-mail language** is whatever Keycloak resolves for the user, normally the stored `locale` (AC-33). §4 explains how the stored `locale` stays current.
+
+### §3 Deployment (dev) and realm
+#### §3.1 docker-compose (diff to apply in CP1)
+```diff
+     volumes:
+       - ./docker/keycloak:/opt/keycloak/data/import:ro
++      # F-007: MySchool login + e-mail theme (plain FreeMarker, edits visible on reload in start-dev)
++      - ./docker/keycloak/themes/myschool:/opt/keycloak/themes/myschool:ro
+```
+- `start-dev` already turns off theme and template caching, so no extra option is needed (avoid `--spi-theme-*` flags, whose syntax changed in 26.x).
+- The import mount now also contains `themes/`. `--import-realm` only imports the realm/user JSON files. The first container start confirms this ignores the sub-folder [VERIFY, low].
+- Applying the change locally needs: the container recreated (new mount) **and** the realm re-imported (`loginTheme`, user profile). The realm lives in the shared `postgres-data` volume, so re-importing means `docker compose down -v`. That also wipes the local app DB; Flyway and the local seed rebuild it. Agents never do this (CLAUDE.md), so it is Gate 2 question G5.
+
+#### §3.2 Realm (`myschool-realm.json`), changes to make in CP1
+| Setting | From | To |
+|---|---|---|
+| `loginTheme` | `keycloak.v2` | `myschool` |
+| `emailTheme` | `keycloak` | `myschool` |
+| user profile `username` | view/edit `admin,user` | view `admin`, edit `admin` (hidden from users; `editUsernameAllowed:false` already blocks edits) [VERIFY that Keycloak accepts root-attribute permissions; fallback: unchanged, the template does not render it anyway] |
+| user profile `email` | edit `admin,user` | view `admin,user`, edit `admin` (AC-21) |
+| user profile `firstName`/`lastName` | `length {max:255}` | `length {min:1, max:255}`, keep `person-name-prohibited-characters`, `required.roles:["user"]` |
+| `accountTheme` | — | unchanged (out of scope) |
+| protocol mappers | — | **none added.** The built-in `profile` client scope (a default scope of `myschool-web`) already has the `locale` user-attribute mapper (ID token, access token, userinfo). `UserProvisioner` already reads the `locale` access-token claim. `KeycloakRealmIT` will assert the ID-token claim (§5 item 8). |
+
+Fixed values the theme relies on (unchanged and asserted by the IT): `internationalizationEnabled:true`, `supportedLocales:[fr,ar]`, `defaultLocale:fr`, `rememberMe:false`, `registrationAllowed:false`, `resetPasswordAllowed:true`, policy and lifespans.
+
+Keycloak's default required action `update_user_locale` must stay enabled, because it persists a language switch made on the login page (§4). The realm JSON does not list required actions, so the defaults apply.
+
+#### §3.3 Production (note only, for the deployment feature)
+- Bake the theme into a derived image: `FROM quay.io/keycloak/keycloak:26.8.2`, `COPY themes/myschool /opt/keycloak/themes/myschool`, `RUN kc.sh build`, `start --optimized`. Theme caching stays on (the default in `start`).
+- Version the theme with the realm. A theme change ships as a new image, with no realm re-import: the theme name does not change.
+- A JAR in `providers/` is the alternative if we ever ship several themes.
+
+### §4 BFF language carry-over (AC-34…36)
+**Facts this design relies on:**
+- **a.** Switching language on a Keycloak page (`kc_locale`) stores it as the auth note `locale_user_requested`. The `update_user_locale` required action then writes the user's `locale` attribute when sign-in completes. `ui_locales` does **not** update the stored locale (keycloak#41959 is the open request to change that).
+- **b.** The `profile` scope `locale` mapper puts that attribute in the tokens issued by the same code exchange.
+
+**The problem with "claim ≠ app locale ⇒ switched".** A user whose stored Keycloak `locale` is stale gets wrongly switched. Example: invited in `ar`, then switches the app to `fr` (`PUT /me/preferred-locale` only updates our DB), then logs in from `/fr`. That breaks AC-34's "if I did not switch, behaviour is unchanged".
+
+**Fix:**
+1. `/auth/login` sends **`kc_locale=<locale>` together with `ui_locales=<locale>`** whenever it knows the locale (`startLogin`, `oidc.ts`). The page then always opens in the app's language: `kc_locale` takes precedence over the `KEYCLOAK_LOCALE` cookie. When sign-in completes, Keycloak's stored `locale` equals the language of the page **at submit time**. That is the app locale, unless the user switched on the page.
+2. `completeLogin` also returns the **validated ID-token** `locale` claim (`tokens.claims().locale`; openid-client has already checked signature, nonce and issuer). It is not stored in the session cookie.
+
+[VERIFY, new, spike CP0] whether `kc_locale` on the **authorization endpoint** is treated as a user request, i.e. persisted on sign-in. If not, Gate 2 G3 picks the fallback.
+
+**`/auth/callback` logic (replaces lines 65–77):**
+```
+claim    = isLocale(idTokenLocale) ? idTokenLocale : null                  // AC-36: unsupported/missing → null
+shown    = transaction.locale ?? me.user.preferredLocale                   // language the page was asked in
+switched = claim !== null && claim !== shown
+locale   = switched ? claim : (isLocale(cookieLocale) ? cookieLocale : me.user.preferredLocale)   // today's rule otherwise
+console  = me.user.platformAdmin && me.organizations.length === 0
+home     = console ? PLATFORM_CONSOLE_PATH : `/${locale}`
+target   = transaction.returnTo
+             ? (switched && !isPlatformPath(transaction.returnTo)
+                  ? withLocale(transaction.returnTo, claim)                // AC-34
+                  : transaction.returnTo)                                  // AC-35: console stays /fr
+             : home
+cookie   : set NEXT_LOCALE=locale when switched && !isPlatformTarget(target), or when no cookie (today)
+persist  : when switched → best effort PUT /api/v1/me/preferred-locale {locale: claim} (G4), errors ignored
+```
+- `withLocale(path, locale)` is a new pure function in `lib/auth/return-to.ts`:
+  - it takes a value already accepted by `safeReturnTo`
+  - it replaces only a leading `/(fr|ar)` segment that is followed by `/`, `?`, `#` or the end (`/fr/students?x=1#a` → `/ar/students?x=1#a`, `/fr` → `/ar`)
+  - a path without a locale segment is returned as it is
+  - the result goes **through `safeReturnTo` again**, and the unchanged `returnTo` is used if that returns `null`
+
+  The redirect stays `new URL(target, env.appUrl)` with a relative target. The claim can only be `fr` or `ar` (allow-list), so no new redirect source exists (ADR-0008 §4, AC-36).
+- `isPlatformPath`: `^/[a-z]{2}/platform(/|$)`. `proxy.ts` already pins `/ar/platform…` to `/fr/platform…` (defence in depth), so a mistake cannot produce an error page (AC-35).
+- No change to `proxy.ts` or `/auth/logout`. No change to `openapi.yaml`: `PUT /me/preferred-locale` already exists (F-002 Decision 2).
+
+**Unit tests** (Vitest, existing `route.test.ts` / `return-to.test.ts` / `login/route.test.ts`):
+- `withLocale`: `/fr/students?x=1#h` → `/ar/…`; `/fr` → `/ar`; `/fresh` is unchanged; `/` is unchanged; an encoded or odd input still passes `safeReturnTo`
+- callback:
+  - switched with `returnTo` → swapped path plus `NEXT_LOCALE=ar` plus one PUT call
+  - switched, no `returnTo` → `/ar`
+  - not switched → unchanged target and cookie behaviour (the current tests stay green)
+  - claim missing or `en` → today's rule and no PUT
+  - platform admin without organization, claim `ar` → console path, cookie untouched
+  - `returnTo=/fr/platform/organizations`, claim `ar` → unchanged
+  - a failing PUT does not affect the redirect
+- login route: the authorize URL has both `ui_locales` and `kc_locale` when a locale is known, and neither otherwise
+
+### §5 Verification plan for every [VERIFY]
+CP0 is a **spike IT** (backend-dev): `KeycloakBehaviourIT` on Testcontainers Keycloak 26.8.2 + Mailpit (the `KeycloakInvitationIT` set-up, with the theme mounted). Its findings are written into this spec as "§5 Findings", and the templates and messages then follow them. Each check becomes a permanent assertion, either in `KeycloakThemeIT` (CI, `mvn verify`) or in full-stack Playwright (local, :3001/:8081).
+
+| # | Item | How it is proven | Where it stays tested | Fallback if the answer is "no" |
+|---|---|---|---|---|
+| 1 | Lockout message key | Rapid wrong passwords on a fresh user (Keycloak's quick-login check locks after 2 failures within 1 s, 60 s minimum wait). Then submit the **correct** password and record the key and HTML. | `KeycloakThemeIT`: the locked page's visible text equals the unknown-e-mail page (AC-10) | none needed: every candidate key has the AC-9 text (§1.5) |
+| 2 | Disabled account: when the message shows | Admin disables a fresh user; submit the wrong password, then the right one | `KeycloakThemeIT` (AC-11) | if it shows with a wrong password, `accountDisabledMessage` gets the AC-9 text |
+| 3 | Activation intro page | Execute-actions link → expect an `info` page with `requiredActions` and a proceed link (the existing IT already follows one) | `KeycloakThemeIT` (AC-18, both and single action) | AC-18 fallback: the first action opens directly |
+| 4 | Template names, message keys | Assert `login-update-profile.ftl` renders our `#firstName` page (no `update-user-profile`); log the actual message keys of each error (debug theme copy that prints the key is **not** needed: compare summaries with the `base` English texts) | `KeycloakThemeIT` | rename the template or key |
+| 5a | E-mail language for a reset from a page in the other language | `teacher.a` (stored `ar`) requests a reset from an `fr` page (and the reverse) → read the Mailpit subject | `KeycloakThemeIT` + full-stack `login-language.spec` asserts the found behaviour (AC-33) | either result is accepted, the assertion just records it |
+| 5b | Login-page switch updates the stored `locale` | Log in with `ui_locales=fr`, follow the `ar` switch link, submit → admin API `attributes.locale` and ID-token `locale` | `KeycloakRealmIT` | if not, AC-34 has no signal: G3 fallback |
+| 5c | **New:** `kc_locale` on the authorize request is persisted | Authorize with `kc_locale=fr` for `teacher.a` (stored `ar`), no switch → the stored `locale` and claim become `fr` | `KeycloakRealmIT` | G3 fallback (backend sync or "claim wins") |
+| 6a | `locale.rtl` | Not needed (`ms.dir`, §1.4) | `KeycloakThemeIT` asserts `lang`/`dir` in fr/ar | — |
+| 6b | `auth.attemptedUsername` prefill | Failed login with `x@y`, then the forgot link → input value | `KeycloakThemeIT` (AC-15) | empty field |
+| 7 | Error reference id | Inspect the `error.ftl` model (no id expected) | — | line dropped (decided) |
+| 8 | `locale` claim present | `login(teacher.a)` → ID token and access token `locale=ar` | `KeycloakRealmIT` | add an `oidc-usermodel-attribute-mapper` `locale` to `myschool-web` |
+| 9 | **New:** password policy in the template model (§1.6) | Render the password page, look for the policy numbers | drift guard in `KeycloakThemeIT` | `theme.properties` numbers plus drift guard |
+| 10 | **New:** Keycloak's login form with an empty field: `missingUsernameMessage` per field, or `invalidUserMessage` (AC-12) | POST an empty username, then an empty password | `KeycloakThemeIT` | AC-9 alert instead of the summary (spec issue S3) |
+| 11 | **New:** reset link in a browser with no session; logout fallback | Complete reset in a fresh client: does an info page show, or a redirect to `redirect_uri`? Logout with `client_id` + `post_logout_redirect_uri`, no hint: confirm page, then redirect or info? | full-stack `login-pages.spec` | redirect accepted (spec issue S4) |
+| 12 | **New:** tampered `email` on profile submit | POST another `email` value | `KeycloakThemeIT` (AC-21): admin API e-mail unchanged, whether Keycloak ignores the value or returns an error | — |
+| 13 | **New:** user-profile root permissions for `username` | Realm import succeeds; the profile page has no username | `KeycloakRealmIT` | keep the old permissions (the template hides it anyway) |
+| 14 | Arabic copy review (3 keys) | Native speaker, before release | manual scenarios | does not block the build |
+
+### §6 Tests
+#### §6.1 `KeycloakThemeIT` (backend, Testcontainers, CI)
+- **Shared container factory** `MySchoolKeycloak` in the test package `com.myschool.identity.internal.keycloak`:
+  - one place for the image, env, realm files and `withCopyToContainer(MountableFile.forClasspathResource("keycloak/themes/myschool"), "/opt/keycloak/themes/myschool")`
+  - the theme is already on the test classpath: `pom.xml` copies `../docker/keycloak` unfiltered, so FTL `${…}` stays intact
+  - **every** existing Keycloak IT (`KeycloakRealmIT`, `KeycloakInvitationIT`, `LocalSeedIT` and any other `KeycloakContainer` user) switches to it. Otherwise `loginTheme: myschool` is missing, Keycloak silently falls back to its built-in theme, and those ITs stop testing what users see.
+- **Rendering checks**, with plain HTTP like the existing ITs, for `ui_locales=fr` and `ar` (plus `kc_locale`):
+  - pages: login, forgot, profile, password, info (intro, account ready), error (an invalid action token → link-expired variant), page expired (an old `execution` resubmitted)
+  - assertions per page:
+    - `<html lang dir>`; exactly one `<h1>` inside `<main>`
+    - the §1.4 ids; no element with `name="rememberMe"`, no `registration` link
+    - **no absolute URL other than the Keycloak origin** in `src`/`href`/`url(` (regex over HTML and `myschool.css`)
+    - no `${`, `msg(` or untranslated key pattern (`[a-z]+[A-Z][a-zA-Z]+Message`) in visible text
+    - the Arabic page contains Arabic script and the French page contains none, except the panel welcome line
+- **Behaviour:**
+  - unknown e-mail vs wrong password vs locked vs (by finding) disabled: `visibleText` equal (reuse the `KeycloakInvitationIT` normaliser, which strips per-session URLs)
+  - forgot known vs unknown: equal, mail only for the known address
+  - empty-field responses
+  - tampered e-mail
+  - one smoke render of `select-authenticator`/`login-otp` is **not** feasible without enabling those flows; AC-6 is covered by a template-level check that `registrationLayout` keeps the `base` signature (render `login-config-totp` by setting a `CONFIGURE_TOTP` required action on a test user)
+- **E-mails from Mailpit:**
+  - an HTML part and a text part
+  - no `<img`, no `http` other than the action link, no `<link`/`@import`
+  - AR: `dir="rtl"` on `<html>` and the main table, Arabic subject; FR: French subject
+  - the greeting with and without a first name
+  - the activation e-mail body varies with `requiredActions` (both / password only)
+  - validity strings "30 minutes" and "24 heures" (and AR)
+- **Guards:**
+  - realm `passwordPolicy` numbers equal the `theme.properties` `msPassword*` values (if the §1.6 fallback is used)
+  - `myschool.css` contains no physical properties (`margin-left|right`, `padding-left|right`, `left:`, `right:`, `text-align: left|right`)
+- `KeycloakRealmIT` updates:
+  - `emailTheme`/`loginTheme` = `myschool` (line 227 currently asserts `keycloak`)
+  - user-profile permissions (email edit = admin only, username not user-visible, names `min 1`)
+  - the ID-token `locale` claim
+  - items 5b and 5c
+
+#### §6.2 Full-stack Playwright (local, agents on :3001 / :8081, `FULLSTACK_APP_URL=http://localhost:3001`)
+New specs in `frontend/e2e/fullstack/`:
+- `login-pages.spec.ts`:
+  - AC-7 attributes and focus
+  - AC-8 single request on double click (count POSTs to `login-actions/authenticate`)
+  - AC-9/AC-10 neutral alert, focus on `#ms-alert`, password cleared
+  - AC-13 timeout: use an expired `execution` via a stale tab rather than waiting `loginTimeout`
+  - AC-15–17 reset with Mailpit
+  - AC-18–27 activation (via `inviteOwner`) and reset, including every policy error in AC-24 and the red length rule
+  - AC-28–31 info, expired and error pages (expired link = reuse a used action link; another session = open an activation link while logged in as `owner.a`, assert no `owner.a` text)
+  - AC-31 fallback logout via `/protocol/openid-connect/logout?client_id=myschool-web&post_logout_redirect_uri=…`
+  - **AC-5 network:** `page.on('request')` collects every request URL on Keycloak pages and asserts each host is `localhost:8180`
+  - **AC-40:** one context with `javaScriptEnabled: false` runs sign in, reset request, activation and password
+- `login-language.spec.ts`:
+  - AC-34: `/fr/…` → switch to `ar` on Keycloak → land on `/ar/…` (query kept), `NEXT_LOCALE=ar`
+  - AC-35: admin → console in `fr`
+  - AC-36 (unit-level mostly), plus "not switched → unchanged" for `teacher.a` (stored `ar`) from `/fr`. This proves 5c.
+  - AC-33 found behaviour
+  - restores dev users' locale afterwards (switch back), like `fullstack.spec.ts` does
+- `login-layout.spec.ts` (desktop 1280 and 390 × 844, FR/AR):
+  - AC-1/2/3 geometry: the form is at the inline start (compare `boundingBox().x` with the panel in fr vs ar); band height 112 px under 900 px
+  - `scrollWidth <= clientWidth` at 390 and 320
+  - computed input `font-size` 16 px; hit areas ≥ 44 px
+  - AC-37 focus outline after `Tab`: computed `outline` 2 px solid `rgb(70, 95, 255)`
+  - AC-39 tab order
+- `login-a11y.spec.ts` (AC-41):
+  - pages: login, forgot, password with an error, error page
+  - FR/AR × desktop/390, so 16 scans with `@axe-core/playwright` (**new dev dependency, Gate 2 G2**) at tags `wcag2a`, `wcag2aa`, `wcag21aa`
+  - fail on `serious`/`critical`
+  - the one accepted exception is `color-contrast`/non-text-contrast on input borders (`gray-300`, Gate 1b Q13), excluded by selector with a comment pointing to Q13 (axe does not check 1.4.11 borders, so the exclusion may be empty; document it either way)
+
+**Non-regression (AC-42):** `fullstack.spec`, `invitation.spec`, `password-reset.spec` and `setup.spec` must pass unchanged in logic. Test hygiene is needed so they can run on :3001 at all:
+- `helpers.ts` hardcodes `http://localhost:3000` in `INVITATION_LINK`, the `completeKeycloakActions` exit check and the `a[href*="localhost:3000"]` back link
+- `password-reset.spec.ts` sets the `NEXT_LOCALE` cookie for `http://localhost:3000`
+
+Derive all of these from `FULLSTACK_APP_URL`. The backend on :8081 needs `APP_URL=http://localhost:3001` so that invitation links point to agent Next. `fullstack.spec`'s soft `lang`/`dir` checks on the AR login become hard assertions.
+
+#### §6.3 Frontend unit tests
+§4 BFF tests, plus `keycloak-theme-sync.test.ts` (§1.7). `scripts/verify-frontend.sh` picks both up.
+
+### §7 Who builds what (checkpoints)
+The theme is neither a backend nor an app module. The split follows skills: HTML/CSS/a11y/i18n go to **frontend-dev**; Java Testcontainers, realm JSON and compose go to **backend-dev**.
+
+| CP | Agent | Content | Done when |
+|---|---|---|---|
+| CP0 | backend-dev | `KeycloakBehaviourIT` spike (§5 items 1, 2, 3, 4, 5a–c, 6b, 8, 9, 10, 12, 13) on the default theme + realm-profile changes in a test copy; findings written into this spec ("§5 Findings") | findings committed; G3 fallback triggered or not |
+| CP1 | backend-dev | realm JSON (§3.2), compose mount (§3.1), **skeleton** theme (`login/theme.properties`, `email/theme.properties` with `parent=base`) so the realm imports, `MySchoolKeycloak` factory, all Keycloak ITs migrated, `KeycloakRealmIT` updates | `scripts/verify-backend.sh` green |
+| CP2 | frontend-dev | login theme: `template.ftl`, `ms-components.ftl`, the 8 pages, messages FR/AR (design §4 copy plus the Keycloak key overrides of §1.5), CSS, JS, fonts + OFL, `keycloak-theme-sync.test.ts` | renders in a Testcontainers or dev Keycloak in FR/AR; prototype parity reviewed by hand |
+| CP3 | frontend-dev | e-mail theme (§2) | Mailpit shows FR/AR for reset and activation |
+| CP4 | frontend-dev | BFF (§4): `oidc.ts` (`kc_locale`, the claim returned), `return-to.ts` (`withLocale`), `auth/callback/route.ts`, unit tests | `verify-frontend.sh --no-e2e` green |
+| CP5 | backend-dev | `KeycloakThemeIT` (§6.1) against the real theme | `verify-backend.sh` green |
+| CP6 | frontend-dev | full-stack specs (§6.2), `helpers.ts` port hygiene, `@axe-core/playwright` if G2 is approved, `docs/testing/manual-test-scenarios.md` F-007 section | all full-stack specs pass on :3001/:8081 after the user re-imports the realm (G5) |
+| — | reviewer | the design-parity checklist (README §3/§4/§6), AC-1…42, ADR | — |
+
+`docs/architecture/`: if a deployment/container diagram lists the Keycloak volumes, add the theme mount there (CP1).
+
+### §8 Risks
+| # | Risk | Mitigation |
+|---|---|---|
+| R1 | Keycloak upgrades change template model names (`messagesPerField`, `url.*`, `auth.attemptedUsername`, `requiredActions`) | `parent=base` (a stable contract); `KeycloakThemeIT` runs on the pinned image and fails on upgrade before users see it |
+| R2 | Matching variants by message text (`message.summary == msg(key)`) breaks if two keys share a text by accident | only intended keys share a text (the AC-9 group, which is deliberate); the IT covers each variant |
+| R3 | **Timing enumeration on "forgot password":** Keycloak sends the reset e-mail synchronously only for existing accounts, so a known address answers measurably slower. The spec's business rule ("response timing must not differ") cannot be met by a theme. | Accept it as a known Keycloak limitation for R0 (spec issue S5). Revisit with an async e-mail sender SPI or rate limiting at the reverse proxy (deployment feature). |
+| R4 | Quick-login brute-force check (2 failures within 1 s → 60 s lock) makes wrong-password e2e tests flaky | each spec uses its own fresh user; wait ≥ 1 s between deliberate failures except in the lockout test |
+| R5 | Theme missing from some IT → silent fallback to the built-in theme | single `MySchoolKeycloak` factory; `KeycloakRealmIT` asserts the login page contains `ms-` markup |
+| R6 | "Activez votre compte" copy on any execute-actions e-mail and page | today only invitations use execute-actions; F-107 reuses the same meaning; revisit if admins ever force other actions |
+| R7 | Token drift between `globals.css` and the theme | sync test (§1.7) on brand tokens and fonts; grays fixed by design |
+| R8 | `kc_locale` on authorize is not honoured (§5 item 5c) | G3 fallback |
+| R9 | Local realm re-import wipes local app data (shared volume) | G5; release note "docker compose down -v" (already in the spec) |
+
+### §9 Spec issues found in design (for the product owner)
+- **S1 (AC-5, Data):** the fonts live in `frontend/src/app/fonts/` (with `OFL-*.txt`), not `frontend/src/fonts/`.
+- **S2 (AC-9):** "the HTML of the two responses differs only in the echoed e-mail value". The form action also carries per-session parameters (`session_code`, `execution`, `tab_id`, `client_data`). Proposed wording: "…differs only in the echoed e-mail value and per-session URL parameters".
+- **S3 (AC-12):** Keycloak's username/password form may report an empty field as the generic invalid-credentials error (no field-specific key). Proposed fallback: "If Keycloak reports an empty field as invalid credentials, the AC-9 alert shows instead of the summary." HTML `required` catches the case first anyway.
+- **S4 (AC-26, AC-31 second half):** Keycloak may never show these info pages. After a reset in a browser without a session, it may sign the user in and redirect to the app callback; the BFF then restarts login, which is satisfied by SSO. After the confirm page with `post_logout_redirect_uri`, it redirects to the app. Proposed fallback: "If Keycloak redirects instead of showing the page, the redirect is accepted. The template still exists for the case it shows."
+- **S5 (Business rules, "Never reveal account existence"):** "response timing must not differ" cannot be guaranteed by a theme, because Keycloak sends the reset e-mail synchronously and only for existing accounts (§8 R3). Proposed: keep the rule for content, and record timing as a known limitation for R0, to revisit at deployment.
+- **S6 (Data):** "a protocol mapper exposing `locale` if not already present". It is already present (built-in `profile` scope). No mapper is added unless §5 item 8 fails.
+- **S7 (Modules):** "No backend module" still holds for production code. Backend **test** code changes (`MySchoolKeycloak`, `KeycloakThemeIT`, `KeycloakRealmIT`), and the G3 fallback, if triggered, adds a small `identity` change.
+
+## Gate 2 questions
+
+- **G1: ADR-0015 "MySchool Keycloak theme in the repository".** Recommendation: **yes, a short ADR.** Plain FreeMarker is what the spec expected, but three choices are new and will outlive F-007: a third UI codebase with its own conventions and owner, `parent=base`, and tokens duplicated with a sync test. Draft decision summary:
+  - the login and e-mail theme `myschool` lives in `docker/keycloak/themes/myschool`; it is plain FreeMarker, `parent=base`, `import=common/keycloak`, no build step and no new dependency (Keycloakify rejected: it needs JS on every page, which breaks the no-JS rule, plus a Maven step in the frontend)
+  - tokens and fonts are copied from the app and guarded by a sync test; logical CSS only; direction from the message bundle (`ms.dir`)
+  - the theme is mounted in dev and in every Testcontainers Keycloak, and baked into a derived image in production
+  - templates keep Keycloak's form ids and the `base` layout macro; frontend-dev owns the templates, backend-dev owns the realm and the ITs
+  - consequences: Keycloak upgrades need a theme IT run; variants are matched on message text
+
+- **G2: `@axe-core/playwright` as a frontend dev dependency (AC-41).** Recommendation: **approve.** It is the standard way to run axe from Playwright and is dev-only (licence MPL-2.0, not shipped). The alternative is a manual axe DevTools pass recorded in `manual-test-scenarios.md`. That pass would not be repeatable, so AC-41 would be checked once only.
+
+- **G3: Language carry-over signal (AC-34).** Recommendation: **send `kc_locale` together with `ui_locales` from `/auth/login`.** The Keycloak page then opens in the app's language even if an old `KEYCLOAK_LOCALE` cookie says otherwise, and Keycloak's stored `locale` (and so the e-mail language) follows the language of the last login page. Side effect: reset e-mails go out in the language the user last signed in with. This is consistent with AC-33.
+
+  If the CP0 spike shows `kc_locale` on the authorization endpoint is **not** persisted, the fallback I recommend is: the backend's existing `PUT /me/preferred-locale` also writes the Keycloak `locale` attribute through `KeycloakUserAdminClient` (identity module, no contract change, about 20 lines plus an IT). App, Keycloak and e-mails then share one language. The other option is "claim wins": users whose Keycloak locale is stale land in that language after login, which breaks AC-34's "unchanged if I did not switch".
+
+- **G4: Also save the switched language as the app preference** (`PUT /me/preferred-locale`, best effort, from `/auth/callback`). Recommendation: **yes.** Without it, the cookie says `ar` but `me.user.preferredLocale` stays `fr`, so another browser without the cookie would open in French. It needs no contract change.
+
+- **G5: Applying the realm and compose change on your machine.** Recommendation: **you run `docker compose down -v && docker compose up -d` once, after CP1 is merged into the branch.** It is needed for the theme mount and the realm re-import. It also resets the local app database, which Flyway and the local seed rebuild. Until then, agents verify on Testcontainers only. The alternative, without data loss, is that an agent applies the four realm settings to your running Keycloak through the admin API and you recreate only the Keycloak container. That changes your environment and also needs your OK.
+
+- **G6: Spec amendments S1–S7 (§9).** None changes the user-visible design. Recommendation: **accept all of them.** The product owner applies S1–S5 to the ACs and rules, and S6–S7 are clarifications.
