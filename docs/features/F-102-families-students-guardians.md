@@ -1,7 +1,7 @@
 # F-102 — Families, students & guardians (bilingual)
 
 - **Release:** R1 "Inscriptions & Paiements"
-- **Status:** spec — awaiting user approval
+- **Status:** approved (2026-12-19), with every open-question recommendation (Q1–Q11); Q7 (INPDP legal review) stays open as a pre-sales action
 - **Modules:** `student` (new: families, guardians, students, matricule numbering); `shared` (audit actions, read-audit helper); `platform` (implements the `ActiveStudentCounts` SPI of F-004 from `student`); frontend: Élèves / Familles pages, Settings "Matricules"
 - **Builds on:** F-002 (tenancy, roles), F-004 (audit log, plan limit `planMaxStudents`), F-006 (staff vs family accounts), F-101 (establishments) — ADR-0002, ADR-0005, ADR-0010, ADR-0013, ADR-0014
 - **Feeds:** F-109 (import writes exactly these records and rules, see "Alignment with F-109"), F-103 (enrollment), F-104 (sibling discount works on families), F-105 (receipts print the family's primary guardian), F-301 (parent accounts will be linked to guardian records)
@@ -199,3 +199,6 @@ F-109 imports into F-102's records, so F-102's rules win and F-109 must follow. 
 9. **Matricule default format.** **Recommend:** no prefix, 5 digits (`00001`), owner may set a prefix such as `OL-` or a year `26`. *Alternative:* year-based by default (`{YY}{NNNN}`, `260001`) with the sequence restarting each year — familiar to some schools, but the year is per establishment (ADR-0005) while the matricule is per organization.
 10. **Who can archive.** **Recommend:** SECRETARY can archive (daily task), only OWNER/DIRECTOR can restore and delete. *Alternative:* archive restricted to OWNER/DIRECTOR.
 11. **History visibility.** **Recommend:** OWNER for all, DIRECTOR for their establishment's students. *Alternative:* OWNER only.
+
+### Decisions (Gate 1, 2026-12-19)
+The user approved the spec and every recommendation above: name in one script required, other script / birth date / gender warn (Q1); detail views audited, lists and searches not (Q2); ACCOUNTANT read-only in scope (Q3); guardian phone unique per organization (Q4); siblings in another establishment show name and establishment only (Q5); no identifier beyond the matricule (Q6); no stored family number (Q8); matricule default no prefix, 5 digits (Q9); SECRETARY archives, OWNER/DIRECTOR restore or delete (Q10); Historique for OWNER (all) and DIRECTOR (own establishments) (Q11). **Q7 stays open:** a Tunisian lawyer reviews consent, retention and erasure (INPDP) before the first paying school.
