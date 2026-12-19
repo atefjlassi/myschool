@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { NAV_ITEMS, navItemsFor } from './nav-items';
 

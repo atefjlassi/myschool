@@ -1,6 +1,8 @@
+// @vitest-environment node
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -11,8 +13,8 @@ import { describe, expect, it } from 'vitest';
  * It also keeps the theme's own rules cheap to check: FR/AR bundles with the same keys, logical CSS only,
  * no external URL and no inline script/style/handler in the login templates (AC-5, AC-40).
  */
-// __dirname, not import.meta.url: the jsdom environment gives import.meta.url an http scheme.
-const frontend = join(__dirname, '..', '..');
+// Node environment: import.meta.url is a file: URL (jsdom used to give it an http scheme).
+const frontend = fileURLToPath(new URL('../..', import.meta.url));
 const theme = join(frontend, '..', 'docker', 'keycloak', 'themes', 'myschool');
 const login = join(theme, 'login');
 const email = join(theme, 'email');

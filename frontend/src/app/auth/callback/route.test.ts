@@ -331,6 +331,9 @@ describe('GET /auth/callback language carry-over (F-007 AC-34…36, CP4 rule aft
 
     expect(res.headers.get('location')).toBe('http://localhost:3000/fr/platform/organizations');
     expect(res.cookies.get('NEXT_LOCALE')).toBeUndefined();
+    // The choice is still saved as the preference (G4); only the console stays French.
+    expect(preferenceCalls()).toHaveLength(1);
+    expect(await preferenceCalls()[0].json()).toEqual({ locale: 'ar' });
   });
 
   it('AC-35: returnTo=/fr/platform/… is never swapped', async () => {
@@ -381,5 +384,18 @@ describe('GET /auth/callback language carry-over (F-007 AC-34…36, CP4 rule aft
     expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('ar');
     expect(res.cookies.get('__Host-myschool_session')).toBeDefined();
     expect(res.cookies.get('__Host-myschool_auth')?.maxAge).toBe(0);
+  });
+
+  it('logs a failed preference save (status only, no personal data)', async () => {
+    await grant('ar');
+    fetchMock
+      .mockResolvedValueOnce(json(userWith('fr')))
+      .mockResolvedValueOnce(json({ code: 'server.error' }, 500));
+
+    await callback({ ...TX, returnTo: '/fr/students' }, 'NEXT_LOCALE=fr');
+
+    expect(console.warn).toHaveBeenCalledWith('Saving the login-page language failed', 500);
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
+    expect(logged).not.toMatch(/Karim|Haddad|user-1|Bearer|ey[A-Za-z0-9_-]{10}/);
   });
 });

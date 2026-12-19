@@ -101,7 +101,13 @@ export async function GET(request: NextRequest) {
   }
   if (switched) {
     try {
-      await apiFor(session).PUT('/api/v1/me/preferred-locale', { body: { locale: claim } });
+      // openapi-fetch answers HTTP errors with `{ error }`, it does not throw.
+      const { response } = await apiFor(session).PUT('/api/v1/me/preferred-locale', {
+        body: { locale: claim },
+      });
+      if (!response.ok) {
+        console.warn('Saving the login-page language failed', response.status);
+      }
     } catch (e) {
       // Best effort (G4): the redirect and the cookie already carry the switch.
       console.warn('Saving the login-page language failed', e instanceof Error ? e.message : e);

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import catalog from '../../../e2e/stub/catalog.json';
 import { initialLevelsState, isUnchanged, selectionOf } from './levels';

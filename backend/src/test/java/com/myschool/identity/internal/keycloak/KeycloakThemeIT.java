@@ -600,6 +600,13 @@ class KeycloakThemeIT {
         assertThat(body)
                 .contains("class=\"ms-shell\"", "class=\"ms-panel\"", "class=\"ms-band\"", "class=\"ms-foot\"")
                 .contains("<main id=\"ms-main\"", "ms-lang");
+        // WCAG 2.4.1 skip link: first element of <body> (before the language switch), targets <main>
+        String fromBody = body.substring(body.indexOf("<body"));
+        assertThat(fromBody)
+                .containsPattern("^<body[^>]*>\\s*<a class=\"ms-skip\" href=\"#ms-main\">"
+                        + Pattern.quote(msg(lang, "ms.skip")) + "</a>");
+        assertThat(fromBody.indexOf("class=\"ms-skip\"")).isLessThan(fromBody.indexOf("ms-lang"));
+        assertThat(body).contains("<main id=\"ms-main\" class=\"ms-main\" tabindex=\"-1\">");
         assertThat(unescape(between(body, "<title>", "</title>"))).isEqualTo(msg(lang, docTitleKey));
         // exactly one h1, inside main, our page heading
         assertThat(count(body, "<h1")).isEqualTo(1);

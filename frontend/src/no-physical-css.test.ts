@@ -1,5 +1,7 @@
+// @vitest-environment node
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -37,13 +39,14 @@ function files(dir: string): string[] {
 describe('no physical-direction CSS (AC-24)', () => {
   it('src/**/*.{tsx,ts,css} uses logical utilities and properties only', () => {
     const offenders: string[] = [];
-    for (const file of files(__dirname)) {
+    const here = fileURLToPath(new URL('.', import.meta.url));
+    for (const file of files(here)) {
       const css = file.endsWith('.css');
       readFileSync(file, 'utf8')
         .split('\n')
         .forEach((line, i) => {
           if (PHYSICAL_CLASS.test(line) || (css && PHYSICAL_CSS.test(line))) {
-            offenders.push(`${relative(__dirname, file)}:${i + 1}: ${line.trim()}`);
+            offenders.push(`${relative(here, file)}:${i + 1}: ${line.trim()}`);
           }
         });
     }

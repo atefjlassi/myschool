@@ -23,6 +23,9 @@
     </#if>
 </head>
 <body class="ms-body<#if bodyClass?has_content> ${bodyClass}</#if>" data-page-id="login-${pageId!''}">
+<#-- Skip link (WCAG 2.4.1): first focusable element, visually hidden until focused. Tab order: skip link,
+     then the language switch, then the form (AC-39). -->
+<a class="ms-skip" href="#ms-main">${msg('ms.skip')}</a>
 <div class="ms-shell">
     <div class="ms-col">
         <div class="ms-band">
@@ -40,7 +43,7 @@
                 </nav>
             </#if>
         </header>
-        <main id="ms-main" class="ms-main">
+        <main id="ms-main" class="ms-main" tabindex="-1">
             <div class="ms-formwrap">
                 <#if msPage?has_content>
                     <#nested "form">

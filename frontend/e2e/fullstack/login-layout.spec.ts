@@ -113,6 +113,15 @@ test('AC-39: tab order — language switch → e-mail → password → show/hide
   await page.setViewportSize(DESKTOP);
   await openLogin(page, 'fr');
   await expect(page.locator('[data-ms-toggle]').first()).toBeVisible(); // revealed by JS
+  // The skip link is the first focusable element (before the language switch) and targets <main>.
+  const firstFocusable = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>(
+      'a[href], button:not([hidden]), input, [tabindex="0"]',
+    );
+    return el ? `${el.className}|${el.getAttribute('href')}` : null;
+  });
+  expect(firstFocusable).toBe('ms-skip|#ms-main');
+  await expect(page.locator('a.ms-skip')).toHaveText('Aller au contenu');
   await page.locator('a[hreflang="fr"]').focus();
   const order: string[] = [];
   for (let i = 0; i < 7; i++) {

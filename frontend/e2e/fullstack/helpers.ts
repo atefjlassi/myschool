@@ -6,6 +6,11 @@ import { type Browser, expect, type Page } from '@playwright/test';
 //   FULLSTACK_APP_URL       Next (default http://localhost:3000, the user's own runs)
 //   FULLSTACK_KEYCLOAK_URL  Keycloak origin (default http://localhost:8180)
 //   FULLSTACK_MAILPIT_URL   Mailpit UI/API (default http://localhost:8025)
+//
+// Theme links back to the app ("Retour à MySchool", "Se reconnecter", "Recommencer la connexion" on error,
+// logout and info pages without a client) use Keycloak's MYSCHOOL_APP_URL (theme property msAppUrl,
+// default http://localhost:3000): on a stack started for :3001 they may still point at the user's :3000.
+// Specs assert those links (visibility, text), they never follow them.
 // Dev users and password from the README (local development only).
 export const DEV_PASSWORD = process.env.FULLSTACK_PASSWORD ?? 'Dev-only-2026!';
 export const APP_URL = new URL(process.env.FULLSTACK_APP_URL ?? 'http://localhost:3000').origin;

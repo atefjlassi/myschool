@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { todayInTunis } from '@/lib/dates';
 import { planExpiryBanner } from './plan-expiry';
