@@ -16,6 +16,7 @@ import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.ProblemCodes;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,30 +60,29 @@ class PreferredLocaleControllerIT {
                 .isEqualTo("fr");
     }
 
-    // F-007 G3 fallback: the caller's Keycloak locale is set too (own subject only)
+    // F-007 G3 fallback: success -> both stores written: the caller's Keycloak locale and the app preference
     @Test
-    void setPreferredLocale_ar_keycloakLocaleOfCallerUpdated() {
+    void setPreferredLocale_ar_keycloakLocaleAndPreferenceWritten() {
         assertThat(put(fixture.bearer(OWNER_A, ORG_A), "{\"locale\":\"ar\"}")).hasStatus(HttpStatus.NO_CONTENT);
 
         verify(keycloakUserAdminClient).setLocale(OWNER_A.id(), OWNER_A.sub(), "ar");
+        assertThat(storedPreference(OWNER_A.id())).isEqualTo("ar");
     }
 
-    // F-007 G3 fallback: best effort: Keycloak unavailable -> still 204 and the app preference saved
+    // F-007 review (fail closed): Keycloak down -> 503 identity.providerUnavailable, preference unchanged
     @Test
-    void setPreferredLocale_keycloakUnavailable_204AndPreferenceSaved() {
+    void setPreferredLocale_keycloakUnavailable_503AndPreferenceUnchanged() {
         willThrow(new ApiProblemException(
                         HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"))
                 .given(keycloakUserAdminClient)
                 .setLocale(any(), anyString(), anyString());
 
-        assertThat(put(fixture.bearer(OWNER_A, ORG_A), "{\"locale\":\"ar\"}")).hasStatus(HttpStatus.NO_CONTENT);
+        assertProblem(
+                put(fixture.bearer(OWNER_A, ORG_A), "{\"locale\":\"ar\"}"),
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "identity.providerUnavailable");
 
-        assertThat(fixture.owner()
-                        .sql("SELECT preferred_locale FROM app_user WHERE id = ?")
-                        .param(OWNER_A.id())
-                        .query(String.class)
-                        .single())
-                .isEqualTo("ar");
+        assertThat(storedPreference(OWNER_A.id())).isEqualTo("fr");
     }
 
     @Test
@@ -109,6 +109,14 @@ class PreferredLocaleControllerIT {
                         .exchange(),
                 HttpStatus.UNAUTHORIZED,
                 "auth.unauthenticated");
+    }
+
+    private String storedPreference(UUID userId) {
+        return fixture.owner()
+                .sql("SELECT preferred_locale FROM app_user WHERE id = ?")
+                .param(userId)
+                .query(String.class)
+                .single();
     }
 
     private MvcTestResult put(String authorization, String body) {

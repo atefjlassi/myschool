@@ -308,6 +308,9 @@ Precondition for every F-007 scenario: the stack was recreated once after F-007 
 | 2 | New private window: open `/ar`, click "Français" on the login page, sign in as `teacher.b@` | The app opens at `/fr` (restores the French preference) |
 | 3 | New private window: open `/fr`, sign in as `teacher.a@` **without** touching the language switch | Stays on `/fr` (no switch happened) |
 | 4 | New private window: login page, click "العربية", sign in as `admin@` | The platform console opens in French, no error. Then repeat choosing "Français" to restore |
+| 5 | Stop Keycloak (`docker compose stop keycloak`), then in the app change the language in the header; start Keycloak again | Error "Le service d'identité est indisponible…"; the language does **not** change (nothing saved) |
+
+*Known limitation (accepted):* with a French preference, opening `/ar/...` and clicking "Français" on the login page is not detected; you land on `/ar/...`.
 
 **Result:** ☐ pass ☐ fail —
 

@@ -16,13 +16,17 @@ sequenceDiagram
     U->>N: GET /auth/login
     N->>N: create PKCE verifier + state + nonce (short-lived cookie)
     N-->>U: 302 Keycloak authorize (client myschool-web, ui_locales=fr)
-    U->>K: login form (password policy, FR/AR theme)
+    U->>K: login form (MySchool theme, FR/AR, ADR-0015), may switch language
     K-->>U: 302 /auth/callback?code&state
     U->>N: GET /auth/callback
     N->>K: token request (code + verifier, client secret)
-    K-->>N: access token (tenant_id claim), refresh token, id token
+    K-->>N: access token (tenant_id claim), refresh token, id token (locale claim)
     N->>A: GET /api/v1/me (Bearer)
-    A-->>N: user, active organization, roles, organizations
+    A-->>N: user (preferredLocale), active organization, roles, organizations
+    opt id token locale differs from preferredLocale (switched on the Keycloak page, F-007)
+        N->>N: swap returnTo locale (safe, never the /fr console), set NEXT_LOCALE
+        N->>A: PUT /api/v1/me/preferred-locale (best effort)
+    end
     N-->>U: Set-Cookie __Host-myschool_session (encrypted JWE), 302 returnTo
     Note over N,K: proxy.ts refreshes the access token before expiry,<br/>a tenant switch = set active_tenant_id attribute + refresh
 ```

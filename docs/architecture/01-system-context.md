@@ -25,7 +25,7 @@ flowchart LR
     next -- "OIDC code + PKCE<br/>(openid-client)" --> kc
     next -- "REST + Bearer JWT<br/>X-Request-Id" --> api
     api -- "JWT validation (JWKS)" --> kc
-    api -- "Admin API (service account):<br/>create user, execute-actions-email" --> kc
+    api -- "Admin API (service account):<br/>create user, execute-actions-email,<br/>user locale" --> kc
     api -- "JDBC, per-transaction<br/>app.tenant_id / app.user_id / app.platform" --> db
     api -- "invitation emails<br/>(SMTP / Brevo API)" --> mail
     kc -- "password setup / reset emails" --> mail

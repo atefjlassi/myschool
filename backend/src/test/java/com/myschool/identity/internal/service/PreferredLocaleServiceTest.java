@@ -1,10 +1,9 @@
 package com.myschool.identity.internal.service;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.myschool.identity.internal.domain.AppUserRepository;
@@ -22,7 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
-/** Decision 2 + F-007 G3 fallback: app preference saved, then the Keycloak locale (best effort). */
+/** Decision 2 + F-007 G3 fallback: Keycloak locale first, then the app preference; fail closed. */
 @ExtendWith(MockitoExtension.class)
 class PreferredLocaleServiceTest {
 
@@ -37,27 +36,31 @@ class PreferredLocaleServiceTest {
     @InjectMocks
     private PreferredLocaleService service;
 
-    // F-007 G3: the app preference first, then the same value as the Keycloak locale
+    // F-007 G3: the Keycloak locale first, then the same value as the app preference
     @Test
-    void setPreferredLocale_ar_savesPreferenceThenKeycloakLocale() {
+    void setPreferredLocale_ar_writesKeycloakLocaleThenPreference() {
         service.setPreferredLocale(USER, "ar");
 
-        InOrder order = inOrder(appUserRepository, keycloakUserAdminClient);
-        order.verify(appUserRepository).updatePreferredLocale(USER.userId(), "ar");
+        InOrder order = inOrder(keycloakUserAdminClient, appUserRepository);
         order.verify(keycloakUserAdminClient).setLocale(USER.userId(), "kc-sub", "ar");
+        order.verify(appUserRepository).updatePreferredLocale(USER.userId(), "ar");
     }
 
-    // F-007 G3: Keycloak unavailable -> the preference is still saved and no error reaches the caller
+    // F-007 review (fail closed): Keycloak unavailable -> 503 problem, the app preference is not saved
     @Test
-    void setPreferredLocale_keycloakUnavailable_preferenceSavedNoError() {
+    void setPreferredLocale_keycloakUnavailable_throws503WithoutSavingPreference() {
         willThrow(new ApiProblemException(
                         HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"))
                 .given(keycloakUserAdminClient)
                 .setLocale(USER.userId(), "kc-sub", "fr");
 
-        assertThatCode(() -> service.setPreferredLocale(USER, "fr")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> service.setPreferredLocale(USER, "fr"))
+                .isInstanceOfSatisfying(ApiProblemException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(e.getCode()).isEqualTo(ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE);
+                });
 
-        verify(appUserRepository).updatePreferredLocale(USER.userId(), "fr");
+        verifyNoInteractions(appUserRepository);
     }
 
     @Test
