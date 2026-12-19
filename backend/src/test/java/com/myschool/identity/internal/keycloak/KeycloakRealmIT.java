@@ -348,7 +348,7 @@ class KeycloakRealmIT {
     // --- F-007 branded login pages ---------------------------------------------------------------
 
     // F-007 AC-42 / design 3.2 / R5: the realm uses the MySchool login + e-mail theme, the theme is really
-    // loaded (Keycloak's silent fallback is keycloak.v2, which links PatternFly), and the settings the
+    // loaded (our ms- layout markup renders, not Keycloak's silent built-in fallback), and the settings the
     // theme relies on are unchanged
     @Test
     void realm_loginAndEmailThemeMySchool_themeLoadedNotBuiltInFallback() throws Exception {
@@ -365,7 +365,12 @@ class KeycloakRealmIT {
         HttpResponse<String> loginPage =
                 get(http(), authorizeUrl(randomUrlSafe(48), randomUrlSafe(16), Map.of("ui_locales", "ar")));
         assertThat(loginPage.statusCode()).isEqualTo(200);
-        assertThat(loginPage.body()).doesNotContainIgnoringCase("patternfly").contains("lang=\"ar\"");
+        // R5: positive proof that OUR theme rendered (Keycloak's fallback has none of this markup)
+        assertThat(loginPage.body())
+                .contains("<html lang=\"ar\" dir=\"rtl\">")
+                .contains("class=\"ms-shell\"", "<main id=\"ms-main\"", "<h1 id=\"ms-title\"")
+                .contains("id=\"kc-form-login\"")
+                .containsPattern("<link rel=\"stylesheet\" href=\"[^\"]*/login/myschool/css/myschool\\.css\">");
         assertThat(keycloak.getLogs()).doesNotContain("Failed to find login theme");
     }
 
