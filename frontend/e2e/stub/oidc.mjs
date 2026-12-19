@@ -46,7 +46,15 @@ async function issueTokens(user, { nonce, refreshToken } = {}) {
   if (user.activeTenantId) accessClaims.tenant_id = user.activeTenantId;
   const rt = refreshToken ?? random();
   state.refreshTokens.set(rt, { userId: user.id, revoked: false });
-  const idClaims = { sub: user.id, aud: CLIENT_ID, azp: CLIENT_ID, name: user.name };
+  // Keycloak's `profile` scope puts the stored `locale` in the ID token too (F-007 §4). In the stub it
+  // always equals the app preference (PUT /me/preferred-locale writes both), so it is never a switch.
+  const idClaims = {
+    sub: user.id,
+    aud: CLIENT_ID,
+    azp: CLIENT_ID,
+    name: user.name,
+    locale: user.locale,
+  };
   if (nonce) idClaims.nonce = nonce;
   const accessToken = await sign(accessClaims, state.accessTokenTtl);
   // Lets specs assert that no token ever reaches the browser (AC-16).

@@ -8,7 +8,8 @@
     <#if !messagesPerField.existsError(name)><#return ''></#if>
     <#local text = messagesPerField.get(name)>
     <#if text == msg('error-user-attribute-required')><#return msg('ms.profile.err.' + name)></#if>
-    <#return text>
+    <#-- B1: numbers in Keycloak's texts (error-invalid-length {2}) come in the page locale's digits: Latin only. -->
+    <#return ms.latinDigits(text)>
 </#function>
 <@layout.registrationLayout msPage="profile" msTitle=msg('ms.profile.docTitle'); section>
 <#if section = "form">
@@ -28,7 +29,7 @@
     <#if items?has_content>
         <@ms.errorSummary items=items/>
     <#elseif message?has_content && message.type == 'error'>
-        <@ms.alert type="err"><p>${kcSanitize(message.summary)?no_esc}</p></@ms.alert>
+        <@ms.alert type="err"><p>${kcSanitize(ms.latinDigits(message.summary))?no_esc}</p></@ms.alert>
     </#if>
 
     <form id="kc-update-profile-form" class="ms-form" action="${url.loginAction}" method="post">

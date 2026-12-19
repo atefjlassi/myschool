@@ -88,12 +88,16 @@ function toSession(tokens: Tokens, previous?: Session): Session {
   };
 }
 
-/** Code grant with state, nonce and PKCE checks. `callbackUrl` is rebuilt on APP_URL. */
+/**
+ * Code grant with state, nonce and PKCE checks. `callbackUrl` is rebuilt on APP_URL.
+ * `idTokenLocale` is the validated ID-token `locale` claim (Keycloak's stored user locale, F-007
+ * §4), raw and unchecked: the caller allow-lists it. It is not kept in the session.
+ */
 export async function completeLogin(
   env: AuthEnv,
   callbackUrl: URL,
   transaction: AuthTransaction,
-): Promise<Session> {
+): Promise<{ session: Session; idTokenLocale: unknown }> {
   const config = await oidcConfig(env);
   const tokens = await client.authorizationCodeGrant(config, callbackUrl, {
     pkceCodeVerifier: transaction.codeVerifier,
@@ -101,7 +105,7 @@ export async function completeLogin(
     expectedNonce: transaction.nonce,
     idTokenExpected: true,
   });
-  return toSession(tokens);
+  return { session: toSession(tokens), idTokenLocale: tokens.claims()?.locale };
 }
 
 /** Refresh grant. `activeTenantId` of the result is the new token's `tenant_id` claim. */

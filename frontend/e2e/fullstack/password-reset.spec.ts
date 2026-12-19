@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import {
+  APP_URL,
   completeKeycloakActions,
   createOrganization,
   INVITATION_LINK,
@@ -42,9 +43,7 @@ async function invitedUser(browser: Browser, language: 'fr' | 'ar') {
 }
 
 async function openForgotPassword(page: Page, locale: 'fr' | 'ar') {
-  await page
-    .context()
-    .addCookies([{ name: 'NEXT_LOCALE', value: locale, url: 'http://localhost:3000' }]);
+  await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: APP_URL }]);
   await page.goto(`/${locale}`);
   await expect(page).toHaveURL(KEYCLOAK);
   await page.locator('a[href*="reset-credentials"]').click();

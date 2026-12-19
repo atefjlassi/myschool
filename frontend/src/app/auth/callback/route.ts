@@ -1,9 +1,11 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { fetchMe } from '@/features/me/data';
+import { apiFor } from '@/lib/api/client';
 import { PLATFORM_CONSOLE_PATH } from '@/features/shell/nav-items';
 import { isLocale, LOCALE_COOKIE, routing } from '@/i18n/routing';
 import { authEnv } from '@/lib/auth/env';
 import { CALLBACK_PATH, completeLogin } from '@/lib/auth/oidc';
+import { isPlatformPath, safeReturnTo, withLocale } from '@/lib/auth/return-to';
 import { authTransactionSchema, type Session, unseal } from '@/lib/auth/session';
 import { AUTH_COOKIE, cookieOptions, CookieSessionStore } from '@/lib/auth/session-store';
 import { switchActiveTenant } from '@/lib/auth/tenant-switch';
@@ -12,6 +14,13 @@ import { switchActiveTenant } from '@/lib/auth/tenant-switch';
  * GET /auth/callback: state/nonce/PKCE checks → code grant → `GET /me` → ensure an active tenant
  * (first organization if none, §6) → NEXT_LOCALE from the user's preference if unset → session
  * cookie → 303 to `returnTo` or `/{locale}`.
+ *
+ * F-007 §4 ("CP4 rule after CP0"): Keycloak's stored locale follows the app preference (the
+ * backend writes it on `PUT /me/preferred-locale`), so an ID-token `locale` that differs from
+ * `me.user.preferredLocale` (read before any update) means the user switched language on the
+ * login page. Then the `returnTo` locale segment is swapped (platform console excepted, AC-35),
+ * NEXT_LOCALE is set, and the preference is saved (best effort, G4). A missing or unsupported
+ * claim keeps today's rule (AC-36).
  */
 export async function GET(request: NextRequest) {
   const env = authEnv();
@@ -33,13 +42,14 @@ export async function GET(request: NextRequest) {
   }
 
   let session: Session;
+  let idTokenLocale: unknown;
   try {
     // Rebuilt on APP_URL so redirect_uri matches the registered one behind any proxy.
-    session = await completeLogin(
+    ({ session, idTokenLocale } = await completeLogin(
       env,
       new URL(CALLBACK_PATH + request.nextUrl.search, env.appUrl),
       transaction,
-    );
+    ));
   } catch (e) {
     console.error('OIDC callback failed', e instanceof Error ? e.message : e);
     return finish(errorRedirect(env.appUrl, fallbackLocale, 'auth.loginFailed'));
@@ -62,18 +72,40 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const locale = isLocale(cookieLocale) ? cookieLocale : me.user.preferredLocale;
+  const claim = isLocale(idTokenLocale) ? idTokenLocale : null;
+  const switched = claim !== null && claim !== me.user.preferredLocale;
+  const locale = switched ? claim : isLocale(cookieLocale) ? cookieLocale : me.user.preferredLocale;
   // F-004 §10: a platform admin without organization lands on the console (French-only).
   const home =
     me.user.platformAdmin && me.organizations.length === 0 ? PLATFORM_CONSOLE_PATH : `/${locale}`;
-  const target = transaction.returnTo ?? home;
+  // Sealed by /auth/login after safeReturnTo; checked again before it becomes a redirect.
+  const returnTo = safeReturnTo(transaction.returnTo);
+  const target = returnTo
+    ? switched && !isPlatformPath(returnTo)
+      ? withLocale(returnTo, claim)
+      : returnTo
+    : home;
   const response = NextResponse.redirect(new URL(target, env.appUrl), 303);
-  if (!isLocale(cookieLocale)) {
-    response.cookies.set(LOCALE_COOKIE, me.user.preferredLocale, {
+  const cookieValue =
+    switched && !isPlatformPath(target)
+      ? claim
+      : !isLocale(cookieLocale)
+        ? me.user.preferredLocale
+        : null;
+  if (cookieValue) {
+    response.cookies.set(LOCALE_COOKIE, cookieValue, {
       path: '/',
       sameSite: 'lax',
       maxAge: 31_536_000,
     });
+  }
+  if (switched) {
+    try {
+      await apiFor(session).PUT('/api/v1/me/preferred-locale', { body: { locale: claim } });
+    } catch (e) {
+      // Best effort (G4): the redirect and the cookie already carry the switch.
+      console.warn('Saving the login-page language failed', e instanceof Error ? e.message : e);
+    }
   }
   await new CookieSessionStore(request.cookies, response.cookies, env.sessionKeys).set(session);
   return finish(response);

@@ -197,3 +197,189 @@ describe('GET /auth/callback (AC-15, §6 first login)', () => {
     expect(res.cookies.get('__Host-myschool_session')).toBeUndefined();
   });
 });
+
+describe('GET /auth/callback language carry-over (F-007 AC-34…36, CP4 rule after CP0)', () => {
+  beforeEach(() => {
+    stubAuthEnv();
+    resetOidcConfig();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+    oidcSpies.authorizationCodeGrant.mockReset();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** Code grant whose ID token carries `locale` (omitted when undefined). */
+  async function grant(locale?: unknown) {
+    oidcSpies.authorizationCodeGrant.mockResolvedValueOnce(
+      tokenResponse({
+        access_token: await fakeAccessToken({ tenant_id: ORG_A }),
+        refresh_token: 'rt',
+        id_token: 'idt',
+        locale,
+      }),
+    );
+  }
+
+  function userWith(preferredLocale: string, extra: Record<string, unknown> = {}) {
+    return me({ user: { ...me().user, preferredLocale, ...extra } });
+  }
+
+  function preferenceCalls() {
+    return fetchMock.mock.calls
+      .map(([input]) => input as Request)
+      .filter((r) => r.url.endsWith('/api/v1/me/preferred-locale'));
+  }
+
+  it('switch fr → ar: swaps the returnTo locale (query and hash kept), sets NEXT_LOCALE, saves the preference', async () => {
+    await grant('ar');
+    fetchMock
+      .mockResolvedValueOnce(json(userWith('fr')))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const res = await callback(
+      { ...TX, returnTo: '/fr/students?x=1#h', locale: 'fr' },
+      'NEXT_LOCALE=fr',
+    );
+
+    expect(res.headers.get('location')).toBe('http://localhost:3000/ar/students?x=1#h');
+    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('ar');
+    const [put] = preferenceCalls();
+    expect(preferenceCalls()).toHaveLength(1);
+    expect(put.method).toBe('PUT');
+    expect(put.headers.get('authorization')).toMatch(/^Bearer ey/);
+    expect(await put.json()).toEqual({ locale: 'ar' });
+    expect(res.cookies.get('__Host-myschool_session')).toBeDefined();
+  });
+
+  it('switch ar → fr without returnTo: lands on /fr and overrides the NEXT_LOCALE cookie', async () => {
+    await grant('fr');
+    fetchMock
+      .mockResolvedValueOnce(json(userWith('ar')))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const res = await callback({ ...TX, locale: 'ar' }, 'NEXT_LOCALE=ar');
+
+    expect(res.headers.get('location')).toBe('http://localhost:3000/fr');
+    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('fr');
+    expect(preferenceCalls()).toHaveLength(1);
+    expect(await preferenceCalls()[0].json()).toEqual({ locale: 'fr' });
+  });
+
+  it('no switch (claim = stored preference): returnTo, cookie and preference unchanged', async () => {
+    await grant('ar');
+    fetchMock.mockResolvedValueOnce(json(userWith('ar')));
+
+    const res = await callback({ ...TX, returnTo: '/fr/students', locale: 'fr' }, 'NEXT_LOCALE=fr');
+
+    expect(res.headers.get('location')).toBe('http://localhost:3000/fr/students');
+    expect(res.cookies.get('NEXT_LOCALE')).toBeUndefined();
+    expect(preferenceCalls()).toHaveLength(0);
+  });
+
+  it('opening /ar/… while the preference is fr is not a switch', async () => {
+    await grant('fr');
+    fetchMock.mockResolvedValueOnce(json(userWith('fr')));
+
+    const res = await callback({ ...TX, returnTo: '/ar/students', locale: 'ar' }, 'NEXT_LOCALE=ar');
+
+    expect(res.headers.get('location')).toBe('http://localhost:3000/ar/students');
+    expect(res.cookies.get('NEXT_LOCALE')).toBeUndefined();
+    expect(preferenceCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['unsupported', 'en'],
+    ['not a string', 42],
+  ])("AC-36: a %s claim keeps today's rule and saves nothing", async (_label, claim) => {
+    await grant(claim);
+    fetchMock.mockResolvedValueOnce(json(userWith('ar')));
+
+    const res = await callback({ ...TX, returnTo: '/fr/students' });
+
+    expect(res.headers.get('location')).toBe('http://localhost:3000/fr/students');
+    // No cookie yet → set from the stored preference, as before F-007.
+    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('ar');
+    expect(preferenceCalls()).toHaveLength(0);
+  });
+
+  it('AC-35: a platform admin without organization who chose ar still opens the French console; cookie untouched', async () => {
+    const admin = me({
+      user: { ...me().user, preferredLocale: 'fr', platformAdmin: true },
+      activeTenant: null,
+      roles: [],
+      organizations: [],
+    });
+    oidcSpies.authorizationCodeGrant.mockResolvedValueOnce(
+      tokenResponse({
+        access_token: await fakeAccessToken({}),
+        refresh_token: 'rt',
+        id_token: 'idt',
+        locale: 'ar',
+      }),
+    );
+    fetchMock
+      .mockResolvedValueOnce(json(admin))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const res = await callback(TX, 'NEXT_LOCALE=fr');
+
+    expect(res.headers.get('location')).toBe('http://localhost:3000/fr/platform/organizations');
+    expect(res.cookies.get('NEXT_LOCALE')).toBeUndefined();
+  });
+
+  it('AC-35: returnTo=/fr/platform/… is never swapped', async () => {
+    await grant('ar');
+    fetchMock
+      .mockResolvedValueOnce(json(userWith('fr', { platformAdmin: true })))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const res = await callback(
+      { ...TX, returnTo: '/fr/platform/organizations?page=2' },
+      'NEXT_LOCALE=fr',
+    );
+
+    expect(res.headers.get('location')).toBe(
+      'http://localhost:3000/fr/platform/organizations?page=2',
+    );
+    expect(res.cookies.get('NEXT_LOCALE')).toBeUndefined();
+  });
+
+  it('ADR-0008 §4: an unsafe returnTo in the transaction is refused, even on a switch', async () => {
+    for (const evil of ['//evil.example/fr', 'https://evil.example/fr', '/\\evil.example']) {
+      await grant('ar');
+      fetchMock
+        .mockResolvedValueOnce(json(userWith('fr')))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+      const res = await callback({ ...TX, returnTo: evil }, 'NEXT_LOCALE=fr');
+
+      expect(res.headers.get('location')).toBe('http://localhost:3000/ar');
+    }
+  });
+
+  it.each([
+    ['answers 500', () => Promise.resolve(json({ code: 'server.error' }, 500))],
+    [
+      'answers 401 (API-client redirect)',
+      () => Promise.resolve(new Response(null, { status: 401 })),
+    ],
+    ['throws (network)', () => Promise.reject(new TypeError('fetch failed'))],
+  ])('a preference save that %s does not affect the redirect', async (_label, failure) => {
+    await grant('ar');
+    fetchMock.mockResolvedValueOnce(json(userWith('fr'))).mockImplementationOnce(failure);
+
+    const res = await callback({ ...TX, returnTo: '/fr/students' }, 'NEXT_LOCALE=fr');
+
+    expect(res.status).toBe(303);
+    expect(res.headers.get('location')).toBe('http://localhost:3000/ar/students');
+    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('ar');
+    expect(res.cookies.get('__Host-myschool_session')).toBeDefined();
+    expect(res.cookies.get('__Host-myschool_auth')?.maxAge).toBe(0);
+  });
+});

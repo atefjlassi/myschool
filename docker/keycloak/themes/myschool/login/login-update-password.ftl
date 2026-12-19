@@ -13,22 +13,32 @@
     <#assign history = (passwordPolicies.passwordHistory)!0>
     <#assign notEmail = ((passwordPolicies.notEmail)!false) || ((passwordPolicies.notUsername)!false)>
 
-    <#assign confirmError = messagesPerField.existsError('password-confirm')?then(messagesPerField.get('password-confirm'), '')>
+    <#-- B1: Keycloak formats the policy numbers with the page locale (Arabic-Indic digits in ar). Its texts are
+         matched digit-insensitively, and policy errors are rebuilt from our keys with the realm numbers (?c), so the
+         page shows Latin digits and the failing rule turns red in both languages. -->
+    <#assign confirmError = messagesPerField.existsError('password-confirm')?then(ms.latinDigits(messagesPerField.get('password-confirm')), '')>
     <#if messagesPerField.existsError('password')>
-        <#assign newError = messagesPerField.get('password')>
+        <#assign seenError = ms.latinDigits(messagesPerField.get('password'))>
     <#elseif !confirmError?has_content && message?has_content && message.type == 'error'>
-        <#assign newError = message.summary>
+        <#assign seenError = ms.latinDigits(message.summary)>
     <#else>
-        <#assign newError = ''>
+        <#assign seenError = ''>
     </#if>
+    <#assign newError = seenError>
     <#assign bad = ''>
-    <#if newError?has_content>
-        <#if (minLength gt 0 && newError == msg('invalidPasswordMinLengthMessage', minLength?c)) || (maxLength gt 0 && newError == msg('invalidPasswordMaxLengthMessage', maxLength?c))>
+    <#if seenError?has_content>
+        <#if minLength gt 0 && seenError == msg('invalidPasswordMinLengthMessage', minLength?c)>
             <#assign bad = 'length'>
-        <#elseif newError == msg('invalidPasswordNotEmailMessage') || newError == msg('invalidPasswordNotUsernameMessage')>
+            <#assign newError = msg('invalidPasswordMinLengthMessage', minLength?c)>
+        <#elseif maxLength gt 0 && seenError == msg('invalidPasswordMaxLengthMessage', maxLength?c)>
+            <#assign bad = 'length'>
+            <#assign newError = msg('invalidPasswordMaxLengthMessage', maxLength?c)>
+        <#elseif seenError == msg('invalidPasswordNotEmailMessage') || seenError == msg('invalidPasswordNotUsernameMessage')>
             <#assign bad = 'notEmail'>
-        <#elseif history gt 0 && newError == msg('invalidPasswordHistoryMessage', history?c)>
+            <#assign newError = msg('invalidPasswordNotEmailMessage')>
+        <#elseif history gt 0 && seenError == msg('invalidPasswordHistoryMessage', history?c)>
             <#assign bad = 'history'>
+            <#assign newError = msg('invalidPasswordHistoryMessage', history?c)>
         </#if>
     </#if>
     <#assign items = []>

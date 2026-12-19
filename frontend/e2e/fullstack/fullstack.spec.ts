@@ -1,8 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
+import { APP_URL, DEV_PASSWORD as PASSWORD, KEYCLOAK } from './helpers';
 
 // AC-25 against the real stack. Dev users and password from the README (local development only).
-const PASSWORD = process.env.FULLSTACK_PASSWORD ?? 'Dev-only-2026!';
-const KEYCLOAK = /localhost:8180\/realms\/myschool\//;
 
 async function keycloakLogin(page: Page, username: string) {
   await expect(page).toHaveURL(KEYCLOAK);
@@ -43,22 +42,17 @@ test('owner A: login → org A; Arabic → RTL; logout → Keycloak login (+ Ara
   await expect(page.getByTestId('home-welcome')).toHaveCount(0);
 
   // Keycloak login page in Arabic (ui_locales=ar from NEXT_LOCALE): completeness + RTL check.
-  await context.addCookies([
-    {
-      name: 'NEXT_LOCALE',
-      value: 'ar',
-      url: testInfo.project.use.baseURL ?? 'http://localhost:3000',
-    },
-  ]);
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'ar', url: APP_URL }]);
   await page.goto('/ar');
   await expect(page).toHaveURL(KEYCLOAK);
   await expect(page.locator('#username')).toBeVisible();
   const shot = testInfo.outputPath('keycloak-login-ar.png');
   await page.screenshot({ path: shot, fullPage: true });
   await testInfo.attach('keycloak-login-ar', { path: shot, contentType: 'image/png' });
+  // F-007 §6.2: the MySchool theme renders Arabic RTL (hard assertions since F-007).
   const html = page.locator('html');
-  expect.soft(await html.getAttribute('lang')).toBe('ar');
-  expect.soft(await html.getAttribute('dir')).toBe('rtl');
+  await expect(html).toHaveAttribute('lang', 'ar');
+  await expect(html).toHaveAttribute('dir', 'rtl');
   console.log(
     `Keycloak AR login: lang=${await html.getAttribute('lang')} dir=${await html.getAttribute('dir')}`,
   );

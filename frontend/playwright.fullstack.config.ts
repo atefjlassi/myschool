@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// AC-25, local only: real Keycloak (docker compose) + backend (`local` profile) + Next on :3000.
+// AC-25, local only: real Keycloak (docker compose) + backend (`local` profile) + Next.
+// Agents: FULLSTACK_APP_URL=http://localhost:3001 (Next on :3001, backend on :8081); see e2e/fullstack/helpers.ts.
 // Nothing is started here — see README "Frontend" → "Full-stack e2e" for the prerequisites.
 export default defineConfig({
   testDir: './e2e/fullstack',

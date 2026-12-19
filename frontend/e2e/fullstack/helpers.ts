@@ -1,10 +1,44 @@
-import { expect, type Page } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
 
-// Shared helpers of the F-004 full-stack specs (local only: compose + backend + Next on :3000).
+// Shared helpers of the full-stack specs (local only: Keycloak + Mailpit + backend + Next).
+// Every origin comes from the environment, so agents run on Next :3001 / backend :8081 without
+// ever reaching the user's :3000 (root CLAUDE.md "Local environment for agents"):
+//   FULLSTACK_APP_URL       Next (default http://localhost:3000, the user's own runs)
+//   FULLSTACK_KEYCLOAK_URL  Keycloak origin (default http://localhost:8180)
+//   FULLSTACK_MAILPIT_URL   Mailpit UI/API (default http://localhost:8025)
 // Dev users and password from the README (local development only).
 export const DEV_PASSWORD = process.env.FULLSTACK_PASSWORD ?? 'Dev-only-2026!';
-export const KEYCLOAK = /localhost:8180\/realms\/myschool\//;
+export const APP_URL = new URL(process.env.FULLSTACK_APP_URL ?? 'http://localhost:3000').origin;
+export const KEYCLOAK_URL = new URL(process.env.FULLSTACK_KEYCLOAK_URL ?? 'http://localhost:8180')
+  .origin;
+export const REALM_URL = `${KEYCLOAK_URL}/realms/myschool`;
 const MAILPIT = process.env.FULLSTACK_MAILPIT_URL ?? 'http://localhost:8025';
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Any page of the realm on the configured Keycloak (anchored on the origin). */
+export const KEYCLOAK = new RegExp(`^${escapeRegExp(REALM_URL)}/`);
+
+/** Host predicate: the URL is on the app under test (never a glob, which matches any host). */
+export function onApp(url: URL | string): boolean {
+  return new URL(url).origin === APP_URL;
+}
+
+/** Host predicate: the URL is on the configured Keycloak. */
+export function onKeycloak(url: URL | string): boolean {
+  return new URL(url).origin === KEYCLOAK_URL;
+}
+
+/** Predicate for `toHaveURL`/`waitForURL`: on the app, with exactly this path (and query). */
+export function appPath(pathAndQuery: string | RegExp): (url: URL) => boolean {
+  return (url) =>
+    onApp(url) &&
+    (typeof pathAndQuery === 'string'
+      ? url.pathname + url.search === pathAndQuery
+      : pathAndQuery.test(url.pathname + url.search));
+}
 
 /** A fresh, policy-compliant password (AC-15: 10..128, not the username/email). */
 export function newPassword(): string {
@@ -60,9 +94,12 @@ export function linkIn(body: string, pattern: RegExp): string {
   return match[0];
 }
 
-export const INVITATION_LINK = /http:\/\/localhost:3000\/(?:fr|ar)\/invitations\/[A-Za-z0-9_-]{43}/;
-export const KEYCLOAK_ACTION_LINK =
-  /http:\/\/localhost:8180\/realms\/myschool\/login-actions\/action-token\?[^\s"<>\]]+/;
+export const INVITATION_LINK = new RegExp(
+  `${escapeRegExp(APP_URL)}/(?:fr|ar)/invitations/[A-Za-z0-9_-]{43}`,
+);
+export const KEYCLOAK_ACTION_LINK = new RegExp(
+  `${escapeRegExp(REALM_URL)}/login-actions/action-token\\?[^\\s"<>\\]]+`,
+);
 
 /** Fills the real Keycloak login form (page already on Keycloak). */
 export async function keycloakLogin(page: Page, username: string, password = DEV_PASSWORD) {
@@ -95,7 +132,37 @@ export async function inviteOwner(page: Page, email: string, language: 'fr' | 'a
     'SENT',
   );
   await page.getByTestId('invitation-link-close').click();
+  // The backend must build links on the Next under test (APP_URL=FULLSTACK_APP_URL), never :3000.
+  expect(onApp(link), `invitation link ${link} is not on ${APP_URL}`).toBe(true);
   return link;
+}
+
+/**
+ * Creates an organization as the platform admin, invites `email` as its owner in `language`, and
+ * requests the Keycloak account e-mail from the public invitation page. Returns the action link
+ * (not opened yet) and the ids of the mails already received.
+ */
+export async function inviteNewUser(browser: Browser, email: string, language: 'fr' | 'ar') {
+  const admin = await browser.newPage();
+  await admin.goto('/auth/login');
+  await keycloakLogin(admin, 'admin@myschool.local');
+  await createOrganization(admin, `École F007 ${language} ${Date.now().toString(36)}`);
+  const link = await inviteOwner(admin, email, language);
+  await admin.close();
+
+  const page = await browser.newPage();
+  const invitationMail = await waitForMail(email, /.+/);
+  await page.goto(link);
+  await page.getByTestId('request-account').click();
+  await expect(page.getByTestId('account-requested')).toBeVisible();
+  await page.close();
+  const actionMail = await waitForMail(email, /.+/, { exclude: [invitationMail.ID] });
+  return {
+    invitationLink: link,
+    actionLink: linkIn(actionMail.Text, KEYCLOAK_ACTION_LINK),
+    actionMail,
+    known: [invitationMail.ID, actionMail.ID],
+  };
 }
 
 /**
@@ -112,7 +179,7 @@ export async function completeKeycloakActions(
   let policyMessage: string | null = null;
   for (let step = 0; step < 8; step++) {
     await page.waitForLoadState('domcontentloaded');
-    if (page.url().startsWith('http://localhost:3000')) return policyMessage;
+    if (onApp(page.url())) return policyMessage;
     if (await page.locator('#password-new').isVisible()) {
       if (policyMessage === null) {
         await page.locator('#password-new').fill('Short-1!');
@@ -135,13 +202,22 @@ export async function completeKeycloakActions(
       continue;
     }
     // Info page ("Your account has been updated") with a link back to the application.
-    const back = page.locator('a[href*="localhost:3000"]').first();
+    const back = page.locator(`a[href^="${APP_URL}"]`).first();
     if (await back.isVisible()) {
       await back.click();
       continue;
     }
-    // "Click here to proceed" confirmation of the action token.
-    const proceed = page.locator('a[href*="action-token"], a[href*="login-actions"]').first();
+    // The app sent the browser back to the Keycloak login (no SSO session after the actions):
+    // done, the caller signs in.
+    if (await page.locator('#kc-form-login').isVisible()) return policyMessage;
+    // "Click here to proceed" / F-007 "Commencer" on the activation intro. The language switch
+    // links (hreflang) and "Mot de passe oublié ?" also point at login-actions: never "proceed".
+    const proceed = page
+      .locator(
+        'a[href*="action-token"]:not([hreflang]), ' +
+          'a[href*="login-actions"]:not([hreflang]):not([href*="reset-credentials"])',
+      )
+      .first();
     if (await proceed.isVisible()) {
       await proceed.click();
       continue;

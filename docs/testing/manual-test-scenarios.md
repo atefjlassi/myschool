@@ -238,7 +238,107 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 
 ---
 
+## F-007 — Branded login pages
+
+Precondition for every F-007 scenario: the stack was recreated once after F-007 (`docker compose down -v`, then `docker compose up -d`, section 0 step 2), so Keycloak has the `myschool` theme and the new realm settings. Without it you still see Keycloak's generic page.
+
+### MT-F007-01 — Login page look, FR/AR, desktop and phone
+**Covers:** AC-1…5, AC-7 · **As:** anonymous
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open http://localhost:3000/fr on a desktop-width window | MySchool login page: form on the left, dark blue panel on the right with "M", "MySchool", "Bienvenue sur MySchool" **and** "مرحبًا بكم في MySchool", tagline in French. Tab title "Connexion · MySchool". Focus in the e-mail field |
+| 2 | Check the form | "Adresse e-mail", "Mot de passe" with an eye button, "Mot de passe oublié ?" under the password, "Se connecter", line "Les comptes MySchool sont créés sur invitation." No "remember me", no "create account" |
+| 3 | Click "العربية" (top corner) | Same page in Arabic, right to left: form on the right, panel on the left. E-mail and password text still typed left to right |
+| 4 | Open http://localhost:3000/ar in a fresh private window | The login page opens directly in Arabic |
+| 5 | Phone width (DevTools, 390 px) in FR and AR | Panel becomes a dark band at the top ("M MySchool · Bienvenue · مرحبًا بكم"), form below, no sideways scroll, typing in a field does not zoom (iPhone) |
+| 6 | DevTools → Network, reload | Every request goes to `localhost:8180` (no Google Fonts, no CDN) |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F007-02 — Failed sign-in never tells who has an account
+**Covers:** AC-8…12 · **As:** anonymous, then `admin@` (Keycloak admin console)
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Sign in as `teacher.b@myschool.local` with a wrong password | Red alert "Adresse e-mail ou mot de passe incorrect." plus the hint about a block of a few minutes. E-mail kept, password empty, screen reader announces the alert |
+| 2 | Sign in with `nobody@myschool.local` and any password | **Exactly the same** alert |
+| 3 | Quickly submit two wrong passwords for `teacher.b@`, then the right one | Still the same alert (temporary lock), no "account locked" text and no minutes. Wait one minute: the right password works |
+| 4 | Keycloak admin: disable `teacher.b@`; sign in with the **right** password | "Ce compte est désactivé. Contactez l'administration de votre école." With a wrong password: the step 1 alert. Re-enable the user afterwards |
+| 5 | Double-click "Se connecter" with valid credentials | Button shows "Connexion en cours…" and is disabled; you land in the app once |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F007-03 — Forgot password, reset e-mail, expired link
+**Covers:** AC-15…17, AC-22…26, AC-30, AC-32, AC-33 · **As:** anonymous · **Preconditions:** a user whose password you may change (e.g. the owner created in MT-F004-03)
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Type the e-mail on the login page with a wrong password, then "Mot de passe oublié ?" | "Mot de passe oublié" page, e-mail prefilled, "Retour à la connexion" link with a back arrow |
+| 2 | Empty the field and submit (DevTools: remove `required`) | "Veuillez corriger les points suivants :" with a link, and "Saisissez votre adresse e-mail." under the field |
+| 3 | Submit the user's e-mail, then an unknown e-mail | Both times the login page with the green "Vérifiez votre boîte e-mail" alert (valid 30 minutes, check spam), same text. Mailpit: one e-mail, for the real user only |
+| 4 | Open the e-mail in Mailpit (HTML and Text tabs) | MySchool layout, no image, a single button/link, "30 minutes", in the user's language. Request it again from the **Arabic** page after clicking "العربية" on that page: the e-mail is in Arabic and right to left |
+| 5 | Open the link in **another** browser; type the current password | "Choisissez votre mot de passe" page; rules always shown; error "Vous avez déjà utilisé ce mot de passe récemment…", both fields emptied, the history rule turns red |
+| 6 | Enter a valid new password ("Me déconnecter de mes autres appareils" is checked) | "Mot de passe modifié" with "Se connecter" (or Keycloak signs you straight into the app) |
+| 7 | Open the same e-mail link again | "Lien expiré ou déjà utilisé" with "Demander un nouveau lien" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F007-04 — Account activation from an invitation
+**Covers:** AC-18…24, AC-27, AC-32 · **As:** `admin@`, then the invitee · **Preconditions:** an open organization
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Invite `owner.f007@myschool.local` as owner (language FR); on the public page "Créer mon compte" | Mailpit: "Activez votre compte MySchool" e-mail listing 2 steps, "24 heures" |
+| 2 | Follow the link | "Activez votre compte" page: steps "Vérifier votre nom", "Choisir votre mot de passe", "Ce lien est personnel. Ne le partagez pas.", "Commencer" |
+| 3 | "Commencer"; empty the first name and submit (remove `required`) | "Vos informations": e-mail shown read-only; error "Saisissez votre prénom." with the summary |
+| 4 | Fill first and last name, "Continuer" | "Choisissez votre mot de passe" |
+| 5 | Try in turn: empty, two different passwords, `Short-1!`, the e-mail address, 129 characters | One error at a time, both fields emptied: "Saisissez un mot de passe." / "Les deux mots de passe ne sont pas identiques." (under the confirmation) / "…au moins 10 caractères." (length rule turns red) / "…pas être votre adresse e-mail." / "…pas dépasser 128 caractères." |
+| 6 | Valid password | "Votre compte est prêt" → "Continuer" → app accept page; log in and accept as in MT-F004-03 |
+| 7 | Repeat steps 1–2 with an invitation in AR | Arabic e-mail and pages, right to left |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F007-05 — Language chosen on the login page carries into the app
+**Covers:** AC-34…36 · **As:** `teacher.b@` (French), `teacher.a@` (Arabic), `admin@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Private window: open http://localhost:3000/fr?x=1; on the login page click "العربية"; sign in as `teacher.b@` | The app opens at `/ar?x=1`, in Arabic. A later login from another browser also opens in Arabic (preference saved) |
+| 2 | New private window: open `/ar`, click "Français" on the login page, sign in as `teacher.b@` | The app opens at `/fr` (restores the French preference) |
+| 3 | New private window: open `/fr`, sign in as `teacher.a@` **without** touching the language switch | Stays on `/fr` (no switch happened) |
+| 4 | New private window: login page, click "العربية", sign in as `admin@` | The platform console opens in French, no error. Then repeat choosing "Français" to restore |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F007-06 — Logout, page expired, error pages
+**Covers:** AC-28…31 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Log in, then log out from the user menu | No Keycloak page: back on the login page |
+| 2 | Log in, then open http://localhost:8180/realms/myschool/protocol/openid-connect/logout?client_id=myschool-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2F | "Se déconnecter ?" with "Se déconnecter" and "Retour à MySchool"; confirming signs you out (back to the app login, or "Vous êtes déconnecté" with "Se reconnecter") |
+| 3 | On the login page submit a wrong password, press the browser Back button, then submit again | "Cette page a expiré" with "Recommencer la connexion" and "Continuer là où j'en étais" (if Keycloak shows it) |
+| 4 | Log in as `owner.a@`, then open an activation link of another invitee in the same browser | "Une autre session est ouverte", `owner.a@` is **not** named, "Se déconnecter" button |
+| 5 | Open http://localhost:8180/realms/myschool/login-actions/action-token?key=x | "Lien expiré ou déjà utilisé", no technical text |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F007-07 — Keyboard and no JavaScript
+**Covers:** AC-37…40 · **As:** anonymous
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | On the login page press Tab repeatedly | Order: Français, العربية, e-mail, password, eye button, "Mot de passe oublié ?", "Se connecter"; a clear blue outline on each |
+| 2 | Eye button with Enter | Password shown, the button label changes to "Masquer le mot de passe"; again to hide |
+| 3 | DevTools → disable JavaScript; sign in, request a reset, follow an activation link to the end | Everything works; only the eye button and the "Connexion en cours…" state are missing |
+
+**Result:** ☐ pass ☐ fail —
+
+---
+
 ## Not testable by hand yet
 - **Director limited to their own establishment (F-101 AC-10):** no director account can be created until F-107; covered by automated tests.
 - **Accept refused for an account bound elsewhere (F-006 AC-6):** the console now refuses earlier (MT-F006-01); the accept-time refusal is covered by automated tests.
+- **Arabic login-page and e-mail copy (F-007 §5 item 14):** proofreading of the Arabic theme texts by a native speaker before release; not a functional test.
 - **Arabic catalog labels marked [VERIFY] in F-101:** proofreading by someone who knows Tunisian schools, not a functional test.

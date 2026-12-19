@@ -53,6 +53,9 @@ class KeycloakThemeIT {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern ARABIC = Pattern.compile("\\p{IsArabic}");
+    /** B1: Arabic-Indic (U+0660-0669) and extended Arabic-Indic (U+06F0-06F9) digits; the theme shows Latin only. */
+    private static final String ARABIC_INDIC_DIGIT = "[\\u0660-\\u0669\\u06F0-\\u06F9]";
+
     private static final Pattern ACTION_LINK =
             Pattern.compile("(https?://[^\\s\"<>]+/login-actions/action-token\\?[^\\s\"<>]+)");
     private static final Pattern TAG = Pattern.compile("<([a-zA-Z][a-zA-Z0-9]*)\\b([^>]*)>");
@@ -655,27 +658,21 @@ class KeycloakThemeIT {
     /** One error at a time: field message + summary link; both password fields empty; the matching rule red. */
     private static void assertPasswordError(Page page, String lang, String field, String expected, String badRule) {
         assertDesignedPage(page, lang, "ms.password.docTitle", "ms.password.title");
-        assertThat(latinDigits(text(element(page.body(), "input-error-" + field))))
-                .isEqualTo(expected);
+        String fieldError = text(element(page.body(), "input-error-" + field));
+        // B1: Latin digits everywhere (app rule), even though Keycloak formats numbers with the ar locale
+        assertThat(fieldError).isEqualTo(expected).doesNotContainPattern(ARABIC_INDIC_DIGIT);
         assertThat(inputTag(page, field))
                 .contains("aria-invalid=\"true\"")
                 .containsPattern("aria-describedby=\"[^\"]*input-error-" + field);
         String summary = element(page.body(), "ms-error-summary");
         assertThat(summary).contains("role=\"alert\"", "tabindex=\"-1\"");
-        assertThat(listItems(summary, null).stream().map(KeycloakThemeIT::latinDigits))
-                .containsExactly(expected);
+        assertThat(listItems(summary, null)).containsExactly(expected);
         assertThat(summary).contains("href=\"#" + field + "\"");
         assertThat(count(page.body(), "class=\"ms-ferr\"")).isEqualTo(1);
         assertThat(inputTag(page, "password-new")).doesNotContain("value=");
         assertThat(inputTag(page, "password-confirm")).doesNotContain("value=");
         String rules = element(page.body(), "ms-pw-rules");
         if (badRule == null) {
-            assertThat(rules).doesNotContain("ms-bad");
-        } else if ("ar".equals(lang) && "length".equals(badRule)) {
-            // KNOWN THEME BUG (F-007 CP5, reported): login-update-password.ftl compares Keycloak's error text
-            // (number formatted with the ar locale -> Arabic-Indic digits) with msg(key, minLength?c) (Latin
-            // digits), so in Arabic the length rule never turns red (AC-24). Pinned so that the fix makes this
-            // fail: then delete this branch and let ar take the strict assertion below.
             assertThat(rules).doesNotContain("ms-bad");
         } else {
             assertThat(rules).contains("data-rule=\"" + badRule + "\" class=\"ms-bad\"");
@@ -688,24 +685,25 @@ class KeycloakThemeIT {
         List<String> expected = new ArrayList<>();
         if (firstNameError != null) {
             expected.add(firstNameError);
-            assertThat(latinDigits(text(element(page.body(), "input-error-firstName"))))
-                    .isEqualTo(firstNameError);
+            assertThat(text(element(page.body(), "input-error-firstName")))
+                    .isEqualTo(firstNameError)
+                    .doesNotContainPattern(ARABIC_INDIC_DIGIT);
             assertThat(inputTag(page, "firstName")).contains("aria-invalid=\"true\"");
         } else {
             assertThat(page.body()).doesNotContain("input-error-firstName");
         }
         if (lastNameError != null) {
             expected.add(lastNameError);
-            assertThat(latinDigits(text(element(page.body(), "input-error-lastName"))))
-                    .isEqualTo(lastNameError);
+            assertThat(text(element(page.body(), "input-error-lastName")))
+                    .isEqualTo(lastNameError)
+                    .doesNotContainPattern(ARABIC_INDIC_DIGIT);
             assertThat(inputTag(page, "lastName")).contains("aria-invalid=\"true\"");
         } else {
             assertThat(page.body()).doesNotContain("input-error-lastName");
         }
         String summary = element(page.body(), "ms-error-summary");
         assertThat(text(summary)).startsWith(msg(lang, "ms.errorSummary"));
-        assertThat(listItems(summary, null).stream().map(KeycloakThemeIT::latinDigits))
-                .containsExactlyElementsOf(expected);
+        assertThat(listItems(summary, null)).containsExactlyElementsOf(expected);
     }
 
     /**
@@ -846,12 +844,6 @@ class KeycloakThemeIT {
      * Arabic-Indic digits (e.g. 255 as U+0662 U+0665 U+0665) while the theme's texts use Latin digits. Error texts are compared
      * digit-system-insensitively; the inconsistency is a reported theme finding (F-007 CP5).
      */
-    private static String latinDigits(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        text.codePoints().forEach(c -> out.appendCodePoint(c >= 0x0660 && c <= 0x0669 ? '0' + (c - 0x0660) : c));
-        return out.toString();
-    }
-
     private static String withoutValue(String inputTag) {
         return inputTag.replaceAll(" value=\"[^\"]*\"", "");
     }

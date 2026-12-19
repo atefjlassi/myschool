@@ -9,6 +9,19 @@
     <#return t>
 </#function>
 
+<#-- Latin digits everywhere (B1; app rule fr-TN/ar-TN with Latin digits). Keycloak formats numeric message
+     arguments with the page locale, so in Arabic "{0}" becomes Arabic-Indic digits (U+0660-0669; U+06F0-06F9
+     covered too). Used to compare Keycloak texts digit-insensitively and to normalise what we display. -->
+<#function latinDigits text>
+    <#local arabicIndic = ["\x0660", "\x0661", "\x0662", "\x0663", "\x0664", "\x0665", "\x0666", "\x0667", "\x0668", "\x0669"]>
+    <#local extended = ["\x06F0", "\x06F1", "\x06F2", "\x06F3", "\x06F4", "\x06F5", "\x06F6", "\x06F7", "\x06F8", "\x06F9"]>
+    <#local out = text>
+    <#list 0..9 as d>
+        <#local out = out?replace(arabicIndic[d], d?c)?replace(extended[d], d?c)>
+    </#list>
+    <#return out>
+</#function>
+
 <#-- True when the page message text equals one of the given Keycloak keys' text (spec 1.5, R2). -->
 <#function messageIs keys>
     <#if !(message?has_content)><#return false></#if>
