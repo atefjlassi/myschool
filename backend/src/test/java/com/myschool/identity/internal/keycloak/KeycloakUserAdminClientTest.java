@@ -80,6 +80,41 @@ class KeycloakUserAdminClientTest {
         server.verify();
     }
 
+    // F-007 G3 fallback: locale written with the same read-modify-write, other attributes kept
+    @Test
+    void setLocale_existingUser_putsNewLocaleAndKeepsOtherAttributes() {
+        server.expect(requestTo(BASE + "/users/" + SUB))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("""
+                        {"id":"%s","username":"teacher@myschool.local","email":"teacher@myschool.local",
+                         "firstName":"Karim","enabled":true,
+                         "attributes":{"locale":["ar"],"active_tenant_id":["%s"]}}
+                        """.formatted(SUB, TENANT), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/users/" + SUB))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.firstName").value("Karim"))
+                .andExpect(jsonPath("$.attributes.locale[0]").value("fr"))
+                .andExpect(jsonPath("$.attributes.locale.length()").value(1))
+                .andExpect(jsonPath("$.attributes.active_tenant_id[0]").value(TENANT.toString()))
+                .andRespond(withNoContent());
+
+        client.setLocale(USER_ID, SUB, "fr");
+
+        server.verify();
+    }
+
+    // F-007 G3 fallback: same failure mapping as the active tenant (503 identity.providerUnavailable)
+    @Test
+    void setLocale_keycloak500_throwsProviderUnavailable() {
+        server.expect(requestTo(BASE + "/users/" + SUB)).andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        assertThatThrownBy(() -> client.setLocale(USER_ID, SUB, "ar"))
+                .isInstanceOfSatisfying(
+                        ApiProblemException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        server.verify();
+    }
+
     // AC-11: Keycloak 5xx -> 503 identity.providerUnavailable, no PUT
     @Test
     void setActiveTenant_keycloak500_throwsProviderUnavailable() {

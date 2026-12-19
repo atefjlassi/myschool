@@ -5,7 +5,15 @@ import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
 import static com.myschool.testsupport.TenantFixture.OWNER_B;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
+import com.myschool.shared.web.ApiProblemException;
+import com.myschool.shared.web.ProblemCodes;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
 import lombok.RequiredArgsConstructor;
@@ -14,16 +22,20 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** Decision 2 / Gate 2: PUT /api/v1/me/preferred-locale. */
+/** Decision 2 / Gate 2: PUT /api/v1/me/preferred-locale; F-007 G3 fallback: also the Keycloak locale. */
 @TenantIsolationTest
 @RequiredArgsConstructor
 class PreferredLocaleControllerIT {
 
     private final TenantFixture fixture;
     private final MockMvcTester mvc;
+
+    @MockitoBean
+    private KeycloakUserAdminClient keycloakUserAdminClient;
 
     @BeforeEach
     void setUp() {
@@ -47,12 +59,39 @@ class PreferredLocaleControllerIT {
                 .isEqualTo("fr");
     }
 
+    // F-007 G3 fallback: the caller's Keycloak locale is set too (own subject only)
+    @Test
+    void setPreferredLocale_ar_keycloakLocaleOfCallerUpdated() {
+        assertThat(put(fixture.bearer(OWNER_A, ORG_A), "{\"locale\":\"ar\"}")).hasStatus(HttpStatus.NO_CONTENT);
+
+        verify(keycloakUserAdminClient).setLocale(OWNER_A.id(), OWNER_A.sub(), "ar");
+    }
+
+    // F-007 G3 fallback: best effort: Keycloak unavailable -> still 204 and the app preference saved
+    @Test
+    void setPreferredLocale_keycloakUnavailable_204AndPreferenceSaved() {
+        willThrow(new ApiProblemException(
+                        HttpStatus.SERVICE_UNAVAILABLE, ProblemCodes.IDENTITY_PROVIDER_UNAVAILABLE, "down"))
+                .given(keycloakUserAdminClient)
+                .setLocale(any(), anyString(), anyString());
+
+        assertThat(put(fixture.bearer(OWNER_A, ORG_A), "{\"locale\":\"ar\"}")).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(fixture.owner()
+                        .sql("SELECT preferred_locale FROM app_user WHERE id = ?")
+                        .param(OWNER_A.id())
+                        .query(String.class)
+                        .single())
+                .isEqualTo("ar");
+    }
+
     @Test
     void setPreferredLocale_unsupportedLocale_400() {
         assertProblem(
                 put(fixture.bearer(OWNER_A, ORG_A), "{\"locale\":\"en\"}"),
                 HttpStatus.BAD_REQUEST,
                 "request.malformed");
+        verifyNoInteractions(keycloakUserAdminClient);
     }
 
     @Test

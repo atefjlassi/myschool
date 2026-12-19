@@ -63,6 +63,9 @@ services:
       - "${KEYCLOAK_PORT:-8180}:8080"
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import:ro
+      # F-007 / ADR-0015: MySchool login + e-mail theme (plain FreeMarker; start-dev has theme caching
+      # off, so template edits show on reload). New mount: recreate the container to apply it.
+      - ./docker/keycloak/themes/myschool:/opt/keycloak/themes/myschool:ro
     depends_on:
       postgres:
         condition: service_healthy

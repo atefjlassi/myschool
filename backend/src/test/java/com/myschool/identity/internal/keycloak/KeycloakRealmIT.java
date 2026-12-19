@@ -44,10 +44,9 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class KeycloakRealmIT {
 
-    private static final String IMAGE = "quay.io/keycloak/keycloak:26.8.2";
-    private static final String REALM = "myschool";
-    private static final String WEB_SECRET = "it-web-secret";
-    private static final String BACKEND_SECRET = "it-backend-secret";
+    private static final String REALM = MySchoolKeycloak.REALM;
+    private static final String WEB_SECRET = MySchoolKeycloak.WEB_SECRET;
+    private static final String BACKEND_SECRET = MySchoolKeycloak.BACKEND_SECRET;
     private static final String REDIRECT_URI = "http://localhost:3000/auth/callback";
     private static final String PASSWORD = "Dev-only-2026!";
 
@@ -56,7 +55,7 @@ class KeycloakRealmIT {
     /** F-006: parent@ (PARENT @A and @B) is the dev account with two organizations (ADR-0013). */
     private static final String PARENT_ID = "0193b1c2-7a00-7000-8000-000000000106";
 
-    private static final String MAIL_FROM = "no-reply@myschool.local";
+    private static final String MAIL_FROM = MySchoolKeycloak.MAIL_FROM;
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern LOGIN_ACTION = Pattern.compile("action=\"([^\"]*login-actions/authenticate[^\"]*)\"");
@@ -65,19 +64,7 @@ class KeycloakRealmIT {
 
     @BeforeAll
     static void startKeycloak() {
-        keycloak = new KeycloakContainer(IMAGE)
-                .withRealmImportFiles("/keycloak/myschool-realm.json", "/keycloak/myschool-users-0.json")
-                .withEnv("MYSCHOOL_WEB_CLIENT_SECRET", WEB_SECRET)
-                .withEnv("MYSCHOOL_BACKEND_CLIENT_SECRET", BACKEND_SECRET)
-                // F-004: realm smtpServer placeholders (same names as docker compose)
-                .withEnv("KC_SMTP_HOST", "mailpit")
-                .withEnv("KC_SMTP_PORT", "1025")
-                .withEnv("KC_SMTP_STARTTLS", "false")
-                .withEnv("KC_SMTP_AUTH", "false")
-                .withEnv("KC_SMTP_USER", "")
-                .withEnv("KC_SMTP_PASSWORD", "")
-                .withEnv("MAIL_FROM", MAIL_FROM)
-                .withStartupTimeout(Duration.ofMinutes(5));
+        keycloak = MySchoolKeycloak.create();
         keycloak.start();
     }
 
@@ -224,7 +211,7 @@ class KeycloakRealmIT {
         assertThat(realm.get("actionTokenGeneratedByUserLifespan").asInt()).isEqualTo(1800);
         assertThat(realm.get("actionTokenGeneratedByAdminLifespan").asInt()).isEqualTo(86400);
         assertThat(realm.get("bruteForceProtected").asBoolean()).isTrue();
-        assertThat(realm.get("emailTheme").asString()).isEqualTo("keycloak");
+        assertThat(realm.get("emailTheme").asString()).isEqualTo("myschool");
         JsonNode smtp = realm.get("smtpServer");
         assertThat(smtp.get("host").asString()).isEqualTo("mailpit");
         assertThat(smtp.get("port").asString()).isEqualTo("1025");
@@ -358,44 +345,254 @@ class KeycloakRealmIT {
                 .build();
     }
 
+    // --- F-007 branded login pages ---------------------------------------------------------------
+
+    // F-007 AC-42 / design 3.2 / R5: the realm uses the MySchool login + e-mail theme, the theme is really
+    // loaded (Keycloak's silent fallback is keycloak.v2, which links PatternFly), and the settings the
+    // theme relies on are unchanged
+    @Test
+    void realm_loginAndEmailThemeMySchool_themeLoadedNotBuiltInFallback() throws Exception {
+        JsonNode realm = JSON.readTree(adminClient().get().uri("").retrieve().body(String.class));
+
+        assertThat(realm.get("loginTheme").asString()).isEqualTo("myschool");
+        assertThat(realm.get("emailTheme").asString()).isEqualTo("myschool");
+        assertThat(realm.get("internationalizationEnabled").asBoolean()).isTrue();
+        assertThat(realm.get("supportedLocales").valueStream().map(JsonNode::asString))
+                .containsExactlyInAnyOrder("fr", "ar");
+        assertThat(realm.get("defaultLocale").asString()).isEqualTo("fr");
+        assertThat(realm.get("rememberMe").asBoolean()).isFalse();
+
+        HttpResponse<String> loginPage =
+                get(http(), authorizeUrl(randomUrlSafe(48), randomUrlSafe(16), Map.of("ui_locales", "ar")));
+        assertThat(loginPage.statusCode()).isEqualTo(200);
+        assertThat(loginPage.body()).doesNotContainIgnoringCase("patternfly").contains("lang=\"ar\"");
+        assertThat(keycloak.getLogs()).doesNotContain("Failed to find login theme");
+    }
+
+    // F-007 design 3.2 (AC-19, AC-21) / 5 item 13: e-mail view-only for users, username hidden from users,
+    // names required with length 1..255 and the person-name validator
+    @Test
+    void realm_userProfile_emailViewOnlyUsernameHiddenNamesMinOne() throws Exception {
+        JsonNode profile = JSON.readTree(
+                adminClient().get().uri("/users/profile").retrieve().body(String.class));
+        Map<String, JsonNode> attributes = new LinkedHashMap<>();
+        profile.get("attributes").forEach(a -> attributes.put(a.get("name").asString(), a));
+
+        assertThat(attributes.get("username").get("permissions").toString())
+                .isEqualTo("{\"view\":[\"admin\"],\"edit\":[\"admin\"]}");
+        assertThat(attributes.get("email").get("permissions").toString())
+                .isEqualTo("{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]}");
+        for (String name : List.of("firstName", "lastName")) {
+            JsonNode attribute = attributes.get(name);
+            assertThat(attribute.get("validations").get("length").toString()).isEqualTo("{\"min\":1,\"max\":255}");
+            assertThat(attribute.get("validations").has("person-name-prohibited-characters"))
+                    .isTrue();
+            assertThat(attribute.get("required").get("roles").toString()).isEqualTo("[\"user\"]");
+        }
+    }
+
+    // F-007 5 item 13 (AC-19): Keycloak accepts the root-attribute permissions: the profile page renders
+    // no username field, and the e-mail is shown but not editable
+    @Test
+    void updateProfileRequiredAction_profilePage_noUsernameAndReadOnlyEmail() throws Exception {
+        String email = createUser("fr", List.of("UPDATE_PROFILE"));
+        HttpClient browser = http();
+        String state = randomUrlSafe(16);
+        HttpResponse<String> loginPage =
+                get(browser, authorizeUrl(randomUrlSafe(48), state, Map.of("ui_locales", "fr")));
+
+        HttpResponse<String> profile = followKeycloak(browser, submitLogin(browser, loginPage.body(), email, PASSWORD));
+
+        assertThat(profile.statusCode()).isEqualTo(200);
+        assertThat(profile.body()).contains("name=\"firstName\"", "name=\"lastName\"");
+        assertThat(profile.body()).doesNotContain("name=\"username\"");
+        Matcher emailInput = Pattern.compile("<input[^>]*name=\"email\"[^>]*>").matcher(profile.body());
+        assertThat(emailInput.find()).as("e-mail shown").isTrue();
+        assertThat(emailInput.group()).contains("disabled");
+    }
+
+    // F-007 5 item 8 (AC-34): the ID token and the access token carry the user's stored locale (built-in
+    // profile scope mapper, no realm mapper needed); ui_locales alone does not change it
+    @Test
+    void login_teacherAWithUiLocalesFr_idAndAccessTokenCarryStoredLocaleAr() throws Exception {
+        JsonNode tokens = login("teacher.a@myschool.local", PASSWORD, Map.of("ui_locales", "fr"), null);
+
+        assertThat(claims(tokens.get("id_token").asString()).get("locale").asString())
+                .isEqualTo("ar");
+        assertThat(claims(tokens.get("access_token").asString()).get("locale").asString())
+                .isEqualTo("ar");
+    }
+
+    // F-007 5 item 5b (AC-34): switching language on the login page is stored as the user's locale when
+    // sign-in completes, and the ID token of that sign-in carries it
+    @Test
+    void login_switchToArabicOnLoginPage_storesLocaleAndIdTokenClaim() throws Exception {
+        String email = createUser("fr", List.of());
+
+        JsonNode tokens = login(email, PASSWORD, Map.of("ui_locales", "fr"), "ar");
+
+        assertThat(claims(tokens.get("id_token").asString()).get("locale").asString())
+                .isEqualTo("ar");
+        assertThat(storedLocale(email)).isEqualTo("ar");
+    }
+
+    // F-007 5 item 5c (G3), finding: kc_locale on the authorization request (as the BFF sends it with
+    // ui_locales) is NOT treated as the user's choice: the stored locale and the claim stay unchanged. Hence
+    // the G3 fallback: PUT /me/preferred-locale also writes the Keycloak locale (next test)
+    @Test
+    void login_kcLocaleOnAuthorizationRequest_storedLocaleAndClaimUnchanged() throws Exception {
+        String email = createUser("ar", List.of());
+
+        JsonNode tokens = login(email, PASSWORD, Map.of("ui_locales", "fr", "kc_locale", "fr"), null);
+
+        assertThat(claims(tokens.get("id_token").asString()).get("locale").asString())
+                .isEqualTo("ar");
+        assertThat(storedLocale(email)).isEqualTo("ar");
+    }
+
+    // F-007 G3 fallback: the production adapter writes the Keycloak locale (other attributes kept); the
+    // next sign-in's ID token carries it, so the claim only differs from the app preference after a
+    // switch on the login page
+    @Test
+    void setLocale_adapter_storedLocaleChangedOthersKeptAndNextIdTokenClaim() throws Exception {
+        String email = createUser("ar", List.of());
+        JsonNode before = userByEmail(email);
+
+        new KeycloakUserAdminClient(serviceAccountClient())
+                .setLocale(UUID.randomUUID(), before.get("id").asString(), "fr");
+
+        JsonNode after = userByEmail(email);
+        assertThat(after.path("attributes").path("locale").get(0).asString()).isEqualTo("fr");
+        assertThat(after.get("firstName").asString()).isEqualTo("Test");
+        assertThat(after.get("email").asString()).isEqualTo(email);
+        assertThat(after.get("enabled").asBoolean()).isTrue();
+        JsonNode tokens = login(email, PASSWORD, Map.of("ui_locales", "fr"), null);
+        assertThat(claims(tokens.get("id_token").asString()).get("locale").asString())
+                .isEqualTo("fr");
+    }
+
+    /** A fresh user with {@link #PASSWORD}, stored {@code locale} and {@code requiredActions}; returns the e-mail. */
+    private static String createUser(String locale, List<String> requiredActions) throws Exception {
+        String email = "f007." + UUID.randomUUID().toString().substring(0, 8) + "@example.tn";
+        Map<String, Object> user = new LinkedHashMap<>();
+        user.put("username", email);
+        user.put("email", email);
+        user.put("enabled", true);
+        user.put("emailVerified", true);
+        user.put("firstName", "Test");
+        user.put("lastName", "Utilisateur");
+        user.put("attributes", Map.of("locale", List.of(locale)));
+        user.put("requiredActions", requiredActions);
+        user.put("credentials", List.of(Map.of("type", "password", "value", PASSWORD, "temporary", false)));
+        adminClient()
+                .post()
+                .uri("/users")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(user)
+                .retrieve()
+                .toBodilessEntity();
+        return email;
+    }
+
+    private static String storedLocale(String email) throws Exception {
+        return userByEmail(email).path("attributes").path("locale").get(0).asString();
+    }
+
+    private static JsonNode userByEmail(String email) throws Exception {
+        return JSON.readTree(adminClient()
+                        .get()
+                        .uri("/users?email={e}&exact=true", email)
+                        .retrieve()
+                        .body(String.class))
+                .get(0);
+    }
+
     // --- authorization code + PKCE, like the Next.js BFF -------------------------------------------
 
     private static JsonNode login(String username) throws Exception {
+        return login(username, PASSWORD, Map.of("ui_locales", "fr"), null);
+    }
+
+    /**
+     * Authorization code + PKCE login with {@code localeParameters} on the authorization request; when
+     * {@code switchTo} is set, the login page's language link to it is followed before signing in.
+     */
+    private static JsonNode login(
+            String username, String password, Map<String, String> localeParameters, String switchTo) throws Exception {
         HttpClient browser = http();
         String verifier = randomUrlSafe(48);
-        String challenge = Base64.getUrlEncoder()
-                .withoutPadding()
-                .encodeToString(sha256(verifier.getBytes(StandardCharsets.US_ASCII)));
         String state = randomUrlSafe(16);
-        String authorize = keycloak.getAuthServerUrl() + "/realms/" + REALM + "/protocol/openid-connect/auth?"
-                + form(Map.of(
-                        "client_id", "myschool-web",
-                        "response_type", "code",
-                        "scope", "openid profile email",
-                        "redirect_uri", REDIRECT_URI,
-                        "state", state,
-                        "nonce", randomUrlSafe(16),
-                        "code_challenge", challenge,
-                        "code_challenge_method", "S256",
-                        "ui_locales", "fr"));
 
-        HttpResponse<String> loginPage = browser.send(
-                HttpRequest.newBuilder(URI.create(authorize)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> loginPage = get(browser, authorizeUrl(verifier, state, localeParameters));
         assertThat(loginPage.statusCode()).isEqualTo(200);
-        Matcher action = LOGIN_ACTION.matcher(loginPage.body());
-        assertThat(action.find()).as("login form").isTrue();
-
-        HttpResponse<String> callback = browser.send(
-                HttpRequest.newBuilder(URI.create(action.group(1).replace("&amp;", "&")))
-                        .header("Content-Type", "application/x-www-form-urlencoded")
-                        .POST(HttpRequest.BodyPublishers.ofString(
-                                form(Map.of("username", username, "password", PASSWORD, "credentialId", ""))))
-                        .build(),
-                HttpResponse.BodyHandlers.ofString());
+        String page = loginPage.body();
+        if (switchTo != null) {
+            page = switchLanguage(browser, page, switchTo);
+        }
+        HttpResponse<String> callback = submitLogin(browser, page, username, password);
         assertThat(callback.statusCode())
                 .as("login POST should redirect to the callback")
                 .isEqualTo(302);
-        String location = callback.headers().firstValue("Location").orElseThrow();
+        return exchangeCode(callback.headers().firstValue("Location").orElseThrow(), state, verifier);
+    }
+
+    private static String authorizeUrl(String verifier, String state, Map<String, String> extra) throws Exception {
+        String challenge = Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(sha256(verifier.getBytes(StandardCharsets.US_ASCII)));
+        Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("client_id", "myschool-web");
+        parameters.put("response_type", "code");
+        parameters.put("scope", "openid profile email");
+        parameters.put("redirect_uri", REDIRECT_URI);
+        parameters.put("state", state);
+        parameters.put("nonce", randomUrlSafe(16));
+        parameters.put("code_challenge", challenge);
+        parameters.put("code_challenge_method", "S256");
+        parameters.putAll(extra);
+        return keycloak.getAuthServerUrl() + "/realms/" + REALM + "/protocol/openid-connect/auth?" + form(parameters);
+    }
+
+    private static HttpResponse<String> submitLogin(HttpClient browser, String page, String username, String password)
+            throws Exception {
+        Matcher action = LOGIN_ACTION.matcher(page);
+        assertThat(action.find()).as("login form").isTrue();
+        return browser.send(
+                HttpRequest.newBuilder(URI.create(action.group(1).replace("&amp;", "&")))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                form(Map.of("username", username, "password", password, "credentialId", ""))))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** Follows the page's language link ({@code kc_locale}) like a click; returns the re-rendered page. */
+    private static String switchLanguage(HttpClient browser, String page, String language) throws Exception {
+        Matcher link = Pattern.compile("href=\"([^\"]*[?&](?:amp;)?kc_locale=" + language + "[^\"]*)\"")
+                .matcher(page);
+        assertThat(link.find()).as("language link to " + language).isTrue();
+        HttpResponse<String> switched =
+                followKeycloak(browser, get(browser, absolute(link.group(1).replace("&amp;", "&"))));
+        assertThat(switched.statusCode()).isEqualTo(200);
+        assertThat(switched.body()).contains("lang=\"" + language + "\"");
+        return switched.body();
+    }
+
+    /** Follows redirects that stay inside Keycloak (required actions, re-rendered pages). */
+    private static HttpResponse<String> followKeycloak(HttpClient browser, HttpResponse<String> response)
+            throws Exception {
+        HttpResponse<String> current = response;
+        for (int i = 0; i < 10 && current.statusCode() == 302; i++) {
+            String location = current.headers().firstValue("Location").orElseThrow();
+            if (!location.contains("/realms/")) {
+                break;
+            }
+            current = get(browser, absolute(location));
+        }
+        return current;
+    }
+
+    private static JsonNode exchangeCode(String location, String state, String verifier) throws Exception {
         assertThat(location).startsWith(REDIRECT_URI);
         Map<String, String> query = queryParameters(URI.create(location).getRawQuery());
         assertThat(query).containsEntry("state", state);
@@ -413,6 +610,15 @@ class KeycloakRealmIT {
                 "myschool-web",
                 "client_secret",
                 WEB_SECRET));
+    }
+
+    private static HttpResponse<String> get(HttpClient browser, String url) throws Exception {
+        return browser.send(
+                HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static String absolute(String url) {
+        return url.startsWith("/") ? keycloak.getAuthServerUrl().replaceAll("/$", "") + url : url;
     }
 
     private static String serviceAccountToken() throws Exception {

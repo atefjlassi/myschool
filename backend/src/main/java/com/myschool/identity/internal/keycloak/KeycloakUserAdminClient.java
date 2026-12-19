@@ -32,6 +32,9 @@ public class KeycloakUserAdminClient {
 
     public static final String ACTIVE_TENANT_ATTRIBUTE = "active_tenant_id";
 
+    /** Keycloak's own user attribute for the preferred language (read by the {@code profile} scope mapper). */
+    public static final String LOCALE_ATTRIBUTE = "locale";
+
     private static final ParameterizedTypeReference<Map<String, Object>> USER_REPRESENTATION =
             new ParameterizedTypeReference<>() {};
 
@@ -46,6 +49,19 @@ public class KeycloakUserAdminClient {
      * @param subject Keycloak user id (JWT {@code sub}), used in the Admin API URL only
      */
     public void setActiveTenant(UUID userId, String subject, UUID tenantId) {
+        setAttribute(userId, subject, ACTIVE_TENANT_ATTRIBUTE, tenantId.toString());
+    }
+
+    /**
+     * Stores {@code locale} as the user's Keycloak {@code locale} attribute (F-007 G3 fallback): Keycloak
+     * pages, e-mails and the ID-token {@code locale} claim then follow the app preference. Same
+     * read-modify-write and failure mapping as {@link #setActiveTenant}.
+     */
+    public void setLocale(UUID userId, String subject, String locale) {
+        setAttribute(userId, subject, LOCALE_ATTRIBUTE, locale);
+    }
+
+    private void setAttribute(UUID userId, String subject, String name, String value) {
         try {
             Map<String, Object> user = restClient
                     .get()
@@ -58,9 +74,9 @@ public class KeycloakUserAdminClient {
             }
             Map<String, Object> attributes = new LinkedHashMap<>();
             if (user.get("attributes") instanceof Map<?, ?> existing) {
-                existing.forEach((key, value) -> attributes.put(String.valueOf(key), value));
+                existing.forEach((key, values) -> attributes.put(String.valueOf(key), values));
             }
-            attributes.put(ACTIVE_TENANT_ATTRIBUTE, List.of(tenantId.toString()));
+            attributes.put(name, List.of(value));
             Map<String, Object> update = new LinkedHashMap<>(user);
             update.put("attributes", attributes);
             restClient
@@ -182,7 +198,7 @@ public class KeycloakUserAdminClient {
         // when the execute-actions link is used. Still safe: the only way to obtain a password is the
         // link sent to that mailbox (no credentials are created here).
         user.put("emailVerified", true);
-        user.put("attributes", Map.of("locale", List.of(locale)));
+        user.put("attributes", Map.of(LOCALE_ATTRIBUTE, List.of(locale)));
         return user;
     }
 

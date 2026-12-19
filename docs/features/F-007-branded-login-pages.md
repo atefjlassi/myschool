@@ -437,6 +437,29 @@ CP0 is a **spike IT** (backend-dev): `KeycloakBehaviourIT` on Testcontainers Key
 | 13 | **New:** user-profile root permissions for `username` | Realm import succeeds; the profile page has no username | `KeycloakRealmIT` | keep the old permissions (the template hides it anyway) |
 | 14 | Arabic copy review (3 keys) | Native speaker, before release | manual scenarios | does not block the build |
 
+#### CP0 results (2026-12-19, Keycloak 26.8.2, backend-dev)
+Proven by `KeycloakBehaviourIT` (base pages inside a test-only layout that dumps the page model; candidate keys rendered as their own name, because Keycloak 26 gives several keys the same text) and `KeycloakRealmIT` (items 5b, 5c, 8, 13). Each result is asserted, so a Keycloak upgrade that changes it fails the build.
+
+| # | Result | Outcome |
+|---|---|---|
+| 1 | Two fast failures lock the account (`disabled: true`, quick-login check). While locked, the **right and the wrong** password both give `accountTemporarilyDisabledMessage`, reported on field `username`. A plain wrong password gives `invalidUserMessage` on field `password`; an unknown e-mail gives `invalidUserMessage` on field `username`. | proven. The §1.5 mapping holds. The template must not show field-level differences (field name differs between the cases): one alert, both fields marked the same way. |
+| 2 | Disabled account: wrong password → `invalidUserMessage`; right password → `accountDisabledMessage` (field `global`). | proven, AC-11 main case. `accountDisabledMessage` keeps its own copy (no AC-9 text). |
+| 3 | The execute-actions link opens `info.ftl` with `requiredActions` (`UPDATE_PROFILE,UPDATE_PASSWORD`, or `UPDATE_PASSWORD` only), `actionUri`, message `confirmExecutionOfActions` (type success). | proven, AC-18 main case (intro page exists). |
+| 4 | UPDATE_PROFILE renders `login-update-profile.ftl` (`update-user-profile.ftl` does not exist in 26.8). Profile errors use the **generic** user-profile keys: empty → `error-user-attribute-required` (same key for first and last name), 256 characters → `error-invalid-length`, forbidden characters → `error-person-name-invalid-character`; `missingFirstNameMessage`/`missingLastNameMessage` are **not** used. The page opens with `updateProfileMessage` (warning); the password page with `resetPasswordMessage` (warning). Password page: empty → `missingPasswordMessage` on field `password`; mismatch → `notMatchPasswordMessage` on `password-confirm`; policy errors (`invalidPasswordMinLengthMessage`, `invalidPasswordNotUsernameMessage` for the e-mail, since username = e-mail) are **global** messages, not field errors on `password-new`. After the invitation's password step: `info.ftl`, `accountUpdatedMessage` (success), `messageHeader=accountUpdatedTitle`, `pageRedirectUri` = the accept URL. | proven; templates/keys adjust: per-field copy for "required" is chosen by field name; policy errors are read from `message.summary` (not `messagesPerField.get('password')`, §1.5) and placed on `#password-new`. |
+| 5a | Reset e-mail language: a language chosen **on the page** (the `kc_locale` link) wins; otherwise the user's stored `locale`. `ui_locales` and `kc_locale` on the authorization request do not count. A reset request never changes the stored `locale`. | proven (AC-33: page choice, else stored locale). |
+| 5b | Switching language with the login page's link is stored as the user's `locale` on sign-in, and the ID token of that sign-in carries it. | proven. |
+| 5c | `kc_locale` on the **authorization request** is **not** persisted: stored `locale` and claim stay unchanged. Also, `ui_locales` alone already wins over the language cookie of an earlier switch, so `kc_locale` adds nothing for rendering either. | **not proven → G3 fallback implemented:** `PUT /me/preferred-locale` also writes the Keycloak `locale` (`KeycloakUserAdminClient.setLocale`, best effort: app preference saved first, a Keycloak failure is logged and the call still answers 204; no contract change). CP4 may drop `kc_locale` from `/auth/login` (harmless if kept). |
+| 6a | `locale.rtl` exists (`true` for `ar`). | not needed (`ms.dir`, §1.4). |
+| 6b | `auth.attemptedUsername` holds the e-mail typed on the failed login; base prefills the forgot form with it. | proven (AC-15 main case). |
+| 7 | Invalid action token: `error.ftl`, HTTP 400, `invalidCodeMessage`; the model has `statusCode` but no `traceId`. | proven; "Référence" line dropped (decided). |
+| 8 | ID and access tokens carry the stored `locale` (built-in `profile` scope mapper); `ui_locales` alone does not change it. | proven, no mapper added. |
+| 9 | The model carries `passwordPolicies` (`PasswordPoliciesBean`): `length=10`, `maxLength=128`, `passwordHistory=3`, `notUsername`, `notEmail` (on every login page). | proven → rules list reads `passwordPolicies.*`; no `msPassword*` in `theme.properties`, no drift guard needed. |
+| 10 | Empty username or empty password → `invalidUserMessage` (field `username` resp. `password`); no `missing*` key. | not proven → spec S3 fallback: AC-9 alert instead of the summary. |
+| 12 | A tampered `email` is rejected with `error-user-attribute-read-only` on field `email`; the stored e-mail is unchanged. | proven (AC-21). |
+| 13 | The realm imports with `username` view/edit `admin` only; the profile page has no username field (base renders the view-only e-mail `disabled`). | proven, new permissions kept. |
+| 3.1 | A `themes/` sub-folder in the import directory is ignored by `--import-realm` (realm and users imported). | proven. |
+| 17 | Forgot password, known and unknown e-mail: same login page with `emailSentMessage` (success). | proven (AC-17 page). |
+
 ### §6 Tests
 #### §6.1 `KeycloakThemeIT` (backend, Testcontainers, CI)
 - **Shared container factory** `MySchoolKeycloak` in the test package `com.myschool.identity.internal.keycloak`:
@@ -580,3 +603,6 @@ The user approved the design and all six recommendations:
 4. A language switched on the login page is also saved as the app preference (best effort, from `/auth/callback`).
 5. The user runs `docker compose down -v && docker compose up -d` once after CP1; agents use Testcontainers until then.
 6. Spec amendments S1–S7 (§9) accepted: where an AC conflicts with §9, §9 wins; S5 is a known R0 limitation (reset timing).
+
+### CP4 rule after CP0 (2026-12-19)
+CP0 proved `kc_locale` on the authorization request is not saved (G3 fallback implemented: `PUT /me/preferred-locale` also writes the Keycloak `locale`). So Keycloak's stored locale equals the app preference unless the user switched on the login page. The callback therefore detects a switch as `switched = idToken.locale !== me.user.preferredLocale` (read **before** any update), not against the `returnTo` locale: opening `/ar/...` while the preference is `fr` is not a switch. On a switch: swap the `returnTo` locale segment (`withLocale` + `safeReturnTo`), set `NEXT_LOCALE`, best-effort `PUT /me/preferred-locale` (G4). `/auth/login` keeps sending `ui_locales` (needed for rendering); `kc_locale` is dropped.
