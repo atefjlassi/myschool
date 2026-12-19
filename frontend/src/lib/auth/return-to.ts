@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Locale } from '@/i18n/routing';
 
 /**
  * Accepts only same-origin relative paths (no open redirect, ADR-0008 §4): must start with a
@@ -31,4 +32,20 @@ export const PATH_HEADER = 'x-myschool-path';
 export function loginPath(returnTo: string | null): string {
   const safe = safeReturnTo(returnTo);
   return safe ? `/auth/login?returnTo=${encodeURIComponent(safe)}` : '/auth/login';
+}
+
+/**
+ * F-007 §4: replaces the leading locale segment of a `returnTo` already accepted by
+ * `safeReturnTo` (`/fr/students?x=1#a` → `/ar/students?x=1#a`, `/fr` → `/ar`). A path without a
+ * locale segment comes back unchanged. The result goes through `safeReturnTo` again; if that
+ * refuses it, the original value is returned (no new redirect source, ADR-0008 §4).
+ */
+export function withLocale(returnTo: string, locale: Locale): string {
+  const swapped = returnTo.replace(/^\/(?:fr|ar)(?=[/?#]|$)/, `/${locale}`);
+  return safeReturnTo(swapped) ?? returnTo;
+}
+
+/** Platform console paths (`/fr/platform…`): French only (F-004 §10), never locale-swapped. */
+export function isPlatformPath(path: string): boolean {
+  return /^\/[a-z]{2}\/platform(?:[/?#]|$)/.test(path);
 }

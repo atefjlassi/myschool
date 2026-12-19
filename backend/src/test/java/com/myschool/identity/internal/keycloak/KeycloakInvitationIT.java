@@ -34,7 +34,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
-import org.testcontainers.containers.wait.strategy.Wait;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -53,13 +52,11 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class KeycloakInvitationIT {
 
-    private static final String IMAGE = "quay.io/keycloak/keycloak:26.8.2";
-    private static final String MAILPIT_IMAGE = "axllent/mailpit:v1.34";
-    private static final String REALM = "myschool";
-    private static final String WEB_SECRET = "it-web-secret";
-    private static final String BACKEND_SECRET = "it-backend-secret";
+    private static final String REALM = MySchoolKeycloak.REALM;
+    private static final String WEB_SECRET = MySchoolKeycloak.WEB_SECRET;
+    private static final String BACKEND_SECRET = MySchoolKeycloak.BACKEND_SECRET;
     private static final String CALLBACK = "http://localhost:3000/auth/callback";
-    private static final String MAIL_FROM = "no-reply@myschool.local";
+    private static final String MAIL_FROM = MySchoolKeycloak.MAIL_FROM;
     private static final String NEW_PASSWORD = "Invited-owner-2026!";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -67,8 +64,10 @@ class KeycloakInvitationIT {
     private static final Pattern ACTION_LINK =
             Pattern.compile("(https?://[^\\s\"<>]+/login-actions/action-token\\?[^\\s\"<>]+)");
     private static final Pattern RESET_LINK = Pattern.compile("href=\"([^\"]*login-actions/reset-credentials[^\"]*)\"");
+    /** "Proceed" links of info pages; language-switch links ({@code kc_locale}) reuse the same URLs. */
     private static final Pattern PROCEED_LINK =
-            Pattern.compile("href=\"([^\"]*login-actions/(?:action-token|required-action)[^\"]*)\"");
+            Pattern.compile("href=\"([^\"]*login-actions/(?:action-token|required-action)(?:(?!kc_locale)[^\"])*)\"");
+
     private static final Pattern ARABIC = Pattern.compile("\\p{IsArabic}");
 
     private static Network network;
@@ -78,25 +77,9 @@ class KeycloakInvitationIT {
     @BeforeAll
     static void start() {
         network = Network.newNetwork();
-        mailpit = new GenericContainer<>(MAILPIT_IMAGE)
-                .withNetwork(network)
-                .withNetworkAliases("mailpit")
-                .withExposedPorts(1025, 8025)
-                .waitingFor(Wait.forHttp("/livez").forPort(8025));
+        mailpit = MySchoolKeycloak.mailpit(network);
         mailpit.start();
-        keycloak = new KeycloakContainer(IMAGE)
-                .withNetwork(network)
-                .withRealmImportFiles("/keycloak/myschool-realm.json", "/keycloak/myschool-users-0.json")
-                .withEnv("MYSCHOOL_WEB_CLIENT_SECRET", WEB_SECRET)
-                .withEnv("MYSCHOOL_BACKEND_CLIENT_SECRET", BACKEND_SECRET)
-                .withEnv("KC_SMTP_HOST", "mailpit")
-                .withEnv("KC_SMTP_PORT", "1025")
-                .withEnv("KC_SMTP_STARTTLS", "false")
-                .withEnv("KC_SMTP_AUTH", "false")
-                .withEnv("KC_SMTP_USER", "")
-                .withEnv("KC_SMTP_PASSWORD", "")
-                .withEnv("MAIL_FROM", MAIL_FROM)
-                .withStartupTimeout(Duration.ofMinutes(5));
+        keycloak = MySchoolKeycloak.create(network);
         keycloak.start();
     }
 

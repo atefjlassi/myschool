@@ -183,7 +183,7 @@ describe('shell actions', () => {
       'rejects %j (zod) without touching the cookie or the backend',
       async (input) => {
         const { setPreferredLocale } = await import('./actions');
-        await expect(setPreferredLocale(input)).resolves.toBeUndefined();
+        await expect(setPreferredLocale(input)).resolves.toBeNull();
         expect(memory.get('NEXT_LOCALE')).toBeUndefined();
         expect(fetchMock).not.toHaveBeenCalled();
       },
@@ -193,9 +193,38 @@ describe('shell actions', () => {
       fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
       const { setPreferredLocale } = await import('./actions');
 
-      await expect(setPreferredLocale('fr')).resolves.toBeUndefined();
-      await expect(setPreferredLocale('en')).resolves.toBeUndefined();
+      await expect(setPreferredLocale('fr')).resolves.toBeNull();
+      expect(memory.get('NEXT_LOCALE')?.value).toBe('fr');
+      await expect(setPreferredLocale('en')).resolves.toBeNull();
       expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores other error statuses (500): the language still switches', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 500, code: 'server.error' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/problem+json' },
+        }),
+      );
+      const { setPreferredLocale } = await import('./actions');
+
+      await expect(setPreferredLocale('ar')).resolves.toBeNull();
+      expect(memory.get('NEXT_LOCALE')?.value).toBe('ar');
+    });
+
+    it('503 identity.providerUnavailable: nothing saved, cookie untouched, code returned', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ status: 503, code: 'identity.providerUnavailable', title: 'x' }),
+          { status: 503, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      );
+      const { setPreferredLocale } = await import('./actions');
+
+      await expect(setPreferredLocale('ar')).resolves.toEqual({
+        code: 'identity.providerUnavailable',
+      });
+      expect(memory.get('NEXT_LOCALE')).toBeUndefined();
     });
   });
 });

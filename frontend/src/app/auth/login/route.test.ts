@@ -38,6 +38,9 @@ describe('GET /auth/login (AC-15)', () => {
     expect(q.get('code_challenge_method')).toBe('S256');
     expect(q.get('code_challenge')).toMatch(/^[\w-]{43}$/);
     expect(q.get('ui_locales')).toBe('ar');
+    // F-007 "CP4 rule after CP0": kc_locale on the authorization request is not persisted by
+    // Keycloak, so it is not sent.
+    expect(q.has('kc_locale')).toBe(false);
     expect(q.get('state')).toBeTruthy();
     expect(q.get('nonce')).toBeTruthy();
     expect(res.headers.get('cache-control')).toBe('private, no-store');

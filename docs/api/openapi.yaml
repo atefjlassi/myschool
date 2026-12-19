@@ -144,6 +144,9 @@ paths:
     put:
       operationId: setPreferredLocale
       summary: Set the current user's preferred UI/document language
+      description: |
+        Writes the Keycloak locale first (F-007: Keycloak pages, e-mails and the ID-token `locale`
+        claim follow the app preference); if Keycloak is unavailable nothing is saved.
       tags: [identity]
       x-roles: [AUTHENTICATED]
       requestBody:
@@ -159,6 +162,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   # ---------------------------------------------------------------- F-004 platform console
   /api/v1/platform/organizations:

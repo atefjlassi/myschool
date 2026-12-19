@@ -14,6 +14,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./test/setup.ts'],
+    // Generous timeouts and half the cores: dynamic imports and jsdom renders timed out under full load.
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
+    maxWorkers: '50%',
     include: ['src/**/*.test.{ts,tsx}'],
     exclude: ['e2e/**', 'node_modules/**', '.next/**'],
     // next-intl's ESM build imports `next/server` without an extension: let Vite resolve it.

@@ -76,7 +76,7 @@ Tenant-facing audit (who viewed/changed student or payment data — F-005), audi
 
 ## Open questions (from the 2026-12-15 amendment)
 1. **Sending domain** for `no-reply@…` in non-local environments: needs SPF/DKIM records at Brevo. Which domain will MySchool use? *Proposed default: configurable `MAIL_FROM`; local `no-reply@myschool.local` (Mailpit); the real domain is decided before the first deployment — not blocking F-004.*
-2. Email branding (logo, colours) in Keycloak emails: keep Keycloak's default template in R0, or a simple MySchool theme? Proposed: default template, MySchool name only.
+2. Email branding (logo, colours) in Keycloak emails: keep Keycloak's default template in R0, or a simple MySchool theme? Proposed: default template, MySchool name only. **Superseded by F-007 (2026-12-19):** emails get a MySchool theme, one language per user.
 
 ## Design
 
@@ -363,7 +363,7 @@ Flow — `POST /api/v1/invitations/{token}/account` (PUBLIC, body empty), respon
 | `passwordPolicy` | `"length(10) and maxLength(128) and notUsername and notEmail and passwordHistory(3)"` — applies to Keycloak forms (reset, invitation `UPDATE_PASSWORD`) and Admin API `reset-password`. Existing dev users keep their passwords until they change them (`Dev-only-2026!` is compliant anyway) |
 | `actionTokenGeneratedByUserLifespan` | `1800` (reset link 30 min, single use) |
 | `actionTokenGeneratedByAdminLifespan` | `86400` (default for execute-actions; we also pass `lifespan=86400`) |
-| `emailTheme` | `keycloak` (default template, realm display name "MySchool"); FR/AR from `internationalizationEnabled` + user `locale`. **[VERIFY]** Arabic email messages exist in 26.8; fallback: theme `myschool` (extends `keycloak`) with `messages_ar.properties`, mounted under `docker/keycloak/themes/` |
+| `emailTheme` | *(F-007 replaces this with the `myschool` theme)* `keycloak` (default template, realm display name "MySchool"); FR/AR from `internationalizationEnabled` + user `locale`. **[VERIFY]** Arabic email messages exist in 26.8; fallback: theme `myschool` (extends `keycloak`) with `messages_ar.properties`, mounted under `docker/keycloak/themes/` |
 | `smtpServer` | `{ "host": "${KC_SMTP_HOST}", "port": "${KC_SMTP_PORT}", "from": "${MAIL_FROM}", "fromDisplayName": "MySchool", "ssl": "false", "starttls": "${KC_SMTP_STARTTLS}", "auth": "${KC_SMTP_AUTH}", "user": "${KC_SMTP_USER}", "password": "${KC_SMTP_PASSWORD}" }` |
 | `myschool-invitations` client (review fix) | public, all flows off, `redirectUris` `http://localhost:3000/{fr,ar}/invitations/*`; used only as `client_id` of execute-actions-email, so the login client `myschool-web` keeps only `/auth/callback` |
 | `bruteForceProtected` | stays `true` (AC-16) |

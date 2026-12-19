@@ -8,6 +8,7 @@ import static com.myschool.testsupport.TenantFixture.OWNER_B;
 import static com.myschool.testsupport.TenantFixture.PLATFORM_ADMIN;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
 import com.myschool.testsupport.Json;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -29,6 +31,10 @@ class SuspendedOrganizationIT {
 
     private final TenantFixture fixture;
     private final MockMvcTester mvc;
+
+    /** PUT /me/preferred-locale writes the Keycloak locale first (F-007, fail closed). */
+    @MockitoBean
+    private KeycloakUserAdminClient keycloakUserAdminClient;
 
     @BeforeEach
     void setUp() {

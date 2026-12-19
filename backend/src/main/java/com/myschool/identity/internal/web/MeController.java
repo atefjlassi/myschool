@@ -42,7 +42,7 @@ class MeController implements IdentityApi {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> setPreferredLocale(PreferredLocaleRequest preferredLocaleRequest) {
         preferredLocaleService.setPreferredLocale(
-                principal().userId(), preferredLocaleRequest.getLocale().getValue());
+                principal(), preferredLocaleRequest.getLocale().getValue());
         return ResponseEntity.noContent().build();
     }
 

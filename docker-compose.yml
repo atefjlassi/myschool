@@ -42,6 +42,8 @@ services:
       MYSCHOOL_WEB_CLIENT_SECRET: ${MYSCHOOL_WEB_CLIENT_SECRET:?set MYSCHOOL_WEB_CLIENT_SECRET in .env}
       # Realm placeholder name; the value is the backend's KEYCLOAK_ADMIN_CLIENT_SECRET (one name in .env).
       MYSCHOOL_BACKEND_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET in .env}
+      # F-007: app links on Keycloak error/info pages (theme property msAppUrl).
+      MYSCHOOL_APP_URL: ${MYSCHOOL_APP_URL:-http://localhost:3000}
       # F-004 AC-14/AC-16: realm smtpServer placeholders. Locally Mailpit (no TLS, no auth);
       # other environments use the Brevo SMTP relay, provisioned separately (password from the vault).
       KC_SMTP_HOST: ${KC_SMTP_HOST:-mailpit}
@@ -63,6 +65,9 @@ services:
       - "${KEYCLOAK_PORT:-8180}:8080"
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import:ro
+      # F-007 / ADR-0015: MySchool login + e-mail theme (plain FreeMarker; start-dev has theme caching
+      # off, so template edits show on reload). New mount: recreate the container to apply it.
+      - ./docker/keycloak/themes/myschool:/opt/keycloak/themes/myschool:ro
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,5 +1,7 @@
+// @vitest-environment node
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import ar from '../../messages/ar.json';
 import fr from '../../messages/fr.json';
@@ -48,7 +50,7 @@ describe('messages (AC-24)', () => {
 
   it('every static t("…") key used in the app exists', () => {
     const all = new Set([...keys(fr), ...keys({ platform: platformFr })]);
-    const root = join(__dirname, '..');
+    const root = fileURLToPath(new URL('..', import.meta.url));
     for (const file of sourceFiles(root)) {
       const code = readFileSync(file, 'utf8');
       const ns = code.match(/(?:useTranslations|getTranslations)\(\s*'([\w.]+)'\s*\)/)?.[1];

@@ -40,13 +40,16 @@ export function tokenResponse(fields: {
   expires_in?: number;
   refresh_expires_in?: number;
   sub?: string;
+  /** ID-token `locale` claim (F-007 §4); omitted when undefined. */
+  locale?: unknown;
 }) {
-  const { sub = 'user-1', ...rest } = fields;
+  const { sub = 'user-1', locale, ...rest } = fields;
   return {
     token_type: 'bearer',
     expires_in: 300,
     refresh_expires_in: 28_800,
     ...rest,
-    claims: () => (rest.id_token ? { sub } : undefined),
+    claims: () =>
+      rest.id_token ? { sub, ...(locale === undefined ? {} : { locale }) } : undefined,
   };
 }

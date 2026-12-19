@@ -254,7 +254,12 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
     await user.click(screen.getByTestId('settings-save'));
     const dialog = await screen.findByTestId('in-use-dialog');
     expect(dialog).toHaveTextContent('7ème année de base');
-    await user.click(within(dialog).getByTestId('in-use-deactivate'));
+    // The dialog can open while the first save is still pending (button disabled): a click then is
+    // lost under a loaded parallel run. Wait until it is enabled.
+    const deactivateButton = within(dialog).getByTestId('in-use-deactivate');
+    await waitFor(() => expect(deactivateButton).toBeEnabled());
+    await user.click(deactivateButton);
+    await waitFor(() => expect(deactivate).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(deactivate.mock.calls[0][0].levels).toEqual([{ id: level7.id, version: 0 }]);
     expect(save.mock.calls[1][0]).toMatchObject({

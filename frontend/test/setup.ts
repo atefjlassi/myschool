@@ -3,8 +3,9 @@ import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 // Base UI mounts popups (dialog, menu, sheet) asynchronously; under a full parallel run jsdom can
-// need more than the default 1 s for `findBy*` / `waitFor` (ADR-0012).
-configure({ asyncUtilTimeout: 3000 });
+// need more than the default 1 s for `findBy*` / `waitFor` (ADR-0012). 10 s: still under the 15 s
+// testTimeout (vitest.config.mts), so a real failure reports the assertion, not a test timeout.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();
