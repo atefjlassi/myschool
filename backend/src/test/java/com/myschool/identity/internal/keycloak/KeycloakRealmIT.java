@@ -406,9 +406,9 @@ class KeycloakRealmIT {
         assertThat(profile.statusCode()).isEqualTo(200);
         assertThat(profile.body()).contains("name=\"firstName\"", "name=\"lastName\"");
         assertThat(profile.body()).doesNotContain("name=\"username\"");
-        Matcher emailInput = Pattern.compile("<input[^>]*name=\"email\"[^>]*>").matcher(profile.body());
+        Matcher emailInput = Pattern.compile("<input[^>]*id=\"email\"[^>]*>").matcher(profile.body());
         assertThat(emailInput.find()).as("e-mail shown").isTrue();
-        assertThat(emailInput.group()).contains("disabled");
+        assertThat(emailInput.group()).contains("readonly").doesNotContain("name=\"email\"");
     }
 
     // F-007 5 item 8 (AC-34): the ID token and the access token carry the user's stored locale (built-in

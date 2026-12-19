@@ -20,6 +20,7 @@ run lint npm run lint
 run format npm run format:check
 run test npm test
 run build npm run build
+rm -f "$log_dir/verify-e2e.log"
 if [[ "${1:-}" != "--no-e2e" ]]; then run e2e npx playwright test --reporter=line; fi
 
 tests=$(grep -hE "^\s+Tests\s" "$log_dir/verify-test.log" | tail -1 | sed 's/^ *//')
