@@ -571,3 +571,12 @@ The theme is neither a backend nor an app module. The split follows skills: HTML
 - **G5: Applying the realm and compose change on your machine.** Recommendation: **you run `docker compose down -v && docker compose up -d` once, after CP1 is merged into the branch.** It is needed for the theme mount and the realm re-import. It also resets the local app database, which Flyway and the local seed rebuild. Until then, agents verify on Testcontainers only. The alternative, without data loss, is that an agent applies the four realm settings to your running Keycloak through the admin API and you recreate only the Keycloak container. That changes your environment and also needs your OK.
 
 - **G6: Spec amendments S1–S7 (§9).** None changes the user-visible design. Recommendation: **accept all of them.** The product owner applies S1–S5 to the ACs and rules, and S6–S7 are clarifications.
+
+### Gate 2 decisions (2026-12-19)
+The user approved the design and all six recommendations:
+1. ADR-0015 "MySchool Keycloak theme in the repository" written and accepted.
+2. `@axe-core/playwright` approved as a frontend **dev** dependency (AC-41).
+3. `/auth/login` sends `kc_locale` with `ui_locales`; fallback if CP0 shows it is not persisted: `PUT /me/preferred-locale` also writes the Keycloak `locale` (identity, no contract change).
+4. A language switched on the login page is also saved as the app preference (best effort, from `/auth/callback`).
+5. The user runs `docker compose down -v && docker compose up -d` once after CP1; agents use Testcontainers until then.
+6. Spec amendments S1–S7 (§9) accepted: where an AC conflicts with §9, §9 wins; S5 is a known R0 limitation (reset timing).
