@@ -34,6 +34,16 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Service (`SchoolService`) | Service / Prestation | خدمة | Cantine, transport, garderie, étude, club; code name `SchoolService` (module `finance`, F-101) because `Service` clashes with Spring |
 | Subscription | Abonnement | اشتراك | Student × service × period |
 | Matricule | Matricule | المعرف | Student number, unique per organization |
+| StudentNumbering | Numérotation des matricules | ترقيم المعرفات | Organization setting: prefix + width; one sequence per organization (F-102) |
+| PrimaryGuardian | Tuteur principal | الولي الرئيسي | Exactly one per family; payer on receipts, SMS target (F-102) — AR wording **[VERIFY]** |
+| Relationship | Lien de parenté | صلة القرابة | Guardian → children of the family: `FATHER` Père / الأب, `MOTHER` Mère / الأم, `LEGAL_GUARDIAN` Tuteur légal / الوصي **[VERIFY]**, `GRANDPARENT` Grand-parent / الجد أو الجدة, `OTHER` Autre / آخر |
+| Gender | Sexe | الجنس | `MALE` Garçon / ذكر, `FEMALE` Fille / أنثى |
+| Registration | Nouvelle inscription | ترسيم جديد / تسجيل جديد | Creating a family + guardians + first student (F-102); not the class `Enrollment` (F-103) — AR wording **[VERIFY]** |
+| Archive (student) | Archiver | أرشفة | Normal end of a student file; reasons `LEFT` Départ / مغادرة, `TRANSFERRED` Transfert / نقلة **[VERIFY]**, `OTHER` Autre / آخر |
+| PossibleDuplicate | Doublon possible | تكرار محتمل | Same normalized names + birth date in the organization |
+| Record history | Historique | السجل | Audit events of one student or family (who viewed/changed, when) |
+| Nav: Students | Élèves | التلاميذ | Sidebar item (F-102) |
+| Nav: Families | Familles | العائلات | Sidebar item or tab (F-102) |
 | OpeningBalance | Solde d'ouverture | الرصيد الافتتاحي | Paid/owed amounts before onboarding mid-year |
 | TaxId | Matricule fiscal | المعرف الجبائي | Organization's tax identifier |
 | Enrollment | Inscription | الترسيم | Student × class × academic year |
