@@ -1,19 +1,41 @@
 package com.myschool.student.internal.domain;
 
 import com.myschool.student.StudentStatus;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
- * Students of the current tenant (Hibernate tenant filter + RLS). No establishment scope here: services load
- * records through the scoped loader of checkpoint B (ADR-0014 §1b), never by bare id.
+ * Students of the current tenant (Hibernate tenant filter + RLS). No establishment scope here: the endpoints
+ * load records only through {@code student.internal.service.StudentAccess} (ADR-0014 §1b), never by bare id
+ * ({@code StudentRepositoryAccessArchTest}).
  */
 public interface StudentRepository extends JpaRepository<Student, UUID> {
 
     List<Student> findByFamilyIdOrderByCreatedAtAscIdAsc(UUID familyId);
 
+    List<Student> findByFamilyIdIn(Collection<UUID> familyIds);
+
     long countByFamilyId(UUID familyId);
 
     long countByStatus(StudentStatus status);
+
+    /** For an organization-wide scope only (the caller is {@code StudentAccess}). */
+    @Query("select s from Student s where s.id = :id")
+    Optional<Student> findInTenant(@Param("id") UUID id);
+
+    /** The student when its establishment is in {@code scope} (non-empty). */
+    @Query("select s from Student s where s.id = :id and s.establishmentId in :scope")
+    Optional<Student> findInScope(@Param("id") UUID id, @Param("scope") Collection<UUID> scope);
+
+    /** Duplicate probe (AC-10), French key. */
+    List<Student> findByBirthDateAndNameKeyFrOrderByCreatedAtAscIdAsc(LocalDate birthDate, String nameKeyFr);
+
+    /** Duplicate probe (AC-10), Arabic key. */
+    List<Student> findByBirthDateAndNameKeyArOrderByCreatedAtAscIdAsc(LocalDate birthDate, String nameKeyAr);
 }

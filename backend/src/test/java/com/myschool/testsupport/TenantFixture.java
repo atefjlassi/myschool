@@ -7,6 +7,7 @@ import com.myschool.identity.internal.security.UserProvisioner;
 import com.myschool.platform.internal.service.OrganizationStatusCache;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.tenant.TenantScope;
+import com.myschool.student.internal.service.FamilyLookupRateLimiter;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -56,6 +57,12 @@ public class TenantFixture {
     /** F-101: DIRECTOR of establishment {@link #ESTABLISHMENT_A1} only (created by {@link #withEstablishments()}). */
     public static final TestUser DIRECTOR_A1 = user(7, "director.a1@test.local", "Director A1", false);
 
+    /** F-102: SECRETARY of {@link #ESTABLISHMENT_A1} only (created by {@link #withEstablishments()}). */
+    public static final TestUser SECRETARY_A1 = user(8, "secretary.a1@test.local", "Secretary A1", false);
+
+    /** F-102: ACCOUNTANT of {@link #ESTABLISHMENT_A1} only (created by {@link #withEstablishments()}). */
+    public static final TestUser ACCOUNTANT_A1 = user(9, "accountant.a1@test.local", "Accountant A1", false);
+
     /** F-101 establishments ({@link #withEstablishments()}): two in ORG_A, one in ORG_B. */
     public static final UUID ESTABLISHMENT_A1 = UUID.fromString("00000000-0000-7000-8000-000000000501");
 
@@ -69,6 +76,8 @@ public class TenantFixture {
     public static final UUID MEMBERSHIP_PARENT_B = membershipId(5);
     public static final UUID MEMBERSHIP_TEACHER_A = membershipId(6);
     public static final UUID MEMBERSHIP_DIRECTOR_A1 = membershipId(7);
+    public static final UUID MEMBERSHIP_SECRETARY_A1 = membershipId(8);
+    public static final UUID MEMBERSHIP_ACCOUNTANT_A1 = membershipId(9);
 
     private final JdbcClient owner;
     private final TransactionTemplate ownerTransaction;
@@ -80,6 +89,7 @@ public class TenantFixture {
     private final OrganizationStatusCache organizationStatusCache;
     private final RecordingEmailSender emailSender;
     private final PublicInvitationRateLimiter publicInvitationRateLimiter;
+    private final FamilyLookupRateLimiter familyLookupRateLimiter;
 
     public TenantFixture(
             PostgreSQLContainer postgres,
@@ -90,7 +100,8 @@ public class TenantFixture {
             MembershipAuthorities membershipAuthorities,
             OrganizationStatusCache organizationStatusCache,
             RecordingEmailSender emailSender,
-            PublicInvitationRateLimiter publicInvitationRateLimiter) {
+            PublicInvitationRateLimiter publicInvitationRateLimiter,
+            FamilyLookupRateLimiter familyLookupRateLimiter) {
         DriverManagerDataSource ownerDataSource = new DriverManagerDataSource(
                 postgres.getJdbcUrl(),
                 TestcontainersConfiguration.OWNER_USER,
@@ -105,6 +116,7 @@ public class TenantFixture {
         this.organizationStatusCache = organizationStatusCache;
         this.emailSender = emailSender;
         this.publicInvitationRateLimiter = publicInvitationRateLimiter;
+        this.familyLookupRateLimiter = familyLookupRateLimiter;
     }
 
     /**
@@ -136,6 +148,7 @@ public class TenantFixture {
         organizationStatusCache.evictAll();
         emailSender.reset();
         publicInvitationRateLimiter.reset();
+        familyLookupRateLimiter.reset();
         SecurityContextHolder.clearContext();
         TenantTestSupport.clear();
     }
@@ -150,17 +163,22 @@ public class TenantFixture {
             insertEstablishment(ESTABLISHMENT_A1, ORG_A, "Alpha Primaire", "PRIMARY", "now() - interval '2 minutes'");
             insertEstablishment(ESTABLISHMENT_A2, ORG_A, "Alpha Collège", "PREPARATORY", "now() - interval '1 minute'");
             insertEstablishment(ESTABLISHMENT_B1, ORG_B, "Beta Primaire", "PRIMARY", "now()");
-            owner.sql("INSERT INTO app_user (id, keycloak_sub, email, display_name) VALUES (?, ?, ?, ?)")
-                    .params(DIRECTOR_A1.id(), DIRECTOR_A1.sub(), DIRECTOR_A1.email(), DIRECTOR_A1.displayName())
-                    .update();
-            owner.sql("INSERT INTO membership (id, tenant_id, user_id, role, establishment_id)"
-                            + " VALUES (?, ?, ?, 'DIRECTOR', ?)")
-                    .params(MEMBERSHIP_DIRECTOR_A1, ORG_A, DIRECTOR_A1.id(), ESTABLISHMENT_A1)
-                    .update();
+            insertScopedUser(DIRECTOR_A1, MEMBERSHIP_DIRECTOR_A1, "DIRECTOR");
+            insertScopedUser(SECRETARY_A1, MEMBERSHIP_SECRETARY_A1, "SECRETARY");
+            insertScopedUser(ACCOUNTANT_A1, MEMBERSHIP_ACCOUNTANT_A1, "ACCOUNTANT");
             return null;
         });
         userProvisioner.invalidateAll();
         membershipAuthorities.evictAll();
+    }
+
+    private void insertScopedUser(TestUser user, UUID membershipId, String role) {
+        owner.sql("INSERT INTO app_user (id, keycloak_sub, email, display_name) VALUES (?, ?, ?, ?)")
+                .params(user.id(), user.sub(), user.email(), user.displayName())
+                .update();
+        owner.sql("INSERT INTO membership (id, tenant_id, user_id, role, establishment_id) VALUES (?, ?, ?, ?, ?)")
+                .params(membershipId, ORG_A, user.id(), role, ESTABLISHMENT_A1)
+                .update();
     }
 
     /** Ids of one row in each F-101 structure table (see {@link #insertStructure}). */

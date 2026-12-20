@@ -11,6 +11,10 @@ import com.myschool.api.model.StudentPage;
 import com.myschool.api.model.StudentStatusFilter;
 import com.myschool.api.model.StudentUpdateRequest;
 import com.myschool.api.model.VersionRequest;
+import com.myschool.shared.web.PresentFieldsAdvice;
+import com.myschool.student.internal.service.HistoryService;
+import com.myschool.student.internal.service.StudentSearchService;
+import com.myschool.student.internal.service.StudentService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,69 +22,75 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * {@code /api/v1/students/**} (F-102 design 9.1). Record-scoped (ADR-0014 §1b): the scope is applied by the
- * service when loading the record; {@code @PreAuthorize} is the role gate ({@code x-roles}).
- *
- * <p><b>Checkpoint A stub</b>: every operation answers {@code 501} after its role gate; checkpoint B
- * implements them.
+ * {@code /api/v1/students/**} (F-102 design 9.1). Record-scoped (ADR-0014 §1b): the services load every
+ * record through the scoped loader; {@code @PreAuthorize} is the role gate ({@code x-roles}).
  */
 @RestController
 @RequiredArgsConstructor
 class StudentController implements StudentsApi {
 
+    static final int DEFAULT_PAGE_SIZE = 25;
+    static final int DEFAULT_HISTORY_SIZE = 20;
+
+    private final StudentService studentService;
+    private final StudentSearchService searchService;
+    private final HistoryService historyService;
+
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')")
     public ResponseEntity<StudentPage> listStudents(
             String q, StudentStatusFilter status, UUID establishment, Integer page, Integer size, String sort) {
-        throw NotImplementedYet.problem();
+        return ResponseEntity.ok(searchService.listStudents(
+                q, status, establishment, page == null ? 0 : page, size == null ? DEFAULT_PAGE_SIZE : size, sort));
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')")
     public ResponseEntity<StudentDetail> getStudent(UUID studentId) {
-        throw NotImplementedYet.problem();
+        return ResponseEntity.ok(studentService.get(studentId));
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR', 'SECRETARY')")
-    public ResponseEntity<StudentDetail> updateStudent(UUID studentId, StudentUpdateRequest studentUpdateRequest) {
-        throw NotImplementedYet.problem();
+    public ResponseEntity<StudentDetail> updateStudent(UUID studentId, StudentUpdateRequest request) {
+        return ResponseEntity.ok(studentService.update(studentId, request, PresentFieldsAdvice.present()));
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR')")
     public ResponseEntity<StudentDeletion> deleteStudent(UUID studentId, Long version) {
-        throw NotImplementedYet.problem();
+        return ResponseEntity.ok(studentService.delete(studentId, version));
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR', 'SECRETARY')")
-    public ResponseEntity<StudentDetail> archiveStudent(UUID studentId, StudentArchiveRequest studentArchiveRequest) {
-        throw NotImplementedYet.problem();
+    public ResponseEntity<StudentDetail> archiveStudent(UUID studentId, StudentArchiveRequest request) {
+        return ResponseEntity.ok(studentService.archive(studentId, request));
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR')")
-    public ResponseEntity<StudentDetail> restoreStudent(UUID studentId, VersionRequest versionRequest) {
-        throw NotImplementedYet.problem();
+    public ResponseEntity<StudentDetail> restoreStudent(UUID studentId, VersionRequest request) {
+        return ResponseEntity.ok(studentService.restore(studentId, request.getVersion()));
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR')")
-    public ResponseEntity<StudentDetail> moveStudentToFamily(UUID studentId, StudentMoveRequest studentMoveRequest) {
-        throw NotImplementedYet.problem();
+    public ResponseEntity<StudentDetail> moveStudentToFamily(UUID studentId, StudentMoveRequest request) {
+        return ResponseEntity.ok(studentService.moveToFamily(studentId, request));
     }
 
     @Override
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<StudentDetail> changeStudentEstablishment(
-            UUID studentId, StudentEstablishmentChangeRequest studentEstablishmentChangeRequest) {
-        throw NotImplementedYet.problem();
+            UUID studentId, StudentEstablishmentChangeRequest request) {
+        return ResponseEntity.ok(studentService.changeEstablishment(studentId, request));
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR')")
     public ResponseEntity<HistoryEventPage> listStudentHistory(UUID studentId, Integer page, Integer size) {
-        throw NotImplementedYet.problem();
+        return ResponseEntity.ok(historyService.forStudent(
+                studentId, page == null ? 0 : page, size == null ? DEFAULT_HISTORY_SIZE : size));
     }
 }

@@ -1,5 +1,7 @@
 package com.myschool.student.internal.domain;
 
+import com.myschool.shared.web.ApiProblem;
+import com.myschool.shared.web.ProblemCodes;
 import com.myschool.student.PersonNames;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -71,6 +73,65 @@ public final class NameNormalizer {
                 cleanFr(names.firstNameFr()),
                 cleanAr(names.lastNameAr()),
                 cleanAr(names.firstNameAr()));
+    }
+
+    /**
+     * Cleans and validates the four names of a person (design 4.2, AC-5) and appends field errors to {@code
+     * errors}, with paths {@code pathPrefix + "lastNameFr"} etc. (e.g. {@code "guardians[0]."}):
+     *
+     * <ul>
+     *   <li>wrong script: {@code person.latinOnly} / {@code person.arabicOnly}; over 100 characters:
+     *       {@code validation.tooLong};
+     *   <li>a script with only one of last/first name: {@code person.lastNameMissing} /
+     *       {@code person.firstNameMissing} on the empty one;
+     *   <li>no name at all: {@code person.nameMissing} on {@code lastNameFr}.
+     * </ul>
+     *
+     * Returns the cleaned names (meaningful only when no error was added). Never logs its input.
+     */
+    public static PersonNames validate(PersonNames raw, String pathPrefix, List<ApiProblem.FieldError> errors) {
+        PersonNames names = clean(raw);
+        checkScript(names.lastNameFr(), true, pathPrefix + "lastNameFr", errors);
+        checkScript(names.firstNameFr(), true, pathPrefix + "firstNameFr", errors);
+        checkScript(names.lastNameAr(), false, pathPrefix + "lastNameAr", errors);
+        checkScript(names.firstNameAr(), false, pathPrefix + "firstNameAr", errors);
+        boolean anyFr = names.lastNameFr() != null || names.firstNameFr() != null;
+        boolean anyAr = names.lastNameAr() != null || names.firstNameAr() != null;
+        checkPair(
+                names.lastNameFr(), names.firstNameFr(), pathPrefix + "lastNameFr", pathPrefix + "firstNameFr", errors);
+        checkPair(
+                names.lastNameAr(), names.firstNameAr(), pathPrefix + "lastNameAr", pathPrefix + "firstNameAr", errors);
+        if (!anyFr && !anyAr) {
+            errors.add(new ApiProblem.FieldError(pathPrefix + "lastNameFr", ProblemCodes.PERSON_NAME_MISSING));
+        }
+        return names;
+    }
+
+    private static void checkScript(
+            @Nullable String name, boolean latin, String path, List<ApiProblem.FieldError> errors) {
+        if (name == null) {
+            return;
+        }
+        if (name.length() > MAX_NAME_LENGTH) {
+            errors.add(new ApiProblem.FieldError(path, ProblemCodes.VALIDATION_TOO_LONG));
+        } else if (latin && !isLatinName(name)) {
+            errors.add(new ApiProblem.FieldError(path, ProblemCodes.PERSON_LATIN_ONLY));
+        } else if (!latin && !isArabicName(name)) {
+            errors.add(new ApiProblem.FieldError(path, ProblemCodes.PERSON_ARABIC_ONLY));
+        }
+    }
+
+    private static void checkPair(
+            @Nullable String last,
+            @Nullable String first,
+            String lastPath,
+            String firstPath,
+            List<ApiProblem.FieldError> errors) {
+        if (last != null && first == null) {
+            errors.add(new ApiProblem.FieldError(firstPath, ProblemCodes.PERSON_FIRST_NAME_MISSING));
+        } else if (last == null && first != null) {
+            errors.add(new ApiProblem.FieldError(lastPath, ProblemCodes.PERSON_LAST_NAME_MISSING));
+        }
     }
 
     /** French display form: {@code "  ben  salah "} → {@code "Ben Salah"}; blank → null. */

@@ -52,8 +52,44 @@ public final class StudentTestData {
 
     /** A student with {@code status} ({@code ACTIVE} or {@code ARCHIVED}); returns its id. */
     public UUID student(UUID tenantId, UUID familyId, UUID establishmentId, String matricule, String status) {
+        return student(
+                tenantId,
+                familyId,
+                establishmentId,
+                matricule,
+                status,
+                new PersonNames("Testeur", "Enfant", "المختبر", "طفل"),
+                LocalDate.of(2016, 3, 14));
+    }
+
+    /** The primary guardian's phone of a family. */
+    public String guardianPhone(UUID familyId) {
+        return fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT phone FROM guardian WHERE family_id = ? AND is_primary")
+                .param(familyId)
+                .query(String.class)
+                .single());
+    }
+
+    /** The id of a family's primary guardian. */
+    public UUID primaryGuardian(UUID familyId) {
+        return fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT id FROM guardian WHERE family_id = ? AND is_primary")
+                .param(familyId)
+                .query(UUID.class)
+                .single());
+    }
+
+    /** A student with explicit names (cleaned, as the API stores them) and birth date; returns its id. */
+    public UUID student(
+            UUID tenantId,
+            UUID familyId,
+            UUID establishmentId,
+            String matricule,
+            String status,
+            PersonNames names,
+            LocalDate birthDate) {
         UUID id = UUID.randomUUID();
-        PersonNames names = new PersonNames("Testeur", "Enfant", "المختبر", "طفل");
         boolean archived = status.equals("ARCHIVED");
         fixture.asOwner(() -> {
             fixture.owner()
@@ -71,7 +107,7 @@ public final class StudentTestData {
                             names.firstNameFr(),
                             names.lastNameAr(),
                             names.firstNameAr(),
-                            LocalDate.of(2016, 3, 14),
+                            birthDate,
                             status,
                             archived ? LocalDate.of(2026, 11, 15) : null,
                             archived ? "LEFT" : null,

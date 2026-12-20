@@ -81,6 +81,12 @@ public record AuditEntry(
                 action, tenantId, targetType, newTargetId, contextType, contextId, outcome, reason, errorCode);
     }
 
+    /** Same entry with another developer-written reason constant (no personal data). */
+    public AuditEntry withReason(@Nullable String newReason) {
+        return new AuditEntry(
+                action, tenantId, targetType, targetId, contextType, contextId, outcome, newReason, errorCode);
+    }
+
     /** Same entry with the aggregate the target belongs to (F-102: {@code FAMILY} of a guardian). */
     public AuditEntry withContext(String newContextType, UUID newContextId) {
         return new AuditEntry(

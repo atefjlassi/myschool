@@ -120,7 +120,8 @@ public class AuditLog {
             AuditOutcome outcome = denied ? AuditOutcome.DENIED : AuditOutcome.ERROR;
             return template.withOutcome(outcome, problem.getCode());
         }
-        if (e instanceof OptimisticLockingFailureException) {
+        if (e instanceof OptimisticLockingFailureException
+                || e instanceof jakarta.persistence.OptimisticLockException) {
             return template.withOutcome(AuditOutcome.ERROR, ProblemCodes.RESOURCE_CONFLICT);
         }
         return template.withOutcome(AuditOutcome.ERROR, ProblemCodes.SERVER_ERROR);

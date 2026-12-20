@@ -45,6 +45,7 @@ class ProblemExceptionHandler extends ResponseEntityExceptionHandler {
         }
         ProblemDetail detail = ApiProblem.of(ex.getStatus(), ex.getCode(), path(request));
         ApiProblem.withErrors(detail, ex.getErrors());
+        ex.getProperties().forEach(detail::setProperty);
         ResponseEntity<Object> response = problem(detail);
         if (ex instanceof RateLimitedException limited) {
             return ResponseEntity.status(response.getStatusCode())
@@ -77,6 +78,13 @@ class ProblemExceptionHandler extends ResponseEntityExceptionHandler {
     /** Concurrent update detected by JPA {@code @Version}: {@code 409 resource.conflict}. */
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ResponseEntity<Object> handleOptimisticLock(OptimisticLockingFailureException ex, NativeWebRequest request) {
+        return problem(ApiProblem.of(HttpStatus.CONFLICT, ProblemCodes.RESOURCE_CONFLICT, path(request)));
+    }
+
+    /** Same for a lock-time version check ({@code EntityManager.lock}, not translated by Spring Data). */
+    @ExceptionHandler(jakarta.persistence.OptimisticLockException.class)
+    ResponseEntity<Object> handleJpaOptimisticLock(
+            jakarta.persistence.OptimisticLockException ex, NativeWebRequest request) {
         return problem(ApiProblem.of(HttpStatus.CONFLICT, ProblemCodes.RESOURCE_CONFLICT, path(request)));
     }
 

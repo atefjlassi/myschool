@@ -6,6 +6,7 @@ import com.myschool.identity.internal.security.MembershipAuthorities;
 import com.myschool.identity.internal.security.UserProvisioner;
 import com.myschool.platform.internal.service.OrganizationStatusCache;
 import com.myschool.shared.tenant.TenantContext;
+import com.myschool.student.internal.service.FamilyLookupRateLimiter;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -45,7 +46,8 @@ public class TenantTestConfiguration {
             MembershipAuthorities membershipAuthorities,
             OrganizationStatusCache organizationStatusCache,
             RecordingEmailSender recordingEmailSender,
-            PublicInvitationRateLimiter publicInvitationRateLimiter) {
+            PublicInvitationRateLimiter publicInvitationRateLimiter,
+            FamilyLookupRateLimiter familyLookupRateLimiter) {
         return new TenantFixture(
                 postgres,
                 transactionManager,
@@ -55,7 +57,8 @@ public class TenantTestConfiguration {
                 membershipAuthorities,
                 organizationStatusCache,
                 recordingEmailSender,
-                publicInvitationRateLimiter);
+                publicInvitationRateLimiter,
+                familyLookupRateLimiter);
     }
 
     /** Replaces the SMTP/Brevo adapter: tests read the sent invitation emails here. */
