@@ -30,3 +30,11 @@ Every foreign key from a tenant-owned table to another tenant-owned table includ
 − Wider unique keys and composite FKs on every tenant table; migrations are a bit longer.
 − `Role` moves to `shared` (mechanical change to F-006 code and tests).
 − A `DIRECTOR` re-scoped or revoked keeps access until the grant cache expires (≤ 60 s, F-002 §5.3) on other instances.
+
+## Amendment 2026-12-20 (F-102 Gate 2): §1b Record-scoped resources
+- (a) Resources whose establishment is a mutable attribute (students) or derived from their children (families) use flat paths; the scope is part of the query that loads the record, and out-of-scope, unknown and other-tenant ids all answer `404 <entity>.notFound`.
+- (b) Writes check the write-role scope on the loaded record (`403` if visible but not writable).
+- (c) Families are visible to organization-wide grants and to grants covering the establishment of at least one of their students (archived included); out-of-scope students next to visible ones are projected as names + establishment only, built in one place.
+- (d) An establishment in a request body is checked in the service (`403` out of scope).
+- (e) These operations are marked `x-record-scope: STUDENT|FAMILY` in the contract and covered by a contract-driven IT, like `x-establishment-scoped`.
+- (f) Establishment-bound references to students use the wide key `(tenant_id, establishment_id, student_id)`, so moving a referenced student to another establishment fails at the database.

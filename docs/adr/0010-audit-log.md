@@ -38,3 +38,8 @@ A `RequestIdFilter` puts a request id (validated incoming `X-Request-Id` or a UU
 − Three extra short transactions per `runAsPlatform` call (`started`, `ok`/`error`, failure events).
 − `audit_event` cannot be cleaned by the application; retention needs a migration-level job (F-005).
 − A failing independent audit insert is logged at ERROR but does not block the user (availability over completeness for failure events).
+
+## Amendment 2026-12-20 (F-102 Gate 2): tenant read of the audit log
+- New RLS policy `audit_tenant_read`: a tenant reads its own events only (`tenant_id` = current tenant and `NOT platform_scope`); platform events stay invisible to tenants.
+- New nullable typed columns `context_type` / `context_id` (the aggregate the target belongs to, e.g. a guardian's family), still ids only, never PII.
+- The only tenant-scope reader is `AuditQuery.forTarget`, which requires a target or context and binds the tenant explicitly; ArchUnit enforces it. It serves the per-record "Historique" (OWNER: all; DIRECTOR: own establishments).

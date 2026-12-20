@@ -1,7 +1,7 @@
 # F-102 — Families, students & guardians (bilingual)
 
 - **Release:** R1 "Inscriptions & Paiements"
-- **Status:** approved (2026-12-19), with every open-question recommendation (Q1–Q11); Q7 (INPDP legal review) stays open as a pre-sales action · screens approved (Gate 1b, 2026-12-20) · **design added 2026-12-20, draft for Gate 2**
+- **Status:** approved (2026-12-19), with every open-question recommendation (Q1–Q11); Q7 (INPDP legal review) stays open as a pre-sales action · screens approved (Gate 1b, 2026-12-20) · **design approved (Gate 2, 2026-12-20)**
 - **Modules:** `student` (new: families, guardians, students, matricule numbering); `shared` (audit actions, read-audit helper); `platform` (implements the `ActiveStudentCounts` SPI of F-004 from `student`); frontend: Élèves / Familles pages, Settings "Matricules"
 - **Builds on:** F-002 (tenancy, roles), F-004 (audit log, plan limit `planMaxStudents`), F-006 (staff vs family accounts), F-101 (establishments) — ADR-0002, ADR-0005, ADR-0010, ADR-0013, ADR-0014
 - **Feeds:** F-109 (import writes exactly these records and rules, see "Alignment with F-109"), F-103 (enrollment), F-104 (sibling discount works on families), F-105 (receipts print the family's primary guardian), F-301 (parent accounts will be linked to guardian records)
@@ -709,3 +709,6 @@ F-109 was approved before F-102; its design must start with a "Constraints from 
 - Design G12: `/me.activeTenantPlan.maxStudents` already exists for owners; the active count comes with the student list (§8).
 - The spec API table's "Duplicate check" row is dropped (Gate 2 Q7).
 - `docs/architecture/02-backend-modules.md` (student → identity), `04-domain-model.md` (Family, Guardian, Student, StudentNumbering, UsedMatricule) and `06-state-machines.md` (student ACTIVE ⇄ ARCHIVED) must be updated in the implementation PR, with `MT-F102-nn` scenarios in `docs/testing/manual-test-scenarios.md` and the glossary additions of design G15.
+
+### Gate 2 decisions (2026-12-20)
+The user approved the design and all nine recommendations: ADR-0014 amended with §1b "record-scoped resources" (Q1); ADR-0010 amended for the tenant read of the audit log (Q2); Historique shows current roles via `identity.StaffDirectory` (Q3); `/me.establishments` (Q4); families with no student visible to organization-wide grants, deleted by the OWNER only (Q5); phone lookup without phones for families outside scope, sibling add allowed (Q6); no separate duplicate-check endpoint (Q7); extra `viewed` events accepted (Q8); org A seeded with the prototype data (Q9). The "Spec issues found while designing" are accepted as corrections: guardian `is_primary` flag only (no `Family.primaryGuardianId`); AC-23 / rule 10 read "OWNER only"; AC-28 `404` holds (ADR-0014 §1b); `216…` without `+`/`00` is `phone.invalid`; new code `409 student.invalidStatus`; AC-33 shows the current role.

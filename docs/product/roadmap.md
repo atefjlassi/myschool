@@ -20,7 +20,7 @@ Onboarding is **assisted** (we create the organization); self-serve signup is "L
 | ID | Feature | Status |
 |---|---|---|
 | F-101 | Establishments & academic structure: setup wizard from the Tunisian template | done |
-| F-102 | Families, students & guardians (bilingual) | approved |
+| F-102 | Families, students & guardians (bilingual) | in-progress |
 | F-109 | Excel import (families + students) with preview and error report | approved |
 | F-103 | Enrollment into classes | idea |
 | F-104 | Services & fee plans, sibling/staff discounts | idea |
