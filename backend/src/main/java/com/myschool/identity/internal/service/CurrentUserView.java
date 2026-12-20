@@ -1,6 +1,7 @@
 package com.myschool.identity.internal.service;
 
 import com.myschool.identity.internal.domain.AppUser;
+import com.myschool.platform.EstablishmentSummary;
 import com.myschool.platform.OrganizationPlan;
 import com.myschool.platform.OrganizationSummary;
 import com.myschool.shared.security.Role;
@@ -14,4 +15,5 @@ public record CurrentUserView(
         List<Role> roles,
         List<OrganizationSummary> organizations,
         boolean platformAdmin,
-        @Nullable OrganizationPlan activeTenantPlan) {}
+        @Nullable OrganizationPlan activeTenantPlan,
+        List<EstablishmentSummary> establishments) {}

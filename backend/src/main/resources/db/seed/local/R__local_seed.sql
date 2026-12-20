@@ -126,3 +126,126 @@ SELECT '0193b1c2-7a00-7000-8000-00000000000a'::uuid, s.establishment_id, s.step,
                ('0193b1c2-7a00-7000-8000-000000000501'::uuid, 'SERVICES'),
                (NULL::uuid, 'DONE')) AS s(establishment_id, step)
 ON CONFLICT DO NOTHING;
+
+-- F-102 (design 3.6, Gate 2 Q9): the prototype's sample families and students in Les Oliviers (one
+-- establishment in this seed, so every student is in it). Invented names; invented phones in the
+-- +216 20 000 1xx range [VERIFY not real numbers] plus one foreign number. 10 families (f1 and f3 with 2
+-- guardians), 12 students 00001..00012 (00008 and 00012 archived), next matricule 00013. El Amal: nothing.
+INSERT INTO family (id, tenant_id, address_text) VALUES
+    ('0193b1c2-7a00-7000-8000-000000000a01', '0193b1c2-7a00-7000-8000-00000000000a', '12 rue des Jasmins, Cité El Ghazala, Ariana'),
+    ('0193b1c2-7a00-7000-8000-000000000a02', '0193b1c2-7a00-7000-8000-00000000000a', NULL),
+    ('0193b1c2-7a00-7000-8000-000000000a03', '0193b1c2-7a00-7000-8000-00000000000a', 'Résidence Les Pins, appartement 4, Ennasr 2'),
+    ('0193b1c2-7a00-7000-8000-000000000a04', '0193b1c2-7a00-7000-8000-00000000000a', NULL),
+    ('0193b1c2-7a00-7000-8000-000000000a05', '0193b1c2-7a00-7000-8000-00000000000a', 'نهج الحرية عدد 8، أريانة'),
+    ('0193b1c2-7a00-7000-8000-000000000a06', '0193b1c2-7a00-7000-8000-00000000000a', NULL),
+    ('0193b1c2-7a00-7000-8000-000000000a07', '0193b1c2-7a00-7000-8000-00000000000a', NULL),
+    ('0193b1c2-7a00-7000-8000-000000000a08', '0193b1c2-7a00-7000-8000-00000000000a', NULL),
+    ('0193b1c2-7a00-7000-8000-000000000a09', '0193b1c2-7a00-7000-8000-00000000000a', NULL),
+    ('0193b1c2-7a00-7000-8000-000000000a10', '0193b1c2-7a00-7000-8000-00000000000a', NULL)
+ON CONFLICT DO NOTHING;
+
+-- search_text / sort keys are recomputed below (placeholder ' ' on insert)
+INSERT INTO guardian (id, tenant_id, family_id, last_name_fr, first_name_fr, last_name_ar, first_name_ar,
+                      relationship, phone, email, is_primary, search_text, name_norm_version) VALUES
+    ('0193b1c2-7a00-7000-8000-000000000b01', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a01',
+     'Ben Salah', 'Mohamed', 'بن صالح', 'محمد', 'FATHER', '+21620000101', 'm.bensalah@example.tn', true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b02', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a01',
+     'Trabelsi', 'Amel', 'الطرابلسي', 'أمل', 'MOTHER', '+21620000102', NULL, false, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b03', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a02',
+     'Gharbi', 'Karim', 'الغربي', 'كريم', 'FATHER', '+21620000103', NULL, true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b04', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a03',
+     'Hammami', 'Sami', 'الحمامي', 'سامي', 'FATHER', '+33600000104', 'sami.hammami@example.fr', false, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b05', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a03',
+     'Ayari', 'Ines', 'العياري', 'إيناس', 'MOTHER', '+21620000105', NULL, true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b06', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a04',
+     'Mansouri', 'Hela', NULL, NULL, 'MOTHER', '+21620000106', NULL, true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b07', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a05',
+     NULL, NULL, 'الزواري', 'نبيل', 'FATHER', '+21620000107', NULL, true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b08', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a06',
+     'Dridi', 'Riadh', 'الدريدي', 'رياض', 'FATHER', '+21620000108', NULL, true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b09', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a07',
+     'Sassi', 'Olfa', 'الساسي', 'ألفة', 'MOTHER', '+21620000109', NULL, true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b10', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a08',
+     'Ferchichi', 'Mourad', 'الفرشيشي', 'مراد', 'FATHER', '+21620000110', NULL, true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b11', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a09',
+     'Chaabane', 'Sonia', 'شعبان', 'سنية', 'MOTHER', '+21620000111', NULL, true, ' ', 1),
+    ('0193b1c2-7a00-7000-8000-000000000b12', '0193b1c2-7a00-7000-8000-00000000000a', '0193b1c2-7a00-7000-8000-000000000a10',
+     'Bouslama', 'Walid', 'بوسلامة', 'وليد', 'FATHER', '+21620000112', NULL, true, ' ', 1)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO student (id, tenant_id, family_id, establishment_id, matricule, last_name_fr, first_name_fr,
+                     last_name_ar, first_name_ar, birth_date, gender, notes, status, archived_on, archive_reason,
+                     search_text, name_norm_version)
+SELECT s.id::uuid, '0193b1c2-7a00-7000-8000-00000000000a'::uuid, s.family_id::uuid,
+       '0193b1c2-7a00-7000-8000-000000000501'::uuid, s.matricule, s.lnfr, s.fnfr, s.lnar, s.fnar,
+       s.birth_date::date, s.gender, s.notes, s.status, s.archived_on::date, s.archive_reason, ' ', 1
+  FROM (VALUES
+    ('0193b1c2-7a00-7000-8000-000000000c01', '0193b1c2-7a00-7000-8000-000000000a01', '00001', 'Ben Salah', 'Yassine', 'بن صالح', 'ياسين', '2016-03-14', 'MALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c02', '0193b1c2-7a00-7000-8000-000000000a01', '00002', 'Ben Salah', 'Mariem', 'بن صالح', 'مريم', '2013-09-02', 'FEMALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c03', '0193b1c2-7a00-7000-8000-000000000a02', '00003', 'Gharbi', 'Ahmed', 'الغربي', 'أحمد', '2017-01-20', 'MALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c04', '0193b1c2-7a00-7000-8000-000000000a02', '00004', 'Gharbi', 'Lina', 'الغربي', 'لينا', '2019-05-11', 'FEMALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c05', '0193b1c2-7a00-7000-8000-000000000a03', '00005', 'Hammami', 'Selim', 'الحمامي', 'سليم', '2015-10-03', 'MALE', 'Arrivé en cours d''année (novembre 2026).', 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c06', '0193b1c2-7a00-7000-8000-000000000a04', '00006', 'Mansouri', 'Adam', NULL, NULL, '2018-11-30', 'MALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c07', '0193b1c2-7a00-7000-8000-000000000a05', '00007', NULL, NULL, 'الزواري', 'سلمى', NULL, 'FEMALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c08', '0193b1c2-7a00-7000-8000-000000000a06', '00008', 'Dridi', 'Nour', 'الدريدي', 'نور', '2015-06-08', 'FEMALE', NULL, 'ARCHIVED', '2026-11-15', 'LEFT'),
+    ('0193b1c2-7a00-7000-8000-000000000c09', '0193b1c2-7a00-7000-8000-000000000a07', '00009', 'Sassi', 'Aziz', 'الساسي', 'عزيز', '2012-04-22', 'MALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c10', '0193b1c2-7a00-7000-8000-000000000a07', '00010', 'Sassi', 'Eya', 'الساسي', 'آية', '2018-02-09', 'FEMALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c11', '0193b1c2-7a00-7000-8000-000000000a08', '00011', 'Ferchichi', 'Rayen', 'الفرشيشي', 'ريان', '2014-02-17', 'MALE', NULL, 'ACTIVE', NULL, NULL),
+    ('0193b1c2-7a00-7000-8000-000000000c12', '0193b1c2-7a00-7000-8000-000000000a09', '00012', 'Chaabane', 'Malek', 'شعبان', 'مالك', '2011-12-01', 'MALE', NULL, 'ARCHIVED', '2026-10-01', 'TRANSFERRED')
+  ) AS s(id, family_id, matricule, lnfr, fnfr, lnar, fnar, birth_date, gender, notes, status, archived_on, archive_reason)
+ON CONFLICT DO NOTHING;
+
+-- Same rules as student.internal.domain.NameNormalizer.fold (version 1); LocalSeedIT compares both.
+CREATE OR REPLACE FUNCTION pg_temp.f102_fold(t text) RETURNS text
+    LANGUAGE sql IMMUTABLE AS
+$$
+SELECT btrim(regexp_replace(
+           translate(
+               replace(replace(replace(lower(
+                   translate(
+                       regexp_replace(normalize(coalesce(t, ''), NFD),
+                                      '[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed\u0640]', '', 'g'),
+                       'ٱةىیک', 'اهييك')),
+                   'œ', 'oe'), 'æ', 'ae'), 'ß', 'ss'),
+               '''-', ' '),
+           '\s+', ' ', 'g'))
+$$;
+
+CREATE OR REPLACE FUNCTION pg_temp.f102_key(last_name text, first_name text) RETURNS text
+    LANGUAGE sql IMMUTABLE AS
+$$
+SELECT CASE WHEN last_name IS NOT NULL AND first_name IS NOT NULL
+            THEN replace(pg_temp.f102_fold(last_name), ' ', '') || '|' || replace(pg_temp.f102_fold(first_name), ' ', '')
+       END
+$$;
+
+CREATE OR REPLACE FUNCTION pg_temp.f102_sort(last_name text, first_name text) RETURNS text
+    LANGUAGE sql IMMUTABLE AS
+$$
+SELECT CASE WHEN last_name IS NOT NULL AND first_name IS NOT NULL
+            THEN pg_temp.f102_fold(last_name) || ' ' || pg_temp.f102_fold(first_name)
+       END
+$$;
+
+UPDATE guardian
+   SET search_text = ' ' || pg_temp.f102_fold(concat_ws(' ', last_name_fr, first_name_fr, last_name_ar, first_name_ar)) || ' ',
+       sort_key_fr = pg_temp.f102_sort(last_name_fr, first_name_fr),
+       sort_key_ar = pg_temp.f102_sort(last_name_ar, first_name_ar),
+       name_norm_version = 1
+ WHERE tenant_id = '0193b1c2-7a00-7000-8000-00000000000a';
+
+UPDATE student
+   SET search_text = ' ' || pg_temp.f102_fold(concat_ws(' ', last_name_fr, first_name_fr, last_name_ar, first_name_ar)) || ' ',
+       name_key_fr = pg_temp.f102_key(last_name_fr, first_name_fr),
+       name_key_ar = pg_temp.f102_key(last_name_ar, first_name_ar),
+       sort_key_fr = pg_temp.f102_sort(last_name_fr, first_name_fr),
+       sort_key_ar = pg_temp.f102_sort(last_name_ar, first_name_ar),
+       name_norm_version = 1
+ WHERE tenant_id = '0193b1c2-7a00-7000-8000-00000000000a';
+
+INSERT INTO used_matricule (tenant_id, matricule_key, student_id)
+SELECT tenant_id, upper(matricule), id FROM student WHERE tenant_id = '0193b1c2-7a00-7000-8000-00000000000a'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO student_numbering (tenant_id, next_number) VALUES ('0193b1c2-7a00-7000-8000-00000000000a', 13)
+ON CONFLICT DO NOTHING;

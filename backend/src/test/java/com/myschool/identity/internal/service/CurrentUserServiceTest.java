@@ -7,6 +7,9 @@ import com.myschool.identity.internal.domain.AppUser;
 import com.myschool.identity.internal.domain.AppUserRepository;
 import com.myschool.identity.internal.domain.MembershipQueries;
 import com.myschool.identity.internal.security.CurrentUser;
+import com.myschool.platform.Cycle;
+import com.myschool.platform.EstablishmentApi;
+import com.myschool.platform.EstablishmentSummary;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationPlan;
 import com.myschool.platform.OrganizationStatus;
@@ -41,6 +44,9 @@ class CurrentUserServiceTest {
 
     @Mock
     private OrganizationApi organizationApi;
+
+    @Mock
+    private EstablishmentApi establishmentApi;
 
     @InjectMocks
     private CurrentUserService service;
@@ -124,5 +130,49 @@ class CurrentUserServiceTest {
                         .build()));
         given(membershipQueries.activeTenantIds(USER_ID)).willReturn(Set.of(ORG_A, ORG_B));
         given(organizationApi.findSummaries(Set.of(ORG_A, ORG_B))).willReturn(List.of(A, B));
+    }
+
+    // F-102 design 9.2: establishments of a scoped staff grant only; a family role gives none
+    @Test
+    void currentUser_scopedStaffGrant_listsOnlyItsEstablishments() {
+        givenUserInOrganizations();
+        EstablishmentSummary e1 = new EstablishmentSummary(UUID.randomUUID(), "E1", null, List.of(Cycle.PRIMARY));
+        EstablishmentSummary e2 = new EstablishmentSummary(UUID.randomUUID(), "E2", "ث", List.of(Cycle.PRIMARY));
+        given(establishmentApi.findAll()).willReturn(List.of(e1, e2));
+        CurrentUser principal = new CurrentUser(
+                USER_ID,
+                "sub",
+                ORG_B,
+                Set.of(new AccessGrant(Role.SECRETARY, e2.id()), new AccessGrant(Role.PARENT, null)),
+                false);
+
+        assertThat(service.currentUser(principal).establishments()).containsExactly(e2);
+    }
+
+    // F-102 design 9.2: an organization-wide staff grant lists every establishment, oldest first
+    @Test
+    void currentUser_organizationWideGrant_listsAllEstablishments() {
+        givenUserInOrganizations();
+        EstablishmentSummary e1 = new EstablishmentSummary(UUID.randomUUID(), "E1", null, List.of(Cycle.PRIMARY));
+        EstablishmentSummary e2 = new EstablishmentSummary(UUID.randomUUID(), "E2", null, List.of(Cycle.PRIMARY));
+        given(establishmentApi.findAll()).willReturn(List.of(e1, e2));
+        CurrentUser principal =
+                new CurrentUser(USER_ID, "sub", ORG_B, Set.of(new AccessGrant(Role.DIRECTOR, null)), false);
+
+        assertThat(service.currentUser(principal).establishments()).containsExactly(e1, e2);
+    }
+
+    // F-102 design 9.2: no active tenant, or only family roles -> empty
+    @Test
+    void currentUser_noTenantOrFamilyOnly_noEstablishments() {
+        givenUserInOrganizations();
+
+        assertThat(service.currentUser(new CurrentUser(USER_ID, "sub", null, Set.of(), false))
+                        .establishments())
+                .isEmpty();
+        assertThat(service.currentUser(new CurrentUser(
+                                USER_ID, "sub", ORG_B, Set.of(new AccessGrant(Role.PARENT, null)), false))
+                        .establishments())
+                .isEmpty();
     }
 }

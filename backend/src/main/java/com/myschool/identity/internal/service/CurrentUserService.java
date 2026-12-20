@@ -4,10 +4,13 @@ import com.myschool.identity.internal.domain.AppUser;
 import com.myschool.identity.internal.domain.AppUserRepository;
 import com.myschool.identity.internal.domain.MembershipQueries;
 import com.myschool.identity.internal.security.CurrentUser;
+import com.myschool.platform.EstablishmentApi;
+import com.myschool.platform.EstablishmentSummary;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationPlan;
 import com.myschool.platform.OrganizationStatus;
 import com.myschool.platform.OrganizationSummary;
+import com.myschool.shared.security.AccessGrant;
 import com.myschool.shared.security.Role;
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +29,7 @@ public class CurrentUserService {
     private final AppUserRepository appUserRepository;
     private final MembershipQueries membershipQueries;
     private final OrganizationApi organizationApi;
+    private final EstablishmentApi establishmentApi;
 
     public CurrentUserView currentUser(CurrentUser principal) {
         AppUser user = appUserRepository
@@ -47,6 +51,29 @@ public class CurrentUserService {
         OrganizationPlan plan = activeTenant != null && roles.contains(Role.OWNER)
                 ? organizationApi.findPlan(activeTenant.id()).orElse(null)
                 : null;
-        return new CurrentUserView(user, activeTenant, roles, organizations, principal.platformAdmin(), plan);
+        List<EstablishmentSummary> establishments =
+                activeTenant == null ? List.of() : staffEstablishments(principal.grants());
+        return new CurrentUserView(
+                user, activeTenant, roles, organizations, principal.platformAdmin(), plan, establishments);
+    }
+
+    /**
+     * F-102 design 9.2: establishments covered by the staff grants in the active tenant (all for an
+     * organization-wide grant), oldest first. The tenant is bound by the resolution filter.
+     */
+    private List<EstablishmentSummary> staffEstablishments(Set<AccessGrant> grants) {
+        List<AccessGrant> staff =
+                grants.stream().filter(grant -> grant.role().isStaff()).toList();
+        if (staff.isEmpty()) {
+            return List.of();
+        }
+        boolean organizationWide = staff.stream().anyMatch(grant -> grant.establishmentId() == null);
+        Set<UUID> ids = staff.stream()
+                .map(AccessGrant::establishmentId)
+                .filter(Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+        return establishmentApi.findAll().stream()
+                .filter(establishment -> organizationWide || ids.contains(establishment.id()))
+                .toList();
     }
 }

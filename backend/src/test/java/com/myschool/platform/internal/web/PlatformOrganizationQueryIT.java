@@ -1,6 +1,9 @@
 package com.myschool.platform.internal.web;
 
 import static com.myschool.testsupport.ProblemAssertions.assertProblem;
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A1;
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A2;
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_B1;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.ORG_WITHOUT_MEMBERS;
@@ -9,18 +12,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myschool.platform.ActiveStudentCounts;
 import com.myschool.testsupport.Json;
+import com.myschool.testsupport.StudentTestData;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -29,10 +29,10 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * F-004 AC-10: organization list (status filter, FR/AR/slug search with escaping, paging, sort
- * whitelist, active student counts from the {@link ActiveStudentCounts} SPI across tenants).
+ * whitelist, active student counts from the {@link ActiveStudentCounts} SPI across tenants, implemented by
+ * the student module since F-102).
  */
 @TenantIsolationTest
-@Import(PlatformOrganizationQueryIT.Counts.class)
 @RequiredArgsConstructor
 class PlatformOrganizationQueryIT {
 
@@ -41,24 +41,23 @@ class PlatformOrganizationQueryIT {
     private final TenantFixture fixture;
     private final MockMvcTester mvc;
 
-    /** Stand-in for the student module (F-102): counts in two tenants. */
-    @TestConfiguration(proxyBeanMethods = false)
-    static class Counts {
-
-        @Bean
-        ActiveStudentCounts testActiveStudentCounts() {
-            return ids -> Map.of(ORG_A, 42, ORG_B, 7);
-        }
-    }
-
     @BeforeEach
     void setUp() {
         fixture.reset();
     }
 
-    // AC-10: columns of the list and counts from the SPI (0 when unknown)
+    // AC-10 + F-102 AC-36: columns of the list and real active counts (archived excluded; 0 when none)
     @Test
     void list_default_returnsColumnsAndActiveStudentCounts() {
+        fixture.withEstablishments();
+        StudentTestData data = new StudentTestData(fixture);
+        UUID familyA = data.family(ORG_A);
+        data.student(ORG_A, familyA, ESTABLISHMENT_A1, "A1");
+        data.student(ORG_A, familyA, ESTABLISHMENT_A2, "A2");
+        data.student(ORG_A, familyA, ESTABLISHMENT_A1, "A3", "ARCHIVED");
+        UUID familyB = data.family(ORG_B);
+        data.student(ORG_B, familyB, ESTABLISHMENT_B1, "B1");
+
         JsonNode body = Json.body(list(""));
 
         assertThat(body.get("page").get("totalElements").asLong()).isEqualTo(3);
@@ -68,8 +67,8 @@ class PlatformOrganizationQueryIT {
         assertThat(alpha.get("planMaxStudents").asInt()).isEqualTo(300);
         assertThat(alpha.get("planExpiresOn").asString()).isEqualTo("2027-09-30");
         assertThat(alpha.get("createdAt").asString()).isNotBlank();
-        assertThat(alpha.get("activeStudents").asInt()).isEqualTo(42);
-        assertThat(item(body, ORG_B).get("activeStudents").asInt()).isEqualTo(7);
+        assertThat(alpha.get("activeStudents").asInt()).isEqualTo(2);
+        assertThat(item(body, ORG_B).get("activeStudents").asInt()).isEqualTo(1);
         assertThat(item(body, ORG_WITHOUT_MEMBERS).get("activeStudents").asInt())
                 .isZero();
     }

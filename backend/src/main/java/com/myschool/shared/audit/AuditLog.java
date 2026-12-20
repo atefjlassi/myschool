@@ -1,11 +1,11 @@
 package com.myschool.shared.audit;
 
 import com.myschool.shared.logging.LogSafe;
+import com.myschool.shared.persistence.Ids;
 import com.myschool.shared.tenant.TenantScope;
 import com.myschool.shared.tenant.internal.TenantContextHolder;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.ProblemCodes;
-import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -42,13 +42,13 @@ public class AuditLog {
     public static final String PLATFORM_ACCESS = "platform.access";
     public static final String REQUEST_ID_MDC_KEY = "requestId";
 
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     private static final String INSERT = """
             INSERT INTO audit_event (id, occurred_at, actor_type, actor_user_id, platform_scope, tenant_id,
-                                     action, target_type, target_id, outcome, reason, error_code, request_id)
+                                     action, target_type, target_id, context_type, context_id, outcome, reason,
+                                     error_code, request_id)
             VALUES (:id, :occurredAt, :actorType, :actorUserId, :platformScope, :tenantId,
-                    :action, :targetType, :targetId, :outcome, :reason, :errorCode, :requestId)
+                    :action, :targetType, :targetId, :contextType, :contextId, :outcome, :reason,
+                    :errorCode, :requestId)
             """;
 
     private final JdbcClient jdbcClient;
@@ -132,7 +132,7 @@ public class AuditLog {
         boolean platformScope = PLATFORM_ACCESS.equals(entry.action()) || (scope != null && scope.platformEntry());
         jdbcClient
                 .sql(INSERT)
-                .param("id", uuidV7())
+                .param("id", Ids.uuidV7(clock))
                 .param("occurredAt", Timestamp.from(Instant.now(clock)))
                 .param("actorType", actorType(userId).name())
                 .param("actorUserId", userId)
@@ -141,6 +141,8 @@ public class AuditLog {
                 .param("action", entry.action())
                 .param("targetType", entry.targetType())
                 .param("targetId", entry.targetId())
+                .param("contextType", entry.contextType())
+                .param("contextId", entry.contextId())
                 .param("outcome", entry.outcome().code())
                 .param("reason", entry.reason())
                 .param("errorCode", entry.errorCode())
@@ -156,13 +158,5 @@ public class AuditLog {
         return authentication instanceof AnonymousAuthenticationToken
                 ? AuditActorType.ANONYMOUS
                 : AuditActorType.SYSTEM;
-    }
-
-    /** RFC 9562 UUIDv7: 48-bit Unix milliseconds, version 7, variant 2, random rest. */
-    UUID uuidV7() {
-        long millis = Instant.now(clock).toEpochMilli();
-        long msb = (millis << 16) | 0x7000L | (RANDOM.nextInt() & 0x0FFFL);
-        long lsb = (RANDOM.nextLong() & 0x3FFFFFFFFFFFFFFFL) | 0x8000000000000000L;
-        return new UUID(msb, lsb);
     }
 }

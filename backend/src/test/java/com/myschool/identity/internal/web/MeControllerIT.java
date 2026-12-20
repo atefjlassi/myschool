@@ -1,5 +1,8 @@
 package com.myschool.identity.internal.web;
 
+import static com.myschool.testsupport.TenantFixture.DIRECTOR_A1;
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A1;
+import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A2;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_A_NAME_AR;
 import static com.myschool.testsupport.TenantFixture.ORG_A_NAME_FR;
@@ -150,5 +153,39 @@ class MeControllerIT {
     @Test
     void me_noToken_401() {
         assertThat(mvc.get().uri("/api/v1/me")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    // F-102 design 9.2 (Gate 2 Q4): establishments of the staff grants, oldest first; family roles none
+    @Test
+    void me_establishments_perStaffGrant() {
+        fixture.withEstablishments();
+
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_A, ORG_A)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .satisfies(json -> {
+                    assertThat(json)
+                            .extractingPath("$.establishments[*].id")
+                            .asArray()
+                            .containsExactly(ESTABLISHMENT_A1.toString(), ESTABLISHMENT_A2.toString());
+                    assertThat(json)
+                            .extractingPath("$.establishments[0].nameFr")
+                            .isEqualTo("Alpha Primaire");
+                });
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(DIRECTOR_A1, ORG_A)))
+                .bodyJson()
+                .extractingPath("$.establishments[*].id")
+                .asArray()
+                .containsExactly(ESTABLISHMENT_A1.toString());
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(PARENT_AB, ORG_A)))
+                .bodyJson()
+                .extractingPath("$.establishments")
+                .asArray()
+                .isEmpty();
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_A, null)))
+                .bodyJson()
+                .extractingPath("$.establishments")
+                .asArray()
+                .isEmpty();
     }
 }

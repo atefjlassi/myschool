@@ -1,6 +1,7 @@
 package com.myschool.identity.internal.web;
 
 import com.myschool.api.model.CurrentUser;
+import com.myschool.api.model.EstablishmentRef;
 import com.myschool.api.model.Locale;
 import com.myschool.api.model.MembershipRole;
 import com.myschool.api.model.OrganizationPlan;
@@ -31,6 +32,10 @@ final class IdentityWebMapper {
                         .map(role -> MembershipRole.fromValue(role.name()))
                         .toList()));
         view.organizations().forEach(organization -> dto.addOrganizationsItem(toDto(organization)));
+        view.establishments()
+                .forEach(establishment ->
+                        dto.addEstablishmentsItem(new EstablishmentRef(establishment.id(), establishment.nameFr())
+                                .nameAr(establishment.nameAr())));
         if (view.activeTenantPlan() != null) {
             dto.activeTenantPlan(new OrganizationPlan(
                     view.activeTenantPlan().maxStudents(),
