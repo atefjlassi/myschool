@@ -202,3 +202,6 @@ F-109 imports into F-102's records, so F-102's rules win and F-109 must follow. 
 
 ### Decisions (Gate 1, 2026-12-19)
 The user approved the spec and every recommendation above: name in one script required, other script / birth date / gender warn (Q1); detail views audited, lists and searches not (Q2); ACCOUNTANT read-only in scope (Q3); guardian phone unique per organization (Q4); siblings in another establishment show name and establishment only (Q5); no identifier beyond the matricule (Q6); no stored family number (Q8); matricule default no prefix, 5 digits (Q9); SECRETARY archives, OWNER/DIRECTOR restore or delete (Q10); Historique for OWNER (all) and DIRECTOR (own establishments) (Q11). **Q7 stays open:** a Tunisian lawyer reviews consent, retention and erasure (INPDP) before the first paying school.
+
+### Screens approved (Gate 1b, 2026-12-20)
+The design in `docs/design/F-102-families-students/` (README + prototype) is approved and binding for frontend-dev and the reviewer, with Q1–Q19 as recommended. Spec additions from its §8: only the OWNER deletes a family with no student (amends AC-23 and rule 10); ACCOUNTANT is establishment-scoped; names ≤ 100 characters; phone search ignores spaces; matricule width is a minimum; the API exposes `allowedActions` per record.

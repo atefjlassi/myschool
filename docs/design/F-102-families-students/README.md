@@ -873,6 +873,9 @@ All lists are paginated server-side (default 25) and sorted by last name in the 
 | Q18 | **Lookup on guardian 2..4 phones:** also offer "Ajouter l'élève à cette famille" when a non-primary phone matches? | **Yes**, the same callout under any phone. If two phones match two different families, only the first match is offered, and the other phone gets `guardian.phoneInUse` on save. |
 | Q19 | **Read-only views:** hide write buttons, or show them disabled with a reason? | **Hide them**, with a "Consultation seule" badge (and the existing suspended banner). Disabled buttons on every row look broken to a non-technical accountant. |
 
+### Decisions (Gate 1b, 2026-12-20)
+The user approved the screens and every recommendation Q1–Q19 above. Spec gaps (§8) resolved as recommended: only the OWNER deletes a family with no student; ACCOUNTANT is scoped by establishment like other roles; names at most 100 characters; phone search ignores spaces; matricule width is a minimum (numbers grow, never truncated); the API returns `allowedActions` per record so the UI hides buttons without duplicating role/scope rules. The badge-contrast fix is a separate design-system item, not F-102.
+
 ## 8. Spec gaps the screens revealed (for the product owner)
 
 - **G1 Duplicate disclosure (AC-10 vs AC-28).** What a scoped user may see of a matching student in another establishment. See Q5.
