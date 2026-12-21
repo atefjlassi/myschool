@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, stub, switchLanguage } from './helpers';
 import { addEstablishment, establishmentIdOf, fillYear, FRESH_OWNER, next } from './setup-helpers';
 
 // F-101 AC-11: steps 1–4 in Arabic (RTL, Arabic catalog labels); switching language mid-form
@@ -19,13 +19,11 @@ test('AC-11: the wizard in Arabic, input kept across a language switch', async (
   // Unsaved input survives FR ⇄ AR (sessionStorage draft).
   await page.locator('#legalNameAr').fill('مدرسة النخيل');
   await page.locator('#addressFr').fill('5 rue des Palmiers, Sfax');
-  await page.getByTestId('language-switcher').click();
-  await expect(page).toHaveURL('/fr/setup/organization');
+  await switchLanguage(page, '/fr/setup/organization');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.locator('#legalNameAr')).toHaveValue('مدرسة النخيل');
   await expect(page.locator('#addressFr')).toHaveValue('5 rue des Palmiers, Sfax');
-  await page.getByTestId('language-switcher').click();
-  await expect(page).toHaveURL('/ar/setup/organization');
+  await switchLanguage(page, '/ar/setup/organization');
   await expect(page.locator('#addressFr')).toHaveValue('5 rue des Palmiers, Sfax');
   await next(page);
 
