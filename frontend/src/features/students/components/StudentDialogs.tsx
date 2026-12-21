@@ -1,5 +1,6 @@
 'use client';
 
+import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -93,7 +94,7 @@ export function EditStudentDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         closeLabel={t('common.close')}
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        className={cn('max-h-[90dvh] overflow-y-auto sm:max-w-2xl', SHEET_CONTENT)}
         data-testid="edit-dialog"
       >
         <DialogHeader>
@@ -179,7 +180,7 @@ export function EditStudentDialog({
             error={errors.notes}
           />
           <IncompleteCallout groups={[{ who: 'student', gaps }]} testId="edit-incomplete" />
-          <DialogFooter>
+          <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
@@ -223,7 +224,11 @@ export function ArchiveDialog({
   const errors = failure?.fieldErrors ?? {};
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent closeLabel={t('common.close')} data-testid="archive-dialog">
+      <DialogContent
+        closeLabel={t('common.close')}
+        className={SHEET_CONTENT}
+        data-testid="archive-dialog"
+      >
         <DialogHeader>
           <DialogTitle>{t('archive.title', { name })}</DialogTitle>
           <DialogDescription>{t('archive.body')}</DialogDescription>
@@ -291,7 +296,7 @@ export function ArchiveDialog({
               </p>
             )}
           </fieldset>
-          <DialogFooter>
+          <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
@@ -336,6 +341,7 @@ export function MoveFamilyDialog({
   const [q, setQ] = useState('');
   const [results, setResults] = useState<FamilyOption[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [picked, setPicked] = useState('');
   const [missingPick, setMissingPick] = useState(false);
   const seq = useRef(0);
@@ -353,7 +359,10 @@ export function MoveFamilyDialog({
           body: JSON.stringify({ q: query }),
         });
         const body = res.ok ? ((await res.json()) as { content: FamilyOption[] }) : { content: [] };
-        if (id === seq.current) setResults(body.content);
+        if (id === seq.current) {
+          setSessionExpired(res.status === 401);
+          setResults(res.status === 401 ? null : body.content);
+        }
       } catch {
         if (id === seq.current) setResults([]);
       } finally {
@@ -368,7 +377,7 @@ export function MoveFamilyDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         closeLabel={t('common.close')}
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        className={cn('max-h-[90dvh] overflow-y-auto sm:max-w-2xl', SHEET_CONTENT)}
         data-testid="move-dialog"
       >
         <DialogHeader>
@@ -411,6 +420,11 @@ export function MoveFamilyDialog({
           </div>
           <div aria-live="polite" className="flex flex-col gap-2">
             {searching && <p className="text-sm text-gray-500">{t('move.searching')}</p>}
+            {!searching && sessionExpired && (
+              <p role="alert" className="text-sm text-red-600" data-testid="move-session-expired">
+                {t('common.sessionExpired')}
+              </p>
+            )}
             {!searching && results !== null && q.trim().length >= 2 && results.length === 0 && (
               <p className="text-sm text-gray-600" data-testid="move-no-match">
                 {t('move.noMatch')}
@@ -463,7 +477,7 @@ export function MoveFamilyDialog({
               </p>
             )}
           </div>
-          <DialogFooter>
+          <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
@@ -501,7 +515,11 @@ export function ChangeEstablishmentDialog({
   const inUse = failure?.code === 'student.inUse';
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent closeLabel={t('common.close')} data-testid="establishment-dialog">
+      <DialogContent
+        closeLabel={t('common.close')}
+        className={SHEET_CONTENT}
+        data-testid="establishment-dialog"
+      >
         <DialogHeader>
           <DialogTitle>{t('est.title')}</DialogTitle>
           <DialogDescription>{t('est.body', { name })}</DialogDescription>
@@ -535,7 +553,7 @@ export function ChangeEstablishmentDialog({
             error={failure?.fieldErrors?.establishmentId}
             data-testid="est-new"
           />
-          <DialogFooter>
+          <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>

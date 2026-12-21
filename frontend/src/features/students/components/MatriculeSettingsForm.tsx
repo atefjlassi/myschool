@@ -37,8 +37,10 @@ export function MatriculeSettingsForm({
   const save = useStudentAction();
   const valid = PREFIX_PATTERN.test(prefix);
   const n = Number(width);
-  // The server's `nextMatricule` skips taken numbers; the preview starts from its number.
-  const next = numbering.nextNumber;
+  // Never a client-computed "next" number (it may be taken): the server's `nextMatricule` while
+  // prefix and width are unchanged; otherwise only the format, applied to the server's number.
+  const unchanged = prefix === numbering.prefix && n === numbering.width;
+  const serverNumber = serverNumberOf(numbering);
   const errors = save.failure?.fieldErrors ?? {};
   const prefixError = !valid ? 'studentNumbering.prefixFormat' : errors.prefix;
 
@@ -103,18 +105,11 @@ export function MatriculeSettingsForm({
           >
             {!valid
               ? '—'
-              : prefix === numbering.prefix && n === numbering.width
+              : unchanged
                 ? numbering.nextMatricule
-                : formatMatricule(prefix, n, next)}
+                : formatMatricule(prefix, n, serverNumber)}
           </bdi>
-          {valid && (
-            <span>
-              {t('mat.then', {
-                a: `\u2066${formatMatricule(prefix, n, next + 1)}\u2069`,
-                b: `\u2066${formatMatricule(prefix, n, next + 2)}\u2069`,
-              })}
-            </span>
-          )}
+          {valid && !unchanged && <span data-testid="mat-format-note">{t('mat.formatOnly')}</span>}
         </div>
         <p className="text-sm text-gray-600 dark:text-gray-400">{t('mat.existing')}</p>
         {!readOnly && (
@@ -130,4 +125,10 @@ export function MatriculeSettingsForm({
       </form>
     </Card>
   );
+}
+
+/** The number inside the server's `nextMatricule` (the first free one), without its prefix. */
+function serverNumberOf(numbering: StudentNumbering): number {
+  const digits = numbering.nextMatricule.slice(numbering.prefix.length);
+  return /^\d+$/.test(digits) ? Number(digits) : numbering.nextNumber;
 }

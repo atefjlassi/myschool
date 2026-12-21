@@ -87,17 +87,25 @@ function establishmentRef(id) {
 }
 
 /** `/me.establishments`: the establishments covered by the caller's staff grants, oldest first. */
+const STAFF_ROLE_ORDER = ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'TEACHER'];
+
+/**
+ * `/me.establishments`: the establishments covered by the caller's staff grants, oldest first,
+ * each with the caller's roles there (organization-wide grants count everywhere), in
+ * `MembershipRole` order.
+ */
 export function myEstablishments(user, tenantId) {
   const grants = user.memberships.filter(
-    (m) =>
-      m.tenantId === tenantId &&
-      ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'TEACHER'].includes(m.role),
+    (m) => m.tenantId === tenantId && STAFF_ROLE_ORDER.includes(m.role),
   );
   if (grants.length === 0) return [];
-  const all = grants.some((m) => !m.establishmentId);
   return establishmentsOf(tenantId)
-    .filter((e) => all || grants.some((m) => m.establishmentId === e.id))
-    .map((e) => establishmentRef(e.id));
+    .map((e) => {
+      const here = grants.filter((m) => !m.establishmentId || m.establishmentId === e.id);
+      const roles = STAFF_ROLE_ORDER.filter((r) => here.some((m) => m.role === r));
+      return { ...establishmentRef(e.id), roles };
+    })
+    .filter((e) => e.roles.length > 0);
 }
 
 const studentsOf = (tenantId) => [...S().students.values()].filter((s) => s.tenantId === tenantId);

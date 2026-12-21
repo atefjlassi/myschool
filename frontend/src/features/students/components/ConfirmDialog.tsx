@@ -1,5 +1,6 @@
 'use client';
 
+import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useRef } from 'react';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
@@ -46,7 +47,12 @@ export function ConfirmDialog({
   const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent closeLabel={t('common.close')} initialFocus={titleRef} data-testid={testId}>
+      <DialogContent
+        closeLabel={t('common.close')}
+        className={SHEET_CONTENT}
+        initialFocus={titleRef}
+        data-testid={testId}
+      >
         <DialogHeader>
           <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
             {title}
@@ -55,7 +61,7 @@ export function ConfirmDialog({
         </DialogHeader>
         {children}
         <ActionErrorMessage code={errorCode ?? undefined} testId={`${testId}-error`} />
-        <DialogFooter>
+        <DialogFooter className={SHEET_FOOTER}>
           <Button variant="outline" onClick={onCancel}>
             {t('common.cancel')}
           </Button>

@@ -66,7 +66,7 @@ export default async function NewStudentPage({
     <RegistrationForm
       key={sibling?.id ?? 'new'}
       tenantId={access.tenantId}
-      establishments={access.establishments.map((e) => ({
+      establishments={access.writableEstablishments.map((e) => ({
         id: e.id,
         label: establishmentName(e, uiLocale),
       }))}

@@ -57,6 +57,8 @@ test('AC-22: a secretary archives; only a director restores', async ({ page, bro
   await dialog.getByTestId('archive-reason-TRANSFERRED').check();
   await dialog.getByTestId('archive-confirm').click();
   await expect(page.getByTestId('done-status')).toHaveText('Élève archivé.');
+  // Design §6: focus goes to the <h1> while the status is announced.
+  await expect(page.getByTestId('student-title')).toBeFocused();
   await expect(page.getByTestId('archived-banner')).toContainText(
     'Élève archivé le 15 novembre 2026. Motif : Transfert vers une autre école.',
   );
@@ -76,6 +78,7 @@ test('AC-22: a secretary archives; only a director restores', async ({ page, bro
   await expect(director.getByTestId('done-status')).toHaveText(
     'Élève restauré : il est de nouveau actif.',
   );
+  await expect(director.getByTestId('student-title')).toBeFocused();
   await expect(director.getByTestId('badge-active')).toBeVisible();
   await director.close();
 });
@@ -122,6 +125,7 @@ test('AC-12/AC-23: move the last child to another family, then delete the empty 
   await page.getByTestId('family-delete-dialog-confirm').click();
   await expect(page).toHaveURL('/fr/families?done=deleted');
   await expect(page.getByTestId('done-status')).toHaveText('Famille supprimée.');
+  await expect(page.getByTestId('families-title')).toBeFocused();
 });
 
 test('AC-24: the owner changes the establishment; AC-33: Historique with former staff and denied', async ({
@@ -150,4 +154,34 @@ test('AR: student detail in Arabic, archived banner and history labels', async (
   await expect(page.getByTestId('archived-banner')).toContainText('السبب: مغادرة');
   await page.getByTestId('tab-history').click();
   await expect(page.getByTestId('history-row').first()).toContainText('الاطلاع على الملف');
+});
+
+test('AC-23: deleting an unreferenced student lands on the list, focus on its <h1>', async ({
+  page,
+}) => {
+  await login(page, OWNER, '/fr/students/0193b1c2-7a00-7000-8000-000000000c04');
+  await openMore(page, 'action-delete');
+  await page.getByTestId('delete-dialog-confirm').click();
+  await expect(page).toHaveURL('/fr/students?done=deleted');
+  await expect(page.getByTestId('done-status')).toHaveText('Fiche supprimée.');
+  await expect(page.getByTestId('students-title')).toBeFocused();
+});
+
+test('375 px: dialogs are bottom sheets with full-width buttons (design §2, §6)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page, SECRETARY_E1, `/fr/students/${YASSINE}`);
+  await openMore(page, 'action-archive');
+  const dialog = page.getByTestId('archive-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(async () => {
+    const box = (await dialog.boundingBox())!;
+    expect(Math.round(box.x)).toBe(0);
+    expect(Math.round(box.width)).toBe(375);
+    expect(Math.round(box.y + box.height)).toBe(812);
+  }).toPass({ timeout: 5_000 });
+  const confirm = (await dialog.getByTestId('archive-confirm').boundingBox())!;
+  expect(confirm.width).toBeGreaterThan(300);
+  expect(confirm.height).toBeGreaterThanOrEqual(44);
 });

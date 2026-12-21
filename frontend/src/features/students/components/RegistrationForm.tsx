@@ -43,6 +43,7 @@ type Lookup =
   | { phone: string; status: 'checking' }
   | { phone: string; status: 'none' }
   | { phone: string; status: 'rateLimited' }
+  | { phone: string; status: 'sessionExpired' }
   | { phone: string; status: 'known'; family: FamilyLookupFamily };
 
 const LOOKUP_DEBOUNCE_MS = 450;
@@ -402,6 +403,7 @@ export function RegistrationForm({
                       >
                         {l?.status === 'checking' ? t('f.phoneChecking') : ''}
                         {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
+                        {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
                       </p>
                     </div>
                     <FieldSelect
@@ -703,6 +705,7 @@ async function lookup(phone: string): Promise<Lookup> {
       body: JSON.stringify({ phone }),
     });
     if (res.status === 429) return { phone, status: 'rateLimited' };
+    if (res.status === 401) return { phone, status: 'sessionExpired' };
     if (!res.ok) return { phone, status: 'none' };
     const body = (await res.json()) as { found: boolean; family?: FamilyLookupFamily | null };
     return body.found && body.family

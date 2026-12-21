@@ -13,22 +13,24 @@ export async function POST(request: NextRequest) {
   const body = await bffBody(request);
   const raw = body?.q;
   if (typeof raw !== 'string' || raw.trim().length < 2 || raw.length > 100) {
-    return bffProblem(400, 'request.invalid');
+    return ctx.finish(bffProblem(400, 'request.invalid'));
   }
   try {
     const { data, error, response } = await ctx.api.GET('/api/v1/families', {
       params: { query: { q: searchQuery(raw), page: 0, size: 10 } },
     });
-    if (!data) return bffFailure('Family search', response, error);
-    return bffJson({
-      content: data.content.map((f) => ({
-        id: f.id,
-        primaryGuardian: f.primaryGuardian,
-        activeStudentCount: f.activeStudentCount,
-      })),
-    });
+    if (!data) return ctx.finish(bffFailure('Family search', response, error));
+    return ctx.finish(
+      bffJson({
+        content: data.content.map((f) => ({
+          id: f.id,
+          primaryGuardian: f.primaryGuardian,
+          activeStudentCount: f.activeStudentCount,
+        })),
+      }),
+    );
   } catch (e) {
     console.error('Family search failed', e instanceof Error ? e.name : 'error');
-    return bffProblem(502, 'server.error');
+    return ctx.finish(bffProblem(502, 'server.error'));
   }
 }

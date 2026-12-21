@@ -160,6 +160,19 @@ export const USERS = [
     platformAdmin: false,
     memberships: [{ tenantId: ORG_A, role: 'ACCOUNTANT', establishmentId: EST_A1 }],
   },
+  // Stub only (F-102 review #6): SECRETARY of E1 and ACCOUNTANT of E2 in the same organization.
+  {
+    id: '0193b1c2-7a00-7000-8000-0000000001d5',
+    username: 'mixed.a@stub.local',
+    name: 'Rim Belhaj',
+    locale: 'fr',
+    activeTenantId: ORG_A,
+    platformAdmin: false,
+    memberships: [
+      { tenantId: ORG_A, role: 'SECRETARY', establishmentId: EST_A1 },
+      { tenantId: ORG_A, role: 'ACCOUNTANT', establishmentId: EST_A2 },
+    ],
+  },
   // Stub only: an account without any membership yet (accepts invitations to any organization).
   {
     id: '0193b1c2-7a00-7000-8000-0000000001f1',

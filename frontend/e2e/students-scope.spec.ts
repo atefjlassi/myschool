@@ -127,3 +127,15 @@ test('AR: the student list in Arabic sorts and shows Arabic names first', async 
   await expect(yassine.getByTestId('student-name')).toHaveAttribute('lang', 'ar');
   await expect(yassine.getByTestId('student-name')).toHaveText('بن صالح ياسين');
 });
+
+test('review #6: SECRETARY of E1 and ACCOUNTANT of E2 reads both but registers in E1 only', async ({
+  page,
+}) => {
+  await login(page, 'mixed.a@stub.local', '/fr/students');
+  await expect(page.getByTestId('students-establishment')).toBeVisible(); // 2 establishments read
+  await expect(page.getByTestId('students-table')).toContainText('Amine'); // E2, read-only
+  await page.getByTestId('students-new').click();
+  await expect(page).toHaveURL('/fr/students/new');
+  await expect(page.getByTestId('s-establishmentId')).toHaveCount(0);
+  await expect(page.getByTestId('s-establishment-text')).toHaveText('École Les Oliviers');
+});

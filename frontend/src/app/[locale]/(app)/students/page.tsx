@@ -52,6 +52,7 @@ export default async function StudentsPage({
       canWrite={access.canWrite}
       isOwner={access.isOwner}
       done={sp.done === 'deleted' ? t('list.deleted') : null}
+      focusKey={sp.done === 'deleted' ? 'deleted' : null}
       filters={
         <ListFilters
           kind="students"

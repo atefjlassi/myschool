@@ -1,5 +1,7 @@
 'use client';
 
+import { cn } from '@/lib/utils';
+import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -41,7 +43,7 @@ export function DuplicateDialog({
       <DialogContent
         closeLabel={t('common.close')}
         initialFocus={backRef}
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        className={cn('max-h-[90dvh] overflow-y-auto sm:max-w-2xl', SHEET_CONTENT)}
         data-testid="duplicate-dialog"
       >
         <DialogHeader>
@@ -75,7 +77,7 @@ export function DuplicateDialog({
             </li>
           ))}
         </ul>
-        <DialogFooter>
+        <DialogFooter className={SHEET_FOOTER}>
           <Button
             type="button"
             variant="outline"

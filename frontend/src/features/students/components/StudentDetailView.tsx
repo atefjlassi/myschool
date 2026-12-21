@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { InUseDialog } from '@/components/InUseDialog';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
+import { PageTitle } from '@/components/PageTitle';
 import { Link, useRouter } from '@/i18n/navigation';
 import { formatPlainDate } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -83,6 +84,7 @@ export function StudentDetailView({
   showEstablishment,
   otherEstablishments,
   done,
+  focusKey,
   tab,
   history,
   actions,
@@ -93,6 +95,8 @@ export function StudentDetailView({
   /** Targets of "Changer d'établissement" (labelled). */
   otherEstablishments: Array<{ id: string; label: string }>;
   done?: string | null;
+  /** Set after an action whose result is announced: the `<h1>` takes focus (design §6). */
+  focusKey?: string | null;
   tab: 'file' | 'history';
   history?: ReactNode;
   actions: StudentDetailActions;
@@ -165,13 +169,9 @@ export function StudentDetailView({
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
-          <h1
-            tabIndex={-1}
-            className="text-title-sm font-semibold text-gray-800 outline-none dark:text-white/90"
-            data-testid="student-title"
-          >
+          <PageTitle focusKey={focusKey} testId="student-title">
             <span {...scriptAttrs(title.script)}>{title.text}</span>
-          </h1>
+          </PageTitle>
           {subtitle && (
             <span {...scriptAttrs(subtitle.script)} className="text-start text-gray-500">
               {subtitle.text}
@@ -557,6 +557,7 @@ export function StudentDetailView({
         )}
       </ConfirmDialog>
       <InUseDialog
+        sheet
         open={dialog === 'inUse'}
         title={t('inUse.title')}
         description={t('inUse.student')}

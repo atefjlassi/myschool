@@ -1,5 +1,6 @@
 'use client';
 
+import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,12 +25,15 @@ export function InUseDialog({
   title,
   description,
   actionLabel,
+  sheet = false,
 }: {
   open: boolean;
   names?: string[];
   title?: string;
   description?: string;
   actionLabel?: string;
+  /** Bottom sheet under 768 px (F-102 dialogs). */
+  sheet?: boolean;
   pending: boolean;
   onDeactivate: () => void;
   onCancel: () => void;
@@ -37,7 +41,11 @@ export function InUseDialog({
   const t = useTranslations('setup');
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent closeLabel={t('common.cancel')} data-testid="in-use-dialog">
+      <DialogContent
+        closeLabel={t('common.cancel')}
+        className={sheet ? SHEET_CONTENT : undefined}
+        data-testid="in-use-dialog"
+      >
         <DialogHeader>
           <DialogTitle>{title ?? t('inUse.title')}</DialogTitle>
           <DialogDescription>{description ?? t('inUse.description')}</DialogDescription>
@@ -49,7 +57,7 @@ export function InUseDialog({
             ))}
           </ul>
         )}
-        <DialogFooter>
+        <DialogFooter className={sheet ? SHEET_FOOTER : undefined}>
           <Button variant="outline" onClick={onCancel}>
             {t('common.cancel')}
           </Button>

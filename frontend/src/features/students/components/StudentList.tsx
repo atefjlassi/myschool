@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { WarningCallout } from '@/components/WarningCallout';
+import { PageTitle } from '@/components/PageTitle';
 import { Link } from '@/i18n/navigation';
 import type { StudentListParams } from '../data';
 import { establishmentName } from '../names';
@@ -43,6 +44,7 @@ export function StudentList({
   canWrite,
   isOwner,
   done,
+  focusKey,
 }: {
   state: StudentListState;
   params: StudentListParams;
@@ -51,6 +53,8 @@ export function StudentList({
   canWrite: boolean;
   isOwner: boolean;
   done?: string | null;
+  /** Set after an action whose result is announced: the `<h1>` takes focus (design §6). */
+  focusKey?: string | null;
 }) {
   const t = useTranslations('students');
   const locale = useLocale();
@@ -65,12 +69,9 @@ export function StudentList({
     <div className="flex flex-col gap-5" data-testid="students-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1
-            tabIndex={-1}
-            className="text-title-sm font-semibold text-gray-800 outline-none dark:text-white/90"
-          >
+          <PageTitle focusKey={focusKey} testId="students-title">
             {t('list.title')}
-          </h1>
+          </PageTitle>
           {!canWrite && <ReadOnlyBadge />}
         </div>
         {canWrite && (

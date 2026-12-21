@@ -7,8 +7,8 @@ import { apiFor } from '@/lib/api/client';
 import { apiError } from '@/lib/api/problem';
 import { requireSession } from '@/lib/auth/get-session';
 import type { Session } from '@/lib/auth/session';
+import { establishmentsWithRole, type UserEstablishment, WRITE_ROLES } from './access';
 import type {
-  EstablishmentRef,
   FamilyDetail,
   FamilyPage,
   HistoryEventPage,
@@ -26,7 +26,6 @@ import { STATUS_FILTERS } from './types';
  * event per call (AC-32): they are cached per request so one render writes one event.
  */
 const READ_ROLES: readonly MembershipRole[] = ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'];
-const WRITE_ROLES: readonly MembershipRole[] = ['OWNER', 'DIRECTOR', 'SECRETARY'];
 
 export type StudentsAccess = {
   session: Session;
@@ -38,7 +37,12 @@ export type StudentsAccess = {
   /** Writer role and organization not suspended (registration, writes). */
   canWrite: boolean;
   suspended: boolean;
-  establishments: EstablishmentRef[];
+  /** Every establishment of the caller's staff grants (display: "2+ establishments" rule). */
+  establishments: UserEstablishment[];
+  /** Where the caller may register / write students (OWNER, DIRECTOR or SECRETARY there). */
+  writableEstablishments: UserEstablishment[];
+  /** Targets of "Changer d'établissement" (OWNER there, AC-24). */
+  ownedEstablishments: UserEstablishment[];
 };
 
 export const requireStudentsAccess = cache(async (): Promise<StudentsAccess> => {
@@ -55,9 +59,14 @@ export const requireStudentsAccess = cache(async (): Promise<StudentsAccess> => 
     tenantId: session.activeTenantId,
     isOwner: roles.includes('OWNER'),
     isLead: roles.includes('OWNER') || roles.includes('DIRECTOR'),
-    canWrite: !suspended && roles.some((r) => WRITE_ROLES.includes(r)),
+    canWrite:
+      !suspended &&
+      roles.some((r) => WRITE_ROLES.includes(r)) &&
+      establishmentsWithRole(me.establishments ?? [], WRITE_ROLES).length > 0,
     suspended,
     establishments: me.establishments ?? [],
+    writableEstablishments: establishmentsWithRole(me.establishments ?? [], WRITE_ROLES),
+    ownedEstablishments: establishmentsWithRole(me.establishments ?? [], ['OWNER']),
   };
 });
 

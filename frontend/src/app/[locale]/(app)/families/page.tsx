@@ -30,6 +30,7 @@ export default async function FamiliesPage({
       q={q}
       canWrite={access.canWrite}
       done={sp.done === 'deleted' ? t('families.deleted') : null}
+      focusKey={sp.done === 'deleted' ? 'deleted' : null}
       filters={<ListFilters kind="families" />}
     />
   );

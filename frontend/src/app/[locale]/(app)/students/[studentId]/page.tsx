@@ -50,10 +50,15 @@ export default async function StudentPage({
       tenantId={access.tenantId}
       student={student}
       showEstablishment={access.establishments.length >= 2}
-      otherEstablishments={access.establishments
+      otherEstablishments={access.ownedEstablishments
         .filter((e) => e.id !== student.establishment.id)
         .map((e) => ({ id: e.id, label: establishmentName(e, uiLocale) }))}
       done={doneMessage(String(sp.done ?? ''), student, t, uiLocale)}
+      focusKey={
+        ['archived', 'restored', 'moved', 'estChanged'].includes(String(sp.done))
+          ? `${String(sp.done)}-${student.version}`
+          : null
+      }
       tab={tab}
       history={
         tab === 'history' ? (

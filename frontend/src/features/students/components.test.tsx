@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
 import { DuplicateDialog } from './components/DuplicateDialog';
@@ -334,6 +335,44 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
     expect(screen.queryByTestId('action-delete')).not.toBeInTheDocument();
   });
 
+  it('design §6: the <h1> takes focus after an announced action, again after the next one', async () => {
+    const steps: Array<[string | null, number]> = [
+      [null, 2],
+      ['archived-3', 3],
+      ['restored-4', 4],
+    ];
+    function Harness() {
+      const [step, setStep] = useState(0);
+      const [focusKey, version] = steps[step];
+      return (
+        <>
+          <button type="button" onClick={() => setStep((n) => n + 1)}>
+            next
+          </button>
+          <StudentDetailView
+            tenantId={TENANT}
+            student={student({ version })}
+            showEstablishment={false}
+            otherEstablishments={[]}
+            done={focusKey ? 'ok' : null}
+            focusKey={focusKey}
+            tab="file"
+            actions={studentActions as never}
+          />
+        </>
+      );
+    }
+    renderWithIntl(<Harness />, locale);
+    const user = userEvent.setup();
+    const title = screen.getByTestId('student-title');
+    expect(title).not.toHaveFocus();
+    expect(title).toHaveAttribute('tabindex', '-1');
+    await user.click(screen.getByRole('button', { name: 'next' }));
+    expect(title).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'next' }));
+    expect(title).toHaveFocus();
+  });
+
   it('read-only (ACCOUNTANT): no action at all, "Consultation seule" badge', () => {
     renderWithIntl(
       <StudentDetailView
@@ -521,18 +560,23 @@ describe.each(['fr', 'ar'] as const)('HistoryTable / MatriculeSettingsForm (%s)'
     renderWithIntl(
       <MatriculeSettingsForm
         tenantId={TENANT}
-        numbering={{ prefix: '', width: 5, nextNumber: 13, nextMatricule: '00013', version: 0 }}
+        // 00013 and 00014 were typed by hand: the server's first free number is 15.
+        numbering={{ prefix: '', width: 5, nextNumber: 13, nextMatricule: '00015', version: 0 }}
         readOnly={false}
         action={vi.fn() as never}
       />,
       locale,
     );
     const user = userEvent.setup();
-    expect(screen.getByTestId('mat-next')).toHaveTextContent('00013');
+    expect(screen.getByTestId('mat-next')).toHaveTextContent('00015');
+    expect(screen.queryByTestId('mat-format-note')).not.toBeInTheDocument();
     await user.type(screen.getByTestId('mat-prefix'), 'ol-');
     expect(screen.getByTestId('mat-prefix')).toHaveValue('OL-');
     await user.selectOptions(screen.getByTestId('mat-width'), '4');
-    expect(screen.getByTestId('mat-next')).toHaveTextContent('OL-0013');
+    // Review #2: never a client-computed number; the server's number in the new format only.
+    expect(screen.getByTestId('mat-next')).toHaveTextContent('OL-0015');
+    expect(screen.getByTestId('mat-format-note')).toBeInTheDocument();
+    expect(screen.getByTestId('mat-preview')).not.toHaveTextContent('OL-0016');
     await user.type(screen.getByTestId('mat-prefix'), '/');
     expect(screen.getByTestId('mat-next')).toHaveTextContent('—');
     expect(screen.getByTestId('mat-prefix')).toHaveAttribute('aria-invalid', 'true');

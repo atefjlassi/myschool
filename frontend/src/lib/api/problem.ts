@@ -9,6 +9,8 @@ export const KNOWN_CODES = [
   'auth.forbidden',
   'auth.providerUnavailable',
   'auth.loginFailed',
+  // F-102 BFF: the refresh token is gone or the backend rejected the token
+  'auth.sessionExpired',
   'tenant.missing',
   'tenant.forbidden',
   'tenant.switchFailed',

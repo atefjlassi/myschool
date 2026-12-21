@@ -76,7 +76,8 @@
         "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
         "forbidden": "Vous n'avez pas les droits nécessaires pour cette action.",
         "providerUnavailable": "Le service de connexion est indisponible. Réessayez dans quelques instants.",
-        "loginFailed": "La connexion a échoué. Réessayez."
+        "loginFailed": "La connexion a échoué. Réessayez.",
+        "sessionExpired": "Session expirée, reconnectez-vous."
       },
       "tenant": {
         "missing": "Aucune organisation active.",
@@ -575,7 +576,8 @@
       "saved": "Enregistré.",
       "fixErrors": "Corrigez les champs signalés puis recommencez.",
       "counter": "{n}/{max}",
-      "none": "—"
+      "none": "—",
+      "sessionExpired": "Session expirée, reconnectez-vous."
     },
     "name": {
       "onlyFr": "en français",
@@ -901,8 +903,8 @@
       "width": "Nombre de chiffres",
       "widthHelp": "Le numéro est complété par des zéros à gauche.",
       "preview": "Prochain matricule",
-      "then": "Puis : {a}, {b}…",
-      "existing": "Les matricules existants ne changent pas. Un numéro déjà utilisé n'est jamais réattribué."
+      "existing": "Les matricules existants ne changent pas. Un numéro déjà utilisé n'est jamais réattribué.",
+      "formatOnly": "Aperçu du format seulement : le matricule exact est attribué à l'enregistrement de l'élève."
     }
   }
 }

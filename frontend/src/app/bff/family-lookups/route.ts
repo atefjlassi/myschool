@@ -14,17 +14,17 @@ export async function POST(request: NextRequest) {
   const body = await bffBody(request);
   const phone = body?.phone;
   if (typeof phone !== 'string' || phone.trim() === '' || phone.length > 30) {
-    return bffProblem(400, 'phone.invalid');
+    return ctx.finish(bffProblem(400, 'phone.invalid'));
   }
   try {
     const { data, error, response } = await ctx.api.POST('/api/v1/family-lookups', {
       body: { phone },
     });
-    if (!data) return bffFailure('Family lookup', response, error);
-    return bffJson(project(data));
+    if (!data) return ctx.finish(bffFailure('Family lookup', response, error));
+    return ctx.finish(bffJson(project(data)));
   } catch (e) {
     console.error('Family lookup failed', e instanceof Error ? e.name : 'error');
-    return bffProblem(502, 'server.error');
+    return ctx.finish(bffProblem(502, 'server.error'));
   }
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { ArrowLeftIcon, PencilIcon, PlusIcon, StarIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
@@ -501,6 +502,7 @@ export function FamilyDetailView({
         testId="family-delete-dialog"
       />
       <InUseDialog
+        sheet
         open={dialog?.kind === 'inUse'}
         title={t('inUse.title')}
         description={t('inUse.family')}
@@ -537,7 +539,7 @@ function GuardianDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         closeLabel={t('common.close')}
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        className={cn('max-h-[90dvh] overflow-y-auto sm:max-w-2xl', SHEET_CONTENT)}
         data-testid="guardian-dialog"
       >
         <DialogHeader>
@@ -605,7 +607,7 @@ function GuardianDialog({
             error={errors.email}
             data-testid="gd-email"
           />
-          <DialogFooter>
+          <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
@@ -636,7 +638,11 @@ function AddressDialog({
   const [value, setValue] = useState(initial);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent closeLabel={t('common.close')} data-testid="address-dialog">
+      <DialogContent
+        closeLabel={t('common.close')}
+        className={SHEET_CONTENT}
+        data-testid="address-dialog"
+      >
         <DialogHeader>
           <DialogTitle>{t('fam.address')}</DialogTitle>
         </DialogHeader>
@@ -662,7 +668,7 @@ function AddressDialog({
             error={failure?.fieldErrors?.addressText}
             data-testid="family-address-input"
           />
-          <DialogFooter>
+          <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
