@@ -592,7 +592,7 @@ src/app/[locale]/(app)/
 └── settings/matricules/page.tsx # OWNER (forbidden() otherwise); settings layout gains the tab for OWNER
 src/app/bff/
 ├── family-lookups/route.ts      # POST {phone} → backend lookup (session + same-origin check, rate-limited)
-└── families/route.ts            # GET ?q= → listFamilies (move dialog search, debounced)
+└── families/route.ts            # POST {q} → listFamilies (move dialog search, debounced; POST so a typed phone never lands in the browser URL)
 src/features/students/
 ├── data.ts        # server-only: listStudents, getStudent, getFamily, listFamilies, history pages, getStudentNumbering
 ├── actions.ts     # Server Actions: registerFamily, addStudentToFamily, updateStudent, archive, restore, moveFamily,
@@ -712,3 +712,9 @@ F-109 was approved before F-102; its design must start with a "Constraints from 
 
 ### Gate 2 decisions (2026-12-20)
 The user approved the design and all nine recommendations: ADR-0014 amended with §1b "record-scoped resources" (Q1); ADR-0010 amended for the tenant read of the audit log (Q2); Historique shows current roles via `identity.StaffDirectory` (Q3); `/me.establishments` (Q4); families with no student visible to organization-wide grants, deleted by the OWNER only (Q5); phone lookup without phones for families outside scope, sibling add allowed (Q6); no separate duplicate-check endpoint (Q7); extra `viewed` events accepted (Q8); org A seeded with the prototype data (Q9). The "Spec issues found while designing" are accepted as corrections: guardian `is_primary` flag only (no `Family.primaryGuardianId`); AC-23 / rule 10 read "OWNER only"; AC-28 `404` holds (ADR-0014 §1b); `216…` without `+`/`00` is `phone.invalid`; new code `409 student.invalidStatus`; AC-33 shows the current role.
+
+### Review follow-ups (2026-12-21)
+- `/bff/families` is `POST {q}` (above). **Accepted risk:** the BFF then calls `GET /api/v1/families?q=…`, and the list pages keep `q` (which may be phone digits) in their URL so searches can be shared and bookmarked (approved design). Phone digits can therefore appear in browser history and in backend request lines; production access logs must drop query strings (deployment feature).
+- `/me.establishments[]` carries the caller's roles per establishment, so write selects (registration, change of establishment) offer only establishments where the user holds OWNER, DIRECTOR or SECRETARY.
+- `planUsage` is omitted when the organization has no plan limit.
+- A concurrently taken automatic matricule is retried once, then answers `409 resource.conflict`.
