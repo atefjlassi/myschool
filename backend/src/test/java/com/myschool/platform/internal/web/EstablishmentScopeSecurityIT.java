@@ -60,7 +60,12 @@ class EstablishmentScopeSecurityIT {
                             List.of(ApiCalls.newClass(UUID.randomUUID().toString(), "Z1")))),
             Map.entry("updateSchoolClass", Map.of("version", 0)),
             Map.entry("createSchoolService", Map.of("type", "CLUB", "nameFr", "Club Z")),
-            Map.entry("updateSchoolService", Map.of("version", 0)));
+            Map.entry("updateSchoolService", Map.of("version", 0)),
+            // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
+            Map.entry(
+                    "changeStudentEstablishment",
+                    Map.of("version", 0, "establishmentId", "00000000-0000-7000-8000-000000000501")),
+            Map.entry("updateStudentNumbering", Map.of("prefix", "", "width", 5, "version", 0)));
 
     private final TenantFixture fixture;
     private final MockMvcTester mvc;
@@ -89,7 +94,11 @@ class EstablishmentScopeSecurityIT {
                         "updateOrganizationProfile",
                         "createEstablishment",
                         "updateEstablishment",
-                        "deleteEstablishment");
+                        "deleteEstablishment",
+                        // F-102 (record-scoped / tenant singleton, not establishment-scoped)
+                        "changeStudentEstablishment",
+                        "deleteFamily",
+                        "updateStudentNumbering");
     }
 
     // AC-10: DIRECTOR of A1 on A2 -> 403 auth.forbidden

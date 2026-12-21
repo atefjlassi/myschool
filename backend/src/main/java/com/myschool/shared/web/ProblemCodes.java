@@ -82,6 +82,36 @@ public final class ProblemCodes {
     public static final String OFFERED_LEVEL_SECTION_NOT_ALLOWED = "offeredLevel.sectionNotAllowed";
     public static final String CLASS_OFFERED_LEVEL_INVALID = "class.offeredLevelInvalid";
 
+    // F-102 students, families, guardians (design 9.4)
+    public static final String STUDENT_NOT_FOUND = "student.notFound";
+    public static final String FAMILY_NOT_FOUND = "family.notFound";
+    public static final String GUARDIAN_NOT_FOUND = "guardian.notFound";
+    public static final String GUARDIAN_PHONE_IN_USE = "guardian.phoneInUse";
+    public static final String GUARDIAN_CANNOT_REMOVE_PRIMARY = "guardian.cannotRemovePrimary";
+    public static final String FAMILY_GUARDIAN_LIMIT = "family.guardianLimit";
+    public static final String FAMILY_IN_USE = "family.inUse";
+    public static final String STUDENT_POSSIBLE_DUPLICATE = "student.possibleDuplicate";
+    public static final String STUDENT_MATRICULE_IN_USE = "student.matriculeInUse";
+    public static final String STUDENT_IN_USE = "student.inUse";
+    public static final String STUDENT_INVALID_STATUS = "student.invalidStatus";
+
+    // F-102 field codes (errors[].code); PHONE_INVALID is also the top-level code of the phone lookup
+    public static final String PERSON_NAME_MISSING = "person.nameMissing";
+    public static final String PERSON_FIRST_NAME_MISSING = "person.firstNameMissing";
+    public static final String PERSON_LAST_NAME_MISSING = "person.lastNameMissing";
+    public static final String PERSON_LATIN_ONLY = "person.latinOnly";
+    public static final String PERSON_ARABIC_ONLY = "person.arabicOnly";
+    public static final String PHONE_INVALID = "phone.invalid";
+    public static final String EMAIL_INVALID = "email.invalid";
+    public static final String GUARDIAN_PHONE_REQUIRED_FOR_PRIMARY = "guardian.phoneRequiredForPrimary";
+    public static final String FAMILY_PRIMARY_GUARDIAN_REQUIRED = "family.primaryGuardianRequired";
+    public static final String FAMILY_ADDRESS_TOO_LONG = "family.addressTooLong";
+    public static final String STUDENT_BIRTH_DATE_OUT_OF_RANGE = "student.birthDateOutOfRange";
+    public static final String STUDENT_MATRICULE_FORMAT = "student.matriculeFormat";
+    public static final String STUDENT_NOTES_TOO_LONG = "student.notesTooLong";
+    public static final String STUDENT_ARCHIVE_DATE_IN_FUTURE = "student.archiveDateInFuture";
+    public static final String STUDENT_NUMBERING_PREFIX_FORMAT = "studentNumbering.prefixFormat";
+
     /** Audit-only code (never an HTTP response): the invitation email could not be handed to the provider. */
     public static final String MAIL_DELIVERY_FAILED = "mail.deliveryFailed";
 

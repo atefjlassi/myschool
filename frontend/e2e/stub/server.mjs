@@ -57,10 +57,11 @@ async function handleControl(req, res, url) {
       return send();
     }
     case 'POST /__stub/organizations/plan': {
-      // F-004: { organizationId, expiresOn }
+      // F-004: { organizationId, expiresOn?, maxStudents? } (F-102: plan-limit notice)
       const body = await readJson(req);
       const org = state.organizations.get(body.organizationId);
-      if (org) org.planExpiresOn = body.expiresOn;
+      if (org && body.expiresOn) org.planExpiresOn = body.expiresOn;
+      if (org && typeof body.maxStudents === 'number') org.planMaxStudents = body.maxStudents;
       return send();
     }
     case 'GET /__stub/platform':

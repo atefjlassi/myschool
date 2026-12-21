@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { label } from './catalog-label';
 import { DocumentHeaderPreview } from './DocumentHeaderPreview';
-import { FieldErrorText, FieldText } from './FieldText';
+import { FieldErrorText, FieldText } from '@/components/FieldText';
 import type { EstablishmentField, EstablishmentValues } from './schemas';
 import type { CatalogCycle } from './types';
-import { WarningCallout } from './WarningCallout';
+import { WarningCallout } from '@/components/WarningCallout';
 
 export const EMPTY_ESTABLISHMENT: EstablishmentValues = {
   nameFr: '',

@@ -19,13 +19,15 @@ describe('proxy.ts matcher', () => {
     '/_next/image?url=x',
     '/auth/login',
     '/auth/callback?code=x',
+    '/bff/family-lookups',
+    '/bff/families?q=ben',
     '/favicon.ico',
     '/logo.png',
     '/fonts/inter.woff2',
     '/robots.txt',
     '/sitemap.xml',
     '/site.webmanifest',
-  ])('skips static or auth path %s', (url) => {
+  ])('skips static, auth or BFF path %s', (url) => {
     expect(matches(url)).toBe(false);
   });
 });

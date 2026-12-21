@@ -11,6 +11,8 @@ import org.jspecify.annotations.Nullable;
  * @param action dotted code such as {@code organization.created}
  * @param tenantId organization concerned (for {@code organization.*} the organization itself)
  * @param targetType upper snake case, e.g. {@code ORGANIZATION}
+ * @param contextType aggregate the target belongs to (F-102, ADR-0010 amendment), e.g. {@code FAMILY} for
+ *     a guardian; set together with {@code contextId}
  * @param reason developer-written constant (no personal data by review rule), max 200 chars
  * @param errorCode ProblemDetail {@code code} for {@code denied}/{@code error}; never an exception message
  */
@@ -19,6 +21,8 @@ public record AuditEntry(
         @Nullable UUID tenantId,
         @Nullable String targetType,
         @Nullable UUID targetId,
+        @Nullable String contextType,
+        @Nullable UUID contextId,
         AuditOutcome outcome,
         @Nullable String reason,
         @Nullable String errorCode) {
@@ -42,6 +46,12 @@ public record AuditEntry(
                         || !TARGET_TYPE.matcher(targetType).matches())) {
             throw new IllegalArgumentException("Invalid audit target type");
         }
+        if ((contextType == null) != (contextId == null)
+                || (contextType != null
+                        && (contextType.length() > MAX_TARGET_TYPE
+                                || !TARGET_TYPE.matcher(contextType).matches()))) {
+            throw new IllegalArgumentException("Invalid audit context");
+        }
         if (outcome == null) {
             throw new IllegalArgumentException("Audit outcome is required");
         }
@@ -61,12 +71,26 @@ public record AuditEntry(
 
     /** Same entry with another outcome and error code (failure events of {@link AuditLog#guard}). */
     public AuditEntry withOutcome(AuditOutcome newOutcome, @Nullable String newErrorCode) {
-        return new AuditEntry(action, tenantId, targetType, targetId, newOutcome, reason, newErrorCode);
+        return new AuditEntry(
+                action, tenantId, targetType, targetId, contextType, contextId, newOutcome, reason, newErrorCode);
     }
 
     /** Same entry with another target id (known only after the action, e.g. a created row). */
     public AuditEntry withTargetId(@Nullable UUID newTargetId) {
-        return new AuditEntry(action, tenantId, targetType, newTargetId, outcome, reason, errorCode);
+        return new AuditEntry(
+                action, tenantId, targetType, newTargetId, contextType, contextId, outcome, reason, errorCode);
+    }
+
+    /** Same entry with another developer-written reason constant (no personal data). */
+    public AuditEntry withReason(@Nullable String newReason) {
+        return new AuditEntry(
+                action, tenantId, targetType, targetId, contextType, contextId, outcome, newReason, errorCode);
+    }
+
+    /** Same entry with the aggregate the target belongs to (F-102: {@code FAMILY} of a guardian). */
+    public AuditEntry withContext(String newContextType, UUID newContextId) {
+        return new AuditEntry(
+                action, tenantId, targetType, targetId, newContextType, newContextId, outcome, reason, errorCode);
     }
 
     public static final class Builder {
@@ -75,6 +99,8 @@ public record AuditEntry(
         private UUID tenantId;
         private String targetType;
         private UUID targetId;
+        private String contextType;
+        private UUID contextId;
         private AuditOutcome outcome = AuditOutcome.OK;
         private String reason;
         private String errorCode;
@@ -94,6 +120,13 @@ public record AuditEntry(
             return this;
         }
 
+        /** The aggregate the target belongs to (F-102, ADR-0010 amendment); ids only. */
+        public Builder context(String type, UUID id) {
+            this.contextType = type;
+            this.contextId = id;
+            return this;
+        }
+
         public Builder outcome(AuditOutcome value) {
             this.outcome = value;
             return this;
@@ -110,7 +143,8 @@ public record AuditEntry(
         }
 
         public AuditEntry build() {
-            return new AuditEntry(action, tenantId, targetType, targetId, outcome, reason, errorCode);
+            return new AuditEntry(
+                    action, tenantId, targetType, targetId, contextType, contextId, outcome, reason, errorCode);
         }
     }
 }

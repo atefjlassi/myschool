@@ -41,6 +41,10 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - An account with a staff role belongs to one organization only; parent/student accounts may belong to several and keep the switcher. Enforced in the database (race-safe, no cross-tenant reads) and on invitation accept, send and resend (`409 invitation.accountInOtherOrganization`).
   - Dev users: `teacher.a@`, `teacher.b@`, `parent@` replace `teacher@`.
   - **FR :** Un compte du personnel appartient à une seule école ; les parents gardent un seul compte pour toutes les écoles de leurs enfants.
+- **F-007 Branded login pages** ([#18](https://github.com/atefjlassi/myschool/pull/18); ADR-0015)
+  - Keycloak login and e-mail theme `myschool` (split layout, FR/AR with RTL, no JavaScript required, no external requests, accessible); neutral errors that never reveal whether an account exists.
+  - Themed password-reset and activation e-mails; the language chosen on the login page carries into the app, and the app language is kept in sync with Keycloak.
+  - **FR :** Nouvelles pages de connexion MySchool en français et en arabe.
 
 ### Changed
 - Frontend framework: Angular skeleton replaced by Next.js before any product feature (ADR-0007).

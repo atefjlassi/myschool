@@ -37,6 +37,20 @@ info:
     `404 establishment.notFound`. Child resources are looked up inside the path's establishment
     (and academic year): a mismatch is a `404 <entity>.notFound`.
 
+    **Record scope** (F-102, ADR-0014 §1b): an operation marked `x-record-scope: STUDENT` or
+    `x-record-scope: FAMILY` uses a flat path (`/students/{studentId}`, `/families/{familyId}`); the
+    caller's establishment scope is part of the query that loads the record. A student is visible
+    when its establishment is in the caller's read scope (`OWNER`, `DIRECTOR`, `SECRETARY`,
+    `ACCOUNTANT` grants); a family when the caller is organization-wide or one of its students
+    (archived included) is in scope. Out-of-scope, unknown and other-organization ids all answer
+    `404 student.notFound` / `family.notFound`. A visible record that the caller may not write with
+    the operation's roles answers `403 auth.forbidden`. Students outside the caller's scope shown
+    next to visible ones (siblings, family children, phone lookup, duplicates) are projected as
+    names + establishment only (`RelatedStudent.inScope = false`). An establishment id in a request
+    body is checked in the service (`403 auth.forbidden` out of scope). Documented exception:
+    `addStudentToFamily` requires the family to exist in the organization, not to be visible; its
+    scope gate is the target establishment in the body.
+
     **Errors**: RFC 9457 `application/problem+json` with a machine-readable `code`; the frontend
     translates codes, the API never returns FR/AR text.
   license:
@@ -76,6 +90,17 @@ tags:
     description: Services an establishment sells (canteen, transport…), priced later in F-104 (F-101 step 6).
   - name: setup
     description: Setup wizard progress (F-101).
+  - name: students
+    description: |
+      Students (F-102): list and search, detail, edit, archive/restore, move to another family,
+      change of establishment, delete, history. Record-scoped (`x-record-scope: STUDENT`).
+  - name: families
+    description: |
+      Families and guardians (F-102): registration (family + guardians + first student), phone
+      lookup, family detail, address, guardians, siblings, delete, history. Record-scoped
+      (`x-record-scope: FAMILY`).
+  - name: student-numbering
+    description: Matricule settings of the organization (F-102 AC-25..AC-27).
 paths:
   /api/v1/system/info:
     get:
@@ -1409,6 +1434,786 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  # ---------------------------------------------------------------- F-102 students
+  /api/v1/students:
+    get:
+      operationId: listStudents
+      summary: Students visible to the caller, searched and paginated (AC-17..AC-19, AC-36)
+      description: |
+        Scope: the caller's read scope; `establishment` narrows it (`scope ∩ {establishment}`: an
+        establishment outside the scope gives an empty page, not an error). `q` (2–100 characters)
+        matches student names FR/AR (normalized word prefixes, every token), the matricule (prefix,
+        case-insensitive) or, when it has at least 4 digits once spaces, dots, dashes and `+` are
+        removed, any guardian phone of the student's family (digits anywhere). Sort fields:
+        `lastNameFr`, `lastNameAr` (each falls back to the other script), `matricule`, `createdAt`;
+        ties by id. `planUsage` is present for an `OWNER` only. Writes no audit event (AC-32).
+      tags: [students]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      parameters:
+        - $ref: '#/components/parameters/SearchQuery'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/StudentStatusFilter'
+        - name: establishment
+          in: query
+          description: Filter on one establishment (intersected with the caller's scope).
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+        - name: sort
+          in: query
+          description: 'Sort field and direction. Fields: `lastNameFr`, `lastNameAr`, `matricule`, `createdAt`.'
+          schema:
+            type: string
+            pattern: '^(lastNameFr|lastNameAr|matricule|createdAt),(asc|desc)$'
+            default: lastNameFr,asc
+      responses:
+        '200':
+          description: A page of students
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/students/{studentId}:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+    get:
+      operationId: getStudent
+      summary: Student detail with family, guardians, siblings and allowed actions (writes `student.viewed`)
+      description: |
+        Writes one `student.viewed` audit event per call (AC-32); a `404` writes nothing. Siblings
+        outside the caller's scope are projected (`inScope = false`, names + establishment only).
+      tags: [students]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-record-scope: STUDENT
+      responses:
+        '200':
+          description: The student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateStudent
+      summary: Update a student (partial update, AC-21)
+      description: |
+        Merge semantics: an absent property is unchanged; `null` clears a nullable property. The
+        final state is validated (a complete name in at least one script). `matricule` may be sent
+        by `OWNER`/`DIRECTOR` only (`403 auth.forbidden` otherwise); `409 student.matriculeInUse`.
+        Archived students may be edited. `version` is required (`409 resource.conflict`). Audited
+        as `student.updated`.
+      tags: [students]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: STUDENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentUpdateRequest'
+      responses:
+        '200':
+          description: The updated student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteStudent
+      summary: Delete a student that nothing references (AC-23)
+      description: |
+        Refused with `409 student.inUse` when another record references the student (the UI then
+        offers to archive). Its family is deleted too when it has no other student and nothing
+        references it (`familyDeleted`). The matricule is never reissued. Audited as
+        `student.deleted` (and `family.deleted`, `guardian.deleted` when the family goes).
+      tags: [students]
+      x-roles: [OWNER, DIRECTOR]
+      x-record-scope: STUDENT
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDeletion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/students/{studentId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+    post:
+      operationId: archiveStudent
+      summary: Archive an active student (AC-22)
+      description: |
+        The student must be `ACTIVE` (`409 student.invalidStatus` otherwise). `archivedOn` is today
+        or earlier (`student.archiveDateInFuture`); `reason` is required. The matricule is kept.
+        Audited as `student.archived`.
+      tags: [students]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: STUDENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentArchiveRequest'
+      responses:
+        '200':
+          description: The archived student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/students/{studentId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+    post:
+      operationId: restoreStudent
+      summary: Restore an archived student to active (AC-22)
+      description: |
+        The student must be `ARCHIVED` (`409 student.invalidStatus` otherwise); archive date and
+        reason are cleared. Audited as `student.restored`.
+      tags: [students]
+      x-roles: [OWNER, DIRECTOR]
+      x-record-scope: STUDENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+      responses:
+        '200':
+          description: The restored student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/students/{studentId}/move-family:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+    post:
+      operationId: moveStudentToFamily
+      summary: Move a student to another family (AC-12)
+      description: |
+        The target family must be visible to the caller (`404 family.notFound` otherwise) and differ
+        from the current one (`targetFamilyId` / `validation.invalid`). The source family keeps its
+        other students; an emptied family remains. Audited as `student.movedFamily`.
+      tags: [students]
+      x-roles: [OWNER, DIRECTOR]
+      x-record-scope: STUDENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentMoveRequest'
+      responses:
+        '200':
+          description: The moved student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/students/{studentId}/change-establishment:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+    post:
+      operationId: changeStudentEstablishment
+      summary: Transfer a student to another establishment of the organization (AC-24)
+      description: |
+        The new establishment must exist in the organization (`establishmentId` /
+        `validation.invalid`) and differ from the current one. Refused with `409 student.inUse` when
+        an establishment-bound record references the student. Audited as
+        `student.establishmentChanged`.
+      tags: [students]
+      x-roles: [OWNER]
+      x-record-scope: STUDENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentEstablishmentChangeRequest'
+      responses:
+        '200':
+          description: The transferred student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/students/{studentId}/history-events:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+    get:
+      operationId: listStudentHistory
+      summary: Audit events of a student, newest first (AC-33)
+      description: |
+        Outcomes `ok` and `denied` only. The actor's display name and current roles are resolved at
+        read time; an actor with no membership in the organization is `former`. Reading the history
+        writes nothing.
+      tags: [students]
+      x-roles: [OWNER, DIRECTOR]
+      x-record-scope: STUDENT
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryEventPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------- F-102 families
+  /api/v1/families:
+    get:
+      operationId: listFamilies
+      summary: Families visible to the caller, searched and paginated (AC-20)
+      description: |
+        A family is visible to organization-wide grants and to grants covering the establishment of
+        at least one of its students (archived included). `q` (2–100 characters) matches any
+        guardian's names FR/AR (normalized word prefixes) or, with at least 4 digits, any guardian
+        phone. Sort fields `nameFr`, `nameAr` = the primary guardian's sort key in that script
+        (falls back to the other script). Writes no audit event.
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      parameters:
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+        - name: sort
+          in: query
+          description: 'Sort field and direction. Fields: `nameFr`, `nameAr`.'
+          schema:
+            type: string
+            pattern: '^(nameFr|nameAr),(asc|desc)$'
+            default: nameFr,asc
+      responses:
+        '200':
+          description: A page of families
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: registerFamily
+      summary: Register a family with its guardians and first student, atomically (AC-1..AC-10, AC-25)
+      description: |
+        Creates the family, 1–4 guardians (exactly one `primary`, who needs a phone) and the
+        student. `student.establishmentId` must be in the caller's write scope (`403
+        auth.forbidden`); a `student.matricule` from a `SECRETARY` is `403 auth.forbidden`. Field
+        errors use indexed paths (`guardians[0].phone`, `student.lastNameFr`). Phones already used
+        in the organization (or twice in the request) answer `409 guardian.phoneInUse` with
+        `errors[].field` = `guardians[i].phone`. A student with the same birth date and normalized
+        name (FR or AR) answers `409 student.possibleDuplicate` with `duplicates`, unless
+        `confirmDuplicate` is true. Audited as `family.created`, `guardian.created` (each) and
+        `student.created`.
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyRegistrationRequest'
+      responses:
+        '201':
+          description: Registered; the client opens the student
+          headers:
+            Location:
+              description: URL of the new student.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/StudentConflict'
+
+  /api/v1/family-lookups:
+    post:
+      operationId: lookupFamilyByPhone
+      summary: Find the family that owns a guardian phone (AC-8)
+      description: |
+        A POST so that the phone never appears in a URL. The raw phone is normalized
+        (`400 phone.invalid` otherwise). Only the active organization is searched (AC-29). When the
+        family is not visible to the caller (`visible = false`), guardian phones and emails are
+        omitted; children outside the caller's scope are projected (names + establishment). Writes
+        no audit event (AC-32). Rate-limited per user (`429 request.rateLimited`).
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyLookupRequest'
+      responses:
+        '200':
+          description: Lookup result (`found = false` when no guardian has this phone)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyLookupResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/families/{familyId}:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+    get:
+      operationId: getFamily
+      summary: Family detail with guardians, children and allowed actions (writes `family.viewed`)
+      description: |
+        Writes one `family.viewed` audit event per call (AC-32); a `404` writes nothing. Children
+        outside the caller's scope are projected (`inScope = false`).
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-record-scope: FAMILY
+      responses:
+        '200':
+          description: The family
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateFamily
+      summary: Update the household address (partial update)
+      description: |
+        `addressText: null` clears it (≤ 300 characters, `family.addressTooLong`). `version` is the
+        family's. Audited as `family.updated` (reason `address`).
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: FAMILY
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyUpdateRequest'
+      responses:
+        '200':
+          description: The updated family
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteFamily
+      summary: Delete a family with no student that nothing references (AC-23, OWNER only)
+      description: |
+        Refused with `409 family.inUse` when the family still has a student or another record
+        references it. Its guardians go with it. Audited as `family.deleted` and `guardian.deleted`.
+      tags: [families]
+      x-roles: [OWNER]
+      x-record-scope: FAMILY
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/families/{familyId}/students:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+    post:
+      operationId: addStudentToFamily
+      summary: Add a student (sibling) to an existing family (AC-8, AC-11)
+      description: |
+        Documented record-scope exception (ADR-0014 §1b): the family must exist in the organization
+        (`404 family.notFound`), it need not be visible to the caller (a family found by phone whose
+        children are all in another establishment). The scope gate is `student.establishmentId`
+        (write scope, `403 auth.forbidden`). Same student rules, duplicate check and numbering as
+        the registration. Audited as `student.created`.
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInFamilyRequest'
+      responses:
+        '201':
+          description: Created; the client opens the student
+          headers:
+            Location:
+              description: URL of the new student.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StudentConflict'
+
+  /api/v1/families/{familyId}/primary-guardian:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+    put:
+      operationId: setPrimaryGuardian
+      summary: Make another guardian of the family primary (AC-14)
+      description: |
+        The previous primary loses the flag in the same transaction. The new primary needs a phone
+        (`guardianId` / `guardian.phoneRequiredForPrimary`); a guardian of another family is
+        `404 guardian.notFound`. `version` is the family's. Audited as `family.updated` (reason
+        `primaryGuardian`).
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: FAMILY
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrimaryGuardianRequest'
+      responses:
+        '200':
+          description: The family after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/families/{familyId}/guardians:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+    post:
+      operationId: addGuardian
+      summary: Add a guardian to a family (AC-13)
+      description: |
+        A new guardian is never primary. A fifth guardian is `409 family.guardianLimit`; a phone used
+        by another guardian of the organization is `409 guardian.phoneInUse` (field `phone`).
+        Audited as `guardian.created`.
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: FAMILY
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuardianCreateRequest'
+      responses:
+        '201':
+          description: The created guardian
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guardian'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/families/{familyId}/guardians/{guardianId}:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+      - $ref: '#/components/parameters/GuardianId'
+    patch:
+      operationId: updateGuardian
+      summary: Update a guardian (partial update, AC-16, AC-21)
+      description: |
+        Merge semantics; the primary guardian's phone cannot be cleared
+        (`guardian.phoneRequiredForPrimary`); `409 guardian.phoneInUse`. `version` is the
+        guardian's. Audited as `guardian.updated`.
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: FAMILY
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuardianUpdateRequest'
+      responses:
+        '200':
+          description: The updated guardian
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guardian'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: removeGuardian
+      summary: Remove a guardian who is neither primary nor the only one (AC-15)
+      description: |
+        Refused with `409 guardian.cannotRemovePrimary` for the primary or only guardian.
+        Guardians are deleted, not archived. `version` is the guardian's. Audited as
+        `guardian.deleted`.
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: FAMILY
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/families/{familyId}/history-events:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+    get:
+      operationId: listFamilyHistory
+      summary: Audit events of a family and its guardians, newest first (AC-33)
+      description: |
+        Family events and guardian events (also of removed guardians), not the children's events.
+        Outcomes `ok` and `denied` only. Reading the history writes nothing.
+      tags: [families]
+      x-roles: [OWNER, DIRECTOR]
+      x-record-scope: FAMILY
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryEventPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------- F-102 matricule settings
+  /api/v1/student-numbering:
+    get:
+      operationId: getStudentNumbering
+      summary: Matricule settings and a preview of the next matricule (AC-27)
+      description: |
+        Defaults (no prefix, width 5, next number 1) until first changed. `nextMatricule` is the first
+        free value at the time of the call (a preview: a concurrent registration may take it).
+      tags: [student-numbering]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentNumbering'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: updateStudentNumbering
+      summary: Change the matricule prefix and width (AC-27)
+      description: |
+        Existing matricules are not changed and the number sequence continues. The width is a
+        minimum (a larger number is not truncated). `prefix` / `studentNumbering.prefixFormat`;
+        `version` (`409 resource.conflict`). Audited as `studentNumbering.updated`.
+      tags: [student-numbering]
+      x-roles: [OWNER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentNumberingUpdateRequest'
+      responses:
+        '200':
+          description: The updated settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentNumbering'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1495,6 +2300,46 @@ components:
       schema:
         type: string
         format: uuid
+    StudentId:
+      name: studentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FamilyId:
+      name: familyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    GuardianId:
+      name: guardianId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SearchQuery:
+      name: q
+      in: query
+      description: |
+        Search text (F-102). Personal data: the server never logs it; clients must not log it either.
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 100
+    ListSize:
+      name: size
+      in: query
+      description: Page size (F-102 lists default to 25).
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 25
     Version:
       name: version
       in: query
@@ -1513,7 +2358,14 @@ components:
         F-101 field codes `academicYear.labelFormat`, `academicYear.endBeforeStart`,
         `academicYear.tooLong`, `term.count`, `term.ordinal`, `term.endBeforeStart`,
         `term.outsideYear`, `term.overlap`, `catalog.unknownLevel`, `offeredLevel.sectionRequired`,
-        `offeredLevel.sectionNotAllowed`, `class.offeredLevelInvalid`), `request.malformed`.
+        `offeredLevel.sectionNotAllowed`, `class.offeredLevelInvalid`; F-102 field codes
+        `person.nameMissing`, `person.firstNameMissing`, `person.lastNameMissing`,
+        `person.latinOnly`, `person.arabicOnly`, `phone.invalid`, `email.invalid`,
+        `guardian.phoneRequiredForPrimary`, `family.primaryGuardianRequired`,
+        `family.addressTooLong`, `student.birthDateOutOfRange`, `student.matriculeFormat`,
+        `student.notesTooLong`, `student.archiveDateInFuture`, `studentNumbering.prefixFormat`;
+        F-102 field paths are indexed, e.g. `guardians[0].phone`, `student.lastNameFr`),
+        `request.malformed`, `phone.invalid` (top-level code of `lookupFamilyByPhone`).
       content:
         application/problem+json:
           schema:
@@ -1558,7 +2410,9 @@ components:
       description: |
         Resource not found. Codes: `organization.notFound`, `invitation.notFound` (also for a
         malformed invitation token), `establishment.notFound`, `academicYear.notFound`,
-        `offeredLevel.notFound`, `class.notFound`, `service.notFound`.
+        `offeredLevel.notFound`, `class.notFound`, `service.notFound`; F-102 `student.notFound`,
+        `family.notFound`, `guardian.notFound` (also for a record outside the caller's
+        establishment scope, ADR-0014 §1b).
       content:
         application/problem+json:
           schema:
@@ -1578,7 +2432,10 @@ components:
         F-101: `establishment.duplicateName`, `establishment.inUse`, `academicYear.duplicateLabel`,
         `academicYear.overlap`, `academicYear.inUse`, `offeredLevel.inUse`, `class.duplicateName`,
         `class.inUse`, `service.duplicateName`, `service.inUse`, `setup.stepIncomplete`,
-        `setup.incomplete`, `collection.limitExceeded`; `errors` may list the items concerned.
+        `setup.incomplete`, `collection.limitExceeded`. F-102: `guardian.phoneInUse`,
+        `guardian.cannotRemovePrimary`, `family.guardianLimit`, `family.inUse`,
+        `student.matriculeInUse`, `student.inUse`, `student.invalidStatus` (archive an archived
+        student, restore an active one); `errors` may list the items concerned.
       content:
         application/problem+json:
           schema:
@@ -1588,6 +2445,30 @@ components:
             title: Conflict
             status: 409
             code: organization.invalidTransition
+    StudentConflict:
+      description: |
+        Conflict when creating a student (F-102): the codes of `Conflict` (notably
+        `guardian.phoneInUse` with `errors[].field` = `guardians[i].phone`, `student.matriculeInUse`),
+        plus `student.possibleDuplicate` with `duplicates` (AC-10): repeat the request with
+        `confirmDuplicate: true` to create the student anyway.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/StudentDuplicateProblem'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            code: student.possibleDuplicate
+            duplicates:
+              - inScope: false
+                lastNameFr: Ben Salah
+                firstNameFr: Yassine
+                lastNameAr: null
+                firstNameAr: null
+                establishment:
+                  id: 0193b1c2-7a00-7000-8000-000000000502
+                  nameFr: Collège Les Oliviers
     Gone:
       description: |
         The invitation can no longer be used. Codes: `invitation.expired`, `invitation.alreadyUsed`,
@@ -1748,7 +2629,7 @@ components:
 
     CurrentUser:
       type: object
-      required: [user, activeTenant, roles, organizations]
+      required: [user, activeTenant, roles, organizations, establishments]
       properties:
         user:
           $ref: '#/components/schemas/UserProfile'
@@ -1779,6 +2660,18 @@ components:
           nullable: true
           allOf:
             - $ref: '#/components/schemas/OrganizationPlan'
+        establishments:
+          type: array
+          description: |
+            F-102: establishments of the active organization covered by the user's staff grants
+            (all of them for an organization-wide grant), oldest first; empty without an active
+            organization or without a staff grant. Drives the establishment select and the
+            "2+ establishments" display rule. Each item carries the user's staff roles in that
+            establishment (organization-wide grants count for every establishment), so a client offers
+            an establishment for an action only where one of the action's roles is present (e.g.
+            registration: `OWNER`, `DIRECTOR` or `SECRETARY`).
+          items:
+            $ref: '#/components/schemas/UserEstablishment'
 
     ActiveTenantRequest:
       type: object
@@ -3115,3 +4008,831 @@ components:
           format: uuid
           nullable: true
           description: Required for establishment steps, absent for organization steps.
+
+    # ------------------------------------------------------------ F-102 students, families, guardians
+    StudentStatus:
+      type: string
+      enum: [ACTIVE, ARCHIVED]
+      example: ACTIVE
+
+    StudentStatusFilter:
+      type: string
+      enum: [ACTIVE, ARCHIVED, ALL]
+      default: ACTIVE
+
+    Gender:
+      type: string
+      enum: [MALE, FEMALE]
+
+    GuardianRelationship:
+      type: string
+      enum: [FATHER, MOTHER, LEGAL_GUARDIAN, GRANDPARENT, OTHER]
+
+    ArchiveReason:
+      type: string
+      enum: [LEFT, TRANSFERRED, OTHER]
+
+    DocumentGap:
+      type: string
+      description: What a record lacks for official documents (AC-6); computed, never blocking.
+      enum: [NAME_FR, NAME_AR, BIRTH_DATE, GENDER]
+
+    StudentAction:
+      type: string
+      description: Actions the caller may take on a student (the server still checks every request).
+      enum: [EDIT, EDIT_MATRICULE, ARCHIVE, RESTORE, MOVE_FAMILY, CHANGE_ESTABLISHMENT, DELETE, ADD_SIBLING, VIEW_HISTORY]
+
+    FamilyAction:
+      type: string
+      description: Actions the caller may take on a family (the server still checks every request).
+      enum: [EDIT_ADDRESS, ADD_GUARDIAN, EDIT_GUARDIAN, SET_PRIMARY_GUARDIAN, REMOVE_GUARDIAN, ADD_SIBLING, DELETE, VIEW_HISTORY]
+
+    HistoryOutcome:
+      type: string
+      enum: [ok, denied]
+
+    EstablishmentRef:
+      type: object
+      description: An establishment as shown next to a record (id and names only).
+      required: [id, nameFr]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameFr:
+          type: string
+          maxLength: 200
+          example: École Les Oliviers
+        nameAr:
+          type: string
+          maxLength: 200
+          nullable: true
+          example: مدرسة الزياتين
+
+    UserEstablishment:
+      description: |
+        F-102 review: an establishment of `CurrentUser.establishments` with the current user's staff
+        roles there (from establishment-scoped grants for it and from organization-wide grants).
+      allOf:
+        - $ref: '#/components/schemas/EstablishmentRef'
+        - type: object
+          required: [roles]
+          properties:
+            roles:
+              type: array
+              description: Distinct staff roles of the user in this establishment, in `MembershipRole` order (never empty).
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/MembershipRole'
+
+    PersonNames:
+      type: object
+      description: |
+        Person names in both scripts (AC-5). Each script is complete (last and first name) or absent;
+        at least one script is complete. French: Latin letters, apostrophe, hyphen, space,
+        capitalized by the server. Arabic: Arabic letters, hyphen, space, kept as typed.
+      properties:
+        lastNameFr:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: Ben Salah
+        firstNameFr:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: Yassine
+        lastNameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: بن صالح
+        firstNameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: ياسين
+
+    PlanUsage:
+      type: object
+      description: Active students against the plan limit (AC-36, soft limit; never blocks creation).
+      required: [activeStudents, maxStudents, exceeded]
+      properties:
+        activeStudents:
+          type: integer
+          format: int32
+          example: 312
+        maxStudents:
+          type: integer
+          format: int32
+          example: 300
+        exceeded:
+          type: boolean
+
+    StudentListItem:
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [id, matricule, status, establishment, documentGaps]
+          properties:
+            id:
+              type: string
+              format: uuid
+            matricule:
+              type: string
+              example: '00001'
+            status:
+              $ref: '#/components/schemas/StudentStatus'
+            establishment:
+              $ref: '#/components/schemas/EstablishmentRef'
+            primaryGuardianPhone:
+              type: string
+              nullable: true
+              description: E.164.
+              example: '+21698123456'
+            documentGaps:
+              type: array
+              items:
+                $ref: '#/components/schemas/DocumentGap'
+
+    StudentPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentListItem'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+        planUsage:
+          description: Present for an `OWNER` only.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PlanUsage'
+
+    RelatedStudent:
+      description: |
+        A student shown next to a visible record (sibling, family child, lookup). `inScope = false`:
+        outside the caller's establishment scope, only names and establishment are given (`id`,
+        `matricule` and `status` are null).
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [inScope, establishment]
+          properties:
+            inScope:
+              type: boolean
+            id:
+              type: string
+              format: uuid
+              nullable: true
+            matricule:
+              type: string
+              nullable: true
+            status:
+              type: string
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/StudentStatus'
+            establishment:
+              $ref: '#/components/schemas/EstablishmentRef'
+
+    Guardian:
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [id, version, relationship, primary, documentGaps]
+          properties:
+            id:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              format: int64
+            relationship:
+              $ref: '#/components/schemas/GuardianRelationship'
+            phone:
+              type: string
+              nullable: true
+              description: E.164.
+              example: '+21698123456'
+            email:
+              type: string
+              nullable: true
+            primary:
+              type: boolean
+            documentGaps:
+              type: array
+              description: Only `NAME_FR` / `NAME_AR` for a guardian.
+              items:
+                $ref: '#/components/schemas/DocumentGap'
+
+    StudentFamily:
+      type: object
+      description: The family block of a student detail.
+      required: [id, version, guardians, siblings]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        addressText:
+          type: string
+          nullable: true
+        guardians:
+          type: array
+          description: Primary guardian first.
+          items:
+            $ref: '#/components/schemas/Guardian'
+        siblings:
+          type: array
+          description: The other students of the family (projected when outside the caller's scope).
+          items:
+            $ref: '#/components/schemas/RelatedStudent'
+
+    StudentDetail:
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required:
+            [id, version, matricule, status, establishment, documentGaps, family, allowedActions, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              format: int64
+            matricule:
+              type: string
+              example: '00001'
+            birthDate:
+              type: string
+              format: date
+              nullable: true
+            gender:
+              type: string
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/Gender'
+            notes:
+              type: string
+              maxLength: 500
+              nullable: true
+            status:
+              $ref: '#/components/schemas/StudentStatus'
+            archivedOn:
+              type: string
+              format: date
+              nullable: true
+            archiveReason:
+              type: string
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/ArchiveReason'
+            establishment:
+              $ref: '#/components/schemas/EstablishmentRef'
+            documentGaps:
+              type: array
+              items:
+                $ref: '#/components/schemas/DocumentGap'
+            family:
+              $ref: '#/components/schemas/StudentFamily'
+            allowedActions:
+              type: array
+              items:
+                $ref: '#/components/schemas/StudentAction'
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    FamilyGuardianSummary:
+      description: The primary guardian as shown in the family list.
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [relationship]
+          properties:
+            relationship:
+              $ref: '#/components/schemas/GuardianRelationship'
+            phone:
+              type: string
+              nullable: true
+
+    FamilyListItem:
+      type: object
+      required: [id, primaryGuardian, activeStudentCount, studentCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        primaryGuardian:
+          $ref: '#/components/schemas/FamilyGuardianSummary'
+        activeStudentCount:
+          type: integer
+          format: int32
+        studentCount:
+          type: integer
+          format: int32
+
+    FamilyPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyListItem'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    FamilyDetail:
+      type: object
+      required: [id, version, guardians, children, activeStudentCount, studentCount, allowedActions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        addressText:
+          type: string
+          nullable: true
+        guardians:
+          type: array
+          description: Primary guardian first.
+          items:
+            $ref: '#/components/schemas/Guardian'
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelatedStudent'
+        activeStudentCount:
+          type: integer
+          format: int32
+        studentCount:
+          type: integer
+          format: int32
+        allowedActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyAction'
+
+    GuardianInput:
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [relationship, primary]
+          properties:
+            relationship:
+              $ref: '#/components/schemas/GuardianRelationship'
+            phone:
+              type: string
+              maxLength: 30
+              nullable: true
+              description: Raw input; normalized to E.164 by the server (`phone.invalid`).
+              example: 98 123 456
+            email:
+              type: string
+              maxLength: 254
+              nullable: true
+              description: Lowercased by the server (`email.invalid`).
+            primary:
+              type: boolean
+
+    StudentInput:
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [establishmentId]
+          properties:
+            birthDate:
+              type: string
+              format: date
+              nullable: true
+              description: Not in the future, at most 30 years ago (`student.birthDateOutOfRange`).
+            gender:
+              type: string
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/Gender'
+            notes:
+              type: string
+              nullable: true
+              description: At most 500 characters (`student.notesTooLong`). No medical information.
+            establishmentId:
+              type: string
+              format: uuid
+            matricule:
+              type: string
+              nullable: true
+              description: |
+                `OWNER`/`DIRECTOR` only; absent = next generated matricule. `^[A-Za-z0-9/-]{1,20}$`
+                (`student.matriculeFormat`), unique in the organization, case-insensitive.
+
+    FamilyRegistrationRequest:
+      type: object
+      required: [guardians, student]
+      properties:
+        guardians:
+          type: array
+          description: 1–4 guardians, exactly one `primary` (`family.primaryGuardianRequired`).
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/GuardianInput'
+        addressText:
+          type: string
+          nullable: true
+          description: Household address, at most 300 characters (`family.addressTooLong`).
+        student:
+          $ref: '#/components/schemas/StudentInput'
+        confirmDuplicate:
+          type: boolean
+          default: false
+          description: Create the student even if `student.possibleDuplicate` was answered.
+
+    StudentInFamilyRequest:
+      type: object
+      required: [student]
+      properties:
+        student:
+          $ref: '#/components/schemas/StudentInput'
+        confirmDuplicate:
+          type: boolean
+          default: false
+
+    StudentCreated:
+      type: object
+      required: [studentId, familyId, matricule]
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        familyId:
+          type: string
+          format: uuid
+        matricule:
+          type: string
+          example: '00013'
+
+    StudentUpdateRequest:
+      type: object
+      description: Partial update; absent = unchanged, `null` clears a nullable property.
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        lastNameFr:
+          type: string
+          maxLength: 100
+          nullable: true
+        firstNameFr:
+          type: string
+          maxLength: 100
+          nullable: true
+        lastNameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+        firstNameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Gender'
+        notes:
+          type: string
+          nullable: true
+        matricule:
+          type: string
+          description: '`OWNER`/`DIRECTOR` only; cannot be cleared.'
+
+    StudentArchiveRequest:
+      type: object
+      required: [version, archivedOn, reason]
+      properties:
+        version:
+          type: integer
+          format: int64
+        archivedOn:
+          type: string
+          format: date
+        reason:
+          $ref: '#/components/schemas/ArchiveReason'
+
+    VersionRequest:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+
+    StudentMoveRequest:
+      type: object
+      required: [version, targetFamilyId]
+      properties:
+        version:
+          type: integer
+          format: int64
+        targetFamilyId:
+          type: string
+          format: uuid
+
+    StudentEstablishmentChangeRequest:
+      type: object
+      required: [version, establishmentId]
+      properties:
+        version:
+          type: integer
+          format: int64
+        establishmentId:
+          type: string
+          format: uuid
+
+    StudentDeletion:
+      type: object
+      required: [familyDeleted]
+      properties:
+        familyDeleted:
+          type: boolean
+          description: True when the student's family had no other student and was deleted too.
+
+    FamilyUpdateRequest:
+      type: object
+      description: 'Partial update; `addressText: null` clears it.'
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        addressText:
+          type: string
+          nullable: true
+
+    PrimaryGuardianRequest:
+      type: object
+      required: [version, guardianId]
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The family's version.
+        guardianId:
+          type: string
+          format: uuid
+
+    GuardianCreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [relationship]
+          properties:
+            relationship:
+              $ref: '#/components/schemas/GuardianRelationship'
+            phone:
+              type: string
+              maxLength: 30
+              nullable: true
+            email:
+              type: string
+              maxLength: 254
+              nullable: true
+
+    GuardianUpdateRequest:
+      type: object
+      description: Partial update; absent = unchanged, `null` clears a nullable property.
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        lastNameFr:
+          type: string
+          maxLength: 100
+          nullable: true
+        firstNameFr:
+          type: string
+          maxLength: 100
+          nullable: true
+        lastNameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+        firstNameAr:
+          type: string
+          maxLength: 100
+          nullable: true
+        relationship:
+          $ref: '#/components/schemas/GuardianRelationship'
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        email:
+          type: string
+          maxLength: 254
+          nullable: true
+
+    FamilyLookupRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+          description: Raw phone as typed; normalized by the server.
+
+    FamilyLookupGuardian:
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [relationship, primary]
+          properties:
+            relationship:
+              $ref: '#/components/schemas/GuardianRelationship'
+            primary:
+              type: boolean
+            phone:
+              type: string
+              nullable: true
+              description: Null when the family is not visible to the caller.
+            email:
+              type: string
+              nullable: true
+              description: Null when the family is not visible to the caller.
+
+    FamilyLookupFamily:
+      type: object
+      required: [id, visible, guardians, children]
+      properties:
+        id:
+          type: string
+          format: uuid
+        visible:
+          type: boolean
+          description: True when the caller may open the family (one of its students is in scope).
+        guardians:
+          type: array
+          description: Primary guardian first.
+          items:
+            $ref: '#/components/schemas/FamilyLookupGuardian'
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelatedStudent'
+
+    FamilyLookupResult:
+      type: object
+      required: [found]
+      properties:
+        found:
+          type: boolean
+        family:
+          description: Present when `found`.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/FamilyLookupFamily'
+
+    DuplicateStudent:
+      description: A possible duplicate (AC-10); out of scope = names + establishment only.
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [inScope, establishment]
+          properties:
+            inScope:
+              type: boolean
+            id:
+              type: string
+              format: uuid
+              nullable: true
+            matricule:
+              type: string
+              nullable: true
+            birthDate:
+              type: string
+              format: date
+              nullable: true
+            establishment:
+              $ref: '#/components/schemas/EstablishmentRef'
+
+    StudentDuplicateProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+        - type: object
+          properties:
+            duplicates:
+              type: array
+              description: Present only for `student.possibleDuplicate`.
+              items:
+                $ref: '#/components/schemas/DuplicateStudent'
+
+    HistoryActor:
+      type: object
+      required: [roles, former]
+      properties:
+        userId:
+          type: string
+          format: uuid
+          nullable: true
+        displayName:
+          type: string
+          nullable: true
+          description: Resolved at read time; null when `former`.
+        roles:
+          type: array
+          description: Current roles in the organization (not the roles at the time of the event).
+          items:
+            $ref: '#/components/schemas/MembershipRole'
+        former:
+          type: boolean
+          description: The actor has no membership row in the organization (or is the system).
+
+    HistoryEvent:
+      type: object
+      required: [occurredAt, action, outcome, targetType, actor]
+      properties:
+        occurredAt:
+          type: string
+          format: date-time
+        action:
+          type: string
+          example: student.viewed
+        outcome:
+          $ref: '#/components/schemas/HistoryOutcome'
+        targetType:
+          type: string
+          example: STUDENT
+        actor:
+          $ref: '#/components/schemas/HistoryActor'
+
+    HistoryEventPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryEvent'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    StudentNumbering:
+      type: object
+      required: [prefix, width, nextNumber, nextMatricule, version]
+      properties:
+        prefix:
+          type: string
+          example: OL-
+        width:
+          type: integer
+          format: int32
+          description: Minimum number of digits (zero-padded).
+          example: 5
+        nextNumber:
+          type: integer
+          format: int64
+          example: 13
+        nextMatricule:
+          type: string
+          example: OL-00013
+        version:
+          type: integer
+          format: int64
+
+    StudentNumberingUpdateRequest:
+      type: object
+      required: [prefix, width, version]
+      properties:
+        prefix:
+          type: string
+          description: 0–6 characters `A-Z`, `0-9`, `-` (`studentNumbering.prefixFormat`).
+          maxLength: 6
+        width:
+          type: integer
+          format: int32
+          minimum: 4
+          maximum: 8
+        version:
+          type: integer
+          format: int64

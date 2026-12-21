@@ -49,13 +49,14 @@ class AuditEntryTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    // AC-17 (AuditNoPii): the only String components are action, targetType, reason, errorCode
+    // AC-17 (AuditNoPii): the only String components are action, targetType, reason, errorCode, and the F-102
+    // contextType (a code, validated like targetType)
     @Test
     void auditEntry_stringComponents_onlyCodesAndReason() {
         assertThat(Arrays.stream(AuditEntry.class.getRecordComponents())
                         .filter(component -> component.getType() == String.class)
                         .map(RecordComponent::getName))
-                .containsExactlyInAnyOrder("action", "targetType", "reason", "errorCode");
+                .containsExactlyInAnyOrder("action", "targetType", "contextType", "reason", "errorCode");
     }
 
     // AC-19: failure mapping of guard
@@ -86,5 +87,38 @@ class AuditEntryTest {
         assertThat(AuditLog.failure(template, new IllegalStateException("owner@example.tn")))
                 .extracting(AuditEntry::outcome, AuditEntry::errorCode)
                 .containsExactly(AuditOutcome.ERROR, "server.error");
+    }
+
+    // F-102 design 3.5 (ADR-0010 amendment): context = the aggregate of the target, ids and codes only,
+    // type and id together; kept by withOutcome/withTargetId
+    @Test
+    void context_typeAndId_validatedAndKept() {
+        UUID family = UUID.randomUUID();
+        AuditEntry entry = AuditEntry.builder("guardian.deleted")
+                .target("GUARDIAN", UUID.randomUUID())
+                .context("FAMILY", family)
+                .build();
+
+        assertThat(entry.contextType()).isEqualTo("FAMILY");
+        assertThat(entry.withOutcome(AuditOutcome.DENIED, "auth.forbidden").contextId())
+                .isEqualTo(family);
+        assertThat(entry.withTargetId(null).contextId()).isEqualTo(family);
+        assertThat(AuditEntry.builder("family.viewed")
+                        .build()
+                        .withContext("FAMILY", family)
+                        .contextType())
+                .isEqualTo("FAMILY");
+        assertThatThrownBy(() -> AuditEntry.builder("guardian.deleted")
+                        .context("FAMILY", null)
+                        .build())
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AuditEntry.builder("guardian.deleted")
+                        .context(null, family)
+                        .build())
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AuditEntry.builder("guardian.deleted")
+                        .context("Famille Ben Salah", family)
+                        .build())
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

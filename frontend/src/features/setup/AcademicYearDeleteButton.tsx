@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { deleteAcademicYear } from './actions';
-import { FormFeedback } from './FormFeedback';
+import { FormFeedback } from '@/components/FormFeedback';
 import type { AcademicYear } from './types';
 import { useSetupAction } from './use-setup-action';
 

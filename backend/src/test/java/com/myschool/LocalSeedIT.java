@@ -2,6 +2,8 @@ package com.myschool;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myschool.student.PersonNames;
+import com.myschool.student.internal.domain.NameNormalizer;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
 import java.io.IOException;
@@ -159,6 +161,74 @@ class LocalSeedIT {
                 "setup_progress")) {
             assertThat(countFor(table, ORG_B)).as(table).isZero();
         }
+    }
+
+    // F-102 design 3.6 (Gate 2 Q9): prototype sample in Les Oliviers (10 families, 12 guardians, 12 students
+    // 00001..00012 with 2 archived, next matricule 00013); El Amal has none
+    @Test
+    void seed_f102_orgASampleOrgBEmpty() {
+        assertThat(countFor("family", ORG_A)).isEqualTo(10);
+        assertThat(countFor("guardian", ORG_A)).isEqualTo(12);
+        assertThat(countFor("student", ORG_A)).isEqualTo(12);
+        assertThat(countFor("used_matricule", ORG_A)).isEqualTo(12);
+        assertThat(fixture.asOwner(() -> fixture.owner()
+                        .sql("SELECT count(*) FROM student WHERE tenant_id = ?::uuid AND status = 'ARCHIVED'")
+                        .param(ORG_A)
+                        .query(Long.class)
+                        .single()))
+                .isEqualTo(2);
+        assertThat(fixture.asOwner(() -> fixture.owner()
+                        .sql("SELECT prefix || ':' || width || ':' || next_number FROM student_numbering"
+                                + " WHERE tenant_id = ?::uuid")
+                        .param(ORG_A)
+                        .query(String.class)
+                        .single()))
+                .isEqualTo(":5:13");
+        for (String table : List.of("family", "guardian", "student", "student_numbering", "used_matricule")) {
+            assertThat(countFor(table, ORG_B)).as(table).isZero();
+        }
+    }
+
+    // F-102 design 4.3: the seed's SQL folding produces exactly NameNormalizer's derived columns
+    @Test
+    void seed_f102_derivedNameColumnsMatchNameNormalizer() {
+        List<Map<String, Object>> students = fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT * FROM student WHERE tenant_id = ?::uuid")
+                .param(ORG_A)
+                .query()
+                .listOfRows());
+        List<Map<String, Object>> guardians = fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT * FROM guardian WHERE tenant_id = ?::uuid")
+                .param(ORG_A)
+                .query()
+                .listOfRows());
+
+        assertThat(students).hasSize(12).allSatisfy(row -> {
+            PersonNames names = names(row);
+            assertThat(row.get("search_text")).isEqualTo(NameNormalizer.searchText(names));
+            assertThat(row.get("name_key_fr"))
+                    .isEqualTo(NameNormalizer.nameKey(names.lastNameFr(), names.firstNameFr()));
+            assertThat(row.get("name_key_ar"))
+                    .isEqualTo(NameNormalizer.nameKey(names.lastNameAr(), names.firstNameAr()));
+            assertThat(row.get("sort_key_fr"))
+                    .isEqualTo(NameNormalizer.sortKey(names.lastNameFr(), names.firstNameFr()));
+            assertThat(row.get("sort_key_ar"))
+                    .isEqualTo(NameNormalizer.sortKey(names.lastNameAr(), names.firstNameAr()));
+        });
+        assertThat(guardians).hasSize(12).allSatisfy(row -> {
+            PersonNames names = names(row);
+            assertThat(row.get("search_text")).isEqualTo(NameNormalizer.searchText(names));
+            assertThat(row.get("sort_key_ar"))
+                    .isEqualTo(NameNormalizer.sortKey(names.lastNameAr(), names.firstNameAr()));
+        });
+    }
+
+    private static PersonNames names(Map<String, Object> row) {
+        return new PersonNames(
+                (String) row.get("last_name_fr"),
+                (String) row.get("first_name_fr"),
+                (String) row.get("last_name_ar"),
+                (String) row.get("first_name_ar"));
     }
 
     private long countFor(String table, String tenantId) {

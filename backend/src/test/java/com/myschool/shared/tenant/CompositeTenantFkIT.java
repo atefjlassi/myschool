@@ -72,7 +72,11 @@ class CompositeTenantFkIT {
                         "fk_school_class_offered_level",
                         "fk_school_class_academic_year",
                         "fk_school_service_establishment",
-                        "fk_setup_progress_establishment");
+                        "fk_setup_progress_establishment",
+                        // F-102
+                        "fk_guardian_family",
+                        "fk_student_family",
+                        "fk_student_establishment");
         assertThat(foreignKeys)
                 .allSatisfy(row -> assertThat(row)
                         .as(row.get("conname") + " " + row.get("child") + " -> " + row.get("parent"))
@@ -106,6 +110,38 @@ class CompositeTenantFkIT {
                         + " VALUES (?, '" + ESTABLISHMENT_A1 + "', '" + b.yearId() + "', ?, 'X1')",
                 ORG_A,
                 b.offeredLevelId());
+    }
+
+    // F-102 AC-29: a guardian or student of A cannot reference B's family, a student of A cannot be kept in
+    // B's establishment (owner connection with the RLS bypass: only the composite FKs stop it)
+    @Test
+    void insert_f102ReferenceToOtherTenantsParent_foreignKeyViolation() {
+        UUID familyB = UUID.randomUUID();
+        fixture.asOwner(() -> fixture.owner()
+                .sql("INSERT INTO family (id, tenant_id) VALUES (?, ?);"
+                        + " INSERT INTO guardian (tenant_id, family_id, last_name_fr, first_name_fr, relationship,"
+                        + " phone, is_primary, search_text, name_norm_version)"
+                        + " VALUES (?, ?, 'Beta', 'Parent', 'MOTHER', '+21620009001', true, ' beta parent ', 1)")
+                .params(familyB, ORG_B, ORG_B, familyB)
+                .update());
+
+        assertForeignKeyViolation(
+                "INSERT INTO guardian (tenant_id, family_id, last_name_fr, first_name_fr, relationship,"
+                        + " search_text, name_norm_version) VALUES (?, ?, 'X', 'Y', 'OTHER', ' x y ', 1)",
+                ORG_A,
+                familyB);
+        assertForeignKeyViolation(
+                "INSERT INTO student (tenant_id, family_id, establishment_id, matricule, last_name_fr,"
+                        + " first_name_fr, search_text, name_norm_version)"
+                        + " VALUES (?, ?, '" + ESTABLISHMENT_A1 + "', 'X1', 'X', 'Y', ' x y ', 1)",
+                ORG_A,
+                familyB);
+        assertForeignKeyViolation(
+                "INSERT INTO student (tenant_id, family_id, establishment_id, matricule, last_name_fr,"
+                        + " first_name_fr, search_text, name_norm_version)"
+                        + " VALUES (?, '" + familyB + "', ?, 'X2', 'X', 'Y', ' x y ', 1)",
+                ORG_B,
+                ESTABLISHMENT_A1);
     }
 
     private void assertForeignKeyViolation(String sql, UUID tenantId, UUID foreignId) {

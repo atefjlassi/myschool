@@ -23,9 +23,9 @@ import {
 import type { deleteOfferedLevel, updateOfferedLevel } from './actions';
 import { ActiveBadge } from './ActiveBadge';
 import { label } from './catalog-label';
-import { FieldErrorText } from './FieldText';
-import { FormFeedback } from './FormFeedback';
-import { InUseDialog } from './InUseDialog';
+import { FieldErrorText } from '@/components/FieldText';
+import { FormFeedback } from '@/components/FormFeedback';
+import { InUseDialog } from '@/components/InUseDialog';
 import type { OfferedLevel } from './types';
 import { useSetupAction } from './use-setup-action';
 

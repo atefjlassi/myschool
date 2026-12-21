@@ -1,6 +1,7 @@
 package com.myschool.identity.internal.service;
 
 import com.myschool.identity.internal.domain.AppUser;
+import com.myschool.platform.EstablishmentSummary;
 import com.myschool.platform.OrganizationPlan;
 import com.myschool.platform.OrganizationSummary;
 import com.myschool.shared.security.Role;
@@ -14,4 +15,14 @@ public record CurrentUserView(
         List<Role> roles,
         List<OrganizationSummary> organizations,
         boolean platformAdmin,
-        @Nullable OrganizationPlan activeTenantPlan) {}
+        @Nullable OrganizationPlan activeTenantPlan,
+        List<UserEstablishment> establishments) {
+
+    /** An establishment the user may work in, with their staff roles there (never empty). */
+    public record UserEstablishment(EstablishmentSummary establishment, List<Role> roles) {
+
+        public UserEstablishment {
+            roles = List.copyOf(roles);
+        }
+    }
+}

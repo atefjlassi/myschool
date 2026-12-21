@@ -9,11 +9,11 @@ import { NativeSelect } from '@/components/ui/native-select';
 import type { saveAcademicYear } from './actions';
 import { nameOf } from './catalog-label';
 import { defaultYearDates, defaultYearLabel } from './current-year';
-import { FieldErrorText, FieldText } from './FieldText';
-import { FormFeedback } from './FormFeedback';
+import { FieldErrorText, FieldText } from '@/components/FieldText';
+import { FormFeedback } from '@/components/FormFeedback';
 import { type AcademicYearValues, TERMS_PER_YEAR } from './schemas';
 import type { AcademicYear } from './types';
-import { draftKey, useFormDraft } from './use-form-draft';
+import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { useSetupAction } from './use-setup-action';
 import { WizardNav } from './WizardNav';
 

@@ -15,6 +15,8 @@ public record AuditRecord(
         String action,
         @Nullable String targetType,
         @Nullable UUID targetId,
+        @Nullable String contextType,
+        @Nullable UUID contextId,
         AuditOutcome outcome,
         @Nullable String reason,
         @Nullable String errorCode,

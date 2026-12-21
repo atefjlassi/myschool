@@ -1,7 +1,9 @@
 package com.myschool.shared.audit;
 
 import static com.myschool.testsupport.TenantFixture.ORG_A;
+import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.OWNER_A;
+import static com.myschool.testsupport.TenantFixture.OWNER_B;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -111,12 +113,21 @@ class AuditAppendOnlyIT {
                 .isTrue();
     }
 
-    // AC-18 / AC-21: INSERT works from a tenant scope; SELECT only under platform scope
+    // AC-18 / AC-21: INSERT works from a tenant scope; SELECT under platform scope. F-102 (ADR-0010
+    // amendment, audit_tenant_read): a tenant reads its own non-platform rows, another tenant or no scope
+    // reads nothing
     @Test
-    void select_tenantScopeSeesNothing_platformScopeSeesRows() {
+    void select_ownTenantSeesOwnRows_otherTenantNothing_platformScopeSeesRows() {
         long inTenant = fixture.asTenant(
                 ORG_A,
                 OWNER_A,
+                () -> jdbcClient
+                        .sql("SELECT count(*) FROM audit_event")
+                        .query(Long.class)
+                        .single());
+        long otherTenant = fixture.asTenant(
+                ORG_B,
+                OWNER_B,
                 () -> jdbcClient
                         .sql("SELECT count(*) FROM audit_event")
                         .query(Long.class)
@@ -132,7 +143,8 @@ class AuditAppendOnlyIT {
                         .query(Long.class)
                         .single());
 
-        assertThat(inTenant).isZero();
+        assertThat(inTenant).isEqualTo(1);
+        assertThat(otherTenant).isZero();
         assertThat(withoutScope).isZero();
         assertThat(asPlatform).isEqualTo(1);
         assertThat(fixture.auditRows("organization.updated").getFirst().get("id"))

@@ -30,6 +30,7 @@
   "nav": {
     "home": "Accueil",
     "students": "Élèves",
+    "families": "Familles",
     "classes": "Classes",
     "payments": "Paiements",
     "grades": "Notes",
@@ -75,7 +76,8 @@
         "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
         "forbidden": "Vous n'avez pas les droits nécessaires pour cette action.",
         "providerUnavailable": "Le service de connexion est indisponible. Réessayez dans quelques instants.",
-        "loginFailed": "La connexion a échoué. Réessayez."
+        "loginFailed": "La connexion a échoué. Réessayez.",
+        "sessionExpired": "Session expirée, reconnectez-vous."
       },
       "tenant": {
         "missing": "Aucune organisation active.",
@@ -149,6 +151,27 @@
       },
       "collection": {
         "limitExceeded": "Le nombre maximal est atteint."
+      },
+      "student": {
+        "notFound": "Élève introuvable.",
+        "possibleDuplicate": "Un élève avec le même nom et la même date de naissance existe déjà.",
+        "matriculeInUse": "Ce matricule est déjà utilisé.",
+        "inUse": "Cet élève est déjà lié à d'autres données (inscription en classe, paiements…). Archivez-le à la place.",
+        "invalidStatus": "Ces données ont été modifiées entre-temps. La page a été rechargée : vérifiez puis recommencez.",
+        "birthDateOutOfRange": "La date doit être passée et dater de moins de 30 ans."
+      },
+      "family": {
+        "notFound": "Famille introuvable.",
+        "guardianLimit": "Cette famille a déjà 4 tuteurs, le maximum. Retirez-en un pour en ajouter un autre.",
+        "inUse": "Cette famille est liée à d'autres données (paiements…) : elle ne peut pas être supprimée."
+      },
+      "guardian": {
+        "notFound": "Tuteur introuvable.",
+        "phoneInUse": "Ce numéro est déjà utilisé par un autre tuteur.",
+        "cannotRemovePrimary": "Le tuteur principal ne peut pas être retiré. Choisissez d'abord un autre tuteur principal."
+      },
+      "phone": {
+        "invalid": "Numéro invalide : 8 chiffres, ou l'indicatif du pays pour un numéro étranger."
       }
     },
     "fields": {
@@ -188,6 +211,37 @@
         "tooLong": "Nom de classe trop long (30 caractères au plus).",
         "format": "Lettres, chiffres, espace, point, tiret ou barre uniquement.",
         "count": "Entre 0 et 30 classes."
+      },
+      "person": {
+        "nameMissing": "Saisissez le nom et le prénom, en français ou en arabe.",
+        "firstNameMissing": "Saisissez aussi le prénom.",
+        "lastNameMissing": "Saisissez aussi le nom.",
+        "latinOnly": "Lettres latines uniquement (accents, apostrophe, tiret et espace acceptés).",
+        "arabicOnly": "Lettres arabes uniquement (tiret et espace acceptés)."
+      },
+      "phone": {
+        "invalid": "Numéro invalide : 8 chiffres, ou l'indicatif du pays pour un numéro étranger."
+      },
+      "email": {
+        "invalid": "Adresse e-mail invalide."
+      },
+      "guardian": {
+        "phoneRequiredForPrimary": "Le tuteur principal doit avoir un téléphone.",
+        "phoneInUse": "Ce numéro est déjà utilisé par un autre tuteur."
+      },
+      "family": {
+        "primaryGuardianRequired": "Choisissez le tuteur principal.",
+        "addressTooLong": "300 caractères au plus."
+      },
+      "student": {
+        "birthDateOutOfRange": "La date doit être passée et dater de moins de 30 ans.",
+        "matriculeFormat": "1 à 20 caractères : lettres, chiffres, « / » ou « - ».",
+        "matriculeInUse": "Ce matricule est déjà utilisé.",
+        "notesTooLong": "500 caractères au plus.",
+        "archiveDateInFuture": "La date ne peut pas être dans le futur."
+      },
+      "studentNumbering": {
+        "prefixFormat": "Lettres majuscules, chiffres ou tiret uniquement, 6 au plus."
       }
     }
   },
@@ -493,7 +547,8 @@
     "title": "Paramètres",
     "tabs": {
       "organization": "Organisation",
-      "establishments": "Établissements"
+      "establishments": "Établissements",
+      "matricules": "Matricules"
     },
     "establishmentTabs": "Paramètres de l'établissement",
     "overview": "Aperçu",
@@ -501,5 +556,355 @@
     "years": "Années scolaires",
     "newYear": "Nouvelle année",
     "noYear": "Aucune année scolaire pour cet établissement. Créez-en une d'abord."
+  },
+  "students": {
+    "common": {
+      "readOnly": "Consultation seule",
+      "optional": "facultatif",
+      "choose": "Choisir…",
+      "notProvided": "Non renseigné",
+      "retry": "Réessayer",
+      "prev": "Précédent",
+      "next": "Suivant",
+      "pagination": "Pagination",
+      "range": "{from}–{to} sur {total}",
+      "close": "Fermer",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "edit": "Modifier",
+      "saved": "Enregistré.",
+      "fixErrors": "Corrigez les champs signalés puis recommencez.",
+      "counter": "{n}/{max}",
+      "none": "—",
+      "sessionExpired": "Session expirée, reconnectez-vous."
+    },
+    "name": {
+      "onlyFr": "en français",
+      "onlyAr": "en arabe"
+    },
+    "familyName": "Famille {name}",
+    "status": {
+      "ACTIVE": "Actif",
+      "ARCHIVED": "Archivé"
+    },
+    "badge": {
+      "incomplete": "Incomplet",
+      "incompleteSr": "Fiche incomplète pour les documents officiels",
+      "primary": "Tuteur principal",
+      "otherEst": "Autre établissement",
+      "matricule": "Matricule {mat}",
+      "activeChildren": "Enfants actifs {n}"
+    },
+    "rel": {
+      "FATHER": "Père",
+      "MOTHER": "Mère",
+      "LEGAL_GUARDIAN": "Tuteur légal",
+      "GRANDPARENT": "Grand-parent",
+      "OTHER": "Autre"
+    },
+    "gender": {
+      "MALE": "Garçon",
+      "FEMALE": "Fille"
+    },
+    "reason": {
+      "LEFT": "Départ",
+      "TRANSFERRED": "Transfert vers une autre école",
+      "OTHER": "Autre"
+    },
+    "list": {
+      "title": "Élèves",
+      "new": "Nouvelle inscription",
+      "searchLabel": "Rechercher un élève",
+      "searchPlaceholder": "Nom (français ou arabe), matricule ou téléphone",
+      "searchMin": "Saisissez au moins 2 caractères.",
+      "filterStatus": "Statut",
+      "filterActive": "Actifs",
+      "filterArchived": "Archivés",
+      "filterAll": "Tous",
+      "filterEstablishment": "Établissement",
+      "allEstablishments": "Tous les établissements",
+      "colMatricule": "Matricule",
+      "colName": "Élève",
+      "colEstablishment": "Établissement",
+      "colGuardianPhone": "Téléphone du tuteur principal",
+      "archivedInfo": "Élèves archivés : ils gardent leur matricule et ne sont plus comptés comme actifs.",
+      "emptyTitle": "Aucun élève pour le moment",
+      "emptyBody": "Inscrivez votre premier élève avec ses parents, ou importez votre liste depuis Excel.",
+      "emptyImport": "Importer depuis Excel",
+      "soon": "Bientôt",
+      "emptyMatricules": "Avant de commencer, vous pouvez choisir le format des matricules.",
+      "emptyMatriculesLink": "Paramètres → Matricules",
+      "emptyReadOnly": "Les élèves apparaîtront ici dès qu'ils seront inscrits par le secrétariat.",
+      "noResultTitle": "Aucun élève trouvé",
+      "noResultBody": "Aucun résultat pour « {q} ». Essayez le nom dans l'autre langue, le matricule ou 4 chiffres du téléphone.",
+      "noResultFiltered": "Aucun élève ne correspond à ces filtres.",
+      "noResultClear": "Effacer la recherche",
+      "noResultSearchAll": "Chercher aussi parmi les archivés",
+      "loadError": "Impossible de charger la liste des élèves.",
+      "planLimit": "Votre organisation compte {count} élèves actifs, au-delà des {max} prévus par votre abonnement. Vous pouvez continuer à inscrire des élèves ; contactez MySchool pour adapter votre abonnement.",
+      "deleted": "Fiche supprimée."
+    },
+    "families": {
+      "title": "Familles",
+      "subtitle": "Une famille regroupe les frères et sœurs et leurs tuteurs. C'est elle qui est facturée.",
+      "searchLabel": "Rechercher une famille",
+      "searchPlaceholder": "Nom ou téléphone d'un tuteur",
+      "colFamily": "Famille",
+      "colPrimary": "Tuteur principal",
+      "colPhone": "Téléphone",
+      "colChildren": "Enfants actifs",
+      "emptyTitle": "Aucune famille pour le moment",
+      "emptyBody": "Une famille est créée avec la première inscription de ses enfants.",
+      "noResult": "Aucune famille ne correspond à « {q} ».",
+      "loadError": "Impossible de charger la liste des familles.",
+      "deleted": "Famille supprimée."
+    },
+    "reg": {
+      "title": "Nouvelle inscription",
+      "subtitle": "Créez la famille, ses tuteurs et le premier élève en une seule fois.",
+      "titleSibling": "Nouvel élève dans la {family}",
+      "subtitleSibling": "L'élève rejoint une famille existante : frères, sœurs et tuteurs sont déjà enregistrés.",
+      "sectionGuardians": "Tuteurs",
+      "sectionGuardiansHelp": "Commencez par le téléphone : si la famille est déjà connue, MySchool vous la propose.",
+      "sectionFamily": "Famille",
+      "sectionStudent": "Élève",
+      "guardianN": "Tuteur {n}",
+      "primary": "Tuteur principal",
+      "primaryHelp": "Payeur sur les reçus. Son téléphone est obligatoire.",
+      "addGuardian": "Ajouter un tuteur",
+      "removeGuardian": "Retirer ce tuteur",
+      "limit": "4 tuteurs au maximum par famille.",
+      "save": "Enregistrer l'inscription",
+      "saveSibling": "Enregistrer l'élève",
+      "serverError": "L'enregistrement a échoué. Vos saisies sont conservées : réessayez dans un instant.",
+      "suspended": "Votre organisation est suspendue : consultation seule, les inscriptions sont bloquées.",
+      "backToList": "Retour à la liste des élèves",
+      "namesFr": "En français",
+      "namesAr": "En arabe"
+    },
+    "f": {
+      "phone": "Téléphone",
+      "phoneHint": "8 chiffres pour un numéro tunisien ({tn}). À l'étranger : avec l'indicatif du pays ({intl}).",
+      "phoneChecking": "Vérification du numéro…",
+      "relationship": "Lien de parenté",
+      "relationshipRequired": "Choisissez le lien de parenté.",
+      "lastNameFr": "Nom (français)",
+      "firstNameFr": "Prénom (français)",
+      "lastNameAr": "Nom (arabe)",
+      "firstNameAr": "Prénom (arabe)",
+      "namesHelp": "Nom et prénom en français, en arabe, ou les deux. Les deux sont nécessaires pour les documents officiels.",
+      "email": "E-mail",
+      "birthDate": "Date de naissance",
+      "gender": "Sexe",
+      "establishment": "Établissement",
+      "matricule": "Matricule",
+      "matriculeAuto": "Automatique (prochain : {next})",
+      "matriculeAutoSecretary": "Attribué automatiquement à l'enregistrement.",
+      "matriculeManual": "Saisir un matricule",
+      "matriculeValue": "Matricule à attribuer",
+      "matriculeHelp": "1 à 20 caractères : lettres, chiffres, « / » ou « - ».",
+      "matriculeLocked": "Seuls le promoteur et le directeur peuvent modifier le matricule.",
+      "notes": "Remarques",
+      "notesHelp": "Pas d'informations médicales (santé, allergies, traitements). 500 caractères au plus.",
+      "address": "Adresse du foyer",
+      "addressHelp": "Une seule adresse pour la famille. 300 caractères au plus."
+    },
+    "known": {
+      "title": "Ce numéro appartient à la {family}",
+      "children": "Enfants :",
+      "noChild": "Aucun enfant enregistré.",
+      "add": "Ajouter l'élève à cette famille",
+      "notThis": "Ce n'est pas cette famille",
+      "discard": "Les autres tuteurs saisis ne seront pas enregistrés : vous pourrez les ajouter depuis la fiche famille.",
+      "notThisHelp": "Un numéro ne peut appartenir qu'à un seul tuteur. Vérifiez le numéro, ou laissez le téléphone vide pour un tuteur qui n'est pas principal.",
+      "rateLimited": "Trop de vérifications de numéros. Réessayez dans une minute."
+    },
+    "sib": {
+      "banner": "L'élève sera ajouté à la {family}. Les tuteurs se modifient depuis la fiche famille.",
+      "leave": "Saisir plutôt une nouvelle famille"
+    },
+    "warn": {
+      "title": "Fiche incomplète pour les documents officiels",
+      "student": "Élève : {msg}",
+      "guardian": "Tuteur {n} : {msg}",
+      "nameAr": "Nom arabe manquant.",
+      "nameFr": "Nom français manquant.",
+      "birthDate": "Date de naissance manquante.",
+      "gender": "Sexe non renseigné.",
+      "canSave": "Vous pouvez enregistrer maintenant et compléter plus tard.",
+      "complete": "Compléter"
+    },
+    "summary": {
+      "item": "{who} · {field} : {msg}",
+      "student": "Élève",
+      "family": "Famille"
+    },
+    "detail": {
+      "back": "Élèves",
+      "tabFile": "Fiche",
+      "tabHistory": "Historique",
+      "identity": "Identité",
+      "more": "Autres actions",
+      "openFamily": "Ouvrir la fiche famille",
+      "guardians": "Tuteurs",
+      "siblings": "Frères et sœurs",
+      "noSiblings": "Aucun frère ou sœur enregistré.",
+      "archivedBanner": "Élève archivé le {date}. Motif : {reason}.",
+      "archivedHelp": "Sa fiche reste consultable et garde son matricule. Il n'est plus compté parmi les élèves actifs.",
+      "saved": "Modifications enregistrées.",
+      "archived": "Élève archivé.",
+      "restored": "Élève restauré : il est de nouveau actif.",
+      "moved": "Élève déplacé vers la {family}.",
+      "estChanged": "Établissement modifié.",
+      "registered": "Inscription enregistrée. Matricule attribué : {mat}."
+    },
+    "action": {
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "addSibling": "Ajouter un frère / une sœur",
+      "moveFamily": "Changer de famille",
+      "changeEstablishment": "Changer d'établissement",
+      "delete": "Supprimer"
+    },
+    "notFound": {
+      "title": "Élève introuvable",
+      "body": "Cette fiche n'existe pas ou vous n'y avez pas accès.",
+      "familyTitle": "Famille introuvable",
+      "familyBack": "Retour à la liste des familles"
+    },
+    "dup": {
+      "title": "Doublon possible",
+      "body": "Un élève avec le même nom et la même date de naissance existe déjà. Vérifiez qu'il ne s'agit pas du même enfant.",
+      "open": "Ouvrir sa fiche",
+      "back": "Revenir au formulaire",
+      "confirm": "Ce n'est pas le même enfant : enregistrer"
+    },
+    "archive": {
+      "title": "Archiver {name} ?",
+      "body": "L'élève garde son matricule et reste consultable avec le filtre « Archivés ». Sa famille et ses tuteurs ne changent pas.",
+      "date": "Date de départ",
+      "reason": "Motif",
+      "dateRequired": "Indiquez la date.",
+      "reasonRequired": "Choisissez un motif."
+    },
+    "restore": {
+      "title": "Restaurer {name} ?",
+      "body": "L'élève redevient actif et compte de nouveau dans votre abonnement."
+    },
+    "delete": {
+      "title": "Supprimer définitivement {name} ?",
+      "body": "À utiliser seulement pour une fiche créée par erreur. Le matricule {mat} ne sera jamais réattribué.",
+      "bodyFamily": "La famille n'a pas d'autre enfant : elle sera supprimée avec ses tuteurs.",
+      "confirm": "Supprimer définitivement"
+    },
+    "inUse": {
+      "title": "Suppression impossible",
+      "student": "Cet élève est déjà lié à d'autres données (inscription en classe, paiements…). Archivez-le à la place.",
+      "family": "Cette famille est liée à d'autres données (paiements…) : elle ne peut pas être supprimée.",
+      "archive": "Archiver"
+    },
+    "move": {
+      "title": "Changer {name} de famille",
+      "body": "Pour corriger un mauvais regroupement. La famille actuelle garde ses autres enfants.",
+      "search": "Rechercher la famille de destination",
+      "searchPh": "Nom ou téléphone d'un tuteur",
+      "current": "Famille actuelle",
+      "noMatch": "Aucune famille trouvée. Vérifiez le nom ou le numéro.",
+      "children": "Enfants actifs : {n}",
+      "confirm": "Déplacer l'élève",
+      "emptyLeft": "La {family} n'aura plus d'élève. Elle est conservée et peut être supprimée depuis sa fiche.",
+      "pick": "Choisissez une famille.",
+      "searching": "Recherche…"
+    },
+    "est": {
+      "title": "Changer d'établissement",
+      "body": "{name} ne sera plus visible que par le personnel du nouvel établissement.",
+      "new": "Nouvel établissement",
+      "inUse": "Cet élève est lié à son établissement actuel (inscription en classe, paiements…) : le changement n'est pas possible."
+    },
+    "edit": {
+      "title": "Modifier l'élève",
+      "reload": "Recharger"
+    },
+    "fam": {
+      "back": "Familles",
+      "guardians": "Tuteurs ({n}/4)",
+      "addGuardian": "Ajouter un tuteur",
+      "limitReached": "Cette famille a déjà 4 tuteurs, le maximum. Retirez-en un pour en ajouter un autre.",
+      "makePrimary": "Rendre principal",
+      "makePrimaryNoPhone": "Ajoutez d'abord un téléphone à ce tuteur pour le rendre principal.",
+      "remove": "Retirer",
+      "primaryCannotRemove": "Le tuteur principal ne peut pas être retiré. Choisissez d'abord un autre tuteur principal.",
+      "children": "Enfants",
+      "noChildren": "Cette famille n'a aucun élève.",
+      "address": "Adresse du foyer",
+      "noAddress": "Aucune adresse enregistrée.",
+      "noActiveChild": "Cette famille n'a plus d'élève actif. Elle est conservée avec ses tuteurs.",
+      "noStudentInfo": "Cette famille n'a plus aucun élève. Elle peut être supprimée si elle n'est liée à aucune autre donnée.",
+      "delete": "Supprimer la famille",
+      "deleteTitle": "Supprimer la {family} ?",
+      "deleteBody": "La famille et ses tuteurs seront supprimés définitivement.",
+      "saved": "Famille mise à jour.",
+      "nameArMissing": "Nom arabe manquant",
+      "nameFrMissing": "Nom français manquant"
+    },
+    "guardian": {
+      "addTitle": "Ajouter un tuteur",
+      "editTitle": "Modifier le tuteur"
+    },
+    "primary": {
+      "title": "Rendre {name} tuteur principal ?",
+      "body": "Ce tuteur figurera comme payeur sur les reçus et sera le contact principal. {previous} reste tuteur de la famille."
+    },
+    "remove": {
+      "title": "Retirer {name} de la famille ?",
+      "body": "Ses coordonnées seront supprimées. L'action est enregistrée dans l'historique."
+    },
+    "history": {
+      "intro": "Qui a consulté ou modifié cette fiche, et quand. Les listes et les recherches ne sont pas enregistrées.",
+      "colWhen": "Date et heure",
+      "colWho": "Par",
+      "colWhat": "Action",
+      "empty": "Aucun événement pour le moment.",
+      "denied": "Refusé",
+      "former": "Ancien membre du personnel",
+      "loadError": "Impossible de charger l'historique.",
+      "unknownAction": "Autre action"
+    },
+    "audit": {
+      "student": {
+        "viewed": "A consulté la fiche",
+        "created": "A créé la fiche",
+        "updated": "A modifié la fiche",
+        "archived": "A archivé l'élève",
+        "restored": "A restauré l'élève",
+        "deleted": "A supprimé l'élève",
+        "movedFamily": "A changé l'élève de famille",
+        "establishmentChanged": "A changé l'établissement"
+      },
+      "family": {
+        "viewed": "A consulté la fiche famille",
+        "created": "A créé la famille",
+        "updated": "A modifié la famille",
+        "deleted": "A supprimé la famille"
+      },
+      "guardian": {
+        "created": "A ajouté un tuteur",
+        "updated": "A modifié un tuteur",
+        "deleted": "A retiré un tuteur"
+      }
+    },
+    "mat": {
+      "title": "Numérotation des matricules",
+      "intro": "Chaque nouvel élève reçoit le matricule suivant de l'organisation, dans tous vos établissements.",
+      "prefix": "Préfixe",
+      "prefixHelp": "0 à 6 caractères : lettres majuscules, chiffres ou tiret. Exemples : OL- ou 26.",
+      "width": "Nombre de chiffres",
+      "widthHelp": "Le numéro est complété par des zéros à gauche.",
+      "preview": "Prochain matricule",
+      "existing": "Les matricules existants ne changent pas. Un numéro déjà utilisé n'est jamais réattribué.",
+      "formatOnly": "Aperçu du format seulement : le matricule exact est attribué à l'enregistrement de l'élève."
+    }
   }
 }

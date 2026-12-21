@@ -3,7 +3,9 @@
 import { CheckCircle2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
-import type { ActionFailure } from './types';
+
+/** The failure shape of Server Actions (`errors.codes.*` code and field errors by API path). */
+export type FeedbackFailure = { code?: string; fieldErrors?: Record<string, string> };
 
 /**
  * Result of a save: the translated error code (`role="alert"`), a hint when inputs carry field
@@ -14,7 +16,7 @@ export function FormFeedback({
   saved = false,
   testId = 'form',
 }: {
-  failure: ActionFailure | null;
+  failure: FeedbackFailure | null;
   saved?: boolean;
   testId?: string;
 }) {

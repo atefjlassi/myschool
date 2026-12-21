@@ -340,7 +340,146 @@ Precondition for every F-007 scenario: the stack was recreated once after F-007 
 
 ---
 
+## F-102 — Families, students and guardians
+
+Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00001`…`00012` (`00008` Nour Dridi and `00012` Malek Chaabane archived); the next matricule is `00013`. Phones are `+216 20 000 101`…`112` (Hammami Sami: `+33600000104`). El Amal has no student. Yassine Ben Salah is `/fr/students/0193b1c2-7a00-7000-8000-000000000c01`.
+
+### MT-F102-01 — Student list, search and filters
+**Covers:** AC-17…AC-19, design §3.1 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Sidebar "Élèves" (then "Familles" just below it exists) | 10 active students sorted by last name, 25 per page; columns Matricule, Élève, Téléphone du tuteur principal; no establishment column (one establishment) |
+| 2 | Look at `00007` and `00006` | `00007` shows the Arabic name with the tag "en arabe" and an "Incomplet" badge; `00006` shows "Incomplet" |
+| 3 | Search `ياسين`, then `00009`, then `20 000 109` (with spaces), then `y` | 1 row (Yassine); 1 row (Aziz); 2 rows (Sassi children); the hint "Saisissez au moins 2 caractères." |
+| 4 | Search `Zzzz` | "Aucun élève trouvé" with "Effacer la recherche" and "Chercher aussi parmi les archivés" |
+| 5 | Statut "Archivés" | Gray note about archived students; Nour and Malek with the "Archivé" badge; the URL keeps `status=ARCHIVED`; Back restores the previous result |
+| 6 | Switch to العربية | RTL; Arabic names first, sorted by Arabic last name; Adam Mansouri shows his French name with the tag "بالفرنسية"; phones and matricules stay left-to-right |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-02 — New registration with two guardians
+**Covers:** AC-1…AC-7, AC-25, design §3.3 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Nouvelle inscription" | One page: Tuteurs (Tuteur 1, phone first), Adresse du foyer, Élève; Matricule "Automatique (prochain : 00013)" selected |
+| 2 | Tab through Tuteur 1 | Order: Téléphone → Lien de parenté → Nom/Prénom (français) → Nom/Prénom (arabe) → E-mail → Tuteur principal |
+| 3 | Leave Tuteur 1's phone empty, type a name in Arabic letters in "Nom (français)", type only "Nom" of the student, "Enregistrer l'inscription" | Red summary takes focus: "Tuteur 1 · Téléphone : Le tuteur principal doit avoir un téléphone.", the Latin-letters error, "Saisissez aussi le prénom."; typed values kept |
+| 4 | Fix: phone `55 123 456`, Mère, names FR only; "Ajouter un tuteur": Père, no phone, names FR; student names FR only, no birth date | Amber "Fiche incomplète pour les documents officiels" lists the missing Arabic names, birth date and sex, "Vous pouvez enregistrer maintenant…" |
+| 5 | Enregistrer | Lands on the student: green "Inscription enregistrée. Matricule attribué : 00013."; family card shows both guardians, the mother with "Tuteur principal" and `+216 55 123 456` |
+| 6 | Reload the form page in another tab after typing, then reload | Typed values survive a reload (draft); they are gone after a successful save and after logout |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-03 — Known phone, sibling, duplicate
+**Covers:** AC-8…AC-11, design Q18 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Nouvelle inscription, Tuteur 1 phone `20 000 101` | "Vérification du numéro…", then "Ce numéro appartient à la Famille Ben Salah" with Yassine `00001` and Mariem `00002` |
+| 2 | "Ce n'est pas cette famille" | Amber "Un numéro ne peut appartenir qu'à un seul tuteur…", focus back on the phone; saving with this number → "Ce numéro est déjà utilisé par un autre tuteur." on the phone, nothing created |
+| 3 | Retype the phone, "Ajouter l'élève à cette famille" | Title "Nouvel élève dans la Famille Ben Salah"; guardians read-only; student fields kept; button "Enregistrer l'élève" |
+| 4 | Student "Ben Salah" / "Yassine", birth date 14/03/2016, Enregistrer | Dialog "Doublon possible" listing `00001` with "Ouvrir sa fiche"; focus on "Revenir au formulaire" |
+| 5 | "Ce n'est pas le même enfant : enregistrer" | Created with the next matricule; the family card lists three children |
+| 6 | From Yassine's file, "Ajouter un frère / une sœur" | Opens the form in sibling mode for the same family |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-04 — Edit, archive, restore, delete
+**Covers:** AC-21…AC-23, design §3.4/§3.5 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open Adam Mansouri (`00006`) → "Compléter" in the amber callout | Edit dialog; type the Arabic names; save → "Modifications enregistrées.", the callout lists only what is still missing |
+| 2 | Open the same file in a second tab, edit and save there; in the first tab edit and save | Red "Ces données ont été modifiées entre-temps…" and "Recharger" |
+| 3 | "Autres actions" → Archiver; set a date in the future | "La date ne peut pas être dans le futur." |
+| 4 | Today's date, motif "Départ" | Gray banner "Élève archivé le … Motif : Départ." with "Restaurer"; not in the default list any more |
+| 5 | "Restaurer" → confirm | "Élève restauré : il est de nouveau actif." |
+| 6 | Register a throw-away student, then "Supprimer" → confirm | Back on the list with "Fiche supprimée."; its matricule is never given again (next registration gets the following number) |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-05 — Move to another family, delete the empty family
+**Covers:** AC-12, AC-23 (Gate 1b: owner only) · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open Malek Chaabane (`00012`) → "Changer de famille" | Amber "La Famille Chaabane n'aura plus d'élève…"; search `zzzz` → "Aucune famille trouvée…" |
+| 2 | Search `20 000 107`, pick Famille الزواري (Arabic-only name shown with its tag), "Déplacer l'élève" | "Élève déplacé vers la Famille …"; the family card shows the new family |
+| 3 | Familles → search `Chaabane` → open | Gray "Cette famille n'a plus aucun élève…" and "Supprimer la famille" |
+| 4 | Supprimer la famille → confirm | Back on the family list with "Famille supprimée." |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-06 — Family detail and guardians
+**Covers:** AC-13…AC-16, design §3.7 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Familles → search `Trabelsi` | One row: Famille Ben Salah, Mohamed Ben Salah (Père), `+216 20 000 101`, Enfants actifs 2 |
+| 2 | Open → "Ajouter un tuteur" with phone `20 000 103` | "Ce numéro est déjà utilisé par un autre tuteur." (no family name revealed) |
+| 3 | Same with no phone, then add a 4th guardian | "Tuteurs (4/4)"; "Ajouter un tuteur" disabled with "Cette famille a déjà 4 tuteurs, le maximum…" |
+| 4 | Guardian without phone | "Rendre principal" disabled with "Ajoutez d'abord un téléphone à ce tuteur…" |
+| 5 | Amel Trabelsi → "Rendre principal" → confirm | Title becomes "Famille Trabelsi"; Mohamed stays a guardian |
+| 6 | Remove a non-primary guardian; edit the household address with 301 characters, then a short one | Removed; "300 caractères au plus."; then saved |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-07 — Historique
+**Covers:** AC-31…AC-33, design §3.6 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open Yassine, tab "Historique" | Newest first: "A consulté la fiche" by Sami Trabelsi (Promoteur) with date and time; earlier changes from MT-F102-04 if run |
+| 2 | Open the Ben Salah family → Historique | Family and guardian events (guardians added/removed, address), not the children's views |
+| 3 | Search the list and use the phone lookup, then reopen the Historique | No event for lists, searches or lookups |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-08 — Settings → Matricules
+**Covers:** AC-25…AC-27, design §3.8 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Paramètres → "Matricules" | Préfixe empty, Nombre de chiffres 5, preview "Prochain matricule" = the next number |
+| 2 | Type `ol/` | Upper-cased; "Lettres majuscules, chiffres ou tiret uniquement, 6 au plus."; preview "—" |
+| 3 | `OL-`, 6 digits, Enregistrer | "Enregistré."; preview `OL-0000nn`, "Puis : …" |
+| 4 | New registration | "Automatique (prochain : OL-0000nn)"; the saved student gets it; older matricules unchanged |
+| 5 | Set the prefix back to empty and 5 digits | Next registrations continue the same number sequence |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-09 — Other organization and roles without access
+**Covers:** AC-29, AC-30 (teacher), design §3.3 · **As:** `secretary.b@`, then `teacher.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | `secretary.b@` → Élèves | Empty card "Aucun élève pour le moment" with "Nouvelle inscription" and "Importer depuis Excel" (disabled, "Bientôt") |
+| 2 | Open Yassine's URL (Les Oliviers) | "Élève introuvable" (same page as an unknown id) |
+| 3 | Nouvelle inscription, phone `20 000 101` | No "Ce numéro appartient…" callout (another organization's phone is unknown here) |
+| 4 | `teacher.a@` | No "Élèves"/"Familles" in the sidebar; `/fr/students` → "Accès refusé" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-10 — Plan limit and suspended organization
+**Covers:** AC-36, design Q19 · **As:** `admin@`, then `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | `admin@` sets Les Oliviers' plan to 5 students | Saved |
+| 2 | `owner.a@` → Élèves | Amber notice "Votre organisation compte 10 élèves actifs, au-delà des 5 prévus…"; "Nouvelle inscription" still works |
+| 3 | `admin@` suspends Les Oliviers; `owner.a@` reloads a student file | No write button, "Consultation seule"; "Historique" still there; `/fr/students/new` shows "Votre organisation est suspendue…" |
+| 4 | `admin@` reactivates the organization and restores the plan | Back to normal |
+
+**Result:** ☐ pass ☐ fail —
+
+---
+
 ## Not testable by hand yet
+- **Director, secretary and accountant scoped to one establishment (F-102 AC-17, AC-28, AC-30):** the local seed has one establishment and no scoped staff account until F-107; covered by the stub e2e `students-scope.spec.ts` and the backend `RecordScopeSecurityIT`.
+- **Phone lookup rate limit (F-102, 60 per minute):** covered by `FamilyLookupIT` and the BFF route test.
+- **Arabic F-102 copy marked [VERIFY] in the design (نشط, تسجيل جديد, الوصي, …):** proofreading by a native speaker.
 - **Director limited to their own establishment (F-101 AC-10):** no director account can be created until F-107; covered by automated tests.
 - **Accept refused for an account bound elsewhere (F-006 AC-6):** the console now refuses earlier (MT-F006-01); the accept-time refusal is covered by automated tests.
 - **Arabic login-page and e-mail copy (F-007 §5 item 14):** proofreading of the Arabic theme texts by a native speaker before release; not a functional test.

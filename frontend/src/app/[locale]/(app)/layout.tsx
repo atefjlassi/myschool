@@ -1,6 +1,6 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getMe } from '@/features/me/data';
-import { DraftScopeProvider } from '@/features/setup/use-form-draft';
+import { DraftScopeProvider } from '@/components/use-form-draft';
 import { AppShell } from '@/features/shell/AppShell';
 import { TenantBanners } from '@/features/shell/TenantBanners';
 import { requireSession } from '@/lib/auth/get-session';

@@ -1,0 +1,1692 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySchool · F-102 Élèves, familles et tuteurs · prototype</title>
+<meta name="claude:search" content="Clickable prototype of the MySchool student and family screens in French and Arabic. A toolbar switches page, state, role, language and desktop or mobile width. Covers the student list and search, new registration with phone lookup and sibling linking, student and family records, history, archiving and matricule settings.">
+<style>
+/* ===== TailAdmin tokens copied from frontend/src/app/globals.css (ADR-0012) ===== */
+:root{
+  --brand-50:#ecf3ff;--brand-100:#dde9ff;--brand-200:#c2d6ff;--brand-300:#9cb9ff;--brand-400:#7592ff;
+  --brand-500:#465fff;--brand-600:#3641f5;--brand-700:#2a31d8;--brand-800:#252dae;--brand-900:#262e89;--brand-950:#161950;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;--gray-400:#9ca3af;--gray-500:#6b7280;
+  --gray-600:#4b5563;--gray-700:#374151;--gray-800:#1f2937;--gray-900:#111827;
+  --red-50:#fef2f2;--red-200:#fecaca;--red-300:#fca5a5;--red-500:#ef4444;--red-600:#dc2626;--red-700:#b91c1c;--red-900:#7f1d1d;
+  --green-50:#f0fdf4;--green-200:#bbf7d0;--green-500:#22c55e;--green-600:#16a34a;--green-700:#15803d;
+  --amber-50:#fffbeb;--amber-200:#fde68a;--amber-300:#fcd34d;--amber-600:#d97706;--amber-700:#b45309;--amber-800:#92400e;--amber-900:#78350f;
+  --sky-50:#f0f9ff;--sky-700:#0369a1;
+  --shadow-xs:0 1px 2px 0 rgba(16,24,40,.05);
+  --shadow-sm:0 1px 3px 0 rgba(16,24,40,.1),0 1px 2px 0 rgba(16,24,40,.06);
+  --shadow-lg:0 12px 16px -4px rgba(16,24,40,.08),0 4px 6px -2px rgba(16,24,40,.03);
+  --radius:10px;
+  /* The app self-hosts Outfit + Noto Sans Arabic (next/font/local). The prototype uses local fonts only. */
+  --font-latin:'Outfit','Inter',ui-sans-serif,system-ui,'Segoe UI',Roboto,Arial,sans-serif;
+  --font-arabic:'Noto Sans Arabic','Outfit','Segoe UI',Tahoma,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;background:#e9ebf0;font-family:var(--font-latin);color:var(--gray-800);font-size:14px}
+
+/* ===== Prototype toolbar (not part of the design; always LTR, French) ===== */
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;background:var(--gray-900);color:#fff;
+  font:13px/1.3 system-ui,'Segoe UI',Arial,sans-serif;direction:ltr}
+.tb label{display:flex;align-items:center;gap:6px;color:var(--gray-300)}
+.tb select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--gray-600);background:var(--gray-800);color:#fff;max-width:300px}
+.tb .seg{display:inline-flex;border:1px solid var(--gray-600);border-radius:8px;overflow:hidden}
+.tb .seg button{font:inherit;color:var(--gray-300);background:transparent;border:0;padding:6px 10px;cursor:pointer}
+.tb .seg button[aria-pressed="true"]{background:var(--brand-500);color:#fff}
+.tb input[type=checkbox]{accent-color:var(--brand-500)}
+.tb :focus-visible{outline:2px solid var(--brand-300);outline-offset:1px}
+.tb .note{color:var(--amber-300);font-size:12px;flex-basis:100%}
+.tb .note:empty{display:none}
+
+/* ===== Device frame ===== */
+#stage{flex:1;min-height:0;display:flex;justify-content:center;padding:16px}
+#device{position:relative;transform:translateZ(0);overflow:hidden;height:100%;background:var(--gray-50);
+  box-shadow:0 0 0 1px var(--gray-300);border-radius:12px;width:min(1320px,100%)}
+#device.mobile{width:375px;border-radius:28px;box-shadow:0 0 0 10px var(--gray-900),0 20px 40px rgba(0,0,0,.25)}
+#scroller{height:100%;overflow:auto;container-type:inline-size;container-name:app}
+#layer:empty{display:none}
+
+/* ===== App ===== */
+.app{min-height:100%;font-family:var(--font-latin);font-size:14px;line-height:1.5;color:var(--gray-800);background:var(--gray-50)}
+[lang=ar] .app,[lang=ar] .dlg,[lang=ar] .sheet{font-family:var(--font-arabic);font-size:15px;line-height:1.7}
+.app :focus-visible,#layer :focus-visible{outline:2px solid var(--brand-500);outline-offset:2px}
+[lang=fr]{font-family:var(--font-latin)}
+[lang=ar]{font-family:var(--font-arabic)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.i.lg{width:20px;height:20px}
+svg.i.xl{width:40px;height:40px;stroke-width:1.5}
+[dir=rtl] .flip{transform:scaleX(-1)}
+.mono{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.muted{color:var(--gray-500)}
+.ltr{direction:ltr;unicode-bidi:isolate}
+
+/* Header (AppHeader: h-14, border-b, bg-background) */
+.hdr{position:sticky;top:0;z-index:40;height:56px;display:flex;align-items:center;gap:8px;padding-inline:16px;background:var(--gray-50);border-bottom:1px solid var(--gray-200)}
+.hdr .brand{font-weight:600}
+.hdr .org{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:var(--gray-700);cursor:pointer}
+.icon-btn:hover{background:var(--gray-100)}
+.burger{display:none}
+.langsw{height:36px;padding-inline:12px;border-radius:10px;border:1px solid var(--gray-300);background:#fff;font:inherit;color:var(--gray-700);cursor:pointer}
+.user{display:flex;align-items:center;gap:8px}
+.avatar{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--brand-100);color:var(--brand-700);font-weight:600;font-size:12px}
+.uname{font-size:13px;line-height:1.2}.uname small{display:block;color:var(--gray-500)}
+
+/* Sidebar (AppSidebar: w-60 border-e bg-white p-3) */
+.body{display:flex;min-height:calc(100% - 56px)}
+.side{width:240px;flex:none;border-inline-end:1px solid var(--gray-200);background:#fff;padding:12px}
+.nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.nav a,.nav span{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:6px;padding:8px 12px;font-size:14px;font-weight:500;color:var(--gray-700);text-decoration:none}
+.nav a:hover{background:var(--brand-50);color:var(--brand-500)}
+.nav a[aria-current=page]{background:var(--brand-50);color:var(--brand-500)}
+.nav span[aria-disabled]{color:var(--gray-500);font-weight:400}
+.nav .soon{border-radius:4px;background:var(--gray-100);padding:2px 6px;font-size:12px}
+.main{flex:1;min-width:0;padding:24px}
+
+/* Typography */
+.h1{font-size:20px;line-height:30px;font-weight:600;color:var(--gray-800);margin:0}
+.h1:focus{outline:none}
+.h2{font-size:16px;line-height:24px;font-weight:600;color:var(--gray-800);margin:0}
+.h3{font-size:14px;font-weight:600;color:var(--gray-800);margin:0}
+.sub{color:var(--gray-500);margin:4px 0 0}
+.page-hd{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}
+.page-hd .ttl{min-width:0}
+.page-hd .acts{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.backlink{display:inline-flex;align-items:center;gap:6px;color:var(--gray-600);text-decoration:none;font-size:14px;margin-bottom:12px;min-height:32px}
+.backlink:hover{color:var(--brand-600)}
+.other-script{display:block;color:var(--gray-600);font-size:15px;margin-top:2px}
+
+/* Buttons (button.tsx) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding-inline:16px;border-radius:10px;border:1px solid transparent;
+  background:var(--brand-500);color:#fff;font:inherit;font-weight:500;font-size:14px;white-space:nowrap;cursor:pointer;box-shadow:var(--shadow-xs);text-decoration:none}
+.btn:hover{background:var(--brand-600)}
+.btn:disabled,.btn[aria-disabled=true]{background:var(--brand-200);cursor:not-allowed;box-shadow:none}
+.btn.outline{background:transparent;border-color:var(--gray-300);color:var(--gray-700)}
+.btn.outline:hover{background:var(--gray-50);color:var(--gray-800)}
+.btn.outline:disabled,.btn.outline[aria-disabled=true]{background:#fff;border-color:var(--gray-200);color:var(--gray-400)}
+.btn.ghost{background:transparent;color:var(--gray-700);box-shadow:none}
+.btn.ghost:hover{background:var(--gray-100)}
+.btn.ghost:disabled{background:transparent;color:var(--gray-400)}
+.btn.danger{background:var(--red-500)}
+.btn.danger:hover{background:var(--red-600)}
+.btn.ghost.danger-text{color:var(--red-600)}
+.btn.sm{height:36px;padding-inline:12px}
+.btn.link{background:none;border:0;box-shadow:none;color:var(--brand-600);padding:0;height:auto;font-weight:500}
+.btn.link:hover{text-decoration:underline}
+.btn .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.btn .spin,.sk{animation:none!important}}
+
+/* Badges (badge.tsx, light variant) */
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;border-radius:8px;padding-inline:8px;font-size:12px;font-weight:500;white-space:nowrap;vertical-align:middle}
+.badge svg.i{width:12px;height:12px}
+.b-primary{background:var(--brand-50);color:var(--brand-600)}
+.b-success{background:var(--green-50);color:var(--green-700)}
+.b-warning{background:var(--amber-50);color:var(--amber-700)}
+.b-error{background:var(--red-50);color:var(--red-700)}
+.b-gray{background:var(--gray-100);color:var(--gray-700)}
+.b-info{background:var(--sky-50);color:var(--sky-700)}
+.b-outline{background:#fff;border:1px solid var(--gray-300);color:var(--gray-600)}
+
+/* Cards */
+.card{background:#fff;border:1px solid var(--gray-200);border-radius:16px;box-shadow:var(--shadow-xs);padding:20px}
+.sec{display:flex;flex-direction:column;gap:16px;margin:0 0 16px;min-width:0}
+fieldset.sec{border:1px solid var(--gray-200)}
+.sec-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.sec-ft{display:flex;justify-content:flex-end}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+
+/* Forms (input.tsx, FieldText) */
+.grid{display:grid;gap:16px}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.names>.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px;border-radius:12px;background:var(--gray-50);border:1px solid var(--gray-100)}
+.pair-hd{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em}
+[lang=ar] .pair-hd{text-transform:none;letter-spacing:0}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lbl{font-size:14px;font-weight:500;color:var(--gray-700)}
+.opt{font-size:12px;font-weight:400;color:var(--gray-500)}
+.inp,.sel,.ta{width:100%;min-width:0;height:44px;border:1px solid var(--gray-300);border-radius:10px;background:#fff;padding-inline:16px;
+  font:inherit;font-size:14px;color:var(--gray-800);box-shadow:var(--shadow-xs);transition:border-color .15s,box-shadow .15s}
+.ta{height:auto;min-height:88px;padding-block:10px;resize:vertical}
+.sel{appearance:none;padding-inline-end:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+[dir=rtl] .sel{background-position:left 12px center}
+.inp:focus,.sel:focus,.ta:focus{border-color:var(--brand-300);box-shadow:0 0 0 3px rgba(70,95,255,.2);outline:none}
+.inp:focus-visible,.sel:focus-visible,.ta:focus-visible{outline:2px solid var(--brand-500);outline-offset:2px}
+.inp[aria-invalid=true],.sel[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--red-500);box-shadow:0 0 0 3px rgba(239,68,68,.2)}
+.inp[readonly]{background:var(--gray-100);box-shadow:none}
+.inp[dir=ltr]{text-align:start}
+[dir=rtl] .inp[dir=ltr]{text-align:end}
+.inp[dir=rtl]{text-align:start}
+[dir=ltr] .inp[dir=rtl]{text-align:right}
+.inp.upper{text-transform:uppercase}
+.hint{font-size:12px;color:var(--gray-500);margin:0}
+.ferr{font-size:13px;color:var(--red-600);margin:0;display:flex;gap:4px;align-items:flex-start}
+.static{min-height:44px;display:flex;align-items:center;padding-inline:16px;border-radius:10px;background:var(--gray-100);color:var(--gray-700)}
+.radio,.chk{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;color:var(--gray-700)}
+.radio input,.chk input{width:18px;height:18px;accent-color:var(--brand-500);margin:0;flex:none}
+.radio-card{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--gray-200);border-radius:10px;cursor:pointer}
+.radio-card:has(input:checked){border-color:var(--brand-300);background:rgba(236,243,255,.5)}
+.radio-card input{margin-top:3px;width:18px;height:18px;accent-color:var(--brand-500);flex:none}
+.counter{font-size:12px;color:var(--gray-500);text-align:end;margin:0}
+.formbar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;padding:12px 0;margin-top:8px;background:rgba(249,250,251,.96);border-top:1px solid var(--gray-200)}
+
+/* Callouts (WarningCallout, TenantBanners, FormFeedback) */
+.callout{display:flex;align-items:flex-start;gap:8px;border-radius:12px;border:1px solid;padding:12px;font-size:14px}
+.callout>svg{margin-top:3px}
+.callout .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.callout p{margin:0}
+.callout ul{margin:0;padding-inline-start:18px}
+.callout .ttl{font-weight:600}
+.callout.warn{border-color:var(--amber-200);background:var(--amber-50);color:var(--amber-800)}
+.callout.info{border-color:var(--brand-200);background:var(--brand-50);color:var(--brand-900)}
+.callout.err{border-color:var(--red-200);background:var(--red-50);color:var(--red-700)}
+.callout.ok{border-color:var(--green-200);background:var(--green-50);color:var(--green-700)}
+.callout.gray{border-color:var(--gray-200);background:var(--gray-100);color:var(--gray-700)}
+.callout.err a{color:var(--red-700)}
+.callout:focus{outline:2px solid var(--brand-500);outline-offset:2px}
+.banner-susp{border-color:var(--red-300);background:var(--red-50);color:var(--red-900);margin-bottom:16px}
+.stack{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.gap{gap:8px}
+
+/* Toolbar of the list */
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:12px}
+.filters .search{flex:1 1 320px;min-width:0}
+.filters .fsel{flex:0 1 220px;min-width:160px}
+.searchbox{position:relative}
+.searchbox svg{position:absolute;inset-inline-start:14px;top:14px;color:var(--gray-400)}
+.searchbox .inp{padding-inline-start:40px}
+
+/* Tables (table.tsx) */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--gray-200);border-radius:12px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{height:44px;padding-inline:16px;text-align:start;font-size:12px;font-weight:500;color:var(--gray-500);white-space:nowrap;border-bottom:1px solid var(--gray-100)}
+td{padding:12px 16px;vertical-align:middle;color:var(--gray-700);border-top:1px solid var(--gray-100)}
+tbody tr:first-child td{border-top:0}
+tr.rowlink{cursor:pointer}
+tr.rowlink:hover{background:rgba(249,250,251,.8)}
+td a.name{color:var(--gray-800);font-weight:500;text-decoration:none}
+td a.name:hover{color:var(--brand-600);text-decoration:underline}
+.cell-sub{display:block;color:var(--gray-500);font-size:13px}
+.tagscript{display:inline-block;margin-inline-start:6px;font-size:11px;color:var(--gray-500);border:1px solid var(--gray-300);border-radius:6px;padding:0 5px;vertical-align:middle;font-weight:400}
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;color:var(--gray-600)}
+.show-sm{display:none}
+
+/* Empty / skeleton */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:40px 24px;border:1px dashed var(--gray-300);border-radius:16px;background:#fff}
+.empty .ico{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--brand-50);color:var(--brand-500)}
+.empty p{margin:0;max-width:520px;color:var(--gray-600)}
+.empty .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:4px}
+.sk{display:block;height:14px;border-radius:6px;background:linear-gradient(90deg,var(--gray-100),var(--gray-200),var(--gray-100));background-size:200% 100%;animation:sk 1.2s ease-in-out infinite}
+@keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Definition lists */
+.dl{display:grid;grid-template-columns:minmax(140px,auto) 1fr;gap:10px 20px;margin:0}
+.dl dt{color:var(--gray-500);font-weight:500}
+.dl dd{margin:0;color:var(--gray-800);min-width:0;overflow-wrap:anywhere}
+.missing{display:inline-flex;align-items:center;gap:4px;color:var(--amber-700);font-style:italic}
+
+/* Lists inside cards */
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.plist>li{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 12px;padding:12px 0;border-top:1px solid var(--gray-100)}
+.plist>li:first-child{border-top:0;padding-top:0}
+.plist .who{min-width:0;display:flex;flex-direction:column;gap:2px}
+.plist .who strong{font-weight:500;color:var(--gray-800)}
+.plist .meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--gray-600);font-size:13px;align-items:center}
+.plist .acts{display:flex;flex-wrap:wrap;gap:4px}
+.tel{color:var(--brand-600);text-decoration:none;direction:ltr;unicode-bidi:isolate}
+.tel:hover{text-decoration:underline}
+.kids{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.kids li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+
+/* Tabs (SubNav) */
+.subnav{display:flex;gap:4px;border-bottom:1px solid var(--gray-200);margin-bottom:20px;overflow-x:auto}
+.subnav a{display:block;margin-bottom:-1px;border-bottom:2px solid transparent;padding:8px 12px;color:var(--gray-600);text-decoration:none;white-space:nowrap}
+.subnav a[aria-current]{border-color:var(--brand-500);color:var(--brand-600);font-weight:500}
+
+/* Dropdown menu */
+.menu{position:absolute;inset-inline-end:0;top:calc(100% + 4px);min-width:260px;background:#fff;border:1px solid var(--gray-200);border-radius:12px;box-shadow:var(--shadow-lg);padding:4px;z-index:30;list-style:none;margin:0}
+.menu button{display:flex;width:100%;gap:10px;align-items:center;min-height:40px;padding:8px 12px;border-radius:8px;text-align:start;background:none;border:0;font:inherit;color:var(--gray-700);cursor:pointer}
+.menu button:hover,.menu button:focus{background:var(--gray-100);outline:none}
+.menu .sep{height:1px;background:var(--gray-100);margin:4px 0}
+.menu .danger{color:var(--red-600)}
+
+/* Dialogs (dialog.tsx) */
+.ovl{position:absolute;inset:0;z-index:100;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{position:relative;width:100%;max-width:512px;max-height:calc(100% - 16px);overflow:auto;background:#fff;border:1px solid var(--gray-200);border-radius:16px;box-shadow:var(--shadow-lg);padding:24px;display:flex;flex-direction:column;gap:16px;color:var(--gray-700);font-family:var(--font-latin);font-size:14px;line-height:1.5}
+.dlg.wide{max-width:760px}
+.dlg h2{font-size:18px;font-weight:600;color:var(--gray-800);margin:0;padding-inline-end:32px}
+.dlg h2:focus{outline:none}
+.dlg .desc{margin:0;color:var(--gray-500)}
+.dlg .x{position:absolute;inset-inline-end:12px;top:12px;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--gray-400);display:grid;place-items:center;cursor:pointer}
+.dlg .x:hover{color:var(--gray-700);background:var(--gray-100)}
+.dlg-ft{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;margin-top:4px}
+.choice{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
+.sheet{position:absolute;inset-block:0;inset-inline-start:0;width:280px;max-width:85%;background:#fff;padding:12px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:8px}
+.sheet-hd{display:flex;justify-content:space-between;align-items:center}
+
+/* ===== Responsive (container = the app viewport): usable from 375 px ===== */
+@container app (max-width: 767px){
+  .side{display:none}
+  .burger{display:inline-grid}
+  .hide-sm{display:none!important}
+  .show-sm{display:block}
+  .main{padding:16px}
+  .cols,.c2,.c3,.names{grid-template-columns:minmax(0,1fr)}
+  .btn{min-height:44px}
+  .btn.sm{min-height:44px}
+  .icon-btn{width:44px;height:44px}
+  .langsw{height:44px}
+  .page-hd .acts{width:100%}
+  .page-hd .acts>.btn{flex:1}
+  .formbar>.btn{flex:1}
+  .dl{grid-template-columns:minmax(0,1fr);gap:2px 0}
+  .dl dd{margin-bottom:10px}
+  .filters .fsel{flex:1 1 140px}
+  .menu button{min-height:44px}
+  .card{padding:16px}
+  .radio,.chk{min-height:44px}
+}
+@container app (max-width: 420px){
+  .names>.pair{grid-template-columns:minmax(0,1fr)}
+}
+#device.mobile .dlg-ft{flex-direction:column-reverse}
+#device.mobile .dlg-ft .btn{width:100%;min-height:44px}
+#device.mobile .ovl{align-items:flex-end;padding:0}
+#device.mobile .dlg{max-height:92%;border-radius:16px 16px 0 0}
+</style>
+</head>
+<body>
+
+<div class="tb" role="region" aria-label="Commandes du prototype">
+  <label>Page <select id="tb-page"></select></label>
+  <label>État <select id="tb-state"></select></label>
+  <label>Rôle
+    <select id="tb-role">
+      <option value="OWNER">Promoteur (OWNER, 2 établissements)</option>
+      <option value="DIRECTOR">Directeur (DIRECTOR, école primaire)</option>
+      <option value="SECRETARY" selected>Secrétaire (SECRETARY, école primaire)</option>
+      <option value="ACCOUNTANT">Comptable (ACCOUNTANT, lecture seule)</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="tb-susp"> Organisation suspendue</label>
+  <span class="seg" id="tb-lang" role="group" aria-label="Langue"><button type="button" data-v="fr" aria-pressed="true">FR</button><button type="button" data-v="ar" aria-pressed="false">AR</button></span>
+  <span class="seg" id="tb-width" role="group" aria-label="Largeur"><button type="button" data-v="desktop" aria-pressed="true">Bureau</button><button type="button" data-v="mobile" aria-pressed="false">Mobile 375 px</button></span>
+  <span class="note" id="tb-note" role="status"></span>
+</div>
+
+<div id="stage"><div id="device" class="desktop" lang="fr" dir="ltr"><div id="scroller"></div><div id="layer"></div></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Copy (README §4). key: [FR, AR]. Same keys as the README copy table.
+   ===================================================================== */
+const T = {
+  'app':['MySchool','MySchool'],
+  'org':['Groupe scolaire Les Oliviers','المجمع المدرسي الزيتون'],
+  'nav.home':['Accueil','الرئيسية'],'nav.students':['Élèves','التلاميذ'],'nav.families':['Familles','العائلات'],
+  'nav.classes':['Classes','الأقسام'],'nav.payments':['Paiements','الدفوعات'],'nav.grades':['Notes','الأعداد'],
+  'nav.attendance':['Absences','الغيابات'],'nav.settings':['Paramètres','الإعدادات'],
+  'shell.soon':['Bientôt','قريبا'],'shell.navigation':['Navigation principale','التنقل الرئيسي'],
+  'shell.openNavigation':['Ouvrir le menu','فتح القائمة'],'shell.closeNavigation':['Fermer le menu','إغلاق القائمة'],
+  'shell.language':['Langue','اللغة'],
+  'roles.OWNER':['Promoteur','الباعث'],'roles.DIRECTOR':['Directeur','المدير'],'roles.SECRETARY':['Secrétaire','الكاتب'],'roles.ACCOUNTANT':['Comptable','المحاسب'],
+  'banner.suspended.title':['Compte suspendu :','الحساب معلّق:'],
+  'banner.suspended.desc':['consultation seule. Les modifications sont désactivées ; contactez MySchool pour réactiver votre abonnement.','الاطلاع فقط. التعديلات معطّلة؛ اتصل بـ MySchool لإعادة تفعيل اشتراكك.'],
+  'common.readOnly':['Consultation seule','الاطلاع فقط'],
+  'common.cancel':['Annuler','إلغاء'],'common.save':['Enregistrer','حفظ'],'common.saving':['Enregistrement…','جارٍ الحفظ…'],
+  'common.close':['Fermer','إغلاق'],'common.edit':['Modifier','تعديل'],'common.optional':['facultatif','اختياري'],
+  'common.choose':['Choisir…','اختر…'],'common.notProvided':['Non renseigné','غير مُدخَل'],'common.none':['—','—'],
+  'common.saved':['Enregistré.','تم الحفظ.'],'common.retry':['Réessayer','إعادة المحاولة'],'common.loading':['Chargement…','جارٍ التحميل…'],
+  'common.prev':['Précédent','السابق'],'common.next':['Suivant','التالي'],'common.pagination':['Pagination','ترقيم الصفحات'],
+  'common.range':['{from}–{to} sur {total}','{from}–{to} من {total}'],
+  'common.fixErrors':['Corrigez les champs signalés puis recommencez.','صحّح الحقول المشار إليها ثم أعد المحاولة.'],
+  'common.pair':['{a} : {b}','{a}: {b}'],
+  'common.sumItem':['{who} · {field} : {msg}','{who} · {field}: {msg}'],
+  'name.onlyFr':['en français','بالفرنسية'],'name.onlyAr':['en arabe','بالعربية'],
+  'family.name':['Famille {name}','عائلة {name}'],
+
+  /* Status and markers */
+  'status.ACTIVE':['Actif','نشط'],'status.ARCHIVED':['Archivé','مؤرشف'],
+  'badge.incomplete':['Incomplet','غير مكتمل'],
+  'badge.incomplete.sr':['Fiche incomplète pour les documents officiels','ملف غير مكتمل للوثائق الرسمية'],
+  'badge.primary':['Tuteur principal','الولي الرئيسي'],'badge.otherEst':['Autre établissement','مؤسسة تربوية أخرى'],
+
+  /* Student list */
+  'students.title':['Élèves','التلاميذ'],
+  'students.new':['Nouvelle inscription','تسجيل جديد'],
+  'students.search.label':['Rechercher un élève','البحث عن تلميذ'],
+  'students.search.placeholder':['Nom (français ou arabe), matricule ou téléphone','الاسم (بالفرنسية أو بالعربية) أو المعرف أو الهاتف'],
+  'students.search.min':['Saisissez au moins 2 caractères.','أدخل حرفين على الأقل.'],
+  'students.filter.status':['Statut','الحالة'],'students.filter.active':['Actifs','النشطون'],
+  'students.filter.archived':['Archivés','المؤرشفون'],'students.filter.all':['Tous','الكل'],
+  'students.filter.establishment':['Établissement','المؤسسة التربوية'],
+  'students.filter.allEstablishments':['Tous les établissements','كل المؤسسات التربوية'],
+  'students.col.matricule':['Matricule','المعرف'],'students.col.name':['Élève','التلميذ'],
+  'students.col.establishment':['Établissement','المؤسسة التربوية'],
+  'students.col.guardianPhone':['Téléphone du tuteur principal','هاتف الولي الرئيسي'],
+  'students.archivedInfo':['Élèves archivés : ils gardent leur matricule et ne sont plus comptés comme actifs.','التلاميذ المؤرشفون: يحتفظون بمعرفاتهم ولم يعودوا يُحتسبون ضمن النشطين.'],
+  'students.empty.title':['Aucun élève pour le moment','لا يوجد أي تلميذ حاليا'],
+  'students.empty.body':['Inscrivez votre premier élève avec ses parents, ou importez votre liste depuis Excel.','سجّل أول تلميذ مع وليّيه، أو استورد قائمتك من ملف Excel.'],
+  'students.empty.import':['Importer depuis Excel','الاستيراد من Excel'],
+  'students.empty.matricules':['Avant de commencer, vous pouvez choisir le format des matricules.','قبل البدء، يمكنك اختيار صيغة المعرفات.'],
+  'students.empty.matriculesLink':['Paramètres → Matricules','الإعدادات ← المعرفات'],
+  'students.empty.readOnly':['Les élèves apparaîtront ici dès qu\'ils seront inscrits par le secrétariat.','سيظهر التلاميذ هنا بمجرد تسجيلهم من قبل الكتابة.'],
+  'students.noResult.title':['Aucun élève trouvé','لم يُعثر على أي تلميذ'],
+  'students.noResult.body':['Aucun résultat pour « {q} ». Essayez le nom dans l\'autre langue, le matricule ou 4 chiffres du téléphone.','لا توجد نتائج لـ«{q}». جرّب الاسم باللغة الأخرى أو المعرف أو 4 أرقام من الهاتف.'],
+  'students.noResult.clear':['Effacer la recherche','مسح البحث'],
+  'students.noResult.searchAll':['Chercher aussi parmi les archivés','البحث أيضا في المؤرشفين'],
+  'students.loadError':['Impossible de charger la liste des élèves.','تعذّر تحميل قائمة التلاميذ.'],
+  'students.planLimit':['Votre organisation compte {count} élèves actifs, au-delà des {max} prévus par votre abonnement. Vous pouvez continuer à inscrire des élèves ; contactez MySchool pour adapter votre abonnement.','تضمّ مؤسستك {count} تلميذا نشطا، أي أكثر من {max} المنصوص عليها في اشتراكك. يمكنك مواصلة تسجيل التلاميذ؛ اتصل بـ MySchool لتعديل اشتراكك.'],
+  'students.deleted':['Fiche supprimée.','تم حذف الملف.'],
+
+  /* Families list */
+  'families.title':['Familles','العائلات'],
+  'families.subtitle':['Une famille regroupe les frères et sœurs et leurs tuteurs. C\'est elle qui est facturée.','تجمع العائلة الإخوة والأخوات وأولياءهم. وهي التي تتم فوترتها.'],
+  'families.search.label':['Rechercher une famille','البحث عن عائلة'],
+  'families.search.placeholder':['Nom ou téléphone d\'un tuteur','اسم أحد الأولياء أو هاتفه'],
+  'families.col.family':['Famille','العائلة'],'families.col.primary':['Tuteur principal','الولي الرئيسي'],
+  'families.col.phone':['Téléphone','الهاتف'],'families.col.children':['Enfants actifs','الأبناء النشطون'],
+  'families.empty.title':['Aucune famille pour le moment','لا توجد أي عائلة حاليا'],
+  'families.empty.body':['Une famille est créée avec la première inscription de ses enfants.','تُنشأ العائلة مع أول تسجيل لأحد أبنائها.'],
+  'families.noResult':['Aucune famille ne correspond à « {q} ».','لا توجد عائلة تطابق «{q}».'],
+  'families.deleted':['Famille supprimée.','تم حذف العائلة.'],
+
+  /* Registration */
+  'reg.title':['Nouvelle inscription','تسجيل جديد'],
+  'reg.subtitle':['Créez la famille, ses tuteurs et le premier élève en une seule fois.','أنشئ العائلة وأولياءها وأول تلميذ دفعة واحدة.'],
+  'reg.titleSibling':['Nouvel élève dans la {family}','تلميذ جديد في {family}'],
+  'reg.subtitleSibling':['L\'élève rejoint une famille existante : frères, sœurs et tuteurs sont déjà enregistrés.','ينضمّ التلميذ إلى عائلة مسجّلة: الإخوة والأخوات والأولياء مسجّلون من قبل.'],
+  'reg.section.guardians':['Tuteurs','الأولياء'],
+  'reg.section.guardiansHelp':['Commencez par le téléphone : si la famille est déjà connue, MySchool vous la propose.','ابدأ بالهاتف: إذا كانت العائلة مسجّلة، يقترحها عليك MySchool.'],
+  'reg.section.family':['Famille','العائلة'],
+  'reg.section.student':['Élève','التلميذ'],
+  'reg.guardian.n':['Tuteur {n}','الولي {n}'],
+  'reg.guardian.primary':['Tuteur principal','الولي الرئيسي'],
+  'reg.guardian.primaryHelp':['Payeur sur les reçus. Son téléphone est obligatoire.','يظهر كدافع في الوصولات. هاتفه إجباري.'],
+  'reg.guardian.add':['Ajouter un tuteur','إضافة ولي'],
+  'reg.guardian.remove':['Retirer ce tuteur','حذف هذا الولي'],
+  'reg.guardian.limit':['4 tuteurs au maximum par famille.','4 أولياء على الأكثر لكل عائلة.'],
+  'reg.save':['Enregistrer l\'inscription','حفظ التسجيل'],
+  'reg.saveSibling':['Enregistrer l\'élève','حفظ التلميذ'],
+  'reg.serverError':['L\'enregistrement a échoué. Vos saisies sont conservées : réessayez dans un instant.','تعذّر الحفظ. ما أدخلته محفوظ: أعد المحاولة بعد قليل.'],
+  'reg.success':['Inscription enregistrée. Matricule attribué : {mat}.','تم حفظ التسجيل. المعرف المسند: {mat}.'],
+  'reg.suspended':['Votre organisation est suspendue : consultation seule, les inscriptions sont bloquées.','مؤسستك معلّقة: الاطلاع فقط، التسجيلات ممنوعة.'],
+  'reg.backToList':['Retour à la liste des élèves','العودة إلى قائمة التلاميذ'],
+
+  /* Fields */
+  'f.phone':['Téléphone','الهاتف'],
+  'f.phoneHint':['8 chiffres pour un numéro tunisien (98 123 456). À l\'étranger : avec l\'indicatif du pays (+33 6 12 34 56 78).','8 أرقام لرقم تونسي (\u206698 123 456\u2069). خارج تونس: مع رمز البلد (\u2066+33 6 12 34 56 78\u2069).'],
+  'f.phoneChecking':['Vérification du numéro…','جارٍ التحقق من الرقم…'],
+  'f.relationship':['Lien de parenté','صلة القرابة'],
+  'rel.FATHER':['Père','الأب'],'rel.MOTHER':['Mère','الأم'],'rel.LEGAL_GUARDIAN':['Tuteur légal','الوصي'],
+  'rel.GRANDPARENT':['Grand-parent','الجد أو الجدة'],'rel.OTHER':['Autre','آخر'],
+  'f.namesFr':['En français','بالفرنسية'],'f.namesAr':['En arabe','بالعربية'],
+  'f.lastNameFr':['Nom (français)','اللقب (بالفرنسية)'],'f.firstNameFr':['Prénom (français)','الاسم (بالفرنسية)'],
+  'f.lastNameAr':['Nom (arabe)','اللقب (بالعربية)'],'f.firstNameAr':['Prénom (arabe)','الاسم (بالعربية)'],
+  'f.namesHelp':['Nom et prénom en français, en arabe, ou les deux. Les deux sont nécessaires pour les documents officiels.','اللقب والاسم بالفرنسية أو بالعربية أو بهما معا. كلاهما ضروري للوثائق الرسمية.'],
+  'f.email':['E-mail','البريد الإلكتروني'],
+  'f.birthDate':['Date de naissance','تاريخ الولادة'],
+  'f.gender':['Sexe','الجنس'],'gender.MALE':['Garçon','ذكر'],'gender.FEMALE':['Fille','أنثى'],
+  'f.establishment':['Établissement','المؤسسة التربوية'],
+  'f.matricule':['Matricule','المعرف'],
+  'f.matriculeAuto':['Automatique (prochain : {next})','تلقائي (التالي: {next})'],
+  'f.matriculeAutoSecretary':['Attribué automatiquement à l\'enregistrement.','يُسند تلقائيا عند الحفظ.'],
+  'f.matriculeManual':['Saisir un matricule','إدخال معرف يدويا'],
+  'f.matriculeValue':['Matricule à attribuer','المعرف المطلوب'],
+  'f.matriculeHelp':['1 à 20 caractères : lettres, chiffres, « / » ou « - ».','من 1 إلى 20 رمزا: حروف أو أرقام أو «/» أو «-».'],
+  'f.matriculeLocked':['Seuls le promoteur et le directeur peuvent modifier le matricule.','لا يمكن تعديل المعرف إلا من قبل الباعث أو المدير.'],
+  'f.notes':['Remarques','ملاحظات'],
+  'f.notesHelp':['Pas d\'informations médicales (santé, allergies, traitements). 500 caractères au plus.','لا تُدرج أي معلومات طبية (الصحة، الحساسية، العلاج). 500 حرف على الأكثر.'],
+  'f.address':['Adresse du foyer','عنوان السكن'],
+  'f.addressHelp':['Une seule adresse pour la famille. 300 caractères au plus.','عنوان واحد للعائلة. 300 حرف على الأكثر.'],
+
+  /* AC-8 known phone */
+  'known.title':['Ce numéro appartient à la {family}','هذا الرقم يخصّ {family}'],
+  'known.children':['Enfants :','الأبناء:'],
+  'known.noChild':['Aucun enfant enregistré.','لا يوجد أبناء مسجّلون.'],
+  'known.add':['Ajouter l\'élève à cette famille','إضافة التلميذ إلى هذه العائلة'],
+  'known.notThis':['Ce n\'est pas cette famille','ليست هذه العائلة'],
+  'known.discard':['Les autres tuteurs saisis ne seront pas enregistrés : vous pourrez les ajouter depuis la fiche famille.','لن يُحفَظ الأولياء الآخرون الذين أدخلتهم: يمكنك إضافتهم من ملف العائلة.'],
+  'known.notThisHelp':['Un numéro ne peut appartenir qu\'à un seul tuteur. Vérifiez le numéro, ou laissez le téléphone vide pour un tuteur qui n\'est pas principal.','لا يمكن أن يُسند الرقم إلا إلى ولي واحد. تحقّق من الرقم، أو اترك الهاتف فارغا لولي غير رئيسي.'],
+  'sib.banner':['L\'élève sera ajouté à la {family}. Les tuteurs se modifient depuis la fiche famille.','سيُضاف التلميذ إلى {family}. يُعدَّل الأولياء من ملف العائلة.'],
+  'sib.leave':['Saisir plutôt une nouvelle famille','إدخال عائلة جديدة بدلا من ذلك'],
+
+  /* Warnings AC-6 */
+  'warn.title':['Fiche incomplète pour les documents officiels','ملف غير مكتمل للوثائق الرسمية'],
+  'warn.nameAr':['Nom arabe manquant.','لم يُدخَل الاسم بالعربية.'],
+  'warn.nameFr':['Nom français manquant.','لم يُدخَل الاسم بالفرنسية.'],
+  'warn.birthDate':['Date de naissance manquante.','لم يُدخَل تاريخ الولادة.'],
+  'warn.gender':['Sexe non renseigné.','لم يُحدَّد الجنس.'],
+  'warn.canSave':['Vous pouvez enregistrer maintenant et compléter plus tard.','يمكنك الحفظ الآن والإكمال لاحقا.'],
+  'warn.complete':['Compléter','إكمال'],
+
+  /* Field errors */
+  'err.required':['Ce champ est obligatoire.','هذا الحقل إجباري.'],
+  'err.nameMissing':['Saisissez le nom et le prénom, en français ou en arabe.','أدخل اللقب والاسم، بالفرنسية أو بالعربية.'],
+  'err.firstMissing':['Saisissez aussi le prénom.','أدخل الاسم أيضا.'],
+  'err.lastMissing':['Saisissez aussi le nom.','أدخل اللقب أيضا.'],
+  'err.latin':['Lettres latines uniquement (accents, apostrophe, tiret et espace acceptés).','حروف لاتينية فقط (تُقبل الحروف المشكولة والفاصلة العليا والشرطة والمسافة).'],
+  'err.arabic':['Lettres arabes uniquement (tiret et espace acceptés).','حروف عربية فقط (تُقبل الشرطة والمسافة).'],
+  'err.phoneInvalid':['Numéro invalide : 8 chiffres, ou l\'indicatif du pays pour un numéro étranger.','رقم غير صالح: 8 أرقام، أو رمز البلد لرقم أجنبي.'],
+  'err.phonePrimary':['Le tuteur principal doit avoir un téléphone.','يجب أن يكون للولي الرئيسي رقم هاتف.'],
+  'err.phoneInUse':['Ce numéro est déjà utilisé par un autre tuteur.','هذا الرقم مستعمل من قبل ولي آخر.'],
+  'err.email':['Adresse e-mail invalide.','بريد إلكتروني غير صالح.'],
+  'err.relationship':['Choisissez le lien de parenté.','اختر صلة القرابة.'],
+  'err.birthRange':['La date doit être passée et dater de moins de 30 ans.','يجب أن يكون التاريخ في الماضي ومنذ أقل من 30 سنة.'],
+  'err.matFormat':['1 à 20 caractères : lettres, chiffres, « / » ou « - ».','من 1 إلى 20 رمزا: حروف أو أرقام أو «/» أو «-».'],
+  'err.matInUse':['Ce matricule est déjà utilisé.','هذا المعرف مستعمل.'],
+  'err.notesLong':['500 caractères au plus.','500 حرف على الأكثر.'],
+  'err.addressLong':['300 caractères au plus.','300 حرف على الأكثر.'],
+  'err.archiveDate':['Indiquez la date.','أدخل التاريخ.'],
+  'err.archiveFuture':['La date ne peut pas être dans le futur.','لا يمكن أن يكون التاريخ في المستقبل.'],
+  'err.archiveReason':['Choisissez un motif.','اختر سببا.'],
+  'err.prefix':['Lettres majuscules, chiffres ou tiret uniquement, 6 au plus.','حروف لاتينية كبيرة أو أرقام أو شرطة فقط، 6 على الأكثر.'],
+  'err.conflict':['Ces données ont été modifiées entre-temps. La page a été rechargée : vérifiez puis recommencez.','تم تعديل هذه البيانات في الأثناء. أُعيد تحميل الصفحة: تحقق ثم أعد المحاولة.'],
+  'err.server':['Erreur du serveur. Réessayez plus tard.','خطأ في الخادم. حاول مرة أخرى لاحقا.'],
+  'err.forbidden.title':['Accès refusé','تم رفض الدخول'],
+  'err.forbidden.body':['Vous n\'avez pas les droits nécessaires pour accéder à cette page.','ليست لديك الصلاحيات اللازمة للوصول إلى هذه الصفحة.'],
+  'err.home':['Retour à l\'accueil','العودة إلى الرئيسية'],
+
+  /* Duplicate AC-10 */
+  'dup.title':['Doublon possible','تكرار محتمل'],
+  'dup.body':['Un élève avec le même nom et la même date de naissance existe déjà. Vérifiez qu\'il ne s\'agit pas du même enfant.','يوجد تلميذ بنفس الاسم وتاريخ الولادة. تأكّد من أنه ليس الطفل نفسه.'],
+  'dup.open':['Ouvrir sa fiche','فتح ملفه'],
+  'dup.back':['Revenir au formulaire','العودة إلى الاستمارة'],
+  'dup.confirm':['Ce n\'est pas le même enfant : enregistrer','ليس الطفل نفسه: حفظ'],
+
+  /* Student detail */
+  'detail.back':['Élèves','التلاميذ'],
+  'detail.tab.file':['Fiche','الملف'],'detail.tab.history':['Historique','السجل'],
+  'detail.identity':['Identité','الهوية'],
+  'detail.more':['Autres actions','إجراءات أخرى'],
+  'detail.family':['Famille','العائلة'],
+  'detail.openFamily':['Ouvrir la fiche famille','فتح ملف العائلة'],
+  'detail.guardians':['Tuteurs','الأولياء'],
+  'detail.siblings':['Frères et sœurs','الإخوة والأخوات'],
+  'detail.noSiblings':['Aucun frère ou sœur enregistré.','لا يوجد إخوة أو أخوات مسجّلون.'],
+  'detail.archivedBanner':['Élève archivé le {date}. Motif : {reason}.','تمت أرشفة التلميذ في {date}. السبب: {reason}.'],
+  'detail.archivedHelp':['Sa fiche reste consultable et garde son matricule. Il n\'est plus compté parmi les élèves actifs.','يبقى ملفه متاحا للاطلاع ويحتفظ بمعرفه. لم يعد يُحتسب ضمن التلاميذ النشطين.'],
+  'detail.saved':['Modifications enregistrées.','تم حفظ التعديلات.'],
+  'detail.archived':['Élève archivé.','تمت أرشفة التلميذ.'],
+  'detail.restored':['Élève restauré : il est de nouveau actif.','تمت استعادة التلميذ: أصبح نشطا من جديد.'],
+  'detail.moved':['Élève déplacé vers la {family}.','تم نقل التلميذ إلى {family}.'],
+  'detail.estChanged':['Établissement modifié.','تم تغيير المؤسسة التربوية.'],
+  'action.archive':['Archiver','أرشفة'],'action.restore':['Restaurer','استعادة'],
+  'action.addSibling':['Ajouter un frère / une sœur','إضافة أخ / أخت'],
+  'action.moveFamily':['Changer de famille','نقل إلى عائلة أخرى'],
+  'action.changeEstablishment':['Changer d\'établissement','تغيير المؤسسة التربوية'],
+  'action.delete':['Supprimer','حذف'],
+  'notFound.title':['Élève introuvable','التلميذ غير موجود'],
+  'notFound.body':['Cette fiche n\'existe pas ou vous n\'y avez pas accès.','هذا الملف غير موجود أو ليس لديك حق الوصول إليه.'],
+  'notFound.familyTitle':['Famille introuvable','العائلة غير موجودة'],
+  'notFound.familyBack':['Retour à la liste des familles','العودة إلى قائمة العائلات'],
+
+  /* Dialogs: archive / restore / delete */
+  'archive.title':['Archiver {name} ?','أرشفة {name}؟'],
+  'archive.body':['L\'élève garde son matricule et reste consultable avec le filtre « Archivés ». Sa famille et ses tuteurs ne changent pas.','يحتفظ التلميذ بمعرفه ويبقى متاحا عبر فرز «المؤرشفون». لا تتغيّر عائلته ولا أولياؤه.'],
+  'archive.date':['Date de départ','تاريخ المغادرة'],
+  'archive.reason':['Motif','السبب'],
+  'reason.LEFT':['Départ','مغادرة'],'reason.TRANSFERRED':['Transfert vers une autre école','نقلة إلى مدرسة أخرى'],'reason.OTHER':['Autre','آخر'],
+  'restore.title':['Restaurer {name} ?','استعادة {name}؟'],
+  'restore.body':['L\'élève redevient actif et compte de nouveau dans votre abonnement.','يعود التلميذ نشطا ويُحتسب من جديد في اشتراكك.'],
+  'delete.title':['Supprimer définitivement {name} ?','حذف {name} نهائيا؟'],
+  'delete.body':['À utiliser seulement pour une fiche créée par erreur. Le matricule {mat} ne sera jamais réattribué.','يُستعمل فقط لملف أُنشئ عن طريق الخطأ. لن يُسند المعرف {mat} من جديد أبدا.'],
+  'delete.bodyFamily':['La famille n\'a pas d\'autre enfant : elle sera supprimée avec ses tuteurs.','ليس للعائلة أبناء آخرون: ستُحذف مع أوليائها.'],
+  'delete.confirm':['Supprimer définitivement','حذف نهائي'],
+  'inUse.title':['Suppression impossible','الحذف غير ممكن'],
+  'inUse.body':['Cet élève est déjà lié à d\'autres données (inscription en classe, paiements…). Archivez-le à la place.','هذا التلميذ مرتبط ببيانات أخرى (ترسيم في قسم، دفوعات…). قم بأرشفته بدلا من ذلك.'],
+  'inUse.archive':['Archiver','أرشفة'],
+
+  /* Move family */
+  'move.title':['Changer {name} de famille','نقل {name} إلى عائلة أخرى'],
+  'move.body':['Pour corriger un mauvais regroupement. La famille actuelle garde ses autres enfants.','لتصحيح تجميع خاطئ. تحتفظ العائلة الحالية بأبنائها الآخرين.'],
+  'move.search':['Rechercher la famille de destination','البحث عن العائلة المقصودة'],
+  'move.searchPh':['Nom ou téléphone d\'un tuteur','اسم أحد الأولياء أو هاتفه'],
+  'move.current':['Famille actuelle','العائلة الحالية'],
+  'move.noMatch':['Aucune famille trouvée. Vérifiez le nom ou le numéro.','لم يُعثر على أي عائلة. تحقّق من الاسم أو الرقم.'],
+  'move.children':['Enfants actifs : {n}','الأبناء النشطون: {n}'],
+  'move.confirm':['Déplacer l\'élève','نقل التلميذ'],
+  'move.emptyLeft':['La {family} n\'aura plus d\'élève. Elle est conservée et peut être supprimée depuis sa fiche.','لن يبقى في {family} أي تلميذ. تُحفَظ ويمكن حذفها من ملفها.'],
+  'move.pick':['Choisissez une famille.','اختر عائلة.'],
+
+  /* Change establishment */
+  'est.title':['Changer d\'établissement','تغيير المؤسسة التربوية'],
+  'est.body':['{name} ne sera plus visible que par le personnel du nouvel établissement.','لن يكون {name} مرئيا إلا لإطار المؤسسة التربوية الجديدة.'],
+  'est.new':['Nouvel établissement','المؤسسة التربوية الجديدة'],
+  'est.inUse':['Cet élève est lié à son établissement actuel (inscription en classe, paiements…) : le changement n\'est pas possible.','هذا التلميذ مرتبط بمؤسسته الحالية (ترسيم في قسم، دفوعات…): لا يمكن تغييرها.'],
+
+  /* Edit */
+  'edit.title':['Modifier l\'élève','تعديل بيانات التلميذ'],
+  'edit.reload':['Recharger','إعادة التحميل'],
+
+  /* Family detail */
+  'family.guardians':['Tuteurs ({n}/4)','الأولياء ({n}/4)'],
+  'family.addGuardian':['Ajouter un tuteur','إضافة ولي'],
+  'family.limitReached':['Cette famille a déjà 4 tuteurs, le maximum. Retirez-en un pour en ajouter un autre.','لهذه العائلة 4 أولياء، وهو الحد الأقصى. احذف وليا لإضافة آخر.'],
+  'family.makePrimary':['Rendre principal','جعله الولي الرئيسي'],
+  'family.makePrimaryNoPhone':['Ajoutez d\'abord un téléphone à ce tuteur pour le rendre principal.','أضف أولا رقم هاتف لهذا الولي لجعله الولي الرئيسي.'],
+  'family.remove':['Retirer','حذف'],
+  'family.primaryCannotRemove':['Le tuteur principal ne peut pas être retiré. Choisissez d\'abord un autre tuteur principal.','لا يمكن حذف الولي الرئيسي. اختر أولا وليا رئيسيا آخر.'],
+  'family.children':['Enfants','الأبناء'],
+  'family.noChildren':['Cette famille n\'a aucun élève.','لا يوجد أي تلميذ في هذه العائلة.'],
+  'family.address':['Adresse du foyer','عنوان السكن'],
+  'family.noAddress':['Aucune adresse enregistrée.','لا يوجد عنوان مسجّل.'],
+  'family.noActiveChild':['Cette famille n\'a plus d\'élève actif. Elle est conservée avec ses tuteurs.','لم يعد لهذه العائلة أي تلميذ نشط. تُحفَظ مع أوليائها.'],
+  'family.noStudentInfo':['Cette famille n\'a plus aucun élève. Elle peut être supprimée si elle n\'est liée à aucune autre donnée.','لم يعد لهذه العائلة أي تلميذ. يمكن حذفها إن لم تكن مرتبطة بأي بيانات أخرى.'],
+  'family.delete':['Supprimer la famille','حذف العائلة'],
+  'family.deleteTitle':['Supprimer la {family} ?','حذف {family}؟'],
+  'family.deleteBody':['La famille et ses tuteurs seront supprimés définitivement.','ستُحذف العائلة وأولياؤها نهائيا.'],
+  'family.saved':['Famille mise à jour.','تم تحديث العائلة.'],
+  'family.removePrimaryRefused':['Le tuteur principal ne peut pas être retiré. Choisissez d\'abord un autre tuteur principal.','لا يمكن حذف الولي الرئيسي. اختر أولا وليا رئيسيا آخر.'],
+  'guardian.addTitle':['Ajouter un tuteur','إضافة ولي'],
+  'guardian.editTitle':['Modifier le tuteur','تعديل بيانات الولي'],
+  'primary.title':['Rendre {name} tuteur principal ?','جعل {name} الولي الرئيسي؟'],
+  'primary.body':['Ce tuteur figurera comme payeur sur les reçus et sera le contact principal. {previous} reste tuteur de la famille.','سيظهر هذا الولي كدافع في الوصولات وسيكون جهة الاتصال الرئيسية. يبقى {previous} وليا في العائلة.'],
+  'primary.confirm':['Rendre principal','جعله الولي الرئيسي'],
+  'remove.title':['Retirer {name} de la famille ?','حذف {name} من العائلة؟'],
+  'remove.body':['Ses coordonnées seront supprimées. L\'action est enregistrée dans l\'historique.','ستُحذف بياناته. يُسجَّل هذا الإجراء في السجل.'],
+  'remove.confirm':['Retirer','حذف'],
+  'address.title':['Adresse du foyer','عنوان السكن'],
+
+  /* History */
+  'history.intro':['Qui a consulté ou modifié cette fiche, et quand. Les listes et les recherches ne sont pas enregistrées.','من اطّلع على هذا الملف أو عدّله ومتى. لا تُسجَّل القوائم وعمليات البحث.'],
+  'history.col.when':['Date et heure','التاريخ والساعة'],'history.col.who':['Par','بواسطة'],'history.col.what':['Action','الإجراء'],
+  'history.empty':['Aucun événement pour le moment.','لا توجد أحداث حاليا.'],
+  'history.denied':['Refusé','مرفوض'],
+  'audit.student.viewed':['A consulté la fiche','الاطلاع على الملف'],
+  'audit.student.created':['A créé la fiche','إنشاء الملف'],
+  'audit.student.updated':['A modifié la fiche','تعديل الملف'],
+  'audit.student.archived':['A archivé l\'élève','أرشفة التلميذ'],
+  'audit.student.restored':['A restauré l\'élève','استعادة التلميذ'],
+  'audit.student.deleted':['A supprimé l\'élève','حذف التلميذ'],
+  'audit.student.movedFamily':['A changé l\'élève de famille','نقل التلميذ إلى عائلة أخرى'],
+  'audit.student.establishmentChanged':['A changé l\'établissement','تغيير المؤسسة التربوية'],
+  'audit.family.viewed':['A consulté la fiche famille','الاطلاع على ملف العائلة'],
+  'audit.family.created':['A créé la famille','إنشاء العائلة'],
+  'audit.family.updated':['A modifié la famille','تعديل بيانات العائلة'],
+  'audit.guardian.created':['A ajouté un tuteur','إضافة ولي'],
+  'audit.guardian.updated':['A modifié un tuteur','تعديل بيانات ولي'],
+  'audit.guardian.deleted':['A retiré un tuteur','حذف ولي'],
+
+  /* Settings */
+  'settings.title':['Paramètres','الإعدادات'],
+  'settings.tab.organization':['Organisation','المؤسسة'],'settings.tab.establishments':['Établissements','المؤسسات التربوية'],
+  'settings.tab.matricules':['Matricules','المعرفات'],
+  'mat.title':['Numérotation des matricules','ترقيم المعرفات'],
+  'mat.intro':['Chaque nouvel élève reçoit le matricule suivant de l\'organisation, dans tous vos établissements.','يتلقّى كل تلميذ جديد المعرف الموالي في المؤسسة، في كل مؤسساتك التربوية.'],
+  'mat.prefix':['Préfixe','البادئة'],
+  'mat.prefixHelp':['0 à 6 caractères : lettres majuscules, chiffres ou tiret. Exemples : OL- ou 26.','من 0 إلى 6 رموز: حروف لاتينية كبيرة أو أرقام أو شرطة. مثال: OL- أو 26.'],
+  'mat.width':['Nombre de chiffres','عدد الأرقام'],
+  'mat.widthHelp':['Le numéro est complété par des zéros à gauche.','يُكمَّل الرقم بأصفار على اليسار.'],
+  'mat.preview':['Prochain matricule','المعرف التالي'],
+  'mat.then':['Puis : {a}, {b}…','ثم: {a}، {b}…'],
+  'mat.existing':['Les matricules existants ne changent pas. Un numéro déjà utilisé n\'est jamais réattribué.','لا تتغيّر المعرفات الحالية. لا يُسند رقم مستعمل من جديد أبدا.'],
+};
+
+/* =====================================================================
+   Fake data (no real people). Tunisian names, +216 phones.
+   ===================================================================== */
+const TODAY = '2026-12-19';
+const EST = {
+  e1:{fr:'École primaire Les Oliviers – Ariana', ar:'مدرسة الزيتون الابتدائية – أريانة'},
+  e2:{fr:'Collège Les Oliviers – Ennasr', ar:'إعدادية الزيتون – النصر'},
+};
+const USERS = {
+  OWNER:{name:'Leila Ben Amor', ini:'LB'}, DIRECTOR:{name:'Nizar Ferjani', ini:'NF'},
+  SECRETARY:{name:'Rim Ayadi', ini:'RA'}, ACCOUNTANT:{name:'Hatem Kefi', ini:'HK'},
+};
+const DATA0 = {
+  num:{prefix:'', width:5, next:13},
+  fams:[
+    {id:'f1',addr:'12 rue des Jasmins, Cité El Ghazala, Ariana'},{id:'f2',addr:''},{id:'f3',addr:'Résidence Les Pins, appartement 4, Ennasr 2'},
+    {id:'f4',addr:''},{id:'f5',addr:'نهج الحرية عدد 8، أريانة'},{id:'f6',addr:''},{id:'f7',addr:''},{id:'f8',addr:''},{id:'f9',addr:''},{id:'f10',addr:''},
+  ],
+  gs:[
+    {id:'g1',fam:'f1',lnFr:'Ben Salah',fnFr:'Mohamed',lnAr:'بن صالح',fnAr:'محمد',rel:'FATHER',phone:'+21698123456',email:'m.bensalah@example.tn',primary:true},
+    {id:'g2',fam:'f1',lnFr:'Trabelsi',fnFr:'Amel',lnAr:'الطرابلسي',fnAr:'أمل',rel:'MOTHER',phone:'+21622456789',email:'',primary:false},
+    {id:'g3',fam:'f2',lnFr:'Gharbi',fnFr:'Karim',lnAr:'الغربي',fnAr:'كريم',rel:'FATHER',phone:'+21655300112',email:'',primary:true},
+    {id:'g4',fam:'f3',lnFr:'Hammami',fnFr:'Sami',lnAr:'الحمامي',fnAr:'سامي',rel:'FATHER',phone:'+33612345678',email:'sami.hammami@example.fr',primary:false},
+    {id:'g5',fam:'f3',lnFr:'Ayari',fnFr:'Ines',lnAr:'العياري',fnAr:'إيناس',rel:'MOTHER',phone:'+21697880443',email:'',primary:true},
+    {id:'g6',fam:'f4',lnFr:'Mansouri',fnFr:'Hela',lnAr:'',fnAr:'',rel:'MOTHER',phone:'+21620111333',email:'',primary:true},
+    {id:'g7',fam:'f5',lnFr:'',fnFr:'',lnAr:'الزواري',fnAr:'نبيل',rel:'FATHER',phone:'+21650222444',email:'',primary:true},
+    {id:'g8',fam:'f6',lnFr:'Dridi',fnFr:'Riadh',lnAr:'الدريدي',fnAr:'رياض',rel:'FATHER',phone:'+21698777001',email:'',primary:true},
+    {id:'g9',fam:'f7',lnFr:'Sassi',fnFr:'Olfa',lnAr:'الساسي',fnAr:'ألفة',rel:'MOTHER',phone:'+21623900321',email:'',primary:true},
+    {id:'g10',fam:'f8',lnFr:'Ferchichi',fnFr:'Mourad',lnAr:'الفرشيشي',fnAr:'مراد',rel:'FATHER',phone:'+21652654987',email:'',primary:true},
+    {id:'g11',fam:'f9',lnFr:'Chaabane',fnFr:'Sonia',lnAr:'شعبان',fnAr:'سنية',rel:'MOTHER',phone:'+21629555777',email:'',primary:true},
+    {id:'g12',fam:'f10',lnFr:'Bouslama',fnFr:'Walid',lnAr:'بوسلامة',fnAr:'وليد',rel:'FATHER',phone:'+21698450123',email:'',primary:true},
+  ],
+  extraGs:[
+    {id:'g13',fam:'f1',lnFr:'Ben Salah',fnFr:'Habib',lnAr:'بن صالح',fnAr:'الحبيب',rel:'GRANDPARENT',phone:'+21671234567',email:'',primary:false},
+    {id:'g14',fam:'f1',lnFr:'Ben Salah',fnFr:'Naziha',lnAr:'بن صالح',fnAr:'نزيهة',rel:'GRANDPARENT',phone:'',email:'',primary:false},
+  ],
+  sts:[
+    {id:'s1',mat:'00001',fam:'f1',est:'e1',lnFr:'Ben Salah',fnFr:'Yassine',lnAr:'بن صالح',fnAr:'ياسين',birth:'2016-03-14',gender:'MALE',notes:'',status:'ACTIVE',ref:true},
+    {id:'s2',mat:'00002',fam:'f1',est:'e2',lnFr:'Ben Salah',fnFr:'Mariem',lnAr:'بن صالح',fnAr:'مريم',birth:'2013-09-02',gender:'FEMALE',notes:'',status:'ACTIVE'},
+    {id:'s3',mat:'00003',fam:'f2',est:'e1',lnFr:'Gharbi',fnFr:'Ahmed',lnAr:'الغربي',fnAr:'أحمد',birth:'2017-01-20',gender:'MALE',notes:'',status:'ACTIVE'},
+    {id:'s4',mat:'00004',fam:'f2',est:'e1',lnFr:'Gharbi',fnFr:'Lina',lnAr:'الغربي',fnAr:'لينا',birth:'2019-05-11',gender:'FEMALE',notes:'',status:'ACTIVE'},
+    {id:'s5',mat:'00005',fam:'f3',est:'e1',lnFr:'Hammami',fnFr:'Selim',lnAr:'الحمامي',fnAr:'سليم',birth:'2015-10-03',gender:'MALE',notes:'Arrivé en cours d\'année (novembre 2026).',status:'ACTIVE'},
+    {id:'s6',mat:'00006',fam:'f4',est:'e1',lnFr:'Mansouri',fnFr:'Adam',lnAr:'',fnAr:'',birth:'2018-11-30',gender:'MALE',notes:'',status:'ACTIVE'},
+    {id:'s7',mat:'00007',fam:'f5',est:'e1',lnFr:'',fnFr:'',lnAr:'الزواري',fnAr:'سلمى',birth:'',gender:'FEMALE',notes:'',status:'ACTIVE'},
+    {id:'s8',mat:'00008',fam:'f6',est:'e1',lnFr:'Dridi',fnFr:'Nour',lnAr:'الدريدي',fnAr:'نور',birth:'2015-06-08',gender:'FEMALE',notes:'',status:'ARCHIVED',archivedOn:'2026-11-15',reason:'LEFT'},
+    {id:'s9',mat:'00009',fam:'f7',est:'e2',lnFr:'Sassi',fnFr:'Aziz',lnAr:'الساسي',fnAr:'عزيز',birth:'2012-04-22',gender:'MALE',notes:'',status:'ACTIVE'},
+    {id:'s10',mat:'00010',fam:'f7',est:'e1',lnFr:'Sassi',fnFr:'Eya',lnAr:'الساسي',fnAr:'آية',birth:'2018-02-09',gender:'FEMALE',notes:'',status:'ACTIVE'},
+    {id:'s11',mat:'00011',fam:'f8',est:'e1',lnFr:'Ferchichi',fnFr:'Rayen',lnAr:'الفرشيشي',fnAr:'ريان',birth:'2014-02-17',gender:'MALE',notes:'',status:'ACTIVE'},
+    {id:'s12',mat:'00012',fam:'f9',est:'e2',lnFr:'Chaabane',fnFr:'Malek',lnAr:'شعبان',fnAr:'مالك',birth:'2011-12-01',gender:'MALE',notes:'',status:'ACTIVE'},
+  ],
+  hist:{
+    student:[
+      {at:'2026-12-19 10:42',who:'OWNER',act:'student.viewed'},
+      {at:'2026-12-18 16:05',who:'SECRETARY',act:'student.updated'},
+      {at:'2026-12-18 16:03',who:'SECRETARY',act:'student.viewed'},
+      {at:'2026-12-15 11:20',who:'SECRETARY',act:'student.deleted',out:'denied'},
+      {at:'2026-11-02 08:47',who:'ACCOUNTANT',act:'student.viewed'},
+      {at:'2026-09-02 09:15',who:'SECRETARY',act:'student.created'},
+    ],
+    family:[
+      {at:'2026-12-19 10:44',who:'OWNER',act:'family.viewed'},
+      {at:'2026-12-10 14:12',who:'SECRETARY',act:'guardian.updated'},
+      {at:'2026-10-05 09:30',who:'DIRECTOR',act:'family.updated'},
+      {at:'2026-09-02 09:15',who:'SECRETARY',act:'guardian.created'},
+      {at:'2026-09-02 09:15',who:'SECRETARY',act:'family.created'},
+    ],
+  },
+};
+let D = clone(DATA0);
+function clone(o){return JSON.parse(JSON.stringify(o));}
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const S = {
+  lang:'fr', width:'desktop', role:'SECRETARY', suspended:false,
+  tbPage:'list', page:'list', state:'filled', histState:'filled', tab:'file',
+  q:'', status:'ACTIVE', est:'', fq:'',
+  studentId:'s1', familyId:'f1', menu:false, mobileNav:false,
+  flash:null, dialog:null, returnFocus:null, note:'',
+  reg:null, edit:null, gdraft:null, arc:null, mv:null, estDraft:null, adr:null,
+  set:{prefix:'',width:5,errors:{},saved:false},
+};
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function t(k,p){const e=T[k]; if(!e){console.warn('missing copy',k); return k;} let s=e[S.lang==='ar'?1:0]; if(p) for(const a in p) s=s.split('{'+a+'}').join(p[a]); return s;}
+const L = () => S.lang;
+const ICONS = {
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  check:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  back:'<path d="m12 19-7-7 7-7M19 12H5"/>', more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>', menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  star:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
+  pencil:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+  restore:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  chevL:'<path d="m15 18-6-6 6-6"/>', chevR:'<path d="m9 18 6-6-6-6"/>',
+  move:'<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',
+  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+};
+function ic(n,cls){return `<svg class="i ${cls||''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[n]}</svg>`;}
+function badge(color,text,icon){return `<span class="badge b-${color}">${icon?ic(icon):''}${text}</span>`;}
+
+/* Roles and scope (spec rule 10, AC-17, AC-28, AC-30) */
+const isOwner = () => S.role==='OWNER';
+const staffWrite = () => ['OWNER','DIRECTOR','SECRETARY'].includes(S.role);
+const canWrite = () => staffWrite() && !S.suspended;
+const canAdmin = () => ['OWNER','DIRECTOR'].includes(S.role) && !S.suspended;
+const canHistory = () => ['OWNER','DIRECTOR'].includes(S.role);
+const scopeEsts = () => isOwner() ? ['e1','e2'] : ['e1'];
+const multiEst = () => scopeEsts().length > 1;
+const inScope = s => scopeEsts().includes(s.est);
+const stu = id => D.sts.find(s=>s.id===id);
+const fam = id => D.fams.find(f=>f.id===id);
+const studentsOf = fid => D.sts.filter(s=>s.fam===fid);
+const guardiansOf = fid => D.gs.filter(g=>g.fam===fid).sort((a,b)=>(b.primary?1:0)-(a.primary?1:0));
+const primaryOf = fid => D.gs.find(g=>g.fam===fid && g.primary);
+function famVisible(f){ if(!f) return false; if(isOwner()) return true; return studentsOf(f.id).some(inScope); }
+
+/* Text helpers */
+function estName(id){return esc(EST[id][L()]);}
+function spanFr(s){return `<span lang="fr" dir="ltr">${esc(s)}</span>`;}
+function spanAr(s){return `<span lang="ar" dir="rtl">${esc(s)}</span>`;}
+function hasFr(p){return !!(p.lnFr&&p.fnFr);} function hasAr(p){return !!(p.lnAr&&p.fnAr);}
+/* order: 'list' = Nom Prénom (sorted lists), 'natural' = Prénom Nom (titles) */
+function nm(p,script,order){const ln=script==='fr'?p.lnFr:p.lnAr, fn=script==='fr'?p.fnFr:p.fnAr; return order==='natural'?`${fn} ${ln}`:`${ln} ${fn}`;}
+function nameMain(p,order){
+  const ui=L(), other=ui==='fr'?'ar':'fr';
+  const has = s => s==='fr'?hasFr(p):hasAr(p);
+  if(has(ui)) return ui==='fr'?spanFr(nm(p,'fr',order)):spanAr(nm(p,'ar',order));
+  const txt = other==='fr'?spanFr(nm(p,'fr',order)):spanAr(nm(p,'ar',order));
+  return `${txt}<span class="tagscript">${t(other==='fr'?'name.onlyFr':'name.onlyAr')}</span>`;
+}
+function nameOther(p,order){
+  const ui=L(), other=ui==='fr'?'ar':'fr';
+  const hasUi = ui==='fr'?hasFr(p):hasAr(p);
+  if(!hasUi) return '';
+  const has = other==='fr'?hasFr(p):hasAr(p);
+  if(!has) return '';
+  return other==='fr'?spanFr(nm(p,'fr',order)):spanAr(nm(p,'ar',order));
+}
+function nameText(p,order){ /* plain, for dialog titles */
+  const ui=L(); const s = (ui==='fr'?hasFr(p):hasAr(p)) ? ui : (ui==='fr'?'ar':'fr');
+  return s==='fr'?spanFr(nm(p,'fr',order)):spanAr(nm(p,'ar',order));
+}
+function famName(fid){
+  const g=primaryOf(fid); if(!g) return t('family.name',{name:'—'});
+  const ui=L();
+  const ln = ui==='fr'?(g.lnFr||null):(g.lnAr||null);
+  if(ln) return t('family.name',{name: ui==='fr'?spanFr(ln):spanAr(ln)});
+  return t('family.name',{name: ui==='fr'?spanAr(g.lnAr):spanFr(g.lnFr)});
+}
+function fmtPhone(e){ if(!e) return ''; if(e.startsWith('+216')&&e.length===12){const d=e.slice(4); return `+216 ${d.slice(0,2)} ${d.slice(2,5)} ${d.slice(5)}`;} return e; }
+function phoneLink(e){ return e?`<a class="tel" dir="ltr" href="tel:${esc(e)}">${esc(fmtPhone(e))}</a>`:`<span class="muted">${t('common.none')}</span>`; }
+function fmtDate(iso){ if(!iso) return ''; const d=new Date(iso+'T00:00:00Z'); return new Intl.DateTimeFormat(L()==='ar'?'ar-TN-u-nu-latn':'fr-TN',{dateStyle:'long',timeZone:'UTC'}).format(d); }
+function fmtDateTime(s){ const [d,tm]=s.split(' '); const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y} ${tm}`; }
+function incompleteItems(p,isStudent){ const out=[]; if(!hasAr(p)) out.push('warn.nameAr'); if(!hasFr(p)) out.push('warn.nameFr'); if(isStudent){ if(!p.birth) out.push('warn.birthDate'); if(!p.gender) out.push('warn.gender'); } return out; }
+function nextMat(n){ n=n||D.num; return n.prefix + String(n.next).padStart(n.width,'0'); }
+function norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[-\s]+/g,' ').trim(); }
+function normPhone(v){ const s=(v||'').replace(/[\s.\-()]/g,''); if(/^\d{8}$/.test(s)) return '+216'+s; if(/^(\+|00)216\d{8}$/.test(s)) return '+216'+s.slice(-8); if(/^\+[1-9]\d{7,14}$/.test(s)) return s; if(/^00[1-9]\d{7,14}$/.test(s)) return '+'+s.slice(2); return null; }
+const LAT = /^[A-Za-zÀ-ÖØ-öø-ÿŒœ' \-]+$/;
+const ARA = /^[\u0621-\u064A\u0660-\u0669\u064B-\u0652\u0640 \-]+$/;
+function matchStudent(s,q){
+  const nq=norm(q); if(nq.length<2) return true;
+  const words = (' '+norm([s.lnFr,s.fnFr,s.lnAr,s.fnAr].join(' ')));
+  if(words.includes(' '+nq)) return true;
+  if(s.mat.toLowerCase().startsWith(q.trim().toLowerCase())) return true;
+  const dq=q.replace(/\D/g,''); if(dq.length>=4){ const g=primaryOf(s.fam); if(D.gs.some(x=>x.fam===s.fam && x.phone.replace(/\D/g,'').includes(dq))) return true; }
+  return false;
+}
+function sortKey(p){ return L()==='fr' ? (hasFr(p)?nm(p,'fr'):nm(p,'ar')) : (hasAr(p)?nm(p,'ar'):nm(p,'fr')); }
+const collator = () => new Intl.Collator(L()==='ar'?'ar':'fr',{sensitivity:'base'});
+
+/* =====================================================================
+   Shell
+   ===================================================================== */
+function navItems(){
+  const r=S.role;
+  const all=[
+    ['home','',['OWNER','DIRECTOR','SECRETARY','ACCOUNTANT'],true],
+    ['students','list',['OWNER','DIRECTOR','SECRETARY','ACCOUNTANT']],
+    ['families','families',['OWNER','DIRECTOR','SECRETARY','ACCOUNTANT']],
+    ['classes','',['OWNER','DIRECTOR','SECRETARY'],true],
+    ['payments','',['OWNER','DIRECTOR','SECRETARY','ACCOUNTANT'],true],
+    ['grades','',['OWNER','DIRECTOR'],true],
+    ['attendance','',['OWNER','DIRECTOR','SECRETARY'],true],
+    ['settings','settings',['OWNER','DIRECTOR']],
+  ];
+  const cur = (S.page==='list'||S.page==='new'||S.page==='student')?'students':(S.page==='families'||S.page==='family')?'families':S.page==='settings'?'settings':'';
+  return `<ul class="nav">${all.filter(i=>i[2].includes(r)).map(([k,go,,ph])=>{
+    if(ph && k!=='home') return `<li><span aria-disabled="true">${t('nav.'+k)}<span class="soon">${t('shell.soon')}</span></span></li>`;
+    if(k==='home') return `<li><a href="#" data-act="noop">${t('nav.home')}</a></li>`;
+    return `<li><a href="#" data-go="${go}" ${cur===k?'aria-current="page"':''}>${t('nav.'+k)}</a></li>`;
+  }).join('')}</ul>`;
+}
+function shell(main){
+  const other = L()==='fr'?'ar':'fr', u=USERS[S.role];
+  return `<div class="app">
+  <a href="#main" class="sr-only">${L()==='fr'?'Aller au contenu':'الانتقال إلى المحتوى'}</a>
+  <header class="hdr">
+    <button type="button" class="icon-btn burger" data-act="openNav" aria-label="${esc(t('shell.openNavigation'))}" aria-expanded="${S.mobileNav}">${ic('menu','lg')}</button>
+    <span class="brand hide-sm">${t('app')}</span><span class="muted hide-sm" aria-hidden="true">|</span>
+    <span class="org">${t('org')}</span>
+    <button type="button" class="langsw" data-act="toggleLang" lang="${other}" aria-label="${esc(t('shell.language'))}: ${other==='ar'?'العربية':'Français'}">${other==='ar'?'العربية':'Français'}</button>
+    <span class="user"><span class="avatar" aria-hidden="true">${u.ini}</span><span class="uname hide-sm" lang="fr" dir="ltr">${esc(u.name)}<small>${t('roles.'+S.role)}</small></span></span>
+  </header>
+  <div class="body">
+    <aside class="side"><nav aria-label="${esc(t('shell.navigation'))}">${navItems()}</nav></aside>
+    <main class="main" id="main">${banners()}${flashHtml()}${main}</main>
+  </div></div>`;
+}
+function banners(){ return S.suspended?`<p role="status" class="callout banner-susp">${ic('alert')}<span><strong>${t('banner.suspended.title')}</strong> ${t('banner.suspended.desc')}</span></p>`:''; }
+function flashHtml(){ if(!S.flash) return ''; return `<p role="status" class="callout ok" style="margin-bottom:16px">${ic('check')}<span>${t(S.flash.k,S.flash.p)}</span></p>`; }
+function roBadge(){ return (!canWrite())?`<span class="badge b-gray">${ic('lock')}${t('common.readOnly')}</span>`:''; }
+
+/* =====================================================================
+   Page: student list
+   ===================================================================== */
+function renderList(){
+  const st=S.state;
+  let h=`<div class="page-hd"><div class="ttl row gap"><h1 class="h1" tabindex="-1">${t('students.title')}</h1>${roBadge()}</div>
+    ${canWrite()?`<div class="acts"><a href="#" class="btn" data-go="new">${ic('plus')}${t('students.new')}</a></div>`:''}</div>`;
+  if(st==='empty') return h+emptyStudents();
+  if(st==='planLimit' && isOwner()){
+    const active=D.sts.filter(s=>s.status==='ACTIVE').length;
+    h+=`<div class="callout warn" role="status" style="margin-bottom:16px">${ic('alert')}<p>${t('students.planLimit',{count:active,max:active-1})}</p></div>`;
+  }
+  h+=`<div class="filters" role="search">
+    <div class="fld search"><label class="lbl" for="q">${t('students.search.label')}</label>
+      <div class="searchbox">${ic('search')}<input class="inp" id="q" type="search" value="${esc(S.q)}" placeholder="${esc(t('students.search.placeholder'))}" aria-describedby="q-hint" autocomplete="off"></div>
+      <p class="hint" id="q-hint">${S.q.trim().length===1?t('students.search.min'):''}</p></div>
+    <div class="fld fsel"><label class="lbl" for="f-status">${t('students.filter.status')}</label>
+      <select class="sel" id="f-status" data-filter="status">${[['ACTIVE','students.filter.active'],['ARCHIVED','students.filter.archived'],['ALL','students.filter.all']].map(([v,k])=>`<option value="${v}" ${S.status===v?'selected':''}>${t(k)}</option>`).join('')}</select></div>
+    ${multiEst()?`<div class="fld fsel"><label class="lbl" for="f-est">${t('students.filter.establishment')}</label>
+      <select class="sel" id="f-est" data-filter="est"><option value="">${t('students.filter.allEstablishments')}</option>${scopeEsts().map(e=>`<option value="${e}" ${S.est===e?'selected':''}>${estName(e)}</option>`).join('')}</select></div>`:''}
+  </div>
+  <div id="results" aria-live="polite">${resultsHtml()}</div>`;
+  return h;
+}
+function emptyStudents(){
+  const w=canWrite();
+  return `<div class="empty"><span class="ico">${ic('users','xl')}</span><h2 class="h2">${t('students.empty.title')}</h2>
+    <p>${w?t('students.empty.body'):t('students.empty.readOnly')}</p>
+    ${w?`<div class="acts"><a href="#" class="btn" data-go="new">${ic('plus')}${t('students.new')}</a>
+      <button type="button" class="btn outline" disabled aria-describedby="imp-soon">${ic('upload')}${t('students.empty.import')}</button><span id="imp-soon" class="badge b-gray" style="align-self:center">${t('shell.soon')}</span></div>`:''}
+    ${w&&isOwner()?`<p class="hint">${t('students.empty.matricules')} <a href="#" data-go="settings" class="btn link">${t('students.empty.matriculesLink')}</a></p>`:''}
+  </div>`;
+}
+function visibleStudents(){
+  return D.sts.filter(s=>inScope(s))
+    .filter(s=>S.status==='ALL'||s.status===S.status)
+    .filter(s=>!S.est||s.est===S.est)
+    .filter(s=>matchStudent(s,S.q))
+    .sort((a,b)=>collator().compare(sortKey(a),sortKey(b)));
+}
+function resultsHtml(){
+  const st=S.state;
+  if(st==='loading') return `<div class="tbl-wrap" aria-busy="true"><span class="sr-only">${t('common.loading')}</span><table><tbody>${Array.from({length:6}).map(()=>`<tr><td style="width:90px"><span class="sk"></span></td><td><span class="sk" style="width:60%"></span><span class="sk" style="width:40%;margin-top:6px"></span></td><td class="hide-sm"><span class="sk"></span></td></tr>`).join('')}</tbody></table></div>`;
+  if(st==='error') return `<div class="callout err" role="alert">${ic('alert')}<div class="grow"><p>${t('students.loadError')}</p><div><button type="button" class="btn outline sm" data-act="retryList">${t('common.retry')}</button></div></div></div>`;
+  const rows=visibleStudents();
+  if(!rows.length){
+    return `<div class="empty"><span class="ico">${ic('search','xl')}</span><h2 class="h2">${t('students.noResult.title')}</h2>
+      <p>${t('students.noResult.body',{q:esc(S.q)})}</p><div class="acts">
+      <button type="button" class="btn outline" data-act="clearSearch">${t('students.noResult.clear')}</button>
+      ${S.status==='ACTIVE'?`<button type="button" class="btn ghost" data-act="searchAll">${t('students.noResult.searchAll')}</button>`:''}</div></div>`;
+  }
+  const showEst=multiEst();
+  return `${S.status==='ARCHIVED'?`<p class="callout gray" style="margin-bottom:12px">${ic('archive')}<span>${t('students.archivedInfo')}</span></p>`:''}
+  <div class="tbl-wrap"><table>
+    <thead><tr><th scope="col">${t('students.col.matricule')}</th><th scope="col">${t('students.col.name')}</th>${showEst?`<th scope="col" class="hide-sm">${t('students.col.establishment')}</th>`:''}<th scope="col" class="hide-sm">${t('students.col.guardianPhone')}</th></tr></thead>
+    <tbody>${rows.map(s=>{
+      const g=primaryOf(s.fam), inc=incompleteItems(s,true).length>0, oth=nameOther(s);
+      return `<tr class="rowlink" data-go="student" data-id="${s.id}">
+        <td class="mono" dir="ltr" style="text-align:start">${esc(s.mat)}</td>
+        <td><a href="#" class="name" data-go="student" data-id="${s.id}">${nameMain(s)}</a>
+          ${s.status==='ARCHIVED'?' '+badge('gray',t('status.ARCHIVED'),'archive'):''}
+          ${inc?` <span class="badge b-warning" title="${esc(t('badge.incomplete.sr'))}">${ic('alert')}${t('badge.incomplete')}<span class="sr-only"> : ${t('badge.incomplete.sr')}</span></span>`:''}
+          ${oth?`<span class="cell-sub">${oth}</span>`:''}
+          <span class="cell-sub show-sm">${g?esc(fmtPhone(g.phone)):''}</span></td>
+        ${showEst?`<td class="hide-sm">${estName(s.est)}</td>`:''}
+        <td class="hide-sm">${g?phoneLink(g.phone):''}</td></tr>`;}).join('')}</tbody></table></div>
+  <nav class="pager" aria-label="${esc(t('common.pagination'))}"><span>${t('common.range',{from:1,to:rows.length,total:rows.length})}</span>
+    <span class="row gap"><button type="button" class="btn outline sm" disabled>${ic('chevL','flip')}${t('common.prev')}</button><button type="button" class="btn outline sm" disabled>${t('common.next')}${ic('chevR','flip')}</button></span></nav>`;
+}
+
+/* =====================================================================
+   Page: families list
+   ===================================================================== */
+function renderFamilies(){
+  let h=`<div class="page-hd"><div class="ttl"><div class="row gap"><h1 class="h1" tabindex="-1">${t('families.title')}</h1>${roBadge()}</div><p class="sub">${t('families.subtitle')}</p></div>
+    ${canWrite()?`<div class="acts"><a href="#" class="btn" data-go="new">${ic('plus')}${t('students.new')}</a></div>`:''}</div>`;
+  if(S.state==='empty') return h+`<div class="empty"><span class="ico">${ic('users','xl')}</span><h2 class="h2">${t('families.empty.title')}</h2><p>${t('families.empty.body')}</p>${canWrite()?`<div class="acts"><a href="#" class="btn" data-go="new">${ic('plus')}${t('students.new')}</a></div>`:''}</div>`;
+  h+=`<div class="filters" role="search"><div class="fld search"><label class="lbl" for="fq">${t('families.search.label')}</label>
+    <div class="searchbox">${ic('search')}<input class="inp" id="fq" type="search" value="${esc(S.fq)}" placeholder="${esc(t('families.search.placeholder'))}" autocomplete="off"></div></div></div>
+    <div id="fresults" aria-live="polite">${famResultsHtml()}</div>`;
+  return h;
+}
+function famRows(){
+  const q=S.fq.trim();
+  return D.fams.filter(famVisible).filter(f=>{
+    if(q.length<2) return true;
+    const nq=norm(q), dq=q.replace(/\D/g,'');
+    return D.gs.filter(g=>g.fam===f.id).some(g=>(' '+norm([g.lnFr,g.fnFr,g.lnAr,g.fnAr].join(' '))).includes(' '+nq) || (dq.length>=4 && g.phone.replace(/\D/g,'').includes(dq)));
+  }).sort((a,b)=>collator().compare(sortKey(primaryOf(a.id)),sortKey(primaryOf(b.id))));
+}
+function famResultsHtml(){
+  const rows=famRows();
+  if(!rows.length) return `<div class="empty"><span class="ico">${ic('search','xl')}</span><p>${t('families.noResult',{q:esc(S.fq)})}</p><div class="acts"><button type="button" class="btn outline" data-act="clearFamSearch">${t('students.noResult.clear')}</button></div></div>`;
+  return `<div class="tbl-wrap"><table><thead><tr><th scope="col">${t('families.col.family')}</th><th scope="col">${t('families.col.primary')}</th><th scope="col">${t('families.col.phone')}</th><th scope="col">${t('families.col.children')}</th></tr></thead>
+  <tbody>${rows.map(f=>{const g=primaryOf(f.id); const n=studentsOf(f.id).filter(s=>s.status==='ACTIVE').length;
+    return `<tr class="rowlink" data-go="family" data-id="${f.id}"><td><a href="#" class="name" data-go="family" data-id="${f.id}">${famName(f.id)}</a></td>
+    <td>${nameMain(g)}${nameOther(g)?`<span class="cell-sub">${nameOther(g)}</span>`:''}<span class="cell-sub">${t('rel.'+g.rel)}</span></td>
+    <td>${phoneLink(g.phone)}</td><td class="mono">${n}</td></tr>`;}).join('')}</tbody></table></div>
+  <nav class="pager" aria-label="${esc(t('common.pagination'))}"><span>${t('common.range',{from:1,to:rows.length,total:rows.length})}</span>
+  <span class="row gap"><button type="button" class="btn outline sm" disabled>${ic('chevL','flip')}${t('common.prev')}</button><button type="button" class="btn outline sm" disabled>${t('common.next')}${ic('chevR','flip')}</button></span></nav>`;
+}
+
+/* =====================================================================
+   Page: new registration (AC-1..AC-11)
+   ===================================================================== */
+const REL=['FATHER','MOTHER','LEGAL_GUARDIAN','GRANDPARENT','OTHER'];
+function emptyG(primary){return {phone:'',rel:'',lnFr:'',fnFr:'',lnAr:'',fnAr:'',email:'',primary:!!primary};}
+function defaultEst(fid){ if(fid){ const sib=studentsOf(fid).find(inScope); if(sib) return sib.est; } return scopeEsts()[0]; }
+function resetReg(fid){
+  S.reg={mode:fid?'sibling':'new',fam:fid||null,gs:[emptyG(true)],
+    s:{lnFr:'',fnFr:'',lnAr:'',fnAr:'',birth:'',gender:'',est:defaultEst(fid),matMode:'auto',mat:'',notes:''},
+    addr:'',errors:{},known:{},dismissed:{},checking:{},saving:false,serverError:false,summary:false,confirmDup:false};
+}
+function prefillReg(state){
+  resetReg(state==='sibling'?'f1':null);
+  const r=S.reg, g=r.gs[0], s=r.s;
+  const valid=()=>{Object.assign(g,{phone:'97 410 220',rel:'MOTHER',lnFr:'Khemiri',fnFr:'Sana',lnAr:'الخميري',fnAr:'سناء'}); Object.assign(s,{lnFr:'Khemiri',fnFr:'Youssef',lnAr:'الخميري',fnAr:'يوسف',birth:'2019-04-12',gender:'MALE'});};
+  if(state==='knownPhone'){ g.phone='98 123 456'; r.known[0]='f1'; }
+  if(state==='knownOther'){ g.phone='29 555 777'; r.known[0]='f9'; }
+  if(state==='sibling'){ Object.assign(s,{lnFr:'Ben Salah',fnFr:'Ilyes',lnAr:'بن صالح',fnAr:'إلياس',birth:'2020-07-05',gender:'MALE'}); }
+  if(state==='warnings'){ Object.assign(g,{phone:'97 410 220',rel:'MOTHER',lnFr:'Khemiri',fnFr:'Sana'}); Object.assign(s,{lnFr:'Khemiri',fnFr:'Youssef'}); }
+  if(state==='errors'){
+    Object.assign(g,{phone:'1234567',rel:'',lnFr:'بن علي',fnFr:'Sami',lnAr:'',fnAr:''});
+    r.gs.push(Object.assign(emptyG(false),{rel:'MOTHER',lnFr:'',fnFr:'',lnAr:'العلوي',fnAr:'',email:'mere@'}));
+    Object.assign(s,{lnFr:'',fnFr:'Omar',lnAr:'',fnAr:'',birth:'2031-01-01'});
+    r.errors=validateReg(); r.summary=true;
+  }
+  if(state==='duplicate'){ Object.assign(g,{phone:'97 410 220',rel:'FATHER',lnFr:'Ben Salah',fnFr:'Anis',lnAr:'بن صالح',fnAr:'أنيس'}); Object.assign(s,{lnFr:'Ben Salah',fnFr:'Yassine',lnAr:'بن صالح',fnAr:'ياسين',birth:'2016-03-14',gender:'MALE'}); }
+  if(state==='saving'){ valid(); r.saving=true; }
+  if(state==='serverError'){ valid(); r.serverError=true; }
+}
+function field(o){
+  const desc=[o.hint?o.id+'-hint':'',o.err?o.id+'-err':''].filter(Boolean).join(' ');
+  const a=`id="${o.id}" ${o.path?`data-bind="${o.path}"`:''} ${o.dir?`dir="${o.dir}"`:''} ${o.lang?`lang="${o.lang}"`:''} ${o.inputmode?`inputmode="${o.inputmode}"`:''} ${o.autocomplete?`autocomplete="${o.autocomplete}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.err?'aria-invalid="true"':''} ${desc?`aria-describedby="${desc}"`:''} ${o.readonly?'readonly':''}`;
+  const ctrl = o.textarea ? `<textarea class="ta" ${a} rows="3">${esc(o.value)}</textarea>`
+    : o.options ? `<select class="sel" ${a}><option value="">${o.placeholder||t('common.choose')}</option>${o.options.map(([v,l])=>`<option value="${v}" ${o.value===v?'selected':''}>${l}</option>`).join('')}</select>`
+    : `<input class="inp ${o.cls||''}" type="${o.type||'text'}" value="${esc(o.value)}" ${a}>`;
+  return `<div class="fld">
+    <label class="lbl" for="${o.id}">${o.label}${o.optional?` <span class="opt">(${t('common.optional')})</span>`:''}</label>
+    ${ctrl}
+    ${o.counter?`<p class="counter" id="${o.id}-count" aria-live="polite">${(o.value||'').length}/${o.max}</p>`:''}
+    ${o.hint?`<p class="hint" id="${o.id}-hint">${o.hint}</p>`:''}
+    ${o.err?`<p class="ferr" id="${o.id}-err">${ic('alert')}<span>${t(o.err)}</span></p>`:''}</div>`;
+}
+function namesRow(pre,p,o,E){
+  return `<div class="names">
+    <div class="pair"><span class="pair-hd" aria-hidden="true">${t('f.namesFr')}</span>
+      ${field({id:pre+'-lnFr',path:p+'lnFr',label:t('f.lastNameFr'),dir:'ltr',lang:'fr',value:o.lnFr,err:E[p+'lnFr'],autocomplete:'off',max:100})}
+      ${field({id:pre+'-fnFr',path:p+'fnFr',label:t('f.firstNameFr'),dir:'ltr',lang:'fr',value:o.fnFr,err:E[p+'fnFr'],autocomplete:'off',max:100})}</div>
+    <div class="pair"><span class="pair-hd" aria-hidden="true">${t('f.namesAr')}</span>
+      ${field({id:pre+'-lnAr',path:p+'lnAr',label:t('f.lastNameAr'),dir:'rtl',lang:'ar',value:o.lnAr,err:E[p+'lnAr'],autocomplete:'off',max:100})}
+      ${field({id:pre+'-fnAr',path:p+'fnAr',label:t('f.firstNameAr'),dir:'rtl',lang:'ar',value:o.fnAr,err:E[p+'fnAr'],autocomplete:'off',max:100})}</div>
+  </div>`;
+}
+function knownHtml(i){
+  const r=S.reg; if(r.checking[i]) return `<p class="hint">${t('f.phoneChecking')}</p>`;
+  const k=r.known[i]; if(!k) return '';
+  if(r.dismissed[i]) return `<div class="callout warn">${ic('alert')}<p>${t('known.notThisHelp')}</p></div>`;
+  const kids=studentsOf(k);
+  const typedOthers = r.gs.length>1 || ['lnFr','fnFr','lnAr','fnAr'].some(x=>r.gs[i][x]);
+  return `<div class="callout info">${ic('users')}<div class="grow">
+    <p class="ttl">${t('known.title',{family:famName(k)})}</p>
+    <p>${t('known.children')}</p>
+    ${kids.length?`<ul class="kids">${kids.map(s=>inScope(s)
+      ?`<li>${nameMain(s)} <span class="mono muted" dir="ltr">${esc(s.mat)}</span>${s.status==='ARCHIVED'?badge('gray',t('status.ARCHIVED')):''}</li>`
+      :`<li>${nameMain(s)} <span class="muted">· ${estName(s.est)}</span> ${badge('outline',t('badge.otherEst'))}</li>`).join('')}</ul>`:`<p>${t('known.noChild')}</p>`}
+    ${typedOthers?`<p class="hint">${t('known.discard')}</p>`:''}
+    <div class="row gap"><button type="button" class="btn sm" data-act="useFamily" data-fam="${k}">${ic('userplus')}${t('known.add')}</button>
+      <button type="button" class="btn outline sm" data-act="notThis" data-i="${i}">${t('known.notThis')}</button></div></div></div>`;
+}
+function gCard(g,i){
+  const E=S.reg.errors, p='g.'+i+'.';
+  return `<fieldset class="card sec" id="gcard-${i}">
+    <legend class="sr-only">${t('reg.guardian.n',{n:i+1})}</legend>
+    <div class="sec-hd"><h3 class="h3" aria-hidden="true">${t('reg.guardian.n',{n:i+1})}</h3>${g.primary?badge('primary',t('badge.primary'),'star'):''}</div>
+    <div class="grid c2">
+      ${field({id:'g'+i+'-phone',path:p+'phone',label:t('f.phone'),type:'tel',dir:'ltr',inputmode:'tel',autocomplete:'off',hint:t('f.phoneHint'),optional:!g.primary,err:E[p+'phone'],value:g.phone,max:25})}
+      ${field({id:'g'+i+'-rel',path:p+'rel',label:t('f.relationship'),options:REL.map(r=>[r,t('rel.'+r)]),value:g.rel,err:E[p+'rel']})}
+    </div>
+    <div id="known-${i}" role="status" aria-live="polite">${knownHtml(i)}</div>
+    ${namesRow('g'+i,p,g,E)}
+    <div class="grid c2">
+      ${field({id:'g'+i+'-email',path:p+'email',label:t('f.email'),type:'email',dir:'ltr',optional:true,err:E[p+'email'],value:g.email,autocomplete:'off',max:254})}
+      <div class="fld"><span class="lbl" aria-hidden="true">&nbsp;</span>
+        <label class="radio"><input type="radio" name="primary" value="${i}" data-chg="setPrimary" ${g.primary?'checked':''} aria-describedby="g${i}-prim-hint"> ${t('reg.guardian.primary')}</label>
+        <p class="hint" id="g${i}-prim-hint">${t('reg.guardian.primaryHelp')}</p></div>
+    </div>
+    ${i>0?`<div class="sec-ft"><button type="button" class="btn ghost sm" data-act="removeG" data-i="${i}">${ic('trash')}${t('reg.guardian.remove')}</button></div>`:''}
+  </fieldset>`;
+}
+function regWarnItems(){
+  const r=S.reg, out=[];
+  const s=r.s, anyS=['lnFr','fnFr','lnAr','fnAr'].some(k=>s[k].trim());
+  if(anyS){ incompleteItems(s,true).forEach(k=>out.push(t('common.pair',{a:t('reg.section.student'),b:t(k)}))); }
+  if(r.mode==='new') r.gs.forEach((g,i)=>{ if(['lnFr','fnFr','lnAr','fnAr'].some(k=>g[k].trim())) incompleteItems(g,false).forEach(k=>out.push(t('common.pair',{a:t('reg.guardian.n',{n:i+1}),b:t(k)}))); });
+  return out;
+}
+function warnHtml(){
+  const items=regWarnItems(); if(!items.length) return '';
+  return `<div class="callout warn" role="note">${ic('alert')}<div class="grow"><p class="ttl">${t('warn.title')}</p><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul><p>${t('warn.canSave')}</p></div></div>`;
+}
+const FIELD_LABEL={phone:'f.phone',rel:'f.relationship',lnFr:'f.lastNameFr',fnFr:'f.firstNameFr',lnAr:'f.lastNameAr',fnAr:'f.firstNameAr',email:'f.email',birth:'f.birthDate',mat:'f.matriculeValue',notes:'f.notes'};
+function pathToId(p){ const a=p.split('.'); return a[0]==='g'?`g${a[1]}-${a[2]}`:a[0]==='s'?`s-${a[1]}`:p; }
+function summaryHtml(){
+  const E=S.reg.errors, keys=Object.keys(E); if(!S.reg.summary||!keys.length) return '';
+  return `<div class="callout err" id="err-summary" tabindex="-1" role="alert" style="margin-bottom:16px">${ic('alert')}<div class="grow"><p class="ttl">${t('common.fixErrors')}</p><ul>${keys.map(k=>{const a=k.split('.'); const who=a[0]==='g'?t('reg.guardian.n',{n:+a[1]+1}):t('reg.section.student'); const f=a[a.length-1]; return `<li><a href="#${pathToId(k)}" data-focus="${pathToId(k)}">${t('common.sumItem',{who,field:t(FIELD_LABEL[f]),msg:t(E[k])})}</a></li>`;}).join('')}</ul></div></div>`;
+}
+function renderNew(){
+  if(!staffWrite()) return renderForbidden();
+  if(S.suspended) return `<div class="page-hd"><h1 class="h1" tabindex="-1">${t('reg.title')}</h1></div><div class="callout err">${ic('lock')}<div class="grow"><p>${t('reg.suspended')}</p><div><a href="#" class="btn outline sm" data-go="list">${t('reg.backToList')}</a></div></div></div>`;
+  const r=S.reg, E=r.errors, s=r.s, sib=r.mode==='sibling';
+  let h=`<a href="#" class="backlink" data-go="list">${ic('back','flip')}${t('detail.back')}</a>
+  <div class="page-hd"><div class="ttl"><h1 class="h1" tabindex="-1">${sib?t('reg.titleSibling',{family:famName(r.fam)}):t('reg.title')}</h1><p class="sub">${sib?t('reg.subtitleSibling'):t('reg.subtitle')}</p></div></div>
+  ${r.serverError?`<div class="callout err" role="alert" style="margin-bottom:16px">${ic('alert')}<p>${t('reg.serverError')}</p></div>`:''}
+  ${summaryHtml()}
+  <form id="reg-form" novalidate style="max-width:1040px">`;
+  if(sib){
+    const gs=guardiansOf(r.fam);
+    h+=`<section class="card sec" aria-labelledby="sib-h"><div class="sec-hd"><h2 class="h2" id="sib-h">${t('reg.section.family')}</h2></div>
+      <div class="callout info">${ic('info')}<p>${t('sib.banner',{family:famName(r.fam)})}</p></div>
+      <ul class="plist">${gs.map(g=>`<li><div class="who"><strong>${nameMain(g,'natural')} ${g.primary?badge('primary',t('badge.primary'),'star'):''}</strong>${nameOther(g,'natural')?`<span class="muted">${nameOther(g,'natural')}</span>`:''}<span class="meta">${t('rel.'+g.rel)} · ${phoneLink(g.phone)}</span></div></li>`).join('')}</ul>
+      <div><p class="lbl" style="margin:0 0 6px">${t('known.children')}</p><ul class="kids">${studentsOf(r.fam).map(x=>inScope(x)?`<li>${nameMain(x)} <span class="mono muted" dir="ltr">${esc(x.mat)}</span></li>`:`<li>${nameMain(x)} <span class="muted">· ${estName(x.est)}</span> ${badge('outline',t('badge.otherEst'))}</li>`).join('')}</ul></div>
+      <div><button type="button" class="btn ghost sm" data-act="leaveSibling">${t('sib.leave')}</button></div></section>`;
+  } else {
+    h+=`<section class="sec" aria-labelledby="g-h" style="margin-bottom:0"><div><h2 class="h2" id="g-h">${t('reg.section.guardians')}</h2><p class="sub">${t('reg.section.guardiansHelp')}</p></div></section>
+      ${r.gs.map(gCard).join('')}
+      <div class="row gap" style="margin-bottom:16px">${r.gs.length<4?`<button type="button" class="btn outline" data-act="addG">${ic('plus')}${t('reg.guardian.add')}</button>`:`<p class="hint">${t('reg.guardian.limit')}</p>`}</div>
+      <section class="card sec">${field({id:'addr',path:'addr',label:t('f.address'),textarea:true,optional:true,dir:'auto',value:r.addr,hint:t('f.addressHelp'),max:300,counter:true})}</section>`;
+  }
+  /* Student */
+  const mat = canAdmin()
+    ? `<fieldset class="fld" style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:6px">${t('f.matricule')}</legend>
+        <div class="grid c2"><label class="radio-card"><input type="radio" name="matMode" value="auto" data-chg="matMode" ${s.matMode==='auto'?'checked':''}><span>${t('f.matriculeAuto',{next:`<span class="mono" dir="ltr">${esc(nextMat())}</span>`})}</span></label>
+        <label class="radio-card"><input type="radio" name="matMode" value="manual" data-chg="matMode" ${s.matMode==='manual'?'checked':''}><span>${t('f.matriculeManual')}</span></label></div>
+        ${s.matMode==='manual'?field({id:'s-mat',path:'s.mat',label:t('f.matriculeValue'),dir:'ltr',value:s.mat,err:E['s.mat'],hint:t('f.matriculeHelp'),max:20,autocomplete:'off'}):''}</fieldset>`
+    : `<div class="fld"><span class="lbl">${t('f.matricule')}</span><p class="static">${t('f.matriculeAutoSecretary')}</p></div>`;
+  const estF = multiEst()
+    ? field({id:'s-est',path:'s.est',label:t('f.establishment'),options:scopeEsts().map(e=>[e,estName(e)]),value:s.est,placeholder:t('common.choose')})
+    : `<div class="fld"><span class="lbl">${t('f.establishment')}</span><p class="static">${estName(scopeEsts()[0])}</p></div>`;
+  h+=`<section class="card sec" aria-labelledby="stu-h"><div class="sec-hd"><h2 class="h2" id="stu-h">${t('reg.section.student')}</h2></div>
+    <p class="hint">${t('f.namesHelp')}</p>
+    ${namesRow('s','s.',s,E)}
+    <div class="grid c3">
+      ${field({id:'s-birth',path:'s.birth',label:t('f.birthDate'),type:'date',dir:'ltr',optional:true,value:s.birth,err:E['s.birth']})}
+      ${field({id:'s-gender',path:'s.gender',label:t('f.gender'),options:[['MALE',t('gender.MALE')],['FEMALE',t('gender.FEMALE')]],value:s.gender,optional:true})}
+      ${estF}
+    </div>
+    ${mat}
+    ${field({id:'s-notes',path:'s.notes',label:t('f.notes'),textarea:true,optional:true,dir:'auto',value:s.notes,hint:t('f.notesHelp'),max:500,counter:true,err:E['s.notes']})}
+    <div id="reg-warn">${warnHtml()}</div>
+  </section>
+  <div class="formbar"><a href="#" class="btn outline" data-go="list">${t('common.cancel')}</a>
+    <button type="submit" class="btn" id="reg-save" ${r.saving?'disabled aria-disabled="true"':''}>${r.saving?`<span class="spin" aria-hidden="true"></span>${t('common.saving')}`:(sib?t('reg.saveSibling'):t('reg.save'))}</button></div>
+  </form>`;
+  return h;
+}
+function nameErrors(o,p,E){
+  const fr=[o.lnFr.trim(),o.fnFr.trim()], ar=[o.lnAr.trim(),o.fnAr.trim()];
+  if(!fr[0]&&!fr[1]&&!ar[0]&&!ar[1]){E[p+'lnFr']='err.nameMissing'; return;}
+  if(fr[0]&&!LAT.test(fr[0])) E[p+'lnFr']='err.latin'; if(fr[1]&&!LAT.test(fr[1])) E[p+'fnFr']='err.latin';
+  if(ar[0]&&!ARA.test(ar[0])) E[p+'lnAr']='err.arabic'; if(ar[1]&&!ARA.test(ar[1])) E[p+'fnAr']='err.arabic';
+  if(fr[0]&&!fr[1]) E[p+'fnFr']=E[p+'fnFr']||'err.firstMissing'; if(!fr[0]&&fr[1]) E[p+'lnFr']=E[p+'lnFr']||'err.lastMissing';
+  if(ar[0]&&!ar[1]) E[p+'fnAr']=E[p+'fnAr']||'err.firstMissing'; if(!ar[0]&&ar[1]) E[p+'lnAr']=E[p+'lnAr']||'err.lastMissing';
+}
+function validateReg(){
+  const E={}, r=S.reg, seen={};
+  if(r.mode==='new') r.gs.forEach((g,i)=>{ const p='g.'+i+'.';
+    const ph=g.phone.trim();
+    if(ph){ const n=normPhone(ph); if(!n) E[p+'phone']='err.phoneInvalid'; else if(D.gs.some(x=>x.phone===n)||seen[n]) E[p+'phone']='err.phoneInUse'; if(n) seen[n]=1; }
+    else if(g.primary) E[p+'phone']='err.phonePrimary';
+    if(!g.rel) E[p+'rel']='err.relationship';
+    nameErrors(g,p,E);
+    if(g.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.email.trim())) E[p+'email']='err.email';
+  });
+  nameErrors(r.s,'s.',E);
+  if(r.s.birth && (r.s.birth>TODAY || r.s.birth<'1996-12-19')) E['s.birth']='err.birthRange';
+  if(canAdmin() && r.s.matMode==='manual'){ const m=r.s.mat.trim(); if(!m) E['s.mat']='err.required'; else if(!/^[A-Za-z0-9/-]{1,20}$/.test(m)) E['s.mat']='err.matFormat'; else if(D.sts.some(x=>x.mat.toLowerCase()===m.toLowerCase())) E['s.mat']='err.matInUse'; }
+  if(r.s.notes.length>500) E['s.notes']='err.notesLong';
+  return E;
+}
+function findDup(s){
+  const pair=(a,b)=>norm(a)+'|'+norm(b);
+  return D.sts.filter(x=>x.birth && x.birth===s.birth && ((s.lnFr&&x.lnFr&&pair(x.lnFr,x.fnFr)===pair(s.lnFr,s.fnFr))||(s.lnAr&&x.lnAr&&pair(x.lnAr,x.fnAr)===pair(s.lnAr,s.fnAr))));
+}
+function saveReg(){
+  const r=S.reg; r.serverError=false;
+  r.errors=validateReg();
+  if(Object.keys(r.errors).length){ r.summary=true; render(); focusEl('#err-summary'); return; }
+  r.summary=false;
+  if(!r.confirmDup){ const d=findDup(r.s); if(d.length){ openDialog({type:'dup',matches:d.map(x=>x.id)},'reg-save'); return; } }
+  r.saving=true; render();
+  setTimeout(()=>{
+    let fid=r.fam;
+    if(r.mode==='new'){
+      fid='f'+(D.fams.length+1)+'n'; D.fams.push({id:fid,addr:r.addr});
+      r.gs.forEach((g,i)=>D.gs.push({id:'gn'+Date.now()+i,fam:fid,lnFr:g.lnFr.trim(),fnFr:g.fnFr.trim(),lnAr:g.lnAr.trim(),fnAr:g.fnAr.trim(),rel:g.rel,phone:normPhone(g.phone)||'',email:g.email.trim().toLowerCase(),primary:g.primary}));
+    }
+    const mat = (canAdmin()&&r.s.matMode==='manual')?r.s.mat.trim():nextMat();
+    if(!(canAdmin()&&r.s.matMode==='manual')) D.num.next++;
+    const id='sn'+Date.now();
+    D.sts.push({id,mat,fam:fid,est:r.s.est,lnFr:r.s.lnFr.trim(),fnFr:r.s.fnFr.trim(),lnAr:r.s.lnAr.trim(),fnAr:r.s.fnAr.trim(),birth:r.s.birth,gender:r.s.gender,notes:r.s.notes,status:'ACTIVE'});
+    navigate('student',{id,flash:{k:'reg.success',p:{mat:`<span class="mono" dir="ltr">${esc(mat)}</span>`}}});
+  },900);
+}
+
+/* =====================================================================
+   Page: student detail (+ history tab)
+   ===================================================================== */
+function renderNotFound(family){
+  return `<div class="empty" style="margin-top:24px"><span class="ico">${ic('search','xl')}</span><h1 class="h1" tabindex="-1">${t(family?'notFound.familyTitle':'notFound.title')}</h1><p>${t('notFound.body')}</p>
+  <div class="acts"><a href="#" class="btn outline" data-go="${family?'families':'list'}">${t(family?'notFound.familyBack':'reg.backToList')}</a></div></div>`;
+}
+function renderForbidden(){
+  return `<div class="empty" style="margin-top:24px"><span class="ico">${ic('lock','xl')}</span><h1 class="h1" tabindex="-1">${t('err.forbidden.title')}</h1><p>${t('err.forbidden.body')}</p><div class="acts"><a href="#" class="btn outline" data-go="list">${t('err.home')}</a></div></div>`;
+}
+function menuItems(s){
+  const it=[];
+  if(canWrite() && s.status==='ACTIVE') it.push(['archive','action.archive','archive']);
+  if(canAdmin() && s.status==='ARCHIVED') it.push(['restore','action.restore','restore']);
+  if(canAdmin()) it.push(['move','action.moveFamily','move']);
+  if(isOwner() && !S.suspended) it.push(['est','action.changeEstablishment','building']);
+  if(canAdmin()) it.push(['sep']); 
+  if(canAdmin()) it.push(['delete','action.delete','trash','danger']);
+  return it;
+}
+function renderStudent(){
+  const s=stu(S.studentId);
+  if(!s || !inScope(s)) return renderNotFound(false);
+  const items=menuItems(s), inc=incompleteItems(s,true);
+  let h=`<a href="#" class="backlink" data-go="list">${ic('back','flip')}${t('detail.back')}</a>
+  <div class="page-hd"><div class="ttl">
+    <h1 class="h1" tabindex="-1">${nameText(s,'natural')}</h1>
+    ${nameOther(s,'natural')?`<span class="other-script">${nameOther(s,'natural')}</span>`:''}
+    <div class="row gap" style="margin-top:8px">${s.status==='ACTIVE'?badge('success',t('status.ACTIVE'),'check'):badge('gray',t('status.ARCHIVED'),'archive')}
+      <span class="badge b-outline">${t('f.matricule')} <span class="mono" dir="ltr">${esc(s.mat)}</span></span>
+      ${multiEst()?`<span class="badge b-outline">${ic('building')}${estName(s.est)}</span>`:''}
+      ${inc.length?badge('warning',t('badge.incomplete'),'alert'):''} ${roBadge()}</div></div>
+    ${canWrite()?`<div class="acts">
+      <button type="button" class="btn outline" id="btn-edit" data-act="openEdit">${ic('pencil')}${t('common.edit')}</button>
+      ${items.length?`<button type="button" class="btn outline" id="btn-more" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menu}" aria-controls="more-menu">${ic('more')}${t('detail.more')}</button>
+      ${S.menu?`<ul class="menu" role="menu" id="more-menu" aria-labelledby="btn-more">${items.map(i=>i[0]==='sep'?`<li class="sep" role="separator"></li>`:`<li role="none"><button type="button" role="menuitem" class="${i[3]||''}" data-act="dlg" data-dlg="${i[0]}">${ic(i[2])}${t(i[1])}</button></li>`).join('')}</ul>`:''}`:''}
+    </div>`:''}
+  </div>`;
+  if(s.status==='ARCHIVED') h+=`<div class="callout gray" role="note" style="margin-bottom:16px">${ic('archive')}<div class="grow"><p class="ttl">${t('detail.archivedBanner',{date:fmtDate(s.archivedOn),reason:t('reason.'+s.reason)})}</p><p>${t('detail.archivedHelp')}</p>
+    ${canAdmin()?`<div><button type="button" class="btn outline sm" data-act="dlg" data-dlg="restore">${ic('restore')}${t('action.restore')}</button></div>`:''}</div></div>`;
+  if(inc.length) h+=`<div class="callout warn" role="note" style="margin-bottom:16px">${ic('alert')}<div class="grow"><p class="ttl">${t('warn.title')}</p><ul>${inc.map(k=>`<li>${t(k)}</li>`).join('')}</ul>${canWrite()?`<div><button type="button" class="btn outline sm" data-act="openEdit">${t('warn.complete')}</button></div>`:''}</div></div>`;
+  if(canHistory()) h+=`<nav class="subnav" aria-label="${esc(nameText(s).replace(/<[^>]+>/g,''))}"><a href="#" data-act="tab" data-tab="file" ${S.tab==='file'?'aria-current="page"':''}>${t('detail.tab.file')}</a><a href="#" data-act="tab" data-tab="history" ${S.tab==='history'?'aria-current="page"':''}>${ic('history')} ${t('detail.tab.history')}</a></nav>`;
+  if(S.tab==='history' && canHistory()) return h+historyHtml('student');
+  const nr=`<span class="missing">${ic('alert')}${t('common.notProvided')}</span>`;
+  h+=`<div class="cols">
+  <section class="card sec" aria-labelledby="id-h"><h2 class="h2" id="id-h">${t('detail.identity')}</h2>
+    <dl class="dl">
+      <dt>${t('f.lastNameFr')}</dt><dd>${s.lnFr?spanFr(s.lnFr):nr}</dd>
+      <dt>${t('f.firstNameFr')}</dt><dd>${s.fnFr?spanFr(s.fnFr):nr}</dd>
+      <dt>${t('f.lastNameAr')}</dt><dd>${s.lnAr?spanAr(s.lnAr):nr}</dd>
+      <dt>${t('f.firstNameAr')}</dt><dd>${s.fnAr?spanAr(s.fnAr):nr}</dd>
+      <dt>${t('f.birthDate')}</dt><dd>${s.birth?fmtDate(s.birth):nr}</dd>
+      <dt>${t('f.gender')}</dt><dd>${s.gender?t('gender.'+s.gender):nr}</dd>
+      <dt>${t('f.matricule')}</dt><dd class="mono"><span dir="ltr">${esc(s.mat)}</span></dd>
+      <dt>${t('f.establishment')}</dt><dd>${estName(s.est)}</dd>
+      <dt>${t('f.notes')}</dt><dd dir="auto">${s.notes?esc(s.notes):`<span class="muted">${t('common.none')}</span>`}</dd>
+    </dl></section>
+  ${familyCard(s)}
+  </div>`;
+  return h;
+}
+function familyCard(s){
+  const gs=guardiansOf(s.fam), sibs=studentsOf(s.fam).filter(x=>x.id!==s.id);
+  return `<section class="card sec" aria-labelledby="fam-h">
+    <div class="sec-hd"><h2 class="h2" id="fam-h">${famName(s.fam)}</h2><a href="#" class="btn link" data-go="family" data-id="${s.fam}">${t('detail.openFamily')}</a></div>
+    <div><h3 class="h3" style="margin-bottom:8px">${t('detail.guardians')}</h3>
+    <ul class="plist">${gs.map(g=>`<li><div class="who"><strong>${nameMain(g,'natural')}</strong>${nameOther(g,'natural')?`<span class="muted">${nameOther(g,'natural')}</span>`:''}
+      <span class="meta">${t('rel.'+g.rel)} · ${phoneLink(g.phone)} ${g.primary?badge('primary',t('badge.primary'),'star'):''}</span></div></li>`).join('')}</ul></div>
+    <div><h3 class="h3" style="margin-bottom:8px">${t('detail.siblings')}</h3>
+    ${sibs.length?`<ul class="plist">${sibs.map(x=>inScope(x)
+      ?`<li><div class="who"><a href="#" class="btn link" data-go="student" data-id="${x.id}">${nameMain(x,'natural')}</a><span class="meta"><span class="mono" dir="ltr">${esc(x.mat)}</span>${multiEst()?' · '+estName(x.est):''} ${x.status==='ARCHIVED'?badge('gray',t('status.ARCHIVED')):''}</span></div></li>`
+      :`<li><div class="who"><strong>${nameMain(x,'natural')}</strong><span class="meta">${estName(x.est)} ${badge('outline',t('badge.otherEst'))}</span></div></li>`).join('')}</ul>`:`<p class="muted" style="margin:0">${t('detail.noSiblings')}</p>`}</div>
+    ${canWrite()?`<div><a href="#" class="btn outline sm" data-go="new" data-fam="${s.fam}">${ic('userplus')}${t('action.addSibling')}</a></div>`:''}
+  </section>`;
+}
+function historyHtml(kind){
+  const st=S.histState;
+  let h=`<section class="card sec" aria-labelledby="hist-h"><h2 class="h2" id="hist-h">${t('detail.tab.history')}</h2><p class="sub" style="margin:0">${t('history.intro')}</p>`;
+  if(st==='loading') return h+`<div aria-busy="true"><span class="sr-only">${t('common.loading')}</span>${Array.from({length:4}).map(()=>`<span class="sk" style="margin:10px 0"></span>`).join('')}</div></section>`;
+  if(st==='empty') return h+`<p class="muted">${t('history.empty')}</p></section>`;
+  const ev=D.hist[kind];
+  return h+`<div class="tbl-wrap"><table><thead><tr><th scope="col">${t('history.col.when')}</th><th scope="col">${t('history.col.who')}</th><th scope="col">${t('history.col.what')}</th></tr></thead><tbody>
+    ${ev.map(e=>`<tr><td class="mono" dir="ltr" style="text-align:start;white-space:nowrap">${fmtDateTime(e.at)}</td><td><span lang="fr" dir="ltr">${esc(USERS[e.who].name)}</span><span class="cell-sub">${t('roles.'+e.who)}</span></td><td>${t('audit.'+e.act)} ${e.out==='denied'?badge('error',t('history.denied'),'x'):''}</td></tr>`).join('')}
+  </tbody></table></div>
+  <nav class="pager" aria-label="${esc(t('common.pagination'))}"><span>${t('common.range',{from:1,to:ev.length,total:ev.length})}</span><span class="row gap"><button type="button" class="btn outline sm" disabled>${ic('chevL','flip')}${t('common.prev')}</button><button type="button" class="btn outline sm" disabled>${t('common.next')}${ic('chevR','flip')}</button></span></nav></section>`;
+}
+
+/* =====================================================================
+   Page: family detail
+   ===================================================================== */
+function renderFamily(){
+  const f=fam(S.familyId);
+  if(!famVisible(f)) return renderNotFound(true);
+  const gs=guardiansOf(f.id), kids=studentsOf(f.id), active=kids.filter(k=>k.status==='ACTIVE').length;
+  const anyInScope=kids.some(inScope), p=primaryOf(f.id);
+  let h=`<a href="#" class="backlink" data-go="families">${ic('back','flip')}${t('families.title')}</a>
+  <div class="page-hd"><div class="ttl"><h1 class="h1" tabindex="-1">${famName(f.id)}</h1>
+    <div class="row gap" style="margin-top:8px"><span class="badge b-outline">${t('families.col.children')} <span class="mono">${active}</span></span> ${roBadge()}</div></div>
+    <div class="acts">${canWrite()&&anyInScope?`<a href="#" class="btn outline" data-go="new" data-fam="${f.id}">${ic('userplus')}${t('action.addSibling')}</a>`:''}
+    ${canAdmin()&&!kids.length?`<button type="button" class="btn outline danger-text" id="btn-delfam" data-act="dlg" data-dlg="deleteFamily">${ic('trash')}${t('family.delete')}</button>`:''}</div></div>`;
+  if(S.state==='removePrimaryRefused') h+=`<div class="callout err" role="alert" style="margin-bottom:16px">${ic('alert')}<p>${t('family.removePrimaryRefused')}</p></div>`;
+  if(!kids.length) h+=`<div class="callout gray" role="note" style="margin-bottom:16px">${ic('info')}<p>${t('family.noStudentInfo')}</p></div>`;
+  else if(!active) h+=`<div class="callout gray" role="note" style="margin-bottom:16px">${ic('info')}<p>${t('family.noActiveChild')}</p></div>`;
+  if(canHistory()) h+=`<nav class="subnav" aria-label="${esc(t('families.col.family'))}"><a href="#" data-act="tab" data-tab="file" ${S.tab==='file'?'aria-current="page"':''}>${t('detail.tab.file')}</a><a href="#" data-act="tab" data-tab="history" ${S.tab==='history'?'aria-current="page"':''}>${ic('history')} ${t('detail.tab.history')}</a></nav>`;
+  if(S.tab==='history' && canHistory()) return h+historyHtml('family');
+  const full=gs.length>=4;
+  h+=`<div class="cols"><div>
+  <section class="card sec" aria-labelledby="gu-h"><div class="sec-hd"><h2 class="h2" id="gu-h">${t('family.guardians',{n:gs.length})}</h2>
+    ${canWrite()?`<button type="button" class="btn outline sm" id="btn-addg" data-act="openGuardian" ${full?'disabled aria-describedby="lim-hint"':''}>${ic('plus')}${t('family.addGuardian')}</button>`:''}</div>
+    ${canWrite()&&full?`<p class="hint" id="lim-hint">${t('family.limitReached')}</p>`:''}
+    <ul class="plist">${gs.map(g=>`<li><div class="who"><strong>${nameMain(g,'natural')} ${g.primary?badge('primary',t('badge.primary'),'star'):''}</strong>${nameOther(g,'natural')?`<span class="muted">${nameOther(g,'natural')}</span>`:''}
+      <span class="meta">${t('rel.'+g.rel)} · ${phoneLink(g.phone)}${g.email?` · <span dir="ltr">${esc(g.email)}</span>`:''}</span>
+      ${incompleteItems(g,false).length?`<span class="meta">${badge('warning',t(incompleteItems(g,false)[0]).replace(/\.$/,''),'alert')}</span>`:''}
+      ${canWrite()&&g.primary&&gs.length>1?`<span class="hint" id="np-${g.id}">${t('family.primaryCannotRemove')}</span>`:''}
+      ${canWrite()&&!g.primary&&!g.phone?`<span class="hint" id="nph-${g.id}">${t('family.makePrimaryNoPhone')}</span>`:''}</div>
+      ${canWrite()?`<div class="acts">
+        <button type="button" class="btn ghost sm" id="ed-${g.id}" data-act="openGuardian" data-g="${g.id}">${ic('pencil')}${t('common.edit')}</button>
+        ${!g.primary?`<button type="button" class="btn ghost sm" id="pr-${g.id}" data-act="dlg" data-dlg="primary" data-g="${g.id}" ${!g.phone?`disabled aria-describedby="nph-${g.id}"`:''}>${ic('star')}${t('family.makePrimary')}</button>
+          <button type="button" class="btn ghost sm danger-text" id="rm-${g.id}" data-act="dlg" data-dlg="remove" data-g="${g.id}">${ic('trash')}${t('family.remove')}</button>`:''}
+      </div>`:''}</li>`).join('')}</ul></section>
+  <section class="card sec" aria-labelledby="ad-h"><div class="sec-hd"><h2 class="h2" id="ad-h">${t('family.address')}</h2>${canWrite()?`<button type="button" class="btn ghost sm" id="btn-addr" data-act="dlg" data-dlg="address">${ic('pencil')}${t('common.edit')}</button>`:''}</div>
+    <p style="margin:0" dir="auto">${f.addr?esc(f.addr):`<span class="muted">${t('family.noAddress')}</span>`}</p></section>
+  </div>
+  <section class="card sec" aria-labelledby="ch-h"><h2 class="h2" id="ch-h">${t('family.children')}</h2>
+    ${kids.length?`<ul class="plist">${kids.map(x=>inScope(x)
+      ?`<li><div class="who"><a href="#" class="btn link" data-go="student" data-id="${x.id}">${nameMain(x,'natural')}</a>${nameOther(x,'natural')?`<span class="muted">${nameOther(x,'natural')}</span>`:''}<span class="meta"><span class="mono" dir="ltr">${esc(x.mat)}</span>${multiEst()?' · '+estName(x.est):''} ${x.status==='ACTIVE'?badge('success',t('status.ACTIVE'),'check'):badge('gray',t('status.ARCHIVED'),'archive')}</span></div></li>`
+      :`<li><div class="who"><strong>${nameMain(x,'natural')}</strong><span class="meta">${estName(x.est)} ${badge('outline',t('badge.otherEst'))}</span></div></li>`).join('')}</ul>`:`<p class="muted" style="margin:0">${t('family.noChildren')}</p>`}
+  </section></div>`;
+  return h;
+}
+
+/* =====================================================================
+   Page: Settings → Matricules (OWNER)
+   ===================================================================== */
+function renderSettings(){
+  if(!isOwner()) return renderForbidden();
+  const st=S.set, prev={prefix:st.prefix.toUpperCase(),width:+st.width,next:D.num.next};
+  const ok=/^[A-Z0-9-]{0,6}$/.test(prev.prefix);
+  return `<div class="page-hd"><h1 class="h1" tabindex="-1">${t('settings.title')}</h1></div>
+  <nav class="subnav" aria-label="${esc(t('settings.title'))}"><a href="#" data-act="noop">${t('settings.tab.organization')}</a><a href="#" data-act="noop">${t('settings.tab.establishments')}</a><a href="#" aria-current="page" data-act="noop">${t('settings.tab.matricules')}</a></nav>
+  <section class="card sec" style="max-width:720px" aria-labelledby="mat-h"><div><h2 class="h2" id="mat-h">${t('mat.title')}</h2><p class="sub">${t('mat.intro')}</p></div>
+  ${st.saved?`<p role="status" class="callout ok">${ic('check')}<span>${t('common.saved')}</span></p>`:''}
+  <form id="mat-form" novalidate class="sec" style="margin:0">
+    <div class="grid c2">
+      ${field({id:'set-prefix',path:'set.prefix',label:t('mat.prefix'),dir:'ltr',value:st.prefix,hint:t('mat.prefixHelp'),err:st.errors.prefix,max:6,autocomplete:'off',optional:true,cls:'upper'})}
+      ${field({id:'set-width',path:'set.width',label:t('mat.width'),options:[4,5,6,7,8].map(n=>[String(n),String(n)]),value:String(st.width),hint:t('mat.widthHelp'),placeholder:'—'})}
+    </div>
+    <div class="callout info" aria-live="polite" id="mat-preview">${matPreviewHtml(prev,ok)}</div>
+    <p class="hint">${t('mat.existing')}</p>
+    <div class="row gap" style="justify-content:flex-end"><button type="submit" class="btn">${t('common.save')}</button></div>
+  </form></section>`;
+}
+function matPreviewHtml(p,ok){
+  if(!ok) return `${ic('info')}<span>${t('mat.preview')} : —</span>`;
+  const f=n=>p.prefix+String(n).padStart(p.width,'0');
+  return `${ic('info')}<div class="grow"><p>${t('mat.preview')}</p><p style="font-size:24px;font-weight:600" class="mono" dir="ltr">${esc(f(p.next))}</p><p class="hint">${t('mat.then',{a:`<span dir="ltr" class="mono">${esc(f(p.next+1))}</span>`,b:`<span dir="ltr" class="mono">${esc(f(p.next+2))}</span>`})}</p></div>`;
+}
+
+/* =====================================================================
+   Dialogs
+   ===================================================================== */
+function dlgFrame(title,body,foot,wide,id){
+  return `<div class="ovl" data-act="ovl"><div class="dlg ${wide?'wide':''}" role="dialog" aria-modal="true" aria-labelledby="dlg-t" ${id?`id="${id}"`:''}>
+    <h2 id="dlg-t" tabindex="-1">${title}</h2>${body}<div class="dlg-ft">${foot}</div>
+    <button type="button" class="x" data-act="closeDlg" aria-label="${esc(t('common.close'))}">${ic('x','lg')}</button></div></div>`;
+}
+const cancelBtn = (lbl) => `<button type="button" class="btn outline" data-act="closeDlg">${lbl||t('common.cancel')}</button>`;
+function renderDialog(){
+  const d=S.dialog; if(!d) return '';
+  const s=stu(S.studentId);
+  switch(d.type){
+    case 'dup': {
+      const ms=d.matches.map(stu);
+      return dlgFrame(t('dup.title'),`<p class="desc">${t('dup.body')}</p><ul class="plist">${ms.map(x=>inScope(x)
+        ?`<li><div class="who"><strong>${nameMain(x,'natural')}</strong>${nameOther(x,'natural')?`<span class="muted">${nameOther(x,'natural')}</span>`:''}<span class="meta"><span class="mono" dir="ltr">${esc(x.mat)}</span> · ${x.birth?fmtDate(x.birth):''} · ${estName(x.est)}</span></div><a href="#" class="btn outline sm" data-go="student" data-id="${x.id}">${t('dup.open')}</a></li>`
+        :`<li><div class="who"><strong>${nameMain(x,'natural')}</strong><span class="meta">${estName(x.est)} ${badge('outline',t('badge.otherEst'))}</span></div></li>`).join('')}</ul>`,
+        `${cancelBtn(t('dup.back'))}<button type="button" class="btn" data-act="confirmDup">${t('dup.confirm')}</button>`,true);
+    }
+    case 'archive': {
+      const a=S.arc;
+      return dlgFrame(t('archive.title',{name:nameText(s,'natural')}),`<p class="desc">${t('archive.body')}</p>
+        <form id="arc-form" novalidate class="sec" style="margin:0">
+        ${field({id:'arc-date',path:'arc.date',label:t('archive.date'),type:'date',dir:'ltr',value:a.date,err:a.errors.date})}
+        <fieldset class="fld" style="border:0;padding:0;margin:0" ${a.errors.reason?'aria-describedby="arc-reason-err"':''}><legend class="lbl" style="margin-bottom:6px">${t('archive.reason')}</legend>
+          ${['LEFT','TRANSFERRED','OTHER'].map(r=>`<label class="radio"><input type="radio" name="arc-reason" value="${r}" data-chg="arcReason" ${a.reason===r?'checked':''} ${a.errors.reason?'aria-invalid="true"':''}> ${t('reason.'+r)}</label>`).join('')}
+          ${a.errors.reason?`<p class="ferr" id="arc-reason-err">${ic('alert')}<span>${t(a.errors.reason)}</span></p>`:''}</fieldset></form>`,
+        `${cancelBtn()}<button type="button" class="btn" data-act="confirmArchive">${ic('archive')}${t('action.archive')}</button>`);
+    }
+    case 'restore':
+      return dlgFrame(t('restore.title',{name:nameText(s,'natural')}),`<p class="desc">${t('restore.body')}</p>`,`${cancelBtn()}<button type="button" class="btn" data-act="confirmRestore">${ic('restore')}${t('action.restore')}</button>`);
+    case 'delete': {
+      const alone=studentsOf(s.fam).length===1;
+      return dlgFrame(t('delete.title',{name:nameText(s,'natural')}),`<p class="desc">${t('delete.body',{mat:`<span class="mono" dir="ltr">${esc(s.mat)}</span>`})}</p>${alone?`<div class="callout warn">${ic('alert')}<p>${t('delete.bodyFamily')}</p></div>`:''}`,
+        `${cancelBtn()}<button type="button" class="btn danger" data-act="confirmDelete">${ic('trash')}${t('delete.confirm')}</button>`);
+    }
+    case 'inUse':
+      return dlgFrame(t('inUse.title'),`<p class="desc">${t('inUse.body')}</p>`,`${cancelBtn()}${canWrite()&&s.status==='ACTIVE'?`<button type="button" class="btn" data-act="dlg" data-dlg="archive">${ic('archive')}${t('inUse.archive')}</button>`:''}`);
+    case 'move': {
+      const m=S.mv, res=moveResults();
+      return dlgFrame(t('move.title',{name:nameText(s,'natural')}),`<p class="desc">${t('move.body')}</p>
+        <p class="hint" style="margin:0">${t('move.current')} : <strong>${famName(s.fam)}</strong></p>
+        <div class="fld"><label class="lbl" for="mv-q">${t('move.search')}</label><div class="searchbox">${ic('search')}<input class="inp" id="mv-q" data-bind="mv.q" type="search" value="${esc(m.q)}" placeholder="${esc(t('move.searchPh'))}" autocomplete="off"></div></div>
+        <div id="mv-res" aria-live="polite">${moveResHtml(res)}</div>
+        ${m.err?`<p class="ferr" role="alert">${ic('alert')}<span>${t('move.pick')}</span></p>`:''}`,
+        `${cancelBtn()}<button type="button" class="btn" data-act="confirmMove">${ic('move')}${t('move.confirm')}</button>`,true);
+    }
+    case 'est': {
+      const e=S.estDraft, others=['e1','e2'].filter(x=>x!==s.est);
+      return dlgFrame(t('est.title'),`<p class="desc">${t('est.body',{name:nameText(s,'natural')})}</p>
+        ${e.inUse?`<div class="callout err" role="alert">${ic('alert')}<p>${t('est.inUse')}</p></div>`:''}
+        ${field({id:'est-new',path:'estDraft.to',label:t('est.new'),options:others.map(x=>[x,estName(x)]),value:e.to})}`,
+        `${cancelBtn()}<button type="button" class="btn" data-act="confirmEst" ${e.inUse?'disabled':''}>${ic('building')}${t('est.title')}</button>`);
+    }
+    case 'edit': {
+      const e=S.edit, E=e.errors;
+      return dlgFrame(t('edit.title'),`${e.conflict?`<div class="callout err" role="alert">${ic('alert')}<div class="grow"><p>${t('err.conflict')}</p></div></div>`:''}
+        <form id="edit-form" novalidate class="sec" style="margin:0">
+        <p class="hint">${t('f.namesHelp')}</p>${namesRow('e','e.',e,E)}
+        <div class="grid c2">${field({id:'e-birth',path:'e.birth',label:t('f.birthDate'),type:'date',dir:'ltr',optional:true,value:e.birth,err:E['e.birth']})}
+        ${field({id:'e-gender',path:'e.gender',label:t('f.gender'),options:[['MALE',t('gender.MALE')],['FEMALE',t('gender.FEMALE')]],value:e.gender,optional:true})}</div>
+        ${canAdmin()?field({id:'e-mat',path:'e.mat',label:t('f.matricule'),dir:'ltr',value:e.mat,hint:t('f.matriculeHelp'),err:E['e.mat'],max:20}):`<div class="fld"><span class="lbl">${t('f.matricule')}</span><p class="static mono" dir="ltr">${esc(e.mat)}</p><p class="hint">${t('f.matriculeLocked')}</p></div>`}
+        ${field({id:'e-notes',path:'e.notes',label:t('f.notes'),textarea:true,optional:true,dir:'auto',value:e.notes,hint:t('f.notesHelp'),max:500,counter:true,err:E['e.notes']})}
+        <div id="edit-warn">${editWarnHtml()}</div></form>`,
+        `${cancelBtn()}<button type="button" class="btn" data-act="${e.conflict?'reloadEdit':'saveEdit'}">${e.conflict?t('edit.reload'):t('common.save')}</button>`,true);
+    }
+    case 'guardian': {
+      const g=S.gdraft, E=g.errors;
+      return dlgFrame(g.id?t('guardian.editTitle'):t('guardian.addTitle'),`<form id="g-form" novalidate class="sec" style="margin:0">
+        <div class="grid c2">${field({id:'gd-phone',path:'gd.phone',label:t('f.phone'),type:'tel',dir:'ltr',inputmode:'tel',hint:t('f.phoneHint'),optional:!g.primary,value:g.phone,err:E.phone,max:25})}
+        ${field({id:'gd-rel',path:'gd.rel',label:t('f.relationship'),options:REL.map(r=>[r,t('rel.'+r)]),value:g.rel,err:E.rel})}</div>
+        <p class="hint">${t('f.namesHelp')}</p>${namesRow('gd','gd.',g,E)}
+        ${field({id:'gd-email',path:'gd.email',label:t('f.email'),type:'email',dir:'ltr',optional:true,value:g.email,err:E.email,max:254})}</form>`,
+        `${cancelBtn()}<button type="button" class="btn" data-act="saveGuardian">${t('common.save')}</button>`,true);
+    }
+    case 'primary': {
+      const g=D.gs.find(x=>x.id===d.g), prev=primaryOf(S.familyId);
+      return dlgFrame(t('primary.title',{name:nameText(g,'natural')}),`<p class="desc">${t('primary.body',{previous:nameText(prev,'natural')})}</p>`,`${cancelBtn()}<button type="button" class="btn" data-act="confirmPrimary" data-g="${g.id}">${ic('star')}${t('primary.confirm')}</button>`);
+    }
+    case 'remove': {
+      const g=D.gs.find(x=>x.id===d.g);
+      return dlgFrame(t('remove.title',{name:nameText(g,'natural')}),`<p class="desc">${t('remove.body')}</p>`,`${cancelBtn()}<button type="button" class="btn danger" data-act="confirmRemove" data-g="${g.id}">${ic('trash')}${t('remove.confirm')}</button>`);
+    }
+    case 'address': {
+      return dlgFrame(t('address.title'),`${field({id:'adr-text',path:'adr.text',label:t('f.address'),textarea:true,optional:true,dir:'auto',value:S.adr.text,hint:t('f.addressHelp'),max:300,counter:true,err:S.adr.err})}`,`${cancelBtn()}<button type="button" class="btn" data-act="saveAddress">${t('common.save')}</button>`);
+    }
+    case 'deleteFamily': {
+      return dlgFrame(t('family.deleteTitle',{family:famName(S.familyId)}),`<p class="desc">${t('family.deleteBody')}</p>`,`${cancelBtn()}<button type="button" class="btn danger" data-act="confirmDeleteFamily">${ic('trash')}${t('delete.confirm')}</button>`);
+    }
+  }
+  return '';
+}
+function moveResults(){
+  const s=stu(S.studentId), q=S.mv.q.trim(); if(q.length<2) return null;
+  const nq=norm(q), dq=q.replace(/\D/g,'');
+  return D.fams.filter(famVisible).filter(f=>D.gs.filter(g=>g.fam===f.id).some(g=>(' '+norm([g.lnFr,g.fnFr,g.lnAr,g.fnAr].join(' '))).includes(' '+nq)||(dq.length>=4&&g.phone.replace(/\D/g,'').includes(dq))));
+}
+function moveResHtml(res){
+  const s=stu(S.studentId);
+  if(res===null) return `<p class="hint">${t('students.search.min')}</p>`;
+  if(!res.length) return `<p class="callout gray">${ic('search')}<span>${t('move.noMatch')}</span></p>`;
+  const leftAlone = studentsOf(s.fam).length===1;
+  return `<fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">${t('move.search')}</legend><ul class="choice">${res.map(f=>{const g=primaryOf(f.id), cur=f.id===s.fam;
+    return `<li><label class="radio-card"><input type="radio" name="mv-target" value="${f.id}" data-chg="mvPick" ${S.mv.to===f.id?'checked':''} ${cur?'disabled':''}><span class="who" style="display:flex;flex-direction:column"><strong>${famName(f.id)}</strong><span class="meta muted">${nameMain(g,'natural')} · <span dir="ltr">${esc(fmtPhone(g.phone))}</span> · ${t('move.children',{n:studentsOf(f.id).filter(x=>x.status==='ACTIVE').length})}</span>${cur?`<span class="hint">${t('move.current')}</span>`:''}</span></label></li>`;}).join('')}</ul></fieldset>
+    ${leftAlone&&S.mv.to?`<div class="callout warn" style="margin-top:8px">${ic('alert')}<p>${t('move.emptyLeft',{family:famName(s.fam)})}</p></div>`:''}`;
+}
+function editWarnHtml(){ const e=S.edit; const items=incompleteItems({lnFr:e.lnFr.trim(),fnFr:e.fnFr.trim(),lnAr:e.lnAr.trim(),fnAr:e.fnAr.trim(),birth:e.birth,gender:e.gender},true); if(!items.length) return ''; return `<div class="callout warn" role="note">${ic('alert')}<div class="grow"><p class="ttl">${t('warn.title')}</p><ul>${items.map(k=>`<li>${t(k)}</li>`).join('')}</ul></div></div>`; }
+
+function openDialog(d,returnId){
+  const ae=document.activeElement;
+  S.menu=false; S.dialog=d; S.returnFocus=returnId||(ae&&ae.id&&$('#device').contains(ae)?ae.id:null);
+  const s=stu(S.studentId);
+  if(d.type==='archive') S.arc={date:TODAY,reason:'',errors:{}};
+  if(d.type==='move') S.mv={q:'',to:null,err:false};
+  if(d.type==='est') S.estDraft={to:s?['e1','e2'].find(x=>x!==s.est):'',inUse:false};
+  if(d.type==='edit') S.edit=Object.assign({errors:{},conflict:false},clone(s));
+  if(d.type==='address') S.adr={text:fam(S.familyId).addr,err:null};
+  render();
+  const first = d.type==='dup' ? $('#layer [data-act=closeDlg].btn') : ['edit','guardian','move','address','archive','est'].includes(d.type) ? $('#layer .dlg input, #layer .dlg select, #layer .dlg textarea') : $('#layer #dlg-t');
+  (first||$('#layer #dlg-t')).focus();
+}
+function closeDialog(){ const r=S.returnFocus; S.dialog=null; render(); if(r){ const el=document.getElementById(r); if(el){el.focus(); return;} } focusEl('.h1'); }
+
+/* =====================================================================
+   Render + navigation
+   ===================================================================== */
+function render(){
+  const dev=$('#device'); dev.setAttribute('lang',S.lang); dev.setAttribute('dir',S.lang==='ar'?'rtl':'ltr'); dev.className=S.width;
+  const ae=document.activeElement, aeId=ae&&ae.id&&dev.contains(ae)?ae.id:null, sel=aeId&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
+  let main='';
+  if(S.page==='list') main=renderList();
+  else if(S.page==='families') main=renderFamilies();
+  else if(S.page==='new') main=renderNew();
+  else if(S.page==='student') main=renderStudent();
+  else if(S.page==='family') main=renderFamily();
+  else if(S.page==='settings') main=renderSettings();
+  $('#scroller').innerHTML=shell(main);
+  let layer=renderDialog();
+  if(S.mobileNav) layer=`<div class="ovl" data-act="closeNav" style="justify-content:flex-start;align-items:stretch;padding:0"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t('shell.navigation'))}"><div class="sheet-hd"><strong>${t('app')}</strong><button type="button" class="icon-btn" data-act="closeNav" id="nav-close" aria-label="${esc(t('shell.closeNavigation'))}">${ic('x','lg')}</button></div><nav aria-label="${esc(t('shell.navigation'))}">${navItems()}</nav></div></div>`;
+  $('#layer').innerHTML=layer;
+  if(aeId){ const el=document.getElementById(aeId); if(el){ el.focus(); if(sel&&el.setSelectionRange){ try{el.setSelectionRange(sel[0],sel[1]);}catch(e){} } } }
+  $('#tb-note').textContent=S.note||'';
+}
+function focusEl(sel){ const el=$('#device '+sel)||$(sel); if(el) el.focus(); }
+function navigate(page,d){
+  d=d||{};
+  S.dialog=null; S.menu=false; S.mobileNav=false; S.flash=d.flash||null; S.note=''; S.tab='file'; S.histState='filled';
+  if(page==='student'){ S.page='student'; S.studentId=d.id; const s=stu(d.id); S.state=s&&s.status==='ARCHIVED'?'archived':(s&&incompleteItems(s,true).length?'incomplete':'active'); S.tbPage='student'; }
+  else if(page==='family'){ S.page='family'; S.familyId=d.id; S.state='filled'; S.tbPage='family'; }
+  else if(page==='new'){ S.page='new'; resetReg(d.fam||null); S.state=d.fam?'sibling':'default'; S.tbPage='new'; }
+  else if(page==='list'){ S.page='list'; S.state='filled'; S.tbPage='list'; }
+  else if(page==='families'){ S.page='families'; S.state='filled'; S.fq=''; S.tbPage='families'; }
+  else if(page==='settings'){ S.page='settings'; S.state='default'; S.set={prefix:D.num.prefix,width:D.num.width,errors:{},saved:false}; S.tbPage='settings'; }
+  syncToolbar(); render(); $('#scroller').scrollTop=0; focusEl('.h1');
+}
+
+/* =====================================================================
+   Toolbar (prototype only)
+   ===================================================================== */
+const PAGES = {
+  list:{label:'Liste des élèves',states:{filled:'Remplie',empty:'Vide (premier usage)',noResult:'Recherche sans résultat',archived:'Filtre « Archivés »',planLimit:'Limite du plan dépassée (promoteur)',loading:'Chargement',error:'Erreur de chargement'}},
+  new:{label:'Nouvelle inscription',states:{default:'Formulaire vide',knownPhone:'Téléphone déjà connu (AC-8)',knownOther:'Téléphone connu, enfant d\'un autre établissement',sibling:'Mode « frère / sœur » (AC-11)',warnings:'Fiche incomplète : avertissements (AC-6)',errors:'Erreurs de saisie (AC-3…AC-7)',duplicate:'Doublon possible : cliquer Enregistrer (AC-10)',saving:'Enregistrement en cours',serverError:'Erreur serveur'}},
+  student:{label:'Fiche élève',states:{active:'Active',incomplete:'Incomplète pour les documents',archived:'Archivée (bandeau, restaurer)',dlgEdit:'Dialogue : modifier',dlgConflict:'Dialogue : modifier, conflit de version',dlgArchive:'Dialogue : archiver',dlgArchiveInvalid:'Dialogue : archiver, erreurs',dlgRestore:'Dialogue : restaurer',dlgMove:'Dialogue : changer de famille',dlgMoveNoMatch:'Dialogue : changer de famille, sans résultat',dlgEst:'Dialogue : changer d\'établissement',dlgEstInUse:'Dialogue : changer d\'établissement, refusé',dlgDelete:'Dialogue : supprimer',dlgDeleteRefused:'Suppression refusée → archiver',notFound:'Introuvable (404, autre établissement)'}},
+  history:{label:'Fiche élève : Historique',states:{filled:'Événements',empty:'Aucun événement',loading:'Chargement'}},
+  families:{label:'Liste des familles',states:{filled:'Remplie',empty:'Vide',noResult:'Recherche sans résultat'}},
+  family:{label:'Fiche famille',states:{filled:'Famille avec un enfant dans un autre établissement',noActiveChild:'Sans élève actif',noStudent:'Sans aucun élève (promoteur : supprimable)',guardianLimit:'4 tuteurs (limite atteinte)',dlgGuardian:'Dialogue : ajouter un tuteur',dlgPhoneInUse:'Dialogue : tuteur, numéro déjà utilisé',dlgPrimary:'Dialogue : rendre principal',dlgRemove:'Dialogue : retirer un tuteur',removePrimaryRefused:'Retrait du principal refusé (409)',dlgAddress:'Dialogue : adresse du foyer',history:'Onglet Historique'}},
+  settings:{label:'Paramètres → Matricules',states:{default:'Par défaut',filled:'Préfixe « OL- », 6 chiffres',saved:'Enregistré',invalid:'Préfixe invalide'}},
+};
+function syncToolbar(){
+  const tp=$('#tb-page'), ts=$('#tb-state');
+  tp.innerHTML=Object.entries(PAGES).map(([k,v])=>`<option value="${k}" ${S.tbPage===k?'selected':''}>${v.label}</option>`).join('');
+  const st=PAGES[S.tbPage].states, cur=S.tbPage==='history'?S.histState:S.state;
+  ts.innerHTML=Object.entries(st).map(([k,v])=>`<option value="${k}" ${cur===k?'selected':''}>${v}</option>`).join('');
+  $('#tb-role').value=S.role; $('#tb-susp').checked=S.suspended;
+  document.querySelectorAll('#tb-lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.lang)));
+  document.querySelectorAll('#tb-width button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.width)));
+}
+function needRole(ok,msg){ if(!ok) S.note=msg; return ok; }
+function applyState(page,state){
+  D=clone(DATA0);
+  S.dialog=null;S.menu=false;S.mobileNav=false;S.flash=null;S.note='';S.tab='file';S.histState='filled';
+  S.tbPage=page; S.state=state;
+  let dlg=null;
+  switch(page){
+    case 'list': S.page='list'; S.q=state==='noResult'?'Mabrouk':''; S.status=state==='archived'?'ARCHIVED':'ACTIVE'; S.est='';
+      if(state==='planLimit'&&!isOwner()) S.note='Le bandeau « limite du plan » ne s\'affiche que pour le promoteur (AC-36). Choisissez le rôle Promoteur.'; break;
+    case 'families': S.page='families'; S.fq=state==='noResult'?'Mabrouk':''; break;
+    case 'new': S.page='new'; prefillReg(state); if(!staffWrite()) S.note='Le comptable n\'a pas accès à l\'inscription (403).';
+      if(state==='duplicate') S.note='Cliquez sur « Enregistrer l\'inscription » : Yassine Ben Salah, né le 14/03/2016, existe déjà (00001).';
+      if(state==='default') S.note='Essayez le téléphone 98 123 456 (Famille Ben Salah) ou 29 555 777 (enfant au collège).'; break;
+    case 'history': S.page='student'; S.studentId='s1'; S.tab='history'; S.histState=state; S.state='active';
+      needRole(canHistory(),'L\'Historique est réservé au promoteur et au directeur (AC-33) : l\'onglet est absent pour ce rôle.'); break;
+    case 'student': S.page='student'; S.studentId={incomplete:'s6',archived:'s8',dlgRestore:'s8',notFound:'s2'}[state]||'s1';
+      if(state==='notFound'&&isOwner()) S.note='Le promoteur voit tous les établissements : choisissez Directeur ou Secrétaire pour voir le 404 (Mariem Ben Salah est au collège).';
+      const map={dlgEdit:['edit',canWrite()],dlgConflict:['edit',canWrite()],dlgArchive:['archive',canWrite()],dlgArchiveInvalid:['archive',canWrite()],dlgRestore:['restore',canAdmin()],dlgMove:['move',canAdmin()],dlgMoveNoMatch:['move',canAdmin()],dlgEst:['est',isOwner()&&!S.suspended],dlgEstInUse:['est',isOwner()&&!S.suspended],dlgDelete:['delete',canAdmin()],dlgDeleteRefused:['inUse',canAdmin()]};
+      if(map[state]){ if(needRole(map[state][1],'Action non disponible pour ce rôle (ou organisation suspendue) : le bouton est absent de la fiche.')) dlg=map[state][0]; }
+      break;
+    case 'family': S.page='family'; S.familyId={noActiveChild:'f6',noStudent:'f10'}[state]||'f1';
+      if(state==='guardianLimit') D.gs.push(...clone(DATA0.extraGs));
+      if(state==='noStudent'&&!isOwner()) S.note='Une famille sans élève n\'est visible que du promoteur (règle de visibilité) : choisissez Promoteur.';
+      if(state==='history'){ S.tab='history'; needRole(canHistory(),'Historique réservé au promoteur et au directeur.'); }
+      const fm={dlgGuardian:'guardian',dlgPhoneInUse:'guardian',dlgPrimary:'primary',dlgRemove:'remove',dlgAddress:'address'};
+      if(fm[state]&&needRole(canWrite(),'Action non disponible pour ce rôle (ou organisation suspendue).')) dlg=fm[state];
+      break;
+    case 'settings': S.page='settings'; S.set={prefix:state==='invalid'?'OL_2026':state==='filled'?'OL-':'',width:state==='filled'?6:5,errors:state==='invalid'?{prefix:'err.prefix'}:{},saved:state==='saved'};
+      if(!isOwner()) S.note='Paramètres → Matricules : promoteur seulement (le directeur ne voit pas cet onglet).'; break;
+  }
+  syncToolbar(); render(); $('#scroller').scrollTop=0;
+  if(dlg){
+    if(dlg==='guardian'){ openGuardian(null); if(state==='dlgPhoneInUse'){ Object.assign(S.gdraft,{phone:'55 300 112',rel:'OTHER',lnFr:'Ben Salah',fnFr:'Sami',lnAr:'بن صالح',fnAr:'سامي'}); S.gdraft.errors={phone:'err.phoneInUse'}; render(); } return; }
+    if(dlg==='primary') { openDialog({type:'primary',g:'g2'}); return; }
+    if(dlg==='remove') { openDialog({type:'remove',g:'g2'}); return; }
+    openDialog({type:dlg});
+    if(state==='dlgConflict'){ S.edit.conflict=true; render(); }
+    if(state==='dlgArchiveInvalid'){ S.arc.date=''; S.arc.errors={date:'err.archiveDate',reason:'err.archiveReason'}; render(); }
+    if(state==='dlgMove'){ S.mv.q='Gharbi'; render(); }
+    if(state==='dlgMoveNoMatch'){ S.mv.q='Mabrouk'; render(); }
+    if(state==='dlgEstInUse'){ S.estDraft.inUse=true; render(); }
+  }
+}
+
+/* =====================================================================
+   Actions
+   ===================================================================== */
+function openGuardian(gid){
+  const g=gid?D.gs.find(x=>x.id===gid):null;
+  S.gdraft=g?Object.assign({errors:{}},clone(g),{phone:fmtPhone(g.phone)}):Object.assign({id:null,errors:{}},emptyG(false));
+  openDialog({type:'guardian'}, gid?'ed-'+gid:'btn-addg');
+}
+let lookupTimer={};
+function onBind(el){
+  const path=el.dataset.bind, v=el.value, a=path.split('.');
+  if(a[0]==='g') S.reg.gs[+a[1]][a[2]]=v;
+  else if(a[0]==='s') S.reg.s[a[1]]=v;
+  else if(a[0]==='addr') S.reg.addr=v;
+  else if(a[0]==='e') S.edit[a[1]]=v;
+  else if(a[0]==='gd') S.gdraft[a[1]]=v;
+  else if(a[0]==='arc') S.arc[a[1]]=v;
+  else if(a[0]==='mv') S.mv[a[1]]=v;
+  else if(a[0]==='estDraft') S.estDraft[a[1]]=v;
+  else if(a[0]==='adr') S.adr[a[1]]=v;
+  else if(a[0]==='set') { S.set[a[1]]=v; S.set.saved=false; const p={prefix:S.set.prefix.toUpperCase(),width:+S.set.width,next:D.num.next}; $('#mat-preview').innerHTML=matPreviewHtml(p,/^[A-Z0-9-]{0,6}$/.test(p.prefix)); }
+  const cnt=document.getElementById(el.id+'-count'); if(cnt) cnt.textContent=v.length+'/'+el.getAttribute('maxlength');
+  if(a[0]==='g' && a[2]==='phone') schedLookup(+a[1]);
+  if(a[0]==='g'||a[0]==='s'){ const w=$('#reg-warn'); if(w) w.innerHTML=warnHtml(); }
+  if(a[0]==='e'){ const w=$('#edit-warn'); if(w) w.innerHTML=editWarnHtml(); }
+  if(a[0]==='mv'){ S.mv.to=null; $('#mv-res').innerHTML=moveResHtml(moveResults()); }
+}
+function schedLookup(i){
+  const r=S.reg; delete r.known[i]; delete r.dismissed[i]; clearTimeout(lookupTimer[i]);
+  const n=normPhone(r.gs[i].phone);
+  const box=()=>{const b=document.getElementById('known-'+i); if(b) b.innerHTML=knownHtml(i);};
+  if(!n){ r.checking[i]=false; box(); return; }
+  r.checking[i]=true; box();
+  lookupTimer[i]=setTimeout(()=>{ r.checking[i]=false; const g=D.gs.find(x=>x.phone===n); if(g) r.known[i]=g.fam; box(); },500);
+}
+function act(name,el){
+  const r=S.reg;
+  switch(name){
+    case 'noop': return;
+    case 'toggleLang': S.lang=S.lang==='fr'?'ar':'fr'; syncToolbar(); render(); return;
+    case 'openNav': S.mobileNav=true; render(); focusEl('#nav-close'); return;
+    case 'closeNav': S.mobileNav=false; render(); focusEl('.burger'); return;
+    case 'retryList': S.state='filled'; syncToolbar(); render(); return;
+    case 'clearSearch': S.q=''; S.state='filled'; syncToolbar(); render(); focusEl('#q'); return;
+    case 'searchAll': S.status='ALL'; render(); return;
+    case 'clearFamSearch': S.fq=''; S.state='filled'; syncToolbar(); render(); focusEl('#fq'); return;
+    case 'addG': r.gs.push(emptyG(false)); render(); focusEl('#g'+(r.gs.length-1)+'-phone'); return;
+    case 'removeG': { const i=+el.dataset.i; const wasPrim=r.gs[i].primary; r.gs.splice(i,1); if(wasPrim) r.gs[0].primary=true; r.errors={}; render(); focusEl('#g'+(i-1)+'-phone'); return; }
+    case 'useFamily': { r.mode='sibling'; r.fam=el.dataset.fam; r.s.est=defaultEst(r.fam); r.errors={}; r.summary=false; S.state='sibling'; syncToolbar(); render(); focusEl('.h1'); return; }
+    case 'notThis': { const i=+el.dataset.i; r.dismissed[i]=true; document.getElementById('known-'+i).innerHTML=knownHtml(i); focusEl('#g'+i+'-phone'); return; }
+    case 'leaveSibling': resetReg(null); S.state='default'; syncToolbar(); render(); focusEl('#g0-phone'); return;
+    case 'toggleMenu': S.menu=!S.menu; render(); if(S.menu) focusEl('#more-menu [role=menuitem]'); else focusEl('#btn-more'); return;
+    case 'dlg': { const d=el.dataset.dlg; const ret=S.menu?'btn-more':el.id; if(d==='primary'||d==='remove') openDialog({type:d,g:el.dataset.g},el.id); else openDialog({type:d},ret); return; }
+    case 'openEdit': openDialog({type:'edit'},'btn-edit'); return;
+    case 'openGuardian': openGuardian(el.dataset.g||null); return;
+    case 'closeDlg': closeDialog(); return;
+    case 'tab': S.tab=el.dataset.tab; if(S.page==='student'){ S.tbPage=S.tab==='history'?'history':'student'; } syncToolbar(); render(); focusEl('.subnav [aria-current]'); return;
+    case 'confirmDup': r.confirmDup=true; S.dialog=null; saveReg(); return;
+    case 'confirmArchive': {
+      const a=S.arc; a.errors={}; if(!a.date) a.errors.date='err.archiveDate'; else if(a.date>TODAY) a.errors.date='err.archiveFuture'; if(!a.reason) a.errors.reason='err.archiveReason';
+      if(Object.keys(a.errors).length){ render(); focusEl(a.errors.date?'#arc-date':'[name=arc-reason]'); return; }
+      Object.assign(stu(S.studentId),{status:'ARCHIVED',archivedOn:a.date,reason:a.reason}); S.dialog=null; S.flash={k:'detail.archived'}; S.state='archived'; syncToolbar(); render(); focusEl('.h1'); return; }
+    case 'confirmRestore': { const s=stu(S.studentId); s.status='ACTIVE'; delete s.archivedOn; delete s.reason; S.dialog=null; S.flash={k:'detail.restored'}; S.state='active'; syncToolbar(); render(); focusEl('.h1'); return; }
+    case 'confirmDelete': { const s=stu(S.studentId); if(s.ref){ S.dialog={type:'inUse'}; render(); focusEl('#dlg-t'); return; }
+      const alone=studentsOf(s.fam).length===1; D.sts=D.sts.filter(x=>x.id!==s.id); if(alone){ D.fams=D.fams.filter(f=>f.id!==s.fam); D.gs=D.gs.filter(g=>g.fam!==s.fam); }
+      navigate('list',{flash:{k:'students.deleted'}}); return; }
+    case 'confirmMove': { if(!S.mv.to){ S.mv.err=true; render(); return; } const s=stu(S.studentId); s.fam=S.mv.to; S.dialog=null; S.flash={k:'detail.moved',p:{family:famName(s.fam)}}; render(); focusEl('.h1'); return; }
+    case 'confirmEst': { if(S.estDraft.inUse) return; stu(S.studentId).est=S.estDraft.to; S.dialog=null; S.flash={k:'detail.estChanged'}; render(); focusEl('.h1'); return; }
+    case 'saveEdit': {
+      const e=S.edit, E={}; nameErrors(e,'e.',E); if(e.birth&&(e.birth>TODAY||e.birth<'1996-12-19')) E['e.birth']='err.birthRange';
+      if(canAdmin()){ const m=e.mat.trim(); if(!/^[A-Za-z0-9/-]{1,20}$/.test(m)) E['e.mat']='err.matFormat'; else if(D.sts.some(x=>x.id!==e.id&&x.mat.toLowerCase()===m.toLowerCase())) E['e.mat']='err.matInUse'; }
+      if(e.notes.length>500) E['e.notes']='err.notesLong';
+      e.errors=E; if(Object.keys(E).length){ render(); const k=Object.keys(E)[0]; focusEl('#'+pathToId(k).replace('e.','e-')); return; }
+      const s=stu(S.studentId); ['lnFr','fnFr','lnAr','fnAr','birth','gender','notes','mat'].forEach(k=>s[k]=typeof e[k]==='string'?e[k].trim():e[k]);
+      S.dialog=null; S.flash={k:'detail.saved'}; render(); focusEl('#btn-edit'); return; }
+    case 'reloadEdit': { S.edit=Object.assign({errors:{},conflict:false},clone(stu(S.studentId))); render(); return; }
+    case 'saveGuardian': {
+      const g=S.gdraft, E={}; const n=g.phone.trim()?normPhone(g.phone):'';
+      if(g.phone.trim()&&!n) E.phone='err.phoneInvalid'; else if(n&&D.gs.some(x=>x.phone===n&&x.id!==g.id)) E.phone='err.phoneInUse'; else if(!n&&g.primary) E.phone='err.phonePrimary';
+      if(!g.rel) E.rel='err.relationship'; nameErrors(g,'gd.',E);
+      if(g.email.trim()&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.email.trim())) E.email='err.email';
+      g.errors=E; if(Object.keys(E).length){ render(); return; }
+      const rec={fam:S.familyId,lnFr:g.lnFr.trim(),fnFr:g.fnFr.trim(),lnAr:g.lnAr.trim(),fnAr:g.fnAr.trim(),rel:g.rel,phone:n||'',email:g.email.trim().toLowerCase()};
+      if(g.id) Object.assign(D.gs.find(x=>x.id===g.id),rec); else D.gs.push(Object.assign({id:'gx'+Date.now(),primary:false},rec));
+      S.dialog=null; S.flash={k:'family.saved'}; render(); focusEl('.h1'); return; }
+    case 'confirmPrimary': { D.gs.filter(x=>x.fam===S.familyId).forEach(x=>x.primary=(x.id===el.dataset.g)); S.dialog=null; S.flash={k:'family.saved'}; render(); focusEl('.h1'); return; }
+    case 'confirmRemove': { D.gs=D.gs.filter(x=>x.id!==el.dataset.g); S.dialog=null; S.flash={k:'family.saved'}; render(); focusEl($('#btn-addg')?'#btn-addg':'.h1'); return; }
+    case 'saveAddress': { if(S.adr.text.length>300){ S.adr.err='err.addressLong'; render(); return; } fam(S.familyId).addr=S.adr.text.trim(); S.dialog=null; S.flash={k:'family.saved'}; render(); focusEl('#btn-addr'); return; }
+    case 'confirmDeleteFamily': { D.fams=D.fams.filter(f=>f.id!==S.familyId); D.gs=D.gs.filter(g=>g.fam!==S.familyId); navigate('families',{flash:{k:'families.deleted'}}); return; }
+  }
+}
+
+/* =====================================================================
+   Events
+   ===================================================================== */
+const dev=$('#device');
+dev.addEventListener('click',e=>{
+  const ovl=e.target.closest('[data-act=ovl]'); if(ovl && e.target===ovl){ closeDialog(); return; }
+  const nav=e.target.closest('[data-act=closeNav]'); if(nav && (e.target===nav || nav.tagName==='BUTTON')){ act('closeNav'); return; }
+  const f=e.target.closest('[data-focus]'); if(f){ e.preventDefault(); focusEl('#'+f.dataset.focus); return; }
+  const a=e.target.closest('[data-act]'); if(a && a.dataset.act!=='ovl' && a.dataset.act!=='closeNav'){ e.preventDefault(); if(a.disabled) return; act(a.dataset.act,a); return; }
+  const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); if(g.dataset.go==='') return; navigate(g.dataset.go,{id:g.dataset.id,fam:g.dataset.fam}); return; }
+  if(S.menu && !e.target.closest('.menu')){ S.menu=false; render(); }
+});
+dev.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.bind){ onBind(el); return; }
+  if(el.id==='q'){ S.q=el.value; if(S.state==='noResult') { S.state='filled'; syncToolbar(); } $('#results').innerHTML=resultsHtml(); $('#q-hint').textContent=S.q.trim().length===1?t('students.search.min'):''; return; }
+  if(el.id==='fq'){ S.fq=el.value; $('#fresults').innerHTML=famResultsHtml(); return; }
+});
+dev.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.filter){ S[el.dataset.filter]=el.value; $('#results').innerHTML=resultsHtml(); return; }
+  const c=el.dataset.chg;
+  if(c==='setPrimary'){ S.reg.gs.forEach((g,i)=>g.primary=(i===+el.value)); render(); return; }
+  if(c==='matMode'){ S.reg.s.matMode=el.value; render(); if(el.value==='manual') focusEl('#s-mat'); return; }
+  if(c==='arcReason'){ S.arc.reason=el.value; return; }
+  if(c==='mvPick'){ S.mv.to=el.value; S.mv.err=false; $('#mv-res').innerHTML=moveResHtml(moveResults()); focusEl(`[name=mv-target][value=${el.value}]`); return; }
+  if(el.tagName==='SELECT' && el.dataset.bind) onBind(el);
+});
+dev.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='reg-form') saveReg();
+  if(e.target.id==='mat-form'){ const p=S.set.prefix.toUpperCase(); S.set.errors={}; if(!/^[A-Z0-9-]{0,6}$/.test(p)){ S.set.errors.prefix='err.prefix'; S.set.saved=false; render(); focusEl('#set-prefix'); return; } D.num.prefix=p; D.num.width=+S.set.width; S.set.prefix=p; S.set.saved=true; render(); }
+});
+dev.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ if(S.dialog){ e.preventDefault(); closeDialog(); return; } if(S.mobileNav){ act('closeNav'); return; } if(S.menu){ S.menu=false; render(); focusEl('#btn-more'); return; } }
+  if(S.menu && (e.key==='ArrowDown'||e.key==='ArrowUp')){ const it=[...document.querySelectorAll('#more-menu [role=menuitem]')]; const i=it.indexOf(document.activeElement); const n=e.key==='ArrowDown'?(i+1)%it.length:(i-1+it.length)%it.length; it[n].focus(); e.preventDefault(); }
+  if(e.key==='Tab' && (S.dialog||S.mobileNav)){
+    const f=[...$('#layer').querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="-1"]#dlg-t')].filter(x=>x.offsetParent!==null||x.id==='dlg-t');
+    if(!f.length) return; const first=f[0], last=f[f.length-1];
+    if(e.shiftKey && document.activeElement===first){ last.focus(); e.preventDefault(); }
+    else if(!e.shiftKey && document.activeElement===last){ first.focus(); e.preventDefault(); }
+  }
+});
+
+$('#tb-page').addEventListener('change',e=>{ const p=e.target.value; applyState(p,Object.keys(PAGES[p].states)[0]); });
+$('#tb-state').addEventListener('change',e=>applyState(S.tbPage,e.target.value));
+$('#tb-role').addEventListener('change',e=>{ S.role=e.target.value; S.est=''; applyState(S.tbPage,S.tbPage==='history'?S.histState:S.state); });
+$('#tb-susp').addEventListener('change',e=>{ S.suspended=e.target.checked; applyState(S.tbPage,S.tbPage==='history'?S.histState:S.state); });
+document.querySelectorAll('#tb-lang button').forEach(b=>b.addEventListener('click',()=>{ S.lang=b.dataset.v; syncToolbar(); render(); }));
+document.querySelectorAll('#tb-width button').forEach(b=>b.addEventListener('click',()=>{ S.width=b.dataset.v; syncToolbar(); render(); }));
+
+applyState('list','filled');
+</script>
+</body>
+</html>

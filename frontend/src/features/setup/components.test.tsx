@@ -5,7 +5,7 @@ import catalog from '../../../e2e/stub/catalog.json';
 import { renderWithIntl } from '../../../test/intl';
 import { ClassGenerator } from './ClassGenerator';
 import { DocumentHeaderPreview } from './DocumentHeaderPreview';
-import { InUseDialog } from './InUseDialog';
+import { InUseDialog } from '@/components/InUseDialog';
 import { LevelsPicker } from './LevelsPicker';
 import { stepperGroups } from './steps';
 import type { Catalog, OfferedLevel, SetupProgress } from './types';

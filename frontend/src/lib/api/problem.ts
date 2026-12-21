@@ -9,6 +9,8 @@ export const KNOWN_CODES = [
   'auth.forbidden',
   'auth.providerUnavailable',
   'auth.loginFailed',
+  // F-102 BFF: the refresh token is gone or the backend rejected the token
+  'auth.sessionExpired',
   'tenant.missing',
   'tenant.forbidden',
   'tenant.switchFailed',
@@ -53,6 +55,19 @@ export const KNOWN_CODES = [
   'setup.stepIncomplete',
   'setup.incomplete',
   'collection.limitExceeded',
+  // F-102 students, families, guardians (spec Design §9.4)
+  'student.notFound',
+  'family.notFound',
+  'guardian.notFound',
+  'guardian.phoneInUse',
+  'guardian.cannotRemovePrimary',
+  'family.guardianLimit',
+  'family.inUse',
+  'student.possibleDuplicate',
+  'student.matriculeInUse',
+  'student.inUse',
+  'student.invalidStatus',
+  'phone.invalid',
   'server.error',
 ] as const;
 
@@ -77,6 +92,24 @@ export const FIELD_CODES = [
   'class.offeredLevelInvalid',
   'class.duplicateName',
   'offeredLevel.inUse',
+  // F-102 (spec Design §9.4); the last two come in 409s
+  'person.nameMissing',
+  'person.firstNameMissing',
+  'person.lastNameMissing',
+  'person.latinOnly',
+  'person.arabicOnly',
+  'phone.invalid',
+  'email.invalid',
+  'guardian.phoneRequiredForPrimary',
+  'family.primaryGuardianRequired',
+  'family.addressTooLong',
+  'student.birthDateOutOfRange',
+  'student.matriculeFormat',
+  'student.notesTooLong',
+  'student.archiveDateInFuture',
+  'studentNumbering.prefixFormat',
+  'guardian.phoneInUse',
+  'student.matriculeInUse',
 ] as const;
 
 export type FieldCode = (typeof FIELD_CODES)[number];

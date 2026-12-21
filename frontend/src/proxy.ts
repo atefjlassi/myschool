@@ -117,10 +117,11 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  // Skips Next internals, the auth route handlers and static files by extension only: any other
-  // path (even with a dot, e.g. `/fr/students/a.b`) gets the session check, refresh and no-store.
+  // Skips Next internals, the auth and BFF route handlers (they check the session themselves and
+  // must not get a locale prefix, F-102 §10.1) and static files by extension only: any other path
+  // (even with a dot, e.g. `/fr/students/a.b`) gets the session check, refresh and no-store.
   matcher: [
-    '/((?!_next/static/|_next/image|auth/|favicon\\.ico$|.*\\.(?:png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|txt|xml|webmanifest|map)$).*)',
+    '/((?!_next/static/|_next/image|auth/|bff/|favicon\\.ico$|.*\\.(?:png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|txt|xml|webmanifest|map)$).*)',
   ],
 };
 

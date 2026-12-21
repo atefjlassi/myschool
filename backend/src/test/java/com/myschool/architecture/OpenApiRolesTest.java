@@ -45,4 +45,38 @@ class OpenApiRolesTest {
                 .extracting(Operation::roles)
                 .allSatisfy(roles -> assertThat(roles).containsExactly("PLATFORM_ADMIN"));
     }
+
+    // F-102 design 9.1 / ADR-0014 §1b: every {studentId}/{familyId} operation is flagged x-record-scope
+    // (STUDENT or FAMILY), except addStudentToFamily (documented exception); membership roles only; nothing
+    // else is flagged
+    @Test
+    void recordPaths_all_flaggedWithMembershipRoles() {
+        List<Operation> withRecordId = OpenApiOperations.all().stream()
+                .filter(operation -> operation.path().contains("{studentId}")
+                        || operation.path().contains("{familyId}"))
+                .filter(operation -> !operation.operationId().equals("addStudentToFamily"))
+                .toList();
+
+        assertThat(withRecordId).hasSize(16).allSatisfy(operation -> {
+            String expected = operation.path().contains("{studentId}") ? "STUDENT" : "FAMILY";
+            assertThat(operation.recordScope()).as(operation.toString()).isEqualTo(expected);
+            assertThat(operation.roles()).as(operation.toString()).isSubsetOf(MEMBERSHIP_ROLES);
+        });
+        assertThat(OpenApiOperations.recordScoped()).containsExactlyInAnyOrderElementsOf(withRecordId);
+        assertThat(OpenApiOperations.all())
+                .filteredOn(operation -> operation.operationId().equals("addStudentToFamily"))
+                .singleElement()
+                .satisfies(operation -> assertThat(operation.recordScope()).isNull());
+    }
+
+    // F-102 design 13: 23 operations, membership roles only, never TEACHER/PARENT/STUDENT (AC-30)
+    @Test
+    void f102Operations_twentyThree_staffRolesOnly() {
+        assertThat(OpenApiOperations.f102())
+                .hasSize(23)
+                .allSatisfy(operation -> assertThat(operation.roles())
+                        .as(operation.toString())
+                        .isNotEmpty()
+                        .isSubsetOf("OWNER", "DIRECTOR", "SECRETARY", "ACCOUNTANT"));
+    }
 }

@@ -20,10 +20,16 @@ public final class OpenApiOperations {
 
     /**
      * One operation: HTTP method, path template, operationId, {@code x-roles}, {@code
-     * x-establishment-scoped} (F-101, ADR-0014).
+     * x-establishment-scoped} (F-101, ADR-0014), {@code x-record-scope} (F-102, ADR-0014 §1b; null when
+     * absent).
      */
     public record Operation(
-            String method, String path, String operationId, List<String> roles, boolean establishmentScoped) {
+            String method,
+            String path,
+            String operationId,
+            List<String> roles,
+            boolean establishmentScoped,
+            String recordScope) {
 
         @Override
         public String toString() {
@@ -52,7 +58,8 @@ public final class OpenApiOperations {
                         path,
                         (String) operation.get("operationId"),
                         roles instanceof List<?> list ? (List<String>) list : List.of(),
-                        Boolean.TRUE.equals(operation.get("x-establishment-scoped"))));
+                        Boolean.TRUE.equals(operation.get("x-establishment-scoped")),
+                        (String) operation.get("x-record-scope")));
             }
         }));
         return operations;
@@ -69,6 +76,23 @@ public final class OpenApiOperations {
         return all().stream().filter(Operation::establishmentScoped).toList();
     }
 
+    /** Operations flagged {@code x-record-scope} (F-102, ADR-0014 §1b). */
+    public static List<Operation> recordScoped() {
+        return all().stream()
+                .filter(operation -> operation.recordScope() != null)
+                .toList();
+    }
+
+    /** F-102 operations (students, families, family lookups, matricule settings). */
+    public static List<Operation> f102() {
+        return all().stream()
+                .filter(operation -> operation.path().startsWith("/api/v1/students")
+                        || operation.path().startsWith("/api/v1/families")
+                        || operation.path().startsWith("/api/v1/family-lookups")
+                        || operation.path().startsWith("/api/v1/student-numbering"))
+                .toList();
+    }
+
     /** The path with every {@code {param}} replaced by a syntactically valid value. */
     public static String concretePath(Operation operation) {
         return operation
@@ -80,6 +104,9 @@ public final class OpenApiOperations {
                 .replace("{offeredLevelId}", "00000000-0000-7000-8000-000000000997")
                 .replace("{schoolClassId}", "00000000-0000-7000-8000-000000000996")
                 .replace("{schoolServiceId}", "00000000-0000-7000-8000-000000000995")
+                .replace("{studentId}", "00000000-0000-7000-8000-000000000994")
+                .replace("{familyId}", "00000000-0000-7000-8000-000000000993")
+                .replace("{guardianId}", "00000000-0000-7000-8000-000000000992")
                 .replace("{token}", "a".repeat(43));
     }
 }

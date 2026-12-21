@@ -1,6 +1,7 @@
 package com.myschool.shared.web;
 
 import java.util.List;
+import java.util.Map;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
@@ -16,6 +17,9 @@ public class ApiProblemException extends RuntimeException {
     private final String code;
     private final List<ApiProblem.FieldError> errors;
 
+    /** Extra top-level problem properties (e.g. F-102 {@code duplicates}); ids and codes or projected data. */
+    private final Map<String, Object> properties;
+
     public ApiProblemException(HttpStatus status, String code, String technicalMessage) {
         this(status, code, technicalMessage, List.of());
     }
@@ -25,6 +29,7 @@ public class ApiProblemException extends RuntimeException {
         this.status = status;
         this.code = code;
         this.errors = List.of();
+        this.properties = Map.of();
     }
 
     public ApiProblemException(
@@ -33,6 +38,20 @@ public class ApiProblemException extends RuntimeException {
         this.status = status;
         this.code = code;
         this.errors = List.copyOf(errors);
+        this.properties = Map.of();
+    }
+
+    public ApiProblemException(
+            HttpStatus status,
+            String code,
+            String technicalMessage,
+            List<ApiProblem.FieldError> errors,
+            Map<String, Object> properties) {
+        super(technicalMessage);
+        this.status = status;
+        this.code = code;
+        this.errors = List.copyOf(errors);
+        this.properties = Map.copyOf(properties);
     }
 
     public static ApiProblemException notFound(String code) {

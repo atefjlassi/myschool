@@ -6,7 +6,7 @@ export type MembershipRole = components['schemas']['MembershipRole'];
 export const PLATFORM_CONSOLE_PATH = '/fr/platform/organizations';
 
 export type NavKey =
-  'home' | 'students' | 'classes' | 'payments' | 'grades' | 'attendance' | 'settings';
+  'home' | 'students' | 'families' | 'classes' | 'payments' | 'grades' | 'attendance' | 'settings';
 
 export type NavItem = {
   key: NavKey;
@@ -24,12 +24,9 @@ export type NavItem = {
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'home', href: '/', roles: 'all' },
-  {
-    key: 'students',
-    href: '/students',
-    roles: ['OWNER', 'DIRECTOR', 'SECRETARY'],
-    placeholder: true,
-  },
+  // F-102 (design §2, Q1): Élèves, then Familles right below it; ACCOUNTANT reads both.
+  { key: 'students', href: '/students', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
+  { key: 'families', href: '/families', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   {
     key: 'classes',
     href: '/classes',

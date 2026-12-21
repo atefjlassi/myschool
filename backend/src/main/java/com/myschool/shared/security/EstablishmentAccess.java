@@ -56,6 +56,11 @@ public class EstablishmentAccess {
         return ids.isEmpty() ? EstablishmentScope.NONE : new EstablishmentScope.Only(ids);
     }
 
+    /** The current caller's grants in the active tenant (empty for any other principal). */
+    public Set<AccessGrant> currentGrants() {
+        return grants();
+    }
+
     private static Set<AccessGrant> grants() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null
