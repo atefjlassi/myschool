@@ -60,3 +60,12 @@ export function navItemsFor(roles: readonly MembershipRole[]): NavItem[] {
     (item) => item.roles === 'all' || item.roles.some((role) => roles.includes(role)),
   );
 }
+
+/**
+ * Current-page match of a nav item (`pathname` without the locale): home only on `/`, a section
+ * root also on its sub-pages (`/students/…` → Élèves, `/settings/…` → Paramètres).
+ */
+export function isNavItemActive(href: string, pathname: string): boolean {
+  if (href === '/') return pathname === '/' || pathname === '';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

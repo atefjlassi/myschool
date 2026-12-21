@@ -184,10 +184,39 @@
   @apply relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium;
 }
 @utility menu-item-active {
-  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/12 dark:text-brand-400;
+  /* brand-600 on brand-50: 5.8:1 (brand-500 was 4.3:1, under AA for 14px). */
+  @apply bg-brand-50 text-brand-600 dark:bg-brand-500/12 dark:text-brand-400;
 }
 @utility menu-item-inactive {
   @apply text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5;
+}
+
+/*
+ * Secondary lines (other-script name, relationship, roles). Arabic text (`lang="ar"`, own or
+ * inherited from <html>) needs more size than Latin to stay legible: at least 14px in tables
+ * (`meta-line`) and 15px elsewhere (`meta-line-lg`). Not `text-*` names: tailwind-merge would take
+ * them for colours.
+ */
+@utility meta-line {
+  @apply text-xs font-normal text-gray-600 dark:text-gray-400;
+  &:lang(ar) {
+    font-size: 14px;
+    line-height: 22px;
+  }
+}
+@utility meta-line-lg {
+  @apply text-sm font-normal text-gray-600 dark:text-gray-400;
+  &:lang(ar) {
+    font-size: 15px;
+    line-height: 24px;
+  }
+}
+/* An Arabic name inside 14px running text (cards, lists): one step up, as the AR body (15px). */
+@utility ar-text {
+  &:lang(ar) {
+    font-size: 15px;
+    line-height: 24px;
+  }
 }
 
 @utility no-scrollbar {

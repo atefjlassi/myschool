@@ -21,7 +21,7 @@ export type HeaderData = {
 export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
   const t = useTranslations('setup');
   const missing = (
-    <span className="text-amber-600 italic dark:text-amber-400">{t('preview.missingAr')}</span>
+    <span className="text-amber-700 italic dark:text-amber-400">{t('preview.missingAr')}</span>
   );
   return (
     <figure

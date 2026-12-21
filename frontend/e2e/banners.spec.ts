@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, ORG_A, ORG_B, stub } from './helpers';
+import { login, ORG_A, ORG_B, stub, switchLanguage } from './helpers';
 
 // F-004 tenant shell banners (AC-8, AC-9, AC-11).
 test.beforeEach(async () => {
@@ -12,8 +12,7 @@ test('AC-11: the owner sees the plan expiry banner (10 days left), fr and ar', a
   await expect(page.getByTestId('banner-plan-expiry')).toContainText('dans 10 jours');
   await expect(page.getByTestId('banner-suspended')).toHaveCount(0);
 
-  await page.getByTestId('language-switcher').click();
-  await expect(page).toHaveURL('/ar');
+  await switchLanguage(page, '/ar');
   await expect(page.getByTestId('banner-plan-expiry')).toContainText('ينتهي اشتراكك في');
 });
 

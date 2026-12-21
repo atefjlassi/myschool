@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, openUserMenu, stub } from './helpers';
+import { login, openUserMenu, stub, switchLanguage } from './helpers';
 
 test.beforeEach(async () => {
   await stub('/__stub/reset', {});
@@ -30,9 +30,8 @@ test('AC-20: switching to Arabic renders RTL with the Arabic font and is remembe
 }) => {
   await login(page, 'owner.a@myschool.local');
 
-  await page.getByTestId('language-switcher').click();
+  await switchLanguage(page, '/ar');
 
-  await expect(page).toHaveURL('/ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.getByTestId('home-welcome')).toHaveText('مرحبا Sami Trabelsi');

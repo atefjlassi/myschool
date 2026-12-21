@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { FieldErrorText } from './FieldText';
+import { RequiredMark } from './RequiredLegend';
 
 /**
  * Controlled labelled textarea, same shape as `FieldText` (label, "(facultatif)", hint, translated
@@ -19,6 +20,7 @@ export function FieldTextarea({
   errorMessage,
   hint,
   optional = false,
+  required = false,
   maxLength,
   className,
   ...textarea
@@ -33,6 +35,8 @@ export function FieldTextarea({
   errorMessage?: string;
   hint?: string;
   optional?: boolean;
+  /** Visible "*" + `aria-required` (pair it with `RequiredLegend` once per form). */
+  required?: boolean;
   maxLength?: number;
 } & Omit<ComponentProps<'textarea'>, 'id' | 'value' | 'onChange' | 'maxLength'>) {
   const t = useTranslations('setup');
@@ -43,19 +47,21 @@ export function FieldTextarea({
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>
         {label}
+        {required && <RequiredMark />}
         {optional && (
           <span className="text-xs font-normal text-gray-500">({t('common.optional')})</span>
         )}
       </Label>
       <textarea
         id={id}
+        aria-required={required || undefined}
         dir="auto"
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={cn(
-          'min-h-24 w-full rounded-[10px] border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 aria-invalid:border-red-500 aria-invalid:ring-3 aria-invalid:ring-red-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90',
+          'min-h-24 w-full rounded-[10px] border border-gray-300 bg-white px-4 py-2.5 text-base text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 aria-invalid:border-red-500 aria-invalid:ring-3 aria-invalid:ring-red-500/20 md:text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90',
           className,
         )}
         {...textarea}

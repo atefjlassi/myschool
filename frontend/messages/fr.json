@@ -368,7 +368,8 @@
       "soon": "Bientôt",
       "fixErrors": "Corrigez les champs signalés puis recommencez.",
       "status": "Statut",
-      "actions": "Actions"
+      "actions": "Actions",
+      "requiredLegend": "* champ obligatoire"
     },
     "nav": {
       "previous": "Précédent",
@@ -643,7 +644,9 @@
       "noResultSearchAll": "Chercher aussi parmi les archivés",
       "loadError": "Impossible de charger la liste des élèves.",
       "planLimit": "Votre organisation compte {count} élèves actifs, au-delà des {max} prévus par votre abonnement. Vous pouvez continuer à inscrire des élèves ; contactez MySchool pour adapter votre abonnement.",
-      "deleted": "Fiche supprimée."
+      "deleted": "Fiche supprimée.",
+      "filtersToggle": "Filtres",
+      "filtersActive": "{count, plural, one {# filtre actif} other {# filtres actifs}}"
     },
     "families": {
       "title": "Familles",

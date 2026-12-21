@@ -1,11 +1,17 @@
-import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
-import { cn } from '@/lib/utils';
-import type { NavItem } from './nav-items';
+'use client';
 
-/** Navigation entries; placeholders are shown disabled until their feature ships. */
+import { useTranslations } from 'next-intl';
+import { Link, usePathname } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
+import { isNavItemActive, type NavItem } from './nav-items';
+
+/**
+ * Navigation entries; placeholders are shown disabled until their feature ships. The item of the
+ * current section gets `aria-current="page"` and the TailAdmin active style (sidebar and sheet).
+ */
 export function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const t = useTranslations();
+  const pathname = usePathname();
   return (
     <ul className="flex flex-col gap-1">
       {items.map((item) => (
@@ -24,8 +30,10 @@ export function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: 
               href={item.href}
               onClick={onNavigate}
               data-testid={`nav-${item.key}`}
+              aria-current={isNavItemActive(item.href, pathname) ? 'page' : undefined}
               className={cn(
-                'block rounded-md px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground',
+                'menu-item',
+                isNavItemActive(item.href, pathname) ? 'menu-item-active' : 'menu-item-inactive',
               )}
             >
               {t(`nav.${item.key}`)}

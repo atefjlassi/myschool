@@ -8,6 +8,8 @@ import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
 import { FieldTextarea } from '@/components/FieldTextarea';
 import { InUseDialog } from '@/components/InUseDialog';
+import { PageTitle } from '@/components/PageTitle';
+import { RequiredLegend } from '@/components/RequiredLegend';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -40,6 +42,7 @@ import {
   MatriculeText,
   OtherEstablishmentBadge,
   PersonName,
+  RecordTabs,
   PhoneText,
   PrimaryBadge,
   ReadOnlyBadge,
@@ -131,13 +134,7 @@ export function FamilyDetailView({
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h1
-            tabIndex={-1}
-            className="text-title-sm font-semibold text-gray-800 outline-none dark:text-white/90"
-            data-testid="family-title"
-          >
-            {familyName}
-          </h1>
+          <PageTitle testId="family-title">{familyName}</PageTitle>
           <Badge color="gray" size="sm" data-testid="badge-active-children">
             {t('badge.activeChildren', { n: family.activeStudentCount })}
           </Badge>
@@ -180,31 +177,13 @@ export function FamilyDetailView({
       )}
 
       {can('VIEW_HISTORY') && (
-        <nav
-          aria-label={t('detail.tabFile')}
-          className="border-b border-gray-200 dark:border-gray-800"
-        >
-          <ul className="flex gap-1">
-            {(['file', 'history'] as const).map((k) => (
-              <li key={k}>
-                <Link
-                  href={k === 'file' ? detailHref : `${detailHref}?tab=history`}
-                  prefetch={false}
-                  aria-current={tab === k ? 'page' : undefined}
-                  data-testid={`tab-${k}`}
-                  className={cn(
-                    '-mb-px block border-b-2 px-3 py-2 text-sm',
-                    tab === k
-                      ? 'border-brand-500 font-medium text-brand-600'
-                      : 'border-transparent text-gray-600 hover:text-gray-800',
-                  )}
-                >
-                  {k === 'file' ? t('detail.tabFile') : t('detail.tabHistory')}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <RecordTabs
+          label={t('detail.tabFile')}
+          current={tab}
+          fileHref={detailHref}
+          fileLabel={t('detail.tabFile')}
+          historyLabel={t('detail.tabHistory')}
+        />
       )}
 
       {tab === 'history' ? (
@@ -553,6 +532,7 @@ function GuardianDialog({
             onSubmit(values);
           }}
         >
+          <RequiredLegend />
           {failure?.code && !hasFields && (
             <ActionErrorMessage code={failure.code} testId="guardian-dialog-error" />
           )}
@@ -574,6 +554,7 @@ function GuardianDialog({
               dir="ltr"
               className="text-start"
               optional={!guardian?.primary}
+              required={!!guardian?.primary}
               value={values.phone}
               onValueChange={(v) => set('phone', v)}
               error={errors.phone}
@@ -583,6 +564,7 @@ function GuardianDialog({
             <FieldSelect
               id="gd-relationship"
               label={t('f.relationship')}
+              required
               value={values.relationship}
               onValueChange={(v) => set('relationship', v)}
               placeholder={t('common.choose')}

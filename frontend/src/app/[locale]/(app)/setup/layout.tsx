@@ -3,6 +3,7 @@ import { getMe } from '@/features/me/data';
 import { organizationName } from '@/features/me/org-name';
 import { getSetupProgress, requireSetupAccess } from '@/features/setup/data';
 import { stepperGroups } from '@/features/setup/steps';
+import { pageTitleClass } from '@/components/page-title-class';
 import { WizardStepper } from '@/features/setup/WizardStepper';
 
 /**
@@ -21,9 +22,7 @@ export default async function SetupLayout({ children, params }: LayoutProps<'/[l
   return (
     <div className="flex flex-col gap-6" data-testid="setup-page">
       <header className="flex flex-col gap-1">
-        <h1 className="text-title-lg font-semibold text-gray-800 dark:text-white/90">
-          {t('title')}
-        </h1>
+        <h1 className={pageTitleClass}>{t('title')}</h1>
         {me.activeTenant && (
           <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="setup-organization">
             {t('subtitle', { organization: organizationName(me.activeTenant, locale) })}

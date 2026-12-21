@@ -61,3 +61,18 @@ export async function openUserMenu(page: Page) {
     await expect(page.getByTestId('logout')).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
 }
+
+/**
+ * Clicks the language switcher until the page reaches `expectedPath`. A click that lands before
+ * the header has hydrated does nothing; the switch toggles, so the URL is checked before each
+ * new click (never clicks twice once the switch happened).
+ */
+export async function switchLanguage(page: Page, expectedPath: string) {
+  const target = new URL(expectedPath, page.url()).toString();
+  await expect(async () => {
+    if (page.url() !== target) {
+      await page.getByTestId('language-switcher').click();
+    }
+    await expect(page).toHaveURL(expectedPath, { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+}

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
 import { FieldTextarea } from '@/components/FieldTextarea';
+import { RequiredLegend, RequiredMark } from '@/components/RequiredLegend';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -112,6 +113,7 @@ export function EditStudentDialog({
             onSubmit(values);
           }}
         >
+          {canEditMatricule && <RequiredLegend />}
           <FailureAlert failure={failure} testId="edit" />
           <p className="text-sm text-gray-600 dark:text-gray-400">{t('f.namesHelp')}</p>
           <NamePairs
@@ -150,6 +152,7 @@ export function EditStudentDialog({
               <FieldText
                 id="e-matricule"
                 label={t('f.matricule')}
+                required
                 dir="ltr"
                 className="text-start"
                 value={values.matricule}
@@ -241,9 +244,13 @@ export function ArchiveDialog({
             onSubmit({ archivedOn, reason });
           }}
         >
+          <RequiredLegend />
           <FailureAlert failure={failure?.fieldErrors ? { ok: false } : failure} testId="archive" />
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="archive-date">{t('archive.date')}</Label>
+            <Label htmlFor="archive-date">
+              {t('archive.date')}
+              <RequiredMark />
+            </Label>
             <Input
               id="archive-date"
               type="date"
@@ -252,6 +259,7 @@ export function ArchiveDialog({
               max={todayInTunis()}
               value={archivedOn}
               onChange={(e) => setArchivedOn(e.target.value)}
+              aria-required
               aria-invalid={errors.archivedOn ? true : undefined}
               aria-describedby={errors.archivedOn ? 'archive-date-error' : undefined}
               data-testid="archive-date"
@@ -271,7 +279,7 @@ export function ArchiveDialog({
             aria-describedby={errors.reason ? 'archive-reason-error' : undefined}
           >
             <legend className="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">
-              {t('archive.reason')}
+              {t('archive.reason')} <RequiredMark />
             </legend>
             {ARCHIVE_REASONS.map((r) => (
               <label key={r} className="flex min-h-11 items-center gap-2 text-sm">
@@ -281,6 +289,7 @@ export function ArchiveDialog({
                   value={r}
                   checked={reason === r}
                   onChange={() => setReason(r)}
+                  required
                   data-testid={`archive-reason-${r}`}
                 />
                 {t(`reason.${r}`)}

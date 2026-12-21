@@ -28,7 +28,6 @@ import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { PageTitle } from '@/components/PageTitle';
 import { Link, useRouter } from '@/i18n/navigation';
 import { formatPlainDate } from '@/lib/dates';
-import { cn } from '@/lib/utils';
 import type {
   archiveStudent,
   changeStudentEstablishment,
@@ -47,6 +46,7 @@ import {
   MatriculeText,
   OtherEstablishmentBadge,
   PersonName,
+  RecordTabs,
   PhoneText,
   PrimaryBadge,
   ReadOnlyBadge,
@@ -170,12 +170,17 @@ export function StudentDetailView({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
           <PageTitle focusKey={focusKey} testId="student-title">
-            <span {...scriptAttrs(title.script)}>{title.text}</span>
+            <bdi {...scriptAttrs(title.script)}>{title.text}</bdi>
           </PageTitle>
           {subtitle && (
-            <span {...scriptAttrs(subtitle.script)} className="text-start text-gray-500">
-              {subtitle.text}
-            </span>
+            // Isolated inline run in a start-aligned line: an Arabic name on an FR page sits under
+            // the French one instead of floating as a full-width RTL block (and vice versa).
+            <p
+              className="text-start text-base text-gray-600 dark:text-gray-400"
+              data-testid="student-subtitle"
+            >
+              <bdi {...scriptAttrs(subtitle.script)}>{subtitle.text}</bdi>
+            </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={student.status} />
@@ -283,31 +288,13 @@ export function StudentDetailView({
       )}
 
       {can('VIEW_HISTORY') && (
-        <nav
-          aria-label={t('detail.tabFile')}
-          className="border-b border-gray-200 dark:border-gray-800"
-        >
-          <ul className="flex gap-1">
-            {(['file', 'history'] as const).map((k) => (
-              <li key={k}>
-                <Link
-                  href={k === 'file' ? detailHref : `${detailHref}?tab=history`}
-                  prefetch={false}
-                  aria-current={tab === k ? 'page' : undefined}
-                  data-testid={`tab-${k}`}
-                  className={cn(
-                    '-mb-px block border-b-2 px-3 py-2 text-sm',
-                    tab === k
-                      ? 'border-brand-500 font-medium text-brand-600'
-                      : 'border-transparent text-gray-600 hover:text-gray-800',
-                  )}
-                >
-                  {k === 'file' ? t('detail.tabFile') : t('detail.tabHistory')}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <RecordTabs
+          label={t('detail.tabFile')}
+          current={tab}
+          fileHref={detailHref}
+          fileLabel={t('detail.tabFile')}
+          historyLabel={t('detail.tabHistory')}
+        />
       )}
 
       {tab === 'history' ? (

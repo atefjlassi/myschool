@@ -68,7 +68,7 @@ export function HistoryTable({
                       ) : (
                         <span className="flex flex-col">
                           <span>{e.actor.displayName}</span>
-                          <span className="text-xs text-gray-500">
+                          <span className="meta-line">
                             {e.actor.roles.map((r) => tRoles(r)).join(', ')}
                           </span>
                         </span>

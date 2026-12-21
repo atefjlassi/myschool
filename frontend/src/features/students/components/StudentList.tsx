@@ -224,7 +224,12 @@ export function StudentList({
                                 prefetch={false}
                                 className="font-medium text-gray-800 hover:text-brand-600 dark:text-white/90"
                               >
-                                <PersonName names={s} withOther testId="student-name" />
+                                <PersonName
+                                  names={s}
+                                  withOther
+                                  context="table"
+                                  testId="student-name"
+                                />
                               </Link>
                               {params.status !== 'ACTIVE' && s.status === 'ARCHIVED' && (
                                 <StatusBadge status="ARCHIVED" />
