@@ -1,12 +1,12 @@
 package com.myschool.identity.internal.web;
 
 import com.myschool.api.model.CurrentUser;
-import com.myschool.api.model.EstablishmentRef;
 import com.myschool.api.model.Locale;
 import com.myschool.api.model.MembershipRole;
 import com.myschool.api.model.OrganizationPlan;
 import com.myschool.api.model.OrganizationStatus;
 import com.myschool.api.model.OrganizationSummary;
+import com.myschool.api.model.UserEstablishment;
 import com.myschool.api.model.UserProfile;
 import com.myschool.identity.internal.domain.AppUser;
 import com.myschool.identity.internal.service.CurrentUserView;
@@ -33,9 +33,13 @@ final class IdentityWebMapper {
                         .toList()));
         view.organizations().forEach(organization -> dto.addOrganizationsItem(toDto(organization)));
         view.establishments()
-                .forEach(establishment ->
-                        dto.addEstablishmentsItem(new EstablishmentRef(establishment.id(), establishment.nameFr())
-                                .nameAr(establishment.nameAr())));
+                .forEach(item -> dto.addEstablishmentsItem(new UserEstablishment()
+                        .id(item.establishment().id())
+                        .nameFr(item.establishment().nameFr())
+                        .nameAr(item.establishment().nameAr())
+                        .roles(item.roles().stream()
+                                .map(role -> MembershipRole.fromValue(role.name()))
+                                .toList())));
         if (view.activeTenantPlan() != null) {
             dto.activeTenantPlan(new OrganizationPlan(
                     view.activeTenantPlan().maxStudents(),

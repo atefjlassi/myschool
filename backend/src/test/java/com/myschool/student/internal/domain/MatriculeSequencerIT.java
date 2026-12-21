@@ -8,6 +8,8 @@ import static com.myschool.testsupport.TenantFixture.OWNER_B;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.myschool.shared.tenant.TenantContext;
+import com.myschool.shared.web.ApiProblemException;
 import com.myschool.testsupport.StudentTestData;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
@@ -24,6 +26,7 @@ import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -38,6 +41,7 @@ class MatriculeSequencerIT {
     private final TenantFixture fixture;
     private final MatriculeSequencer sequencer;
     private final JdbcClient jdbcClient;
+    private final TenantContext tenantContext;
 
     @BeforeEach
     void setUp() {
@@ -194,6 +198,38 @@ class MatriculeSequencerIT {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    /** A sequencer whose first {@code staleProbes} probes return 1, as if a manual entry won the race. */
+    private MatriculeSequencer racing(int staleProbes) {
+        int[] calls = {0};
+        return new MatriculeSequencer(jdbcClient, tenantContext) {
+            @Override
+            long firstFree(UUID tenantId, Settings settings) {
+                return calls[0]++ < staleProbes ? 1 : super.firstFree(tenantId, settings);
+            }
+        };
+    }
+
+    // review #4: the probed value taken concurrently (by a manual entry) -> probed again once
+    @Test
+    void reserveNext_takenBetweenProbeAndInsert_retriedOnce() {
+        assertThat(inA(() -> sequencer.reserveManual("00001", null))).isTrue();
+
+        assertThat(inA(racing(1)::reserveNext)).isEqualTo("00002");
+        assertThat(inA(() -> sequencer.settings().nextNumber())).isEqualTo(3);
+    }
+
+    // review #4: still taken after the retry -> 409 resource.conflict (not a 500)
+    @Test
+    void reserveNext_takenTwice_409ResourceConflict() {
+        assertThat(inA(() -> sequencer.reserveManual("00001", null))).isTrue();
+
+        assertThatThrownBy(() -> inA(racing(2)::reserveNext))
+                .isInstanceOfSatisfying(ApiProblemException.class, problem -> {
+                    assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(problem.getCode()).isEqualTo("resource.conflict");
+                });
     }
 
     private <T> T inA(Supplier<T> action) {

@@ -112,10 +112,24 @@ class RecordScopeSecurityIT {
         }
         MvcTestResult result = call(operation, e1, DIRECTOR_A1);
 
+        if (operation.method().equals("get")) {
+            // reads (detail, history): exactly 200 in scope
+            assertThat(result).as(operation + " " + Json.body(result)).hasStatus(HttpStatus.OK);
+            return;
+        }
         assertThat(result.getResponse().getStatus())
                 .as(operation + " " + Json.body(result))
                 .isNotIn(HttpStatus.NOT_FOUND.value(), HttpStatus.FORBIDDEN.value())
                 .isLessThan(500);
+    }
+
+    // review #9: the record-scoped reads are getStudent, getFamily and the two histories
+    @Test
+    void contract_recordScopedReads() {
+        assertThat(OpenApiOperations.recordScoped())
+                .filteredOn(operation -> operation.method().equals("get"))
+                .extracting(Operation::operationId)
+                .containsExactlyInAnyOrder("getStudent", "listStudentHistory", "getFamily", "listFamilyHistory");
     }
 
     // AC-28: a family with children in E1 and E2 is visible; the E2 child is projected

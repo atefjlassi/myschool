@@ -1,6 +1,8 @@
 package com.myschool.student.internal.domain;
 
 import com.myschool.shared.tenant.TenantContext;
+import com.myschool.shared.web.ApiProblemException;
+import com.myschool.shared.web.ProblemCodes;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -112,13 +114,16 @@ public class MatriculeSequencer {
                 .param("tenantId", tenantId)
                 .query((rs, n) -> new Settings(rs.getString("prefix"), rs.getInt("width"), rs.getLong("next_number")))
                 .single();
+        // the probe saw the value free and automatic numbering is serialized: only a concurrent manual entry
+        // (no numbering lock) can take it between probe and insert. Probe again once, then give up with 409.
         long number = firstFree(tenantId, settings);
         String matricule = settings.format(number);
-        int inserted = insertKey(tenantId, key(matricule));
-        if (inserted != 1) {
-            // the probe saw it free and automatic numbering is serialized: only a concurrent manual entry can
-            // take it between probe and insert; the caller's transaction fails (retry is safe)
-            throw new IllegalStateException("Generated matricule taken concurrently");
+        if (insertKey(tenantId, key(matricule)) != 1) {
+            number = firstFree(tenantId, settings);
+            matricule = settings.format(number);
+            if (insertKey(tenantId, key(matricule)) != 1) {
+                throw ApiProblemException.conflict(ProblemCodes.RESOURCE_CONFLICT);
+            }
         }
         jdbcClient
                 .sql("UPDATE student_numbering SET next_number = :next WHERE tenant_id = :tenantId")
@@ -174,7 +179,8 @@ public class MatriculeSequencer {
         return settings.format(firstFree(tenantContext.requireTenant(), settings));
     }
 
-    private long firstFree(UUID tenantId, Settings settings) {
+    /** First free number from {@code next_number} (package-private for the race test). */
+    long firstFree(UUID tenantId, Settings settings) {
         long start = settings.nextNumber();
         while (true) {
             List<String> candidates = new ArrayList<>(PROBE_BATCH);

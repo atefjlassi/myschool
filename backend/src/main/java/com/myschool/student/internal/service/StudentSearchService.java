@@ -292,13 +292,23 @@ public class StudentSearchService {
                 rs.getString("first_name_ar"));
     }
 
-    private PlanUsage planUsage(UUID tenantId) {
-        int active = (int) studentRepository.countByStatus(StudentStatus.ACTIVE);
-        int max = organizationApi
+    /**
+     * AC-36: active students against the plan limit; null (no {@code planUsage}) when the organization has no
+     * plan limit, so a missing plan never reads as "exceeded".
+     */
+    @Nullable
+    PlanUsage planUsage(UUID tenantId) {
+        return organizationApi
                 .findPlan(tenantId)
                 .map(OrganizationPlan::maxStudents)
-                .orElse(0);
-        return new PlanUsage().activeStudents(active).maxStudents(max).exceeded(active > max);
+                .map(max -> {
+                    int active = (int) studentRepository.countByStatus(StudentStatus.ACTIVE);
+                    return new PlanUsage()
+                            .activeStudents(active)
+                            .maxStudents(max)
+                            .exceeded(active > max);
+                })
+                .orElse(null);
     }
 
     static PageMetadata metadata(int page, int size, long total) {

@@ -2666,9 +2666,12 @@ components:
             F-102: establishments of the active organization covered by the user's staff grants
             (all of them for an organization-wide grant), oldest first; empty without an active
             organization or without a staff grant. Drives the establishment select and the
-            "2+ establishments" display rule.
+            "2+ establishments" display rule. Each item carries the user's staff roles in that
+            establishment (organization-wide grants count for every establishment), so a client offers
+            an establishment for an action only where one of the action's roles is present (e.g.
+            registration: `OWNER`, `DIRECTOR` or `SECRETARY`).
           items:
-            $ref: '#/components/schemas/EstablishmentRef'
+            $ref: '#/components/schemas/UserEstablishment'
 
     ActiveTenantRequest:
       type: object
@@ -4065,6 +4068,22 @@ components:
           maxLength: 200
           nullable: true
           example: مدرسة الزياتين
+
+    UserEstablishment:
+      description: |
+        F-102 review: an establishment of `CurrentUser.establishments` with the current user's staff
+        roles there (from establishment-scoped grants for it and from organization-wide grants).
+      allOf:
+        - $ref: '#/components/schemas/EstablishmentRef'
+        - type: object
+          required: [roles]
+          properties:
+            roles:
+              type: array
+              description: Distinct staff roles of the user in this establishment, in `MembershipRole` order (never empty).
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/MembershipRole'
 
     PersonNames:
       type: object

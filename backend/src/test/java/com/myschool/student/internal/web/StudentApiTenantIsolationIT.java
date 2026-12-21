@@ -1,5 +1,6 @@
 package com.myschool.student.internal.web;
 
+import static com.myschool.testsupport.ProblemAssertions.assertProblem;
 import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_A1;
 import static com.myschool.testsupport.TenantFixture.ESTABLISHMENT_B1;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
@@ -10,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.myschool.testsupport.Json;
 import com.myschool.testsupport.OpenApiOperations;
 import com.myschool.testsupport.OpenApiOperations.Operation;
+import com.myschool.testsupport.StudentCalls;
 import com.myschool.testsupport.StudentTestData;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
@@ -20,10 +22,12 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -47,6 +51,7 @@ class StudentApiTenantIsolationIT {
     private UUID guardianA;
     private String phoneA;
     private String snapshotBefore;
+    private UUID studentB;
 
     @BeforeEach
     void setUp() {
@@ -59,7 +64,7 @@ class StudentApiTenantIsolationIT {
         studentA = data.student(ORG_A, familyA, ESTABLISHMENT_A1, "A-0001");
         // tenant B has a family of its own, as a move target
         UUID familyB = data.family(ORG_B);
-        data.student(ORG_B, familyB, ESTABLISHMENT_B1, "B-0001");
+        studentB = data.student(ORG_B, familyB, ESTABLISHMENT_B1, "B-0001");
         snapshotBefore = snapshotOfA();
     }
 
@@ -80,6 +85,66 @@ class StudentApiTenantIsolationIT {
                         + " string_agg(f.id::text || ':' || f.version, ',' ORDER BY f.id) FROM family f"
                         + " WHERE f.tenant_id = :t)")
                 .param("t", ORG_A)
+                .query(String.class)
+                .single());
+    }
+
+    // review #8: B moves its own student into A's family -> 404 family.notFound; B's student unchanged
+    @Test
+    void moveOwnStudent_intoTenantAFamily_404() {
+        MvcTestResult result =
+                send("/api/v1/students/" + studentB + "/move-family", Map.of("version", 0, "targetFamilyId", familyA));
+
+        assertProblem(result, HttpStatus.NOT_FOUND, "family.notFound");
+        assertThat(studentBRow()).isEqualTo("0:" + ESTABLISHMENT_B1);
+    }
+
+    // review #8: B moves its own student to A's establishment: unknown in B -> 400 validation.invalid
+    // (StudentAccess.requireEstablishment: OWNER_B's scope is organization-wide, A's establishment does not
+    // exist in tenant B); B's student unchanged
+    @Test
+    void changeOwnStudentEstablishment_toTenantAEstablishment_400() {
+        MvcTestResult result = send(
+                "/api/v1/students/" + studentB + "/change-establishment",
+                Map.of("version", 0, "establishmentId", ESTABLISHMENT_A1));
+
+        assertProblem(result, HttpStatus.BAD_REQUEST, "request.invalid");
+        assertThat(StudentCalls.errors(result)).containsExactly("establishmentId:validation.invalid");
+        assertThat(studentBRow()).isEqualTo("0:" + ESTABLISHMENT_B1);
+    }
+
+    // review #8: guardian phones are unique per organization only: B registers a phone A already uses -> 201
+    @Test
+    void registerInB_withPhoneUsedInA_created() {
+        MvcTestResult result = send(
+                "/api/v1/families",
+                StudentCalls.registration(
+                        phoneA,
+                        Map.of("lastNameFr", "Testeur", "firstNameFr", "Enfant", "establishmentId", ESTABLISHMENT_B1)));
+
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        assertThat(fixture.asOwner(() -> fixture.owner()
+                        .sql("SELECT count(*) FROM guardian WHERE phone = ?")
+                        .param(phoneA)
+                        .query(Long.class)
+                        .single()))
+                .isEqualTo(2);
+    }
+
+    private MvcTestResult send(String uri, Object body) {
+        return mvc.post()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_B, ORG_B))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(Json.write(body))
+                .exchange();
+    }
+
+    /** {@code version:establishment_id} of B's student. */
+    private String studentBRow() {
+        return fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT version || ':' || establishment_id FROM student WHERE id = ?")
+                .param(studentB)
                 .query(String.class)
                 .single());
     }

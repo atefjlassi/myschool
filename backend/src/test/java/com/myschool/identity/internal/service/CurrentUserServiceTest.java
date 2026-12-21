@@ -146,7 +146,8 @@ class CurrentUserServiceTest {
                 Set.of(new AccessGrant(Role.SECRETARY, e2.id()), new AccessGrant(Role.PARENT, null)),
                 false);
 
-        assertThat(service.currentUser(principal).establishments()).containsExactly(e2);
+        assertThat(service.currentUser(principal).establishments())
+                .containsExactly(new CurrentUserView.UserEstablishment(e2, List.of(Role.SECRETARY)));
     }
 
     // F-102 design 9.2: an organization-wide staff grant lists every establishment, oldest first
@@ -159,7 +160,36 @@ class CurrentUserServiceTest {
         CurrentUser principal =
                 new CurrentUser(USER_ID, "sub", ORG_B, Set.of(new AccessGrant(Role.DIRECTOR, null)), false);
 
-        assertThat(service.currentUser(principal).establishments()).containsExactly(e1, e2);
+        assertThat(service.currentUser(principal).establishments())
+                .containsExactly(
+                        new CurrentUserView.UserEstablishment(e1, List.of(Role.DIRECTOR)),
+                        new CurrentUserView.UserEstablishment(e2, List.of(Role.DIRECTOR)));
+    }
+
+    // review #6: roles per establishment; organization-wide grants count for every establishment
+    @Test
+    void currentUser_mixedGrants_rolesPerEstablishment() {
+        givenUserInOrganizations();
+        EstablishmentSummary e1 = new EstablishmentSummary(UUID.randomUUID(), "E1", null, List.of(Cycle.PRIMARY));
+        EstablishmentSummary e2 = new EstablishmentSummary(UUID.randomUUID(), "E2", null, List.of(Cycle.PRIMARY));
+        EstablishmentSummary e3 = new EstablishmentSummary(UUID.randomUUID(), "E3", null, List.of(Cycle.PRIMARY));
+        given(establishmentApi.findAll()).willReturn(List.of(e1, e2, e3));
+        CurrentUser principal = new CurrentUser(
+                USER_ID,
+                "sub",
+                ORG_B,
+                Set.of(
+                        new AccessGrant(Role.SECRETARY, e2.id()),
+                        new AccessGrant(Role.ACCOUNTANT, null),
+                        new AccessGrant(Role.TEACHER, e3.id()),
+                        new AccessGrant(Role.PARENT, null)),
+                false);
+
+        assertThat(service.currentUser(principal).establishments())
+                .containsExactly(
+                        new CurrentUserView.UserEstablishment(e1, List.of(Role.ACCOUNTANT)),
+                        new CurrentUserView.UserEstablishment(e2, List.of(Role.SECRETARY, Role.ACCOUNTANT)),
+                        new CurrentUserView.UserEstablishment(e3, List.of(Role.ACCOUNTANT, Role.TEACHER)));
     }
 
     // F-102 design 9.2: no active tenant, or only family roles -> empty
