@@ -9,6 +9,10 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Setup wizard with resume: organization profile, establishments, academic year and terms (copy from another establishment), offered levels and sections from the Tunisian reference catalog (FR/AR), bulk class creation, services; Settings pages to edit everything afterwards.
   - Establishment scope: a director only reaches their own establishment(s); composite tenant foreign keys on every tenant table.
   - **FR :** Assistant de démarrage : établissements, année scolaire, niveaux et sections du programme tunisien, classes et services.
+- **F-102 Families, students & guardians** ([#19](https://github.com/atefjlassi/myschool/pull/19); ADR-0014 §1b, ADR-0010 amendment)
+  - Families (billing account), 1–4 guardians with one primary, students with FR/AR names and a matricule never reissued; phone lookup to link siblings, duplicate warning, archive / restore / move / delete-if-unreferenced.
+  - Students scoped by establishment, families visible through their children; every change and detail view of minors' data audited (ids only), per-record history for owners and directors.
+  - **FR :** Élèves, familles et tuteurs, avec historique des consultations et des modifications.
 
 ### Documentation
 - UML-style architecture diagrams (Mermaid) in `docs/architecture/`: system context, backend modules, use cases, domain model, sequences, state machines.
