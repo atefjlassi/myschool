@@ -349,12 +349,13 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Sidebar "Élèves" (then "Familles" just below it exists) | 10 active students sorted by last name, 25 per page; columns Matricule, Élève, Téléphone du tuteur principal; no establishment column (one establishment) |
+| 1 | Sidebar "Élèves" (then "Familles" just below it exists) | 10 active students sorted by last name, 25 per page; columns Matricule, Élève, Téléphone du tuteur principal; no establishment column (one establishment); "Élèves" is highlighted in the sidebar, and stays so on a student's file |
 | 2 | Look at `00007` and `00006` | `00007` shows the Arabic name with the tag "en arabe" and an "Incomplet" badge; `00006` shows "Incomplet" |
 | 3 | Search `ياسين`, then `00009`, then `20 000 109` (with spaces), then `y` | 1 row (Yassine); 1 row (Aziz); 2 rows (Sassi children); the hint "Saisissez au moins 2 caractères." |
 | 4 | Search `Zzzz` | "Aucun élève trouvé" with "Effacer la recherche" and "Chercher aussi parmi les archivés" |
 | 5 | Statut "Archivés" | Gray note about archived students; Nour and Malek with the "Archivé" badge; the URL keeps `status=ARCHIVED`; Back restores the previous result |
 | 6 | Switch to العربية | RTL; Arabic names first, sorted by Arabic last name; Adam Mansouri shows his French name with the tag "بالفرنسية"; phones and matricules stay left-to-right |
+| 7 | Phone width (375 px, or DevTools) | Search field visible at the top; Statut is behind a "Filtres" button; open it, pick "Archivés": the button shows `1`; no horizontal scroll |
 
 **Result:** ☐ pass ☐ fail —
 
@@ -363,7 +364,7 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | "Nouvelle inscription" | One page: Tuteurs (Tuteur 1, phone first), Adresse du foyer, Élève; Matricule "Automatique (prochain : 00013)" selected |
+| 1 | "Nouvelle inscription" | One page: Tuteurs (Tuteur 1, phone first), Adresse du foyer, Élève; Matricule "Automatique (prochain : 00013)" selected; "* champ obligatoire" under the title, Tuteur 1's Téléphone and Lien de parenté marked `*`, E-mail/Adresse/Date de naissance/Sexe "(facultatif)" |
 | 2 | Tab through Tuteur 1 | Order: Téléphone → Lien de parenté → Nom/Prénom (français) → Nom/Prénom (arabe) → E-mail → Tuteur principal |
 | 3 | Leave Tuteur 1's phone empty, type a name in Arabic letters in "Nom (français)", type only "Nom" of the student, "Enregistrer l'inscription" | Red summary takes focus: "Tuteur 1 · Téléphone : Le tuteur principal doit avoir un téléphone.", the Latin-letters error, "Saisissez aussi le prénom."; typed values kept |
 | 4 | Fix: phone `55 123 456`, Mère, names FR only; "Ajouter un tuteur": Père, no phone, names FR; student names FR only, no birth date | Amber "Fiche incomplète pour les documents officiels" lists the missing Arabic names, birth date and sex, "Vous pouvez enregistrer maintenant…" |

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { NAV_ITEMS, navItemsFor } from './nav-items';
+import { isNavItemActive, NAV_ITEMS, navItemsFor } from './nav-items';
 
 const keys = (roles: Parameters<typeof navItemsFor>[0]) => navItemsFor(roles).map((i) => i.key);
 
@@ -56,5 +56,17 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
       'grades',
       'attendance',
     ]);
+  });
+});
+
+describe('isNavItemActive (sidebar current page)', () => {
+  it('home only on the root; sections on their sub-pages, not on look-alike prefixes', () => {
+    expect(isNavItemActive('/', '/')).toBe(true);
+    expect(isNavItemActive('/', '/students')).toBe(false);
+    expect(isNavItemActive('/students', '/students')).toBe(true);
+    expect(isNavItemActive('/students', '/students/abc')).toBe(true);
+    expect(isNavItemActive('/students', '/studentsx')).toBe(false);
+    expect(isNavItemActive('/settings', '/settings/matricules')).toBe(true);
+    expect(isNavItemActive('/families', '/students/abc')).toBe(false);
   });
 });

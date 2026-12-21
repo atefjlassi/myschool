@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RequiredMark } from './RequiredLegend';
 
 /**
  * Controlled labelled input with its translated field error and an optional hint. AR inputs get
@@ -17,6 +18,7 @@ export function FieldText({
   error,
   hint,
   optional = false,
+  required = false,
   ...input
 }: {
   id: string;
@@ -27,6 +29,8 @@ export function FieldText({
   error?: string;
   hint?: string;
   optional?: boolean;
+  /** Visible "*" + `aria-required` (pair it with `RequiredLegend` once per form). */
+  required?: boolean;
 } & Omit<ComponentProps<'input'>, 'id' | 'value' | 'onChange'>) {
   const t = useTranslations('setup');
   const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null]
@@ -36,12 +40,14 @@ export function FieldText({
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>
         {label}
+        {required && <RequiredMark />}
         {optional && (
           <span className="text-xs font-normal text-gray-500">({t('common.optional')})</span>
         )}
       </Label>
       <Input
         id={id}
+        aria-required={required || undefined}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         aria-invalid={error ? true : undefined}

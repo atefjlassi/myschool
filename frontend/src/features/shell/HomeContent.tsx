@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
 import type { CurrentUser } from '@/features/me/data';
 import { organizationName } from '@/features/me/org-name';
+import { pageTitleClass } from '@/components/page-title-class';
 import { PLATFORM_CONSOLE_PATH } from './nav-items';
 
 /** Home (AC-22): welcome, active organization and translated roles, from `GET /me`. */
@@ -21,7 +22,7 @@ export function HomeContent({ me, tenantChanged }: { me: CurrentUser; tenantChan
           {t('home.tenantChanged', { organization: org })}
         </p>
       )}
-      <h1 data-testid="home-welcome" className="text-2xl font-semibold">
+      <h1 data-testid="home-welcome" className={pageTitleClass}>
         {t('home.welcome', { name: me.user.displayName })}
       </h1>
       {org ? (

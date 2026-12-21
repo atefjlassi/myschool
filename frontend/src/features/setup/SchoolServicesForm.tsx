@@ -351,7 +351,7 @@ function ServiceList({
                   lang="ar"
                 />
                 {!s.nameAr && (
-                  <span className="text-xs text-amber-600 dark:text-amber-400">
+                  <span className="text-xs text-amber-700 dark:text-amber-400">
                     {t('services.warnNameAr')}
                   </span>
                 )}

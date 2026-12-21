@@ -7,6 +7,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
 import { FieldTextarea } from '@/components/FieldTextarea';
+import { PageTitle } from '@/components/PageTitle';
+import { RequiredLegend } from '@/components/RequiredLegend';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
@@ -294,16 +296,15 @@ export function RegistrationForm({
       }}
     >
       <div className="flex flex-col gap-1">
-        <h1
-          tabIndex={-1}
-          className="text-title-sm font-semibold text-gray-800 outline-none dark:text-white/90"
-          data-testid="registration-title"
-        >
+        <PageTitle testId="registration-title">
           {sibling ? t('reg.titleSibling', { family: siblingName }) : t('reg.title')}
-        </h1>
+        </PageTitle>
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {sibling ? t('reg.subtitleSibling') : t('reg.subtitle')}
         </p>
+        {(!sibling ||
+          establishments.length > 1 ||
+          (canSetMatricule && values.student.matriculeMode === 'manual')) && <RequiredLegend />}
       </div>
 
       <ErrorSummary errors={errors} who={who} fieldLabel={fieldLabel} focusKey={attempt} />
@@ -390,6 +391,7 @@ export function RegistrationForm({
                         autoComplete="off"
                         className="text-start"
                         optional={!isPrimary}
+                        required={isPrimary}
                         value={g.phone}
                         onValueChange={(v) => setGuardian(i, 'phone', v)}
                         error={ge.phone}
@@ -409,6 +411,7 @@ export function RegistrationForm({
                     <FieldSelect
                       id={`g${i}-relationship`}
                       label={t('f.relationship')}
+                      required
                       value={g.relationship}
                       onValueChange={(v) => setGuardian(i, 'relationship', v)}
                       placeholder={t('common.choose')}
@@ -607,6 +610,7 @@ function StudentFields({
           <FieldSelect
             id="s-establishmentId"
             label={t('f.establishment')}
+            required
             value={values.establishmentId}
             onValueChange={(v) => onChange('establishmentId', v)}
             placeholder={t('common.choose')}
@@ -646,6 +650,7 @@ function StudentFields({
               <FieldText
                 id="s-matricule"
                 label={t('f.matriculeValue')}
+                required
                 dir="ltr"
                 className="text-start"
                 value={values.matricule}

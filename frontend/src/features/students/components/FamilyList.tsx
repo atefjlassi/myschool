@@ -133,8 +133,8 @@ export function FamilyList({
                           </span>
                         </TableCell>
                         <TableCell className="hidden align-top sm:table-cell">
-                          <PersonName names={f.primaryGuardian} withOther />
-                          <span className="block text-xs text-gray-500">
+                          <PersonName names={f.primaryGuardian} withOther context="table" />
+                          <span className="block meta-line">
                             {t(`rel.${f.primaryGuardian.relationship}`)}
                           </span>
                         </TableCell>

@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { requireSetupAccess } from '@/features/setup/data';
+import { pageTitleClass } from '@/components/page-title-class';
 import { SubNav } from '@/components/SubNav';
 
 /**
@@ -42,7 +43,7 @@ export default async function SettingsLayout({
   ];
   return (
     <div className="flex flex-col gap-6" data-testid="settings-page">
-      <h1 className="text-title-lg font-semibold text-gray-800 dark:text-white/90">{t('title')}</h1>
+      <h1 className={pageTitleClass}>{t('title')}</h1>
       <SubNav label={t('title')} items={items} />
       <div className="flex min-w-0 flex-col gap-6">{children}</div>
     </div>

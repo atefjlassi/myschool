@@ -9,6 +9,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { displayName, otherName, scriptAttrs } from '../names';
 import { formatPhone } from '../phone';
@@ -23,12 +24,15 @@ export function PersonName({
   names,
   order = 'list',
   withOther = false,
+  context = 'body',
   className,
   testId,
 }: {
   names: PersonNames;
   order?: 'list' | 'natural';
   withOther?: boolean;
+  /** `table`: the other-script line is ≥ 14px for Arabic; `body` (cards, lists): ≥ 15px. */
+  context?: 'table' | 'body';
   className?: string;
   testId?: string;
 }) {
@@ -39,7 +43,11 @@ export function PersonName({
   return (
     <span className={cn('inline-flex flex-col', className)}>
       <span className="inline-flex flex-wrap items-center gap-1.5">
-        <span {...scriptAttrs(main.script)} data-testid={testId}>
+        <span
+          {...scriptAttrs(main.script)}
+          className={cn(context === 'body' && 'ar-text')}
+          data-testid={testId}
+        >
           {main.text}
         </span>
         {main.fallback && (
@@ -54,7 +62,8 @@ export function PersonName({
       {other && (
         <span
           {...scriptAttrs(other.script)}
-          className="text-start text-xs font-normal text-gray-500 dark:text-gray-400"
+          className={cn('text-start', context === 'table' ? 'meta-line' : 'meta-line-lg')}
+          data-testid="name-other"
         >
           {other.text}
         </span>
@@ -194,5 +203,48 @@ export function Card({
       )}
       {children}
     </section>
+  );
+}
+
+/**
+ * "Fiche / Historique" of a student or family record: links as tabs. The current one has
+ * `aria-current="page"` and is marked by a 2px underline and weight, not by colour alone.
+ */
+export function RecordTabs({
+  label,
+  current,
+  fileHref,
+  fileLabel,
+  historyLabel,
+}: {
+  label: string;
+  current: 'file' | 'history';
+  fileHref: string;
+  fileLabel: string;
+  historyLabel: string;
+}) {
+  return (
+    <nav aria-label={label} className="border-b border-gray-200 dark:border-gray-800">
+      <ul className="flex gap-1">
+        {(['file', 'history'] as const).map((k) => (
+          <li key={k}>
+            <Link
+              href={k === 'file' ? fileHref : `${fileHref}?tab=history`}
+              prefetch={false}
+              aria-current={current === k ? 'page' : undefined}
+              data-testid={`tab-${k}`}
+              className={cn(
+                '-mb-px block border-b-2 px-3 py-2 text-sm',
+                current === k
+                  ? 'border-brand-500 font-semibold text-brand-600 dark:text-brand-400'
+                  : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
+              )}
+            >
+              {k === 'file' ? fileLabel : historyLabel}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
