@@ -15,8 +15,8 @@ test('AC-15: a deep link without session goes to login, then back to the same pa
   await signInOnStub(page, 'owner.a@myschool.local');
 
   await expect(page).toHaveURL('/fr/students?page=2');
-  // Placeholder module: translated not-found page inside the authenticated area.
-  await expect(page.getByTestId('not-found-page')).toContainText('Page introuvable');
+  // F-102: the student list is real now; the deep link lands on it.
+  await expect(page.getByTestId('students-page')).toBeVisible();
 });
 
 test('AC-16: session is an HttpOnly __Host- cookie; no token in HTML, JS or web storage', async ({

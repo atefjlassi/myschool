@@ -61,6 +61,37 @@ classDiagram
         String action
         String outcome
         String requestId
+        String contextType, contextId [0..1]
+    }
+    class Family {
+        «tenant»
+        String addressText [0..1]
+    }
+    class Guardian {
+        «tenant»
+        String lastNameFr, firstNameFr
+        String lastNameAr, firstNameAr
+        GuardianRelationship relationship
+        String phone [0..1]
+        String email [0..1]
+        boolean isPrimary
+    }
+    class Student {
+        «tenant»
+        String matricule
+        String lastNameFr, firstNameFr
+        String lastNameAr, firstNameAr
+        LocalDate birthDate [0..1]
+        Gender gender [0..1]
+        StudentStatus status
+        ArchiveReason archiveReason [0..1]
+        String notes [0..1]
+    }
+    class StudentNumbering {
+        «tenant»
+        String prefix
+        int width
+        long nextNumber
     }
     class Establishment {
         «tenant»
@@ -144,6 +175,11 @@ classDiagram
     OfferedLevel "0..*" --> "0..1" CatalogSection : copied from
     CatalogCycle "1" *-- "1..*" CatalogLevel
     CatalogLevel "0..*" -- "0..*" CatalogSection : allowed pairs
+    Organization "1" *-- "0..*" Family : tenant
+    Organization "1" *-- "1" StudentNumbering : tenant
+    Family "1" *-- "1..4" Guardian : exactly one primary
+    Family "1" *-- "1..*" Student : siblings
+    Student "0..*" --> "1" Establishment : belongs to (wide key)
 ```
 
 **Enumerations**
@@ -157,6 +193,10 @@ classDiagram
 | `Cycle` | `PRESCHOOL`, `PRIMARY`, `PREPARATORY`, `SECONDARY` |
 | `SetupStep` | organization-level: `ORGANIZATION`, `ESTABLISHMENTS`, `DONE`; per establishment: `ACADEMIC_YEAR`, `LEVELS`, `CLASSES`, `SERVICES` |
 | `SchoolServiceType` | `CANTEEN`, `TRANSPORT`, `DAYCARE`, `STUDY`, `CLUB`, `OTHER` |
+| `StudentStatus` | `ACTIVE`, `ARCHIVED` |
+| `GuardianRelationship` | `FATHER`, `MOTHER`, `LEGAL_GUARDIAN`, `GRANDPARENT`, `OTHER` |
+| `Gender` | `MALE`, `FEMALE` |
+| `ArchiveReason` | `LEFT`, `TRANSFERRED`, `OTHER` |
 
 **Invariants worth knowing**
 - `OWNER` memberships and invitations are organization-wide (`establishmentId` null).
@@ -164,3 +204,4 @@ classDiagram
 - Class names are unique per academic year (case-insensitive); establishment names per organization; offered level per (year, catalog level, section).
 - Offered levels are **copies** of catalog entries (labels can be edited per school); the catalog itself is versioned (`catalog_release`) and never written by the app.
 - An offered level or class that is referenced cannot be deleted: deactivate it instead (F-101 AC-8).
+- Students and families (F-102): a guardian phone is unique per organization; a family has 1–4 guardians with exactly one primary, who has a phone (deferred trigger); a matricule is unique per organization and never reissued (`used_matricule`); archive is the normal end of a file, delete only when nothing references the record. Students are establishment-scoped, families organization-wide (visible through their children, ADR-0014 §1b).

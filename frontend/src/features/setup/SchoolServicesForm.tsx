@@ -9,9 +9,9 @@ import { NativeSelect } from '@/components/ui/native-select';
 import type { deleteService, saveServices, updateService } from './actions';
 import { ActiveBadge } from './ActiveBadge';
 import { nameOf } from './catalog-label';
-import { FieldErrorText } from './FieldText';
-import { FormFeedback } from './FormFeedback';
-import { InUseDialog } from './InUseDialog';
+import { FieldErrorText } from '@/components/FieldText';
+import { FormFeedback } from '@/components/FormFeedback';
+import { InUseDialog } from '@/components/InUseDialog';
 import type { ServiceValues } from './schemas';
 import {
   type ActionFailure,
@@ -20,9 +20,9 @@ import {
   type SchoolServiceType,
   SUGGESTED_SERVICE_TYPES,
 } from './types';
-import { draftKey, useFormDraft } from './use-form-draft';
+import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { useSetupAction } from './use-setup-action';
-import { WarningCallout } from './WarningCallout';
+import { WarningCallout } from '@/components/WarningCallout';
 import { WizardNav } from './WizardNav';
 
 type Draft = { rows: ServiceValues[] };

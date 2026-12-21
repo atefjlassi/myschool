@@ -23,12 +23,12 @@ import type {
 import { label } from './catalog-label';
 import { EMPTY_ESTABLISHMENT, EstablishmentForm, type SplitChoice } from './EstablishmentForm';
 import { establishmentItems, remainingCycles } from './establishment-split';
-import { FormFeedback } from './FormFeedback';
+import { FormFeedback } from '@/components/FormFeedback';
 import type { EstablishmentValues } from './schemas';
 import type { ActionFailure, CatalogCycle, Establishment } from './types';
-import { draftKey, useFormDraft } from './use-form-draft';
+import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { useSetupAction } from './use-setup-action';
-import { WarningCallout } from './WarningCallout';
+import { WarningCallout } from '@/components/WarningCallout';
 import { WizardNav } from './WizardNav';
 
 function valuesOf(e: Establishment): EstablishmentValues {

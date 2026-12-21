@@ -4,13 +4,13 @@ import { ImageIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useMemo } from 'react';
 import type { saveOrganizationProfile } from './actions';
-import { FieldText } from './FieldText';
-import { FormFeedback } from './FormFeedback';
+import { FieldText } from '@/components/FieldText';
+import { FormFeedback } from '@/components/FormFeedback';
 import type { OrganizationProfileValues } from './schemas';
 import type { OrganizationProfile } from './types';
-import { draftKey, useFormDraft } from './use-form-draft';
+import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { useSetupAction } from './use-setup-action';
-import { WarningCallout } from './WarningCallout';
+import { WarningCallout } from '@/components/WarningCallout';
 import { WizardNav } from './WizardNav';
 
 function valuesOf(p: OrganizationProfile): OrganizationProfileValues {

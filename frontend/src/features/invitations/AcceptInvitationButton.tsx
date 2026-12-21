@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState, useSyncExternalStore, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
-import { clearStoredDrafts } from '@/features/setup/draft-storage';
+import { clearStoredDrafts } from '@/components/draft-storage';
 
 const noSubscription = () => () => undefined;
 

@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { requireSetupAccess } from '@/features/setup/data';
-import { SubNav } from '@/features/setup/SubNav';
+import { SubNav } from '@/components/SubNav';
 
 /**
  * Settings (AC-9, design §8.1): `OWNER` or `DIRECTOR`; the organization tab is the owner's only
@@ -29,6 +29,16 @@ export default async function SettingsLayout({
       label: t('tabs.establishments'),
       testId: 'settings-tab-establishments',
     },
+    // F-102 (design §3.8, Q8): matricule numbering, owner only.
+    ...(isOwner
+      ? [
+          {
+            href: '/settings/matricules',
+            label: t('tabs.matricules'),
+            testId: 'settings-tab-matricules',
+          },
+        ]
+      : []),
   ];
   return (
     <div className="flex flex-col gap-6" data-testid="settings-page">

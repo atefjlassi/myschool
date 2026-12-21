@@ -80,3 +80,19 @@ stateDiagram-v2
         the home page stops redirecting to the wizard
     end note
 ```
+
+## 6.5 Student file
+F-102. Archive is the normal end of a file; delete only when nothing references the record.
+
+```mermaid
+stateDiagram-v2
+    [*] --> ACTIVE : registered (new family or sibling)
+    ACTIVE --> ARCHIVED : archive with reason (LEFT, TRANSFERRED, OTHER), date not in the future
+    ARCHIVED --> ACTIVE : restore (OWNER, DIRECTOR)
+    ACTIVE --> [*] : delete if unreferenced (OWNER, DIRECTOR)
+    ARCHIVED --> [*] : delete if unreferenced (OWNER, DIRECTOR)
+    note right of ARCHIVED
+        Still searchable with the "Archivés" filter,
+        still editable, history kept
+    end note
+```

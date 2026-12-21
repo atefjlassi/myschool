@@ -5,6 +5,7 @@ import { jwtVerify } from 'jose';
 import { accountByEmail, bindingAllows, sha256, state } from './data.mjs';
 import { ISSUER, publicKey } from './oidc.mjs';
 import { handleSetup } from './setup.mjs';
+import { handleStudents, myEstablishments } from './students.mjs';
 
 const APP_URL = process.env.STUB_APP_URL ?? 'http://localhost:3100';
 const DAY = 86_400_000;
@@ -88,6 +89,8 @@ function currentUser({ user, tenantId }) {
     activeTenantPlan: roles.includes('OWNER')
       ? { maxStudents: active.planMaxStudents, expiresOn: active.planExpiresOn }
       : null,
+    // F-102: establishments covered by the caller's staff grants, oldest first.
+    establishments: roles.length > 0 ? myEstablishments(user, tenantId) : [],
   };
 }
 
@@ -722,6 +725,9 @@ export async function handleApi(req, res, url) {
 
   // F-101: organization profile, catalog, establishments, academic structure, setup progress.
   if (await handleSetup(req, res, url, auth)) return true;
+
+  // F-102: students, families, guardians, phone lookup, history, matricule numbering.
+  if (await handleStudents(req, res, url, auth)) return true;
 
   if (route === 'GET /api/v1/me') {
     json(res, 200, currentUser(auth));

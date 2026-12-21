@@ -15,8 +15,15 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
 
   it('filters per role', () => {
     expect(keys(['TEACHER'])).toEqual(['home', 'classes', 'grades', 'attendance']);
-    expect(keys(['SECRETARY'])).toEqual(['home', 'students', 'classes', 'payments', 'attendance']);
-    expect(keys(['ACCOUNTANT'])).toEqual(['home', 'payments']);
+    expect(keys(['SECRETARY'])).toEqual([
+      'home',
+      'students',
+      'families',
+      'classes',
+      'payments',
+      'attendance',
+    ]);
+    expect(keys(['ACCOUNTANT'])).toEqual(['home', 'students', 'families', 'payments']);
     expect(keys(['PARENT'])).toEqual(['home', 'payments', 'grades', 'attendance']);
   });
 
@@ -28,9 +35,22 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     }
   });
 
+  it('F-102: Élèves and Familles (just below) are real items for staff readers, not teachers', () => {
+    for (const role of ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] as const) {
+      expect(keys([role]).slice(1, 3)).toEqual(['students', 'families']);
+    }
+    expect(NAV_ITEMS.find((i) => i.key === 'students')?.placeholder).toBeUndefined();
+    for (const role of ['TEACHER', 'PARENT', 'STUDENT'] as const) {
+      expect(keys([role])).not.toContain('students');
+      expect(keys([role])).not.toContain('families');
+    }
+  });
+
   it('unions the items of several roles without duplicates', () => {
     expect(keys(['TEACHER', 'ACCOUNTANT'])).toEqual([
       'home',
+      'students',
+      'families',
       'classes',
       'payments',
       'grades',

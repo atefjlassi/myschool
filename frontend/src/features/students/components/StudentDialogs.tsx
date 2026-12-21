@@ -1,0 +1,550 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useRef, useState } from 'react';
+import { FieldSelect } from '@/components/FieldSelect';
+import { FieldText } from '@/components/FieldText';
+import { FieldTextarea } from '@/components/FieldTextarea';
+import { WarningCallout } from '@/components/WarningCallout';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
+import { todayInTunis } from '@/lib/dates';
+import { cn } from '@/lib/utils';
+import { familyLastName, nameGaps } from '../names';
+import { NOTES_MAX } from '../schemas';
+import type { ActionFailure, DocumentGap, FamilyListItem, StudentDetail } from '../types';
+import { ARCHIVE_REASONS, GENDERS } from '../types';
+import { MatriculeText, PersonName, PhoneText } from './bits';
+import { NamePairs, useFieldMessage } from './form-bits';
+import { IncompleteCallout } from './IncompleteCallout';
+
+/** Form values of the edit dialog (strings, as typed). */
+export function editValuesOf(s: StudentDetail): Record<string, string> {
+  return {
+    lastNameFr: s.lastNameFr ?? '',
+    firstNameFr: s.firstNameFr ?? '',
+    lastNameAr: s.lastNameAr ?? '',
+    firstNameAr: s.firstNameAr ?? '',
+    birthDate: s.birthDate ?? '',
+    gender: s.gender ?? '',
+    notes: s.notes ?? '',
+    matricule: s.matricule,
+  };
+}
+
+function FailureAlert({ failure, testId }: { failure: ActionFailure | null; testId: string }) {
+  const t = useTranslations('students');
+  if (!failure) return null;
+  const hasFields = !!failure.fieldErrors && Object.keys(failure.fieldErrors).length > 0;
+  if (failure.code) return <ActionErrorMessage code={failure.code} testId={`${testId}-error`} />;
+  if (!hasFields) return null;
+  return (
+    <p
+      role="alert"
+      data-testid={`${testId}-field-errors`}
+      className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+    >
+      {t('common.fixErrors')}
+    </p>
+  );
+}
+
+// ------------------------------------------------------------------ edit (AC-21, Q7, Q15)
+
+export function EditStudentDialog({
+  open,
+  student,
+  canEditMatricule,
+  pending,
+  failure,
+  onSubmit,
+  onReload,
+  onClose,
+}: {
+  open: boolean;
+  student: StudentDetail;
+  canEditMatricule: boolean;
+  pending: boolean;
+  failure: ActionFailure | null;
+  onSubmit: (values: Record<string, string>) => void;
+  onReload: () => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations('students');
+  const [values, setValues] = useState(() => editValuesOf(student));
+  const conflict = failure?.code === 'resource.conflict';
+  const errors = failure?.fieldErrors ?? {};
+  const set = (field: string, value: string) => setValues((v) => ({ ...v, [field]: value }));
+  const gaps: DocumentGap[] = [...nameGaps(values)];
+  if (!values.birthDate) gaps.push('BIRTH_DATE');
+  if (!values.gender) gaps.push('GENDER');
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        closeLabel={t('common.close')}
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        data-testid="edit-dialog"
+      >
+        <DialogHeader>
+          <DialogTitle>{t('edit.title')}</DialogTitle>
+        </DialogHeader>
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (conflict) {
+              onReload();
+              return;
+            }
+            onSubmit(values);
+          }}
+        >
+          <FailureAlert failure={failure} testId="edit" />
+          <p className="text-sm text-gray-600 dark:text-gray-400">{t('f.namesHelp')}</p>
+          <NamePairs
+            idPrefix="e"
+            values={{
+              lastNameFr: values.lastNameFr,
+              firstNameFr: values.firstNameFr,
+              lastNameAr: values.lastNameAr,
+              firstNameAr: values.firstNameAr,
+            }}
+            onChange={set}
+            errors={errors}
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FieldText
+              id="e-birthDate"
+              type="date"
+              dir="ltr"
+              className="text-start"
+              label={t('f.birthDate')}
+              optional
+              value={values.birthDate}
+              onValueChange={(v) => set('birthDate', v)}
+              error={errors.birthDate}
+            />
+            <FieldSelect
+              id="e-gender"
+              label={t('f.gender')}
+              optional
+              value={values.gender}
+              onValueChange={(v) => set('gender', v)}
+              placeholder={t('common.choose')}
+              options={GENDERS.map((g) => ({ value: g, label: t(`gender.${g}`) }))}
+            />
+            {canEditMatricule ? (
+              <FieldText
+                id="e-matricule"
+                label={t('f.matricule')}
+                dir="ltr"
+                className="text-start"
+                value={values.matricule}
+                onValueChange={(v) => set('matricule', v)}
+                hint={t('f.matriculeHelp')}
+                error={errors.matricule}
+                maxLength={20}
+                data-testid="e-matricule"
+              />
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-400">
+                  {t('f.matricule')}
+                </span>
+                <MatriculeText value={student.matricule} />
+                <span className="text-xs text-gray-500">{t('f.matriculeLocked')}</span>
+              </div>
+            )}
+          </div>
+          <FieldTextarea
+            id="e-notes"
+            label={t('f.notes')}
+            optional
+            value={values.notes}
+            onValueChange={(v) => set('notes', v)}
+            hint={t('f.notesHelp')}
+            maxLength={NOTES_MAX}
+            error={errors.notes}
+          />
+          <IncompleteCallout groups={[{ who: 'student', gaps }]} testId="edit-incomplete" />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            {conflict ? (
+              <Button type="button" onClick={onReload} data-testid="edit-reload">
+                {t('edit.reload')}
+              </Button>
+            ) : (
+              <Button type="submit" disabled={pending} data-testid="edit-save">
+                {pending ? t('common.saving') : t('common.save')}
+              </Button>
+            )}
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ------------------------------------------------------------------ archive (AC-22, Q6)
+
+export function ArchiveDialog({
+  open,
+  name,
+  pending,
+  failure,
+  onSubmit,
+  onClose,
+}: {
+  open: boolean;
+  name: string;
+  pending: boolean;
+  failure: ActionFailure | null;
+  onSubmit: (values: { archivedOn: string; reason: string }) => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations('students');
+  const message = useFieldMessage();
+  const [archivedOn, setArchivedOn] = useState(() => todayInTunis());
+  const [reason, setReason] = useState('');
+  const errors = failure?.fieldErrors ?? {};
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent closeLabel={t('common.close')} data-testid="archive-dialog">
+        <DialogHeader>
+          <DialogTitle>{t('archive.title', { name })}</DialogTitle>
+          <DialogDescription>{t('archive.body')}</DialogDescription>
+        </DialogHeader>
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit({ archivedOn, reason });
+          }}
+        >
+          <FailureAlert failure={failure?.fieldErrors ? { ok: false } : failure} testId="archive" />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="archive-date">{t('archive.date')}</Label>
+            <Input
+              id="archive-date"
+              type="date"
+              dir="ltr"
+              className="text-start"
+              max={todayInTunis()}
+              value={archivedOn}
+              onChange={(e) => setArchivedOn(e.target.value)}
+              aria-invalid={errors.archivedOn ? true : undefined}
+              aria-describedby={errors.archivedOn ? 'archive-date-error' : undefined}
+              data-testid="archive-date"
+            />
+            {errors.archivedOn && (
+              <p
+                id="archive-date-error"
+                data-testid="archive-date-error"
+                className="text-sm text-red-600"
+              >
+                {message('archivedOn', errors.archivedOn)}
+              </p>
+            )}
+          </div>
+          <fieldset
+            className="flex flex-col gap-2"
+            aria-describedby={errors.reason ? 'archive-reason-error' : undefined}
+          >
+            <legend className="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">
+              {t('archive.reason')}
+            </legend>
+            {ARCHIVE_REASONS.map((r) => (
+              <label key={r} className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="archive-reason"
+                  value={r}
+                  checked={reason === r}
+                  onChange={() => setReason(r)}
+                  data-testid={`archive-reason-${r}`}
+                />
+                {t(`reason.${r}`)}
+              </label>
+            ))}
+            {errors.reason && (
+              <p
+                id="archive-reason-error"
+                data-testid="archive-reason-error"
+                className="text-sm text-red-600"
+              >
+                {message('reason', errors.reason)}
+              </p>
+            )}
+          </fieldset>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={pending} data-testid="archive-confirm">
+              {pending ? t('common.saving') : t('action.archive')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ------------------------------------------------------------------ move (AC-12, G7)
+
+type FamilyOption = Pick<FamilyListItem, 'id' | 'primaryGuardian' | 'activeStudentCount'>;
+
+export function MoveFamilyDialog({
+  open,
+  name,
+  currentFamilyId,
+  currentFamilyName,
+  lastOfFamily,
+  pending,
+  failure,
+  onSubmit,
+  onClose,
+}: {
+  open: boolean;
+  name: string;
+  currentFamilyId: string;
+  currentFamilyName: string;
+  lastOfFamily: boolean;
+  pending: boolean;
+  failure: ActionFailure | null;
+  onSubmit: (targetFamilyId: string) => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations('students');
+  const locale = useLocale();
+  const message = useFieldMessage();
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<FamilyOption[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [picked, setPicked] = useState('');
+  const [missingPick, setMissingPick] = useState(false);
+  const seq = useRef(0);
+
+  useEffect(() => {
+    const query = q.trim();
+    if (query.length < 2) return;
+    const id = ++seq.current;
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch('/bff/families', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ q: query }),
+        });
+        const body = res.ok ? ((await res.json()) as { content: FamilyOption[] }) : { content: [] };
+        if (id === seq.current) setResults(body.content);
+      } catch {
+        if (id === seq.current) setResults([]);
+      } finally {
+        if (id === seq.current) setSearching(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  const fieldError = failure?.fieldErrors?.targetFamilyId;
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        closeLabel={t('common.close')}
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        data-testid="move-dialog"
+      >
+        <DialogHeader>
+          <DialogTitle>{t('move.title', { name })}</DialogTitle>
+          <DialogDescription>{t('move.body')}</DialogDescription>
+        </DialogHeader>
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!picked) {
+              setMissingPick(true);
+              return;
+            }
+            onSubmit(picked);
+          }}
+        >
+          <p className="text-sm">
+            {t('move.current')} : <strong>{currentFamilyName}</strong>
+          </p>
+          {lastOfFamily && (
+            <WarningCallout testId="move-empty-left">
+              {t('move.emptyLeft', { family: currentFamilyName })}
+            </WarningCallout>
+          )}
+          <FailureAlert failure={fieldError ? null : failure} testId="move" />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="move-search">{t('move.search')}</Label>
+            <Input
+              id="move-search"
+              type="search"
+              dir="auto"
+              autoComplete="off"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('move.searchPh')}
+              data-testid="move-search"
+            />
+          </div>
+          <div aria-live="polite" className="flex flex-col gap-2">
+            {searching && <p className="text-sm text-gray-500">{t('move.searching')}</p>}
+            {!searching && results !== null && q.trim().length >= 2 && results.length === 0 && (
+              <p className="text-sm text-gray-600" data-testid="move-no-match">
+                {t('move.noMatch')}
+              </p>
+            )}
+            {q.trim().length >= 2 &&
+              (results ?? []).map((f) => {
+                const current = f.id === currentFamilyId;
+                return (
+                  <label
+                    key={f.id}
+                    data-testid="move-option"
+                    className={cn(
+                      'flex min-h-11 items-start gap-3 rounded-xl border p-3 text-sm',
+                      picked === f.id
+                        ? 'border-brand-300 bg-brand-50'
+                        : 'border-gray-200 dark:border-gray-800',
+                      current && 'opacity-60',
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="move-target"
+                      value={f.id}
+                      disabled={current}
+                      checked={picked === f.id}
+                      onChange={() => {
+                        setPicked(f.id);
+                        setMissingPick(false);
+                      }}
+                      className="mt-1"
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      <strong>
+                        {t('familyName', { name: familyLastName(f.primaryGuardian, locale) })}
+                        {current && ` · ${t('move.current')}`}
+                      </strong>
+                      <PersonName names={f.primaryGuardian} />
+                      <PhoneText phone={f.primaryGuardian.phone} />
+                      <span className="text-gray-500">
+                        {t('move.children', { n: f.activeStudentCount })}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            {(missingPick || fieldError) && (
+              <p className="text-sm text-red-600" data-testid="move-pick-error">
+                {fieldError ? message('targetFamilyId', fieldError) : t('move.pick')}
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={pending} data-testid="move-confirm">
+              {pending ? t('common.saving') : t('move.confirm')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ------------------------------------------------------------------ establishment (AC-24)
+
+export function ChangeEstablishmentDialog({
+  open,
+  name,
+  options,
+  pending,
+  failure,
+  onSubmit,
+  onClose,
+}: {
+  open: boolean;
+  name: string;
+  options: Array<{ id: string; label: string }>;
+  pending: boolean;
+  failure: ActionFailure | null;
+  onSubmit: (establishmentId: string) => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations('students');
+  const [value, setValue] = useState('');
+  const inUse = failure?.code === 'student.inUse';
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent closeLabel={t('common.close')} data-testid="establishment-dialog">
+        <DialogHeader>
+          <DialogTitle>{t('est.title')}</DialogTitle>
+          <DialogDescription>{t('est.body', { name })}</DialogDescription>
+        </DialogHeader>
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit(value);
+          }}
+        >
+          {inUse ? (
+            <p
+              role="alert"
+              data-testid="establishment-in-use"
+              className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {t('est.inUse')}
+            </p>
+          ) : (
+            <FailureAlert failure={failure} testId="establishment" />
+          )}
+          <FieldSelect
+            id="est-new"
+            label={t('est.new')}
+            value={value}
+            onValueChange={setValue}
+            placeholder={t('common.choose')}
+            options={options.map((o) => ({ value: o.id, label: o.label }))}
+            error={failure?.fieldErrors?.establishmentId}
+            data-testid="est-new"
+          />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={pending || inUse} data-testid="establishment-confirm">
+              {pending ? t('common.saving') : t('action.changeEstablishment')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

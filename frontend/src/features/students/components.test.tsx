@@ -1,0 +1,540 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderWithIntl } from '../../../test/intl';
+import { DuplicateDialog } from './components/DuplicateDialog';
+import { FamilyDetailView } from './components/FamilyDetailView';
+import { HistoryTable } from './components/HistoryTable';
+import { KnownPhoneCallout } from './components/KnownPhoneCallout';
+import { MatriculeSettingsForm } from './components/MatriculeSettingsForm';
+import { RegistrationForm } from './components/RegistrationForm';
+import { StudentDetailView } from './components/StudentDetailView';
+import type { FamilyDetail, FamilyLookupFamily, HistoryEventPage, StudentDetail } from './types';
+
+const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
+vi.mock('@/i18n/navigation', () => ({
+  usePathname: () => '/students/new',
+  useRouter: () => nav,
+  Link: ({
+    href,
+    children,
+    prefetch,
+    ...rest
+  }: {
+    href: string;
+    prefetch?: boolean;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} data-prefetch={prefetch === false ? 'false' : undefined} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+afterEach(() => {
+  sessionStorage.clear();
+  vi.unstubAllGlobals();
+  nav.push.mockReset();
+  nav.refresh.mockReset();
+});
+
+const TENANT = '0193b1c2-7a00-7000-8000-00000000000a';
+const E1 = {
+  id: '0193b1c2-7a00-7000-8000-000000000501',
+  nameFr: 'École Les Oliviers',
+  nameAr: 'مدرسة الزياتين',
+};
+const E2 = {
+  id: '0193b1c2-7a00-7000-8000-000000000502',
+  nameFr: 'Lycée Les Oliviers',
+  nameAr: 'معهد الزياتين',
+};
+const FAMILY = '0193b1c2-7a00-7000-8000-000000000a01';
+
+const noopActions = {
+  register: vi.fn(),
+  addToFamily: vi.fn(),
+};
+
+function knownFamily(): FamilyLookupFamily {
+  return {
+    id: FAMILY,
+    visible: true,
+    guardians: [
+      {
+        lastNameFr: 'Ben Salah',
+        firstNameFr: 'Mohamed',
+        lastNameAr: 'بن صالح',
+        firstNameAr: 'محمد',
+        relationship: 'FATHER',
+        primary: true,
+        phone: '+21620000101',
+      },
+    ],
+    children: [
+      {
+        inScope: true,
+        id: '0193b1c2-7a00-7000-8000-000000000c01',
+        matricule: '00001',
+        status: 'ACTIVE',
+        lastNameFr: 'Ben Salah',
+        firstNameFr: 'Yassine',
+        lastNameAr: 'بن صالح',
+        firstNameAr: 'ياسين',
+        establishment: E1,
+      },
+      {
+        inScope: false,
+        id: null,
+        matricule: null,
+        status: null,
+        lastNameFr: 'Ben Salah',
+        firstNameFr: 'Amine',
+        lastNameAr: 'بن صالح',
+        firstNameAr: 'أمين',
+        establishment: E2,
+      },
+    ],
+  };
+}
+
+function student(overrides: Partial<StudentDetail> = {}): StudentDetail {
+  return {
+    id: '0193b1c2-7a00-7000-8000-000000000c01',
+    version: 2,
+    matricule: '00001',
+    lastNameFr: 'Ben Salah',
+    firstNameFr: 'Yassine',
+    lastNameAr: null,
+    firstNameAr: null,
+    birthDate: '2016-03-14',
+    gender: 'MALE',
+    notes: null,
+    status: 'ACTIVE',
+    archivedOn: null,
+    archiveReason: null,
+    establishment: E1,
+    documentGaps: ['NAME_AR'],
+    family: {
+      id: FAMILY,
+      version: 0,
+      addressText: null,
+      guardians: [
+        {
+          id: '0193b1c2-7a00-7000-8000-000000000b01',
+          version: 0,
+          lastNameFr: 'Ben Salah',
+          firstNameFr: 'Mohamed',
+          lastNameAr: 'بن صالح',
+          firstNameAr: 'محمد',
+          relationship: 'FATHER',
+          phone: '+21620000101',
+          email: null,
+          primary: true,
+          documentGaps: [],
+        },
+      ],
+      siblings: knownFamily().children.slice(1),
+    },
+    allowedActions: ['EDIT', 'ARCHIVE', 'ADD_SIBLING'],
+    createdAt: '2026-12-01T09:00:00Z',
+    updatedAt: '2026-12-01T09:00:00Z',
+    ...overrides,
+  };
+}
+
+const studentActions = {
+  update: vi.fn(),
+  archive: vi.fn(),
+  restore: vi.fn(),
+  move: vi.fn(),
+  changeEstablishment: vi.fn(),
+  remove: vi.fn(),
+};
+
+describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (locale) => {
+  const render = (props: Partial<Parameters<typeof RegistrationForm>[0]> = {}) =>
+    renderWithIntl(
+      <RegistrationForm
+        tenantId={TENANT}
+        establishments={[{ id: E1.id, label: E1.nameFr }]}
+        canSetMatricule={false}
+        nextMatricule={null}
+        initialSibling={null}
+        actions={noopActions as never}
+        {...props}
+      />,
+      locale,
+    );
+
+  it('tab order: phone → relationship → FR names → AR names → e-mail → primary radio', async () => {
+    render();
+    const user = userEvent.setup();
+    screen.getByTestId('g0-phone').focus();
+    const order = [
+      'g0-relationship',
+      'g0-lastNameFr',
+      'g0-firstNameFr',
+      'g0-lastNameAr',
+      'g0-firstNameAr',
+      'g0-email',
+      'g0-primary',
+    ];
+    for (const id of order) {
+      await user.tab();
+      expect(document.activeElement).toBe(screen.getByTestId(id));
+    }
+    expect(screen.getByTestId('g0-lastNameAr')).toHaveAttribute('dir', 'rtl');
+    expect(screen.getByTestId('g0-lastNameAr')).toHaveAttribute('lang', 'ar');
+    expect(screen.getByTestId('g0-lastNameFr')).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByTestId('g0-phone')).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('guardian 1 is primary; up to 4 guardians, then the limit note (AC-13)', async () => {
+    render();
+    const user = userEvent.setup();
+    expect(screen.getByTestId('g0-primary')).toBeChecked();
+    for (let i = 0; i < 3; i++) await user.click(screen.getByTestId('guardian-add'));
+    expect(screen.getByTestId('guardian-card-3')).toBeInTheDocument();
+    expect(screen.queryByTestId('guardian-add')).not.toBeInTheDocument();
+    expect(screen.getByTestId('guardian-limit')).toBeInTheDocument();
+    await user.click(screen.getByTestId('g2-primary'));
+    expect(screen.getByTestId('g2-primary')).toBeChecked();
+    expect(screen.getByTestId('g0-primary')).not.toBeChecked();
+  });
+
+  it('live incomplete callout once a name is typed, never blocking (AC-6)', async () => {
+    render();
+    const user = userEvent.setup();
+    expect(screen.queryByTestId('incomplete-callout')).not.toBeInTheDocument();
+    await user.type(screen.getByTestId('s-lastNameFr'), 'Ben Salah');
+    await user.type(screen.getByTestId('s-firstNameFr'), 'Yassine');
+    const callout = screen.getByTestId('incomplete-callout');
+    expect(callout).toHaveAttribute('role', 'note');
+    expect(callout.querySelectorAll('li')).toHaveLength(3);
+  });
+
+  it('a SECRETARY sees an automatic matricule; OWNER/DIRECTOR choose', () => {
+    render();
+    expect(screen.queryByTestId('s-matricule-manual')).not.toBeInTheDocument();
+    expect(screen.getByTestId('s-establishment-text')).toHaveTextContent(E1.nameFr);
+  });
+
+  it('known phone → callout, then sibling mode with the family read-only (AC-8)', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ found: true, family: knownFamily() }));
+    vi.stubGlobal('fetch', fetchMock);
+    render({ canSetMatricule: true, nextMatricule: '00013' });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('g0-phone'), '20 000 101');
+    const callout = await screen.findByTestId('known-phone', {}, { timeout: 3000 });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/bff/family-lookups',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ phone: '+21620000101' }) }),
+    );
+    expect(within(callout).getAllByTestId('child-out-of-scope')).toHaveLength(1);
+    await user.click(within(callout).getByTestId('known-phone-add'));
+    expect(screen.getByTestId('sibling-family')).toBeInTheDocument();
+    expect(screen.queryByTestId('g0-phone')).not.toBeInTheDocument();
+    expect(screen.getByTestId('registration-save')).toHaveTextContent(
+      locale === 'fr' ? "Enregistrer l'élève" : 'حفظ التلميذ',
+    );
+  });
+
+  it('shows the error summary and field errors from the action (values kept)', async () => {
+    const register = vi.fn(async () => ({
+      ok: false as const,
+      code: 'guardian.phoneInUse',
+      fieldErrors: { 'guardians[0].phone': 'guardian.phoneInUse' },
+    }));
+    render({ actions: { register, addToFamily: vi.fn() } as never });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('s-lastNameFr'), 'Ben');
+    await user.click(screen.getByTestId('registration-save'));
+    const summary = await screen.findByTestId('error-summary');
+    await waitFor(() => expect(summary).toHaveFocus());
+    expect(screen.getByTestId('g0-phone')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('s-lastNameFr')).toHaveValue('Ben');
+  });
+});
+
+describe.each(['fr', 'ar'] as const)('KnownPhoneCallout / DuplicateDialog (%s)', (locale) => {
+  it('out-of-scope child: name + establishment only, no matricule (AC-28)', () => {
+    renderWithIntl(
+      <KnownPhoneCallout
+        family={knownFamily()}
+        dismissed={false}
+        otherGuardiansTyped
+        onAdd={vi.fn()}
+        onDismiss={vi.fn()}
+      />,
+      locale,
+    );
+    const out = screen.getByTestId('child-out-of-scope');
+    expect(out).toHaveTextContent(locale === 'fr' ? E2.nameFr : E2.nameAr);
+    expect(out).not.toHaveTextContent('00013');
+    expect(screen.getByTestId('child-in-scope')).toHaveTextContent('00001');
+    expect(screen.getByTestId('known-phone-discard')).toBeInTheDocument();
+  });
+
+  it('duplicate dialog: "Revenir au formulaire" has the default focus; out-of-scope has no link', async () => {
+    renderWithIntl(
+      <DuplicateDialog
+        duplicates={[
+          {
+            inScope: true,
+            id: '0193b1c2-7a00-7000-8000-000000000c01',
+            matricule: '00001',
+            birthDate: '2016-03-14',
+            lastNameFr: 'Ben Salah',
+            firstNameFr: 'Yassine',
+            establishment: E1,
+          },
+          { inScope: false, lastNameFr: 'Kefi', firstNameFr: 'Omar', establishment: E2 },
+        ]}
+        pending={false}
+        onBack={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+      locale,
+    );
+    const dialog = await screen.findByTestId('duplicate-dialog');
+    await waitFor(() => expect(within(dialog).getByTestId('duplicate-back')).toHaveFocus());
+    expect(within(dialog).getAllByTestId('duplicate-open')).toHaveLength(1);
+    expect(within(dialog).getAllByTestId('duplicate-match')[1]).not.toHaveTextContent('00014');
+  });
+});
+
+describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (locale) => {
+  it('buttons come from allowedActions; incomplete callout offers "Compléter"', async () => {
+    renderWithIntl(
+      <StudentDetailView
+        tenantId={TENANT}
+        student={student()}
+        showEstablishment={false}
+        otherEstablishments={[]}
+        tab="file"
+        actions={studentActions as never}
+      />,
+      locale,
+    );
+    expect(screen.getByTestId('student-edit')).toBeInTheDocument();
+    expect(screen.getByTestId('incomplete-complete')).toBeInTheDocument();
+    expect(screen.getByTestId('add-sibling')).toHaveAttribute(
+      'href',
+      `/students/new?familyId=${FAMILY}`,
+    );
+    expect(screen.queryByTestId('badge-read-only')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tab-history')).not.toBeInTheDocument();
+    expect(screen.getByTestId('sibling-out-of-scope')).toHaveTextContent(
+      locale === 'fr' ? E2.nameFr : E2.nameAr,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('student-more'));
+    expect(await screen.findByTestId('action-archive')).toBeInTheDocument();
+    expect(screen.queryByTestId('action-delete')).not.toBeInTheDocument();
+  });
+
+  it('read-only (ACCOUNTANT): no action at all, "Consultation seule" badge', () => {
+    renderWithIntl(
+      <StudentDetailView
+        tenantId={TENANT}
+        student={student({ allowedActions: [] })}
+        showEstablishment={false}
+        otherEstablishments={[]}
+        tab="file"
+        actions={studentActions as never}
+      />,
+      locale,
+    );
+    expect(screen.getByTestId('badge-read-only')).toBeInTheDocument();
+    expect(screen.queryByTestId('student-edit')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('student-more')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('add-sibling')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('incomplete-complete')).not.toBeInTheDocument();
+  });
+
+  it('archived banner with restore for OWNER/DIRECTOR (AC-22)', () => {
+    renderWithIntl(
+      <StudentDetailView
+        tenantId={TENANT}
+        student={student({
+          status: 'ARCHIVED',
+          archivedOn: '2026-11-15',
+          archiveReason: 'LEFT',
+          allowedActions: ['EDIT', 'RESTORE', 'VIEW_HISTORY'],
+        })}
+        showEstablishment={false}
+        otherEstablishments={[]}
+        tab="file"
+        actions={studentActions as never}
+      />,
+      locale,
+    );
+    const banner = screen.getByTestId('archived-banner');
+    expect(banner).toHaveTextContent(locale === 'fr' ? '15 novembre 2026' : '2026');
+    expect(within(banner).getByTestId('banner-restore')).toBeInTheDocument();
+    expect(screen.getByTestId('tab-history')).toBeInTheDocument();
+  });
+});
+
+describe.each(['fr', 'ar'] as const)('FamilyDetailView (%s, design §3.7)', (locale) => {
+  const family = (overrides: Partial<FamilyDetail> = {}): FamilyDetail => ({
+    id: FAMILY,
+    version: 1,
+    addressText: null,
+    guardians: [
+      { ...student().family.guardians[0] },
+      {
+        id: '0193b1c2-7a00-7000-8000-000000000b02',
+        version: 0,
+        lastNameFr: 'Trabelsi',
+        firstNameFr: 'Amel',
+        lastNameAr: null,
+        firstNameAr: null,
+        relationship: 'MOTHER',
+        phone: null,
+        email: null,
+        primary: false,
+        documentGaps: ['NAME_AR'],
+      },
+    ],
+    children: knownFamily().children,
+    activeStudentCount: 1,
+    studentCount: 2,
+    allowedActions: [
+      'EDIT_ADDRESS',
+      'ADD_GUARDIAN',
+      'EDIT_GUARDIAN',
+      'SET_PRIMARY_GUARDIAN',
+      'REMOVE_GUARDIAN',
+      'ADD_SIBLING',
+    ],
+    ...overrides,
+  });
+
+  it('primary has no make-primary/remove; no phone → disabled with its reason (AC-14)', () => {
+    renderWithIntl(
+      <FamilyDetailView
+        tenantId={TENANT}
+        family={family()}
+        showEstablishment={false}
+        tab="file"
+        actions={{} as never}
+      />,
+      locale,
+    );
+    const rows = screen.getAllByTestId('guardian-row');
+    expect(within(rows[0]).queryByTestId('guardian-make-primary')).not.toBeInTheDocument();
+    expect(within(rows[0]).queryByTestId('guardian-remove')).not.toBeInTheDocument();
+    expect(within(rows[1]).getByTestId('guardian-make-primary')).toBeDisabled();
+    expect(within(rows[1]).getByTestId('guardian-remove')).toBeEnabled();
+    expect(screen.queryByTestId('family-delete')).not.toBeInTheDocument();
+  });
+
+  it('4 guardians: add disabled with the limit text (AC-13); read-only hides everything', () => {
+    const four = family();
+    four.guardians = [
+      ...four.guardians,
+      { ...four.guardians[1], id: 'x3' },
+      { ...four.guardians[1], id: 'x4' },
+    ];
+    const { unmount } = renderWithIntl(
+      <FamilyDetailView
+        tenantId={TENANT}
+        family={four}
+        showEstablishment={false}
+        tab="file"
+        actions={{} as never}
+      />,
+      locale,
+    );
+    expect(screen.getByTestId('guardian-add')).toBeDisabled();
+    expect(screen.getByTestId('guardian-limit')).toBeInTheDocument();
+    unmount();
+    renderWithIntl(
+      <FamilyDetailView
+        tenantId={TENANT}
+        family={family({ allowedActions: [] })}
+        showEstablishment={false}
+        tab="file"
+        actions={{} as never}
+      />,
+      locale,
+    );
+    expect(screen.getByTestId('badge-read-only')).toBeInTheDocument();
+    expect(screen.queryByTestId('guardian-add')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('guardian-edit')).not.toBeInTheDocument();
+  });
+
+  it('a family without student: note and delete for the OWNER (AC-23)', () => {
+    renderWithIntl(
+      <FamilyDetailView
+        tenantId={TENANT}
+        family={family({
+          children: [],
+          studentCount: 0,
+          activeStudentCount: 0,
+          allowedActions: ['DELETE', 'EDIT_ADDRESS'],
+        })}
+        showEstablishment={false}
+        tab="file"
+        actions={{} as never}
+      />,
+      locale,
+    );
+    expect(screen.getByTestId('family-no-student')).toBeInTheDocument();
+    expect(screen.getByTestId('family-delete')).toBeInTheDocument();
+  });
+});
+
+describe.each(['fr', 'ar'] as const)('HistoryTable / MatriculeSettingsForm (%s)', (locale) => {
+  it('former staff and the "Refusé" badge (AC-33, G11, Q12)', () => {
+    const data: HistoryEventPage = {
+      content: [
+        {
+          occurredAt: '2026-12-03T10:30:00Z',
+          action: 'student.deleted',
+          outcome: 'denied',
+          targetType: 'STUDENT',
+          actor: { userId: 'u1', displayName: 'Sami Trabelsi', roles: ['OWNER'], former: false },
+        },
+        {
+          occurredAt: '2026-12-02T09:15:00Z',
+          action: 'student.viewed',
+          outcome: 'ok',
+          targetType: 'STUDENT',
+          actor: { userId: null, displayName: null, roles: [], former: true },
+        },
+      ],
+      page: { number: 0, size: 20, totalElements: 2, totalPages: 1 },
+    };
+    renderWithIntl(<HistoryTable data={data} hrefFor={() => '#'} />, locale);
+    const rows = screen.getAllByTestId('history-row');
+    expect(rows[0]).toHaveTextContent(/0?3\D*12\D*2026.*11:30/);
+    expect(within(rows[0]).getByTestId('history-denied')).toBeInTheDocument();
+    expect(within(rows[1]).getByTestId('history-former')).toHaveTextContent(
+      locale === 'fr' ? 'Ancien membre du personnel' : 'عضو سابق في الإطار',
+    );
+  });
+
+  it('preview: prefix upper-cased, width is a minimum, invalid prefix → "—" (AC-27)', async () => {
+    renderWithIntl(
+      <MatriculeSettingsForm
+        tenantId={TENANT}
+        numbering={{ prefix: '', width: 5, nextNumber: 13, nextMatricule: '00013', version: 0 }}
+        readOnly={false}
+        action={vi.fn() as never}
+      />,
+      locale,
+    );
+    const user = userEvent.setup();
+    expect(screen.getByTestId('mat-next')).toHaveTextContent('00013');
+    await user.type(screen.getByTestId('mat-prefix'), 'ol-');
+    expect(screen.getByTestId('mat-prefix')).toHaveValue('OL-');
+    await user.selectOptions(screen.getByTestId('mat-width'), '4');
+    expect(screen.getByTestId('mat-next')).toHaveTextContent('OL-0013');
+    await user.type(screen.getByTestId('mat-prefix'), '/');
+    expect(screen.getByTestId('mat-next')).toHaveTextContent('—');
+    expect(screen.getByTestId('mat-prefix')).toHaveAttribute('aria-invalid', 'true');
+  });
+});

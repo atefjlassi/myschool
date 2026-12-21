@@ -7,13 +7,13 @@ import { Button } from '@/components/ui/button';
 import type { deactivateOfferedLevels, saveOfferedLevels, updateOfferedLevel } from './actions';
 import { ActiveBadge } from './ActiveBadge';
 import { label, pairKey } from './catalog-label';
-import { FieldErrorText } from './FieldText';
-import { FormFeedback } from './FormFeedback';
-import { InUseDialog } from './InUseDialog';
+import { FieldErrorText } from '@/components/FieldText';
+import { FormFeedback } from '@/components/FormFeedback';
+import { InUseDialog } from '@/components/InUseDialog';
 import { initialLevelsState, isUnchanged, type LevelsState, selectionOf } from './levels';
 import { selectionErrors } from './schemas';
 import type { Catalog, CatalogCycle, CatalogLevel, Cycle, OfferedLevel } from './types';
-import { draftKey, useFormDraft } from './use-form-draft';
+import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { useSetupAction } from './use-setup-action';
 import { WizardNav } from './WizardNav';
 

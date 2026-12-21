@@ -28,6 +28,7 @@ const ME = {
   },
   roles: ['OWNER'],
   organizations: [{ id: ORG_A, legalNameFr: 'École Les Oliviers', status: 'ACTIVE' }],
+  establishments: [],
 };
 
 describe('features/me/data (AC-22)', () => {

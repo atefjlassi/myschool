@@ -34,6 +34,7 @@ function me(overrides: Record<string, unknown> = {}) {
       { id: ORG_B, legalNameFr: 'École El Amal', status: 'ACTIVE' },
       { id: ORG_A, legalNameFr: 'École Les Oliviers', status: 'ACTIVE' },
     ],
+    establishments: [],
     ...overrides,
   };
 }

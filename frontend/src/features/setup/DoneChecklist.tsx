@@ -7,7 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import type { finishSetup } from './actions';
 import { nameOf } from './catalog-label';
-import { FormFeedback } from './FormFeedback';
+import { FormFeedback } from '@/components/FormFeedback';
 import { missingSteps, stepperGroups } from './steps';
 import type { SetupProgress } from './types';
 import { useSetupAction } from './use-setup-action';

@@ -21,11 +21,11 @@ import {
   generateClassNames,
   MAX_CLASSES_PER_LEVEL,
 } from './class-names';
-import { FieldErrorText } from './FieldText';
-import { FormFeedback } from './FormFeedback';
+import { FieldErrorText } from '@/components/FieldText';
+import { FormFeedback } from '@/components/FormFeedback';
 import type { ClassRowValues } from './schemas';
 import type { OfferedLevel, SchoolClass } from './types';
-import { draftKey, useFormDraft } from './use-form-draft';
+import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { useSetupAction } from './use-setup-action';
 import { WizardNav } from './WizardNav';
 

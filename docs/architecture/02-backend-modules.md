@@ -40,9 +40,15 @@ flowchart TB
         svc["SchoolService<br/>SchoolServiceApi"]
     end
 
+    subgraph student["student"]
+        direction LR
+        stu["Family, Guardian, Student<br/>StudentApi (F-103/F-104/F-109)"]
+        num["Matricule numbering"]
+        cnt["ActiveStudentCounts impl<br/>(plan limit)"]
+    end
+
     subgraph later["Placeholders (no code yet)"]
         direction LR
-        student["student"]
         grading["grading"]
         attendance["attendance"]
         communication["communication"]
@@ -55,6 +61,9 @@ flowchart TB
     academic --> shared
     finance --> platform
     finance --> shared
+    student --> platform
+    student --> identity
+    student --> shared
     spi -. "implements SPI<br/>(no platform → academic edge)" .-> setup
     later -.-> shared
 ```

@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { clearAllDrafts } from '@/features/setup/use-form-draft';
+import { clearAllDrafts } from '@/components/use-form-draft';
 import { PLATFORM_CONSOLE_PATH } from './nav-items';
 
 function initials(name: string): string {

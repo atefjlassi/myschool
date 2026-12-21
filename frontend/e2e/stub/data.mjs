@@ -2,6 +2,7 @@
 // docker/keycloak/myschool-users-0.json (same ids, names, memberships).
 import { createHash } from 'node:crypto';
 import { seedSetup } from './setup-seed.mjs';
+import { seedStudents } from './students-seed.mjs';
 
 export const ORG_A = '0193b1c2-7a00-7000-8000-00000000000a';
 export const ORG_B = '0193b1c2-7a00-7000-8000-00000000000b';
@@ -140,6 +141,25 @@ export const USERS = [
     platformAdmin: false,
     memberships: [{ tenantId: ORG_A, role: 'DIRECTOR', establishmentId: EST_A1 }],
   },
+  // Stub only (F-102): a SECRETARY and an ACCOUNTANT of Les Oliviers' E1 (scope specs).
+  {
+    id: '0193b1c2-7a00-7000-8000-0000000001d3',
+    username: 'secretary.a@stub.local',
+    name: 'Amel Chebbi',
+    locale: 'fr',
+    activeTenantId: ORG_A,
+    platformAdmin: false,
+    memberships: [{ tenantId: ORG_A, role: 'SECRETARY', establishmentId: EST_A1 }],
+  },
+  {
+    id: '0193b1c2-7a00-7000-8000-0000000001d4',
+    username: 'accountant.a@stub.local',
+    name: 'Hatem Ayadi',
+    locale: 'fr',
+    activeTenantId: ORG_A,
+    platformAdmin: false,
+    memberships: [{ tenantId: ORG_A, role: 'ACCOUNTANT', establishmentId: EST_A1 }],
+  },
   // Stub only: an account without any membership yet (accepts invitations to any organization).
   {
     id: '0193b1c2-7a00-7000-8000-0000000001f1',
@@ -193,6 +213,8 @@ export const state = {
   requestIds: [],
   /** F-101: tenant-owned academic structure (setup.mjs) */
   setup: null,
+  /** F-102: families, guardians, students, numbering, history events (students.mjs) */
+  students: null,
 };
 
 export function reset() {
@@ -207,6 +229,7 @@ export function reset() {
   state.audit = [];
   state.requestIds = [];
   state.setup = seedSetup();
+  state.students = seedStudents();
   const now = new Date();
   // Dev seed invitation (owner.b has no account), as in R__local_seed.sql.
   state.invitations.set('0193b1c2-7a00-7000-8000-0000000000e1', {

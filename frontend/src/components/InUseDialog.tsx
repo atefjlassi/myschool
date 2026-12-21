@@ -12,8 +12,8 @@ import {
 } from '@/components/ui/dialog';
 
 /**
- * AC-8: an offered level, class or service that is referenced cannot be deleted; the dialog names
- * what is in use and offers "Désactiver" instead.
+ * A referenced record cannot be deleted: the dialog says why and offers the alternative (F-101
+ * AC-8 "Désactiver" by default; F-102 "Archiver"). Texts are props; the defaults are F-101's.
  */
 export function InUseDialog({
   open,
@@ -21,9 +21,15 @@ export function InUseDialog({
   pending,
   onDeactivate,
   onCancel,
+  title,
+  description,
+  actionLabel,
 }: {
   open: boolean;
-  names: string[];
+  names?: string[];
+  title?: string;
+  description?: string;
+  actionLabel?: string;
   pending: boolean;
   onDeactivate: () => void;
   onCancel: () => void;
@@ -33,20 +39,22 @@ export function InUseDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
       <DialogContent closeLabel={t('common.cancel')} data-testid="in-use-dialog">
         <DialogHeader>
-          <DialogTitle>{t('inUse.title')}</DialogTitle>
-          <DialogDescription>{t('inUse.description')}</DialogDescription>
+          <DialogTitle>{title ?? t('inUse.title')}</DialogTitle>
+          <DialogDescription>{description ?? t('inUse.description')}</DialogDescription>
         </DialogHeader>
-        <ul className="list-disc ps-5 text-sm" data-testid="in-use-names">
-          {names.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ul>
+        {names && names.length > 0 && (
+          <ul className="list-disc ps-5 text-sm" data-testid="in-use-names">
+            {names.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
             {t('common.cancel')}
           </Button>
           <Button onClick={onDeactivate} disabled={pending} data-testid="in-use-deactivate">
-            {pending ? t('common.saving') : t('inUse.deactivate')}
+            {pending ? t('common.saving') : (actionLabel ?? t('inUse.deactivate'))}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -28,6 +28,7 @@ export function meFixture(overrides: Partial<CurrentUser> = {}): CurrentUser {
     activeTenant: ORG_A_SUMMARY,
     roles: ['OWNER'],
     organizations: [ORG_A_SUMMARY],
+    establishments: [],
     ...overrides,
   };
 }

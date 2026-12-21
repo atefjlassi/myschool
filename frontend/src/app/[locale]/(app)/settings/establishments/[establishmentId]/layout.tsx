@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { nameOf } from '@/features/setup/catalog-label';
 import { establishmentContext } from '@/features/setup/data';
 import { settingsHref } from '@/features/setup/steps';
-import { SubNav } from '@/features/setup/SubNav';
+import { SubNav } from '@/components/SubNav';
 
 /** One establishment's Settings (AC-9): overview, years, levels, classes, services. */
 export default async function EstablishmentSettingsLayout({
