@@ -47,8 +47,12 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
 
   // The new guardian has no phone: "Rendre principal" is disabled with its reason (AC-14).
   const habib = page.getByTestId('guardian-row').filter({ hasText: 'Habib' });
-  await expect(habib.getByTestId('guardian-make-primary')).toBeDisabled();
-  await expect(habib).toContainText("Ajoutez d'abord un téléphone à ce tuteur");
+  await habib.getByTestId('guardian-menu').click();
+  const makePrimary = page.getByTestId('guardian-make-primary');
+  await expect(makePrimary).toHaveAttribute('aria-disabled', 'true');
+  await expect(makePrimary).toContainText("Ajoutez d'abord un téléphone à ce tuteur");
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   await page.getByTestId('guardian-add').click();
   dialog = page.getByTestId('guardian-dialog');
@@ -62,7 +66,8 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
 
   // Make the mother primary; the father loses the flag.
   const amel = page.getByTestId('guardian-row').filter({ hasText: 'Amel' });
-  await amel.getByTestId('guardian-make-primary').click();
+  await amel.getByTestId('guardian-menu').click();
+  await page.getByTestId('guardian-make-primary').click();
   await expect(page.getByTestId('primary-dialog')).toContainText(
     'Mohamed Ben Salah reste tuteur de la famille.',
   );
@@ -71,7 +76,8 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
   await expect(amel.getByTestId('badge-primary')).toBeVisible();
 
   // Remove Habib (AC-15).
-  await habib.getByTestId('guardian-remove').click();
+  await habib.getByTestId('guardian-menu').click();
+  await page.getByTestId('guardian-remove').click();
   await page.getByTestId('remove-dialog-confirm').click();
   await expect(card).toContainText('Tuteurs (3/4)');
 });

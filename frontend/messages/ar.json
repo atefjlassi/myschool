@@ -581,6 +581,10 @@
       "onlyAr": "بالعربية"
     },
     "familyName": "عائلة {name}",
+    "familyNameIn": {
+      "fr": "Famille {name}",
+      "ar": "عائلة {name}"
+    },
     "status": {
       "ACTIVE": "نشط",
       "ARCHIVED": "مؤرشف"
@@ -590,8 +594,7 @@
       "incompleteSr": "ملف غير مكتمل للوثائق الرسمية",
       "primary": "الولي الرئيسي",
       "otherEst": "مؤسسة تربوية أخرى",
-      "matricule": "المعرف {mat}",
-      "activeChildren": "الأبناء النشطون {n}"
+      "matricule": "المعرف {mat}"
     },
     "rel": {
       "FATHER": "الأب",
@@ -834,6 +837,10 @@
     },
     "fam": {
       "back": "العائلات",
+      "activeChildren": "الأبناء النشطون",
+      "mainPhone": "الهاتف الرئيسي",
+      "establishments": "{n, plural, =0 {المؤسسة التربوية} one {المؤسسة التربوية} other {المؤسسات التربوية}}",
+      "guardianActions": "إجراءات {name}",
       "guardians": "الأولياء ({n}/4)",
       "addGuardian": "إضافة ولي",
       "limitReached": "لهذه العائلة 4 أولياء، وهو الحد الأقصى. احذف وليا لإضافة آخر.",

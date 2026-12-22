@@ -213,7 +213,9 @@ describe.each(['fr', 'ar'] as const)('required fields (%s)', (locale) => {
       />,
       locale,
     );
-    await userEvent.setup().click(screen.getByTestId('guardian-edit'));
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('guardian-menu'));
+    await user.click(await screen.findByTestId('guardian-edit'));
     const dialog = await screen.findByTestId('guardian-dialog');
     expect(within(dialog).getByTestId('required-legend')).toHaveTextContent(legend);
     expect(within(dialog).getByTestId('gd-phone')).toHaveAttribute('aria-required', 'true');

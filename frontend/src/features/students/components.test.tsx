@@ -540,7 +540,12 @@ describe.each(['fr', 'ar'] as const)('FamilyDetailView (%s, design §3.7)', (loc
     ...overrides,
   });
 
-  it('primary has no make-primary/remove; no phone → disabled with its reason (AC-14)', () => {
+  const openMenu = async (row: HTMLElement) => {
+    await userEvent.click(within(row).getByTestId('guardian-menu'));
+    return screen.findByRole('menu');
+  };
+
+  it('refused actions stay in the menu with their reason (AC-14, AC-15)', async () => {
     renderWithIntl(
       <FamilyDetailView
         tenantId={TENANT}
@@ -552,10 +557,24 @@ describe.each(['fr', 'ar'] as const)('FamilyDetailView (%s, design §3.7)', (loc
       locale,
     );
     const rows = screen.getAllByTestId('guardian-row');
-    expect(within(rows[0]).queryByTestId('guardian-make-primary')).not.toBeInTheDocument();
-    expect(within(rows[0]).queryByTestId('guardian-remove')).not.toBeInTheDocument();
-    expect(within(rows[1]).getByTestId('guardian-make-primary')).toBeDisabled();
-    expect(within(rows[1]).getByTestId('guardian-remove')).toBeEnabled();
+    // Primary guardian: cannot be removed while primary.
+    let menu = await openMenu(rows[0]);
+    expect(within(menu).queryByTestId('guardian-make-primary')).not.toBeInTheDocument();
+    const remove = within(menu).getByTestId('guardian-remove');
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).toHaveTextContent(locale === 'fr' ? 'ne peut pas être retiré' : 'لا يمكن حذف');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+    // Other guardian without a phone: cannot become primary, can be removed.
+    menu = await openMenu(rows[1]);
+    const makePrimary = within(menu).getByTestId('guardian-make-primary');
+    expect(makePrimary).toHaveAttribute('aria-disabled', 'true');
+    expect(makePrimary).toHaveTextContent(locale === 'fr' ? 'un téléphone' : 'رقم هاتف');
+    expect(within(menu).getByTestId('guardian-remove')).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(screen.queryByTestId('family-delete')).not.toBeInTheDocument();
   });
 
@@ -591,7 +610,49 @@ describe.each(['fr', 'ar'] as const)('FamilyDetailView (%s, design §3.7)', (loc
     );
     expect(screen.getByTestId('badge-read-only')).toBeInTheDocument();
     expect(screen.queryByTestId('guardian-add')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('guardian-edit')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('guardian-menu')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('address-edit')).not.toBeInTheDocument();
+  });
+
+  it('header: name in the other script, active children, main phone, establishments', () => {
+    renderWithIntl(
+      <FamilyDetailView
+        tenantId={TENANT}
+        family={family()}
+        showEstablishment
+        tab="file"
+        actions={{} as never}
+      />,
+      locale,
+    );
+    const subtitle = screen.getByTestId('family-subtitle');
+    expect(subtitle).toHaveTextContent(locale === 'fr' ? 'عائلة بن صالح' : 'Famille Ben Salah');
+    expect(subtitle.querySelector('bdi')).toHaveAttribute('dir', locale === 'fr' ? 'rtl' : 'ltr');
+    expect(screen.getByTestId('fact-children')).toHaveTextContent('1');
+    expect(screen.getByTestId('fact-phone')).toHaveTextContent('+216 20 000 101');
+    const places = screen.getByTestId('fact-establishments');
+    expect(places).toHaveTextContent(locale === 'fr' ? E1.nameFr : E1.nameAr);
+    expect(places).toHaveTextContent(locale === 'fr' ? E2.nameFr : E2.nameAr);
+  });
+
+  it('children: a link in scope, plain text for another establishment (AC-28)', () => {
+    renderWithIntl(
+      <FamilyDetailView
+        tenantId={TENANT}
+        family={family()}
+        showEstablishment={false}
+        tab="file"
+        actions={{} as never}
+      />,
+      locale,
+    );
+    expect(within(screen.getByTestId('child-in-scope')).getByRole('link')).toHaveAttribute(
+      'href',
+      '/students/0193b1c2-7a00-7000-8000-000000000c01',
+    );
+    const other = screen.getByTestId('child-out-of-scope');
+    expect(within(other).queryByRole('link')).not.toBeInTheDocument();
+    expect(other).toHaveTextContent(locale === 'fr' ? E2.nameFr : E2.nameAr);
   });
 
   it('a family without student: note and delete for the OWNER (AC-23)', () => {

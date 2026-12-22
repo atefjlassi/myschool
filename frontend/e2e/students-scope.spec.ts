@@ -58,7 +58,7 @@ test('AC-28: another establishment\'s student is "introuvable"; the sibling show
   await expect(page.getByTestId('student-not-found')).toContainText('Élève introuvable');
   await page.goto(`/fr/families/${FAMILY_BEN_SALAH}`);
   const out = page.getByTestId('child-out-of-scope');
-  await expect(out).toContainText('Ben Salah Amine');
+  await expect(out).toContainText('Amine Ben Salah');
   await expect(out).toContainText('Lycée Les Oliviers');
   await expect(out).not.toContainText('00013');
   await expect(out.locator('a')).toHaveCount(0);

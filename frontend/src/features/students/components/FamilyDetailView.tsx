@@ -1,7 +1,7 @@
 'use client';
 
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
-import { ArrowLeftIcon, PencilIcon, PlusIcon, StarIcon, Trash2Icon } from 'lucide-react';
+import { ArrowLeftIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -10,7 +10,6 @@ import { FieldTextarea } from '@/components/FieldTextarea';
 import { InUseDialog } from '@/components/InUseDialog';
 import { PageTitle } from '@/components/PageTitle';
 import { RequiredLegend } from '@/components/RequiredLegend';
-import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Dialog,
@@ -30,25 +29,14 @@ import type {
   updateFamilyAddress,
   updateGuardian,
 } from '../actions';
-import { displayName, establishmentName, familyLastName } from '../names';
+import { displayName, familyLastName, scriptAttrs } from '../names';
 import { ADDRESS_MAX, EMPTY_GUARDIAN, type GuardianValues } from '../schemas';
 import type { ActionFailure, FamilyDetail, Guardian } from '../types';
-import { MAX_GUARDIANS, RELATIONSHIPS } from '../types';
+import { RELATIONSHIPS } from '../types';
 import { useStudentAction } from '../use-student-action';
-import {
-  Card,
-  DoneStatus,
-  InfoNote,
-  MatriculeText,
-  OtherEstablishmentBadge,
-  PersonName,
-  RecordTabs,
-  PhoneText,
-  PrimaryBadge,
-  ReadOnlyBadge,
-  StatusBadge,
-} from './bits';
+import { DoneStatus, InfoNote, ReadOnlyBadge, RecordTabs } from './bits';
 import { ConfirmDialog } from './ConfirmDialog';
+import { AddressCard, ChildrenCard, FamilyFacts, GuardiansCard } from './FamilyFile';
 import { NamePairs, useFieldMessage } from './form-bits';
 
 export type FamilyDetailActions = {
@@ -82,8 +70,9 @@ const valuesOf = (g: Guardian | null): GuardianValues =>
     : EMPTY_GUARDIAN;
 
 /**
- * Fiche famille (design §3.7, AC-13…AC-16, AC-23): guardians (n/4) with add / edit / make
- * primary / remove, household address, children (out-of-scope ones as name + establishment).
+ * Fiche famille (docs/design/ui-redesign, AC-13…AC-16, AC-23): name and key facts, guardians (n/4)
+ * with add / edit / make primary / remove, children (out-of-scope ones as name + establishment),
+ * household address.
  * Buttons come from `allowedActions`; the guardian rules show their reason in the UI.
  */
 export function FamilyDetailView({
@@ -112,7 +101,8 @@ export function FamilyDetailView({
   const primary = family.guardians.find((g) => g.primary) ?? family.guardians[0];
   const familyName = t('familyName', { name: familyLastName(primary, locale) });
   const ref = { tenantId, familyId: family.id };
-  const atLimit = family.guardians.length >= MAX_GUARDIANS;
+  const otherScript = locale === 'ar' ? 'fr' : 'ar';
+  const otherLastName = otherScript === 'ar' ? primary?.lastNameAr : primary?.lastNameFr;
   const nameOf = (g: Guardian) => displayName(g, locale, 'natural').text;
 
   function open(state: DialogState) {
@@ -132,19 +122,28 @@ export function FamilyDetailView({
         <ArrowLeftIcon className="size-4 rtl:rotate-180" />
         {t('fam.back')}
       </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <PageTitle testId="family-title">{familyName}</PageTitle>
-          <Badge color="gray" size="sm" data-testid="badge-active-children">
-            {t('badge.activeChildren', { n: family.activeStudentCount })}
-          </Badge>
-          {readOnly && <ReadOnlyBadge />}
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <section className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs sm:p-5.5 dark:border-gray-800 dark:bg-white/3">
+        <div className="flex flex-wrap items-start justify-between gap-3.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <PageTitle testId="family-title">{familyName}</PageTitle>
+              {readOnly && <ReadOnlyBadge />}
+            </div>
+            {otherLastName && (
+              <p
+                className="text-start text-base text-gray-600 dark:text-gray-400"
+                data-testid="family-subtitle"
+              >
+                <bdi {...scriptAttrs(otherScript)}>
+                  {t(`familyNameIn.${otherScript}`, { name: otherLastName })}
+                </bdi>
+              </p>
+            )}
+          </div>
           {can('ADD_SIBLING') && family.children.some((c) => c.inScope) && (
             <Link
               href={`/students/new?familyId=${family.id}`}
-              className={buttonVariants({ variant: 'outline' })}
+              className={buttonVariants({ className: 'h-11 w-full sm:w-auto' })}
               data-testid="family-add-sibling"
             >
               <PlusIcon />
@@ -153,7 +152,8 @@ export function FamilyDetailView({
           )}
           {can('DELETE') && family.studentCount === 0 && (
             <Button
-              variant="destructive"
+              variant="outline"
+              className="h-11 w-full border-red-500 text-red-700 hover:bg-red-50 hover:text-red-700 sm:w-auto dark:text-red-400"
               onClick={() => open({ kind: 'delete' })}
               data-testid="family-delete"
             >
@@ -162,7 +162,8 @@ export function FamilyDetailView({
             </Button>
           )}
         </div>
-      </div>
+        <FamilyFacts family={family} primary={primary} />
+      </section>
 
       <DoneStatus message={done} />
       {action.failure?.code && !dialog && (
@@ -189,181 +190,22 @@ export function FamilyDetailView({
       {tab === 'history' ? (
         history
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Card
-            title={t('fam.guardians', { n: family.guardians.length })}
-            testId="guardians-card"
-            actions={
-              can('ADD_GUARDIAN') && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={atLimit}
-                  aria-describedby={atLimit ? 'guardian-limit' : undefined}
-                  onClick={() => open({ kind: 'guardian', guardian: null })}
-                  data-testid="guardian-add"
-                >
-                  <PlusIcon />
-                  {t('fam.addGuardian')}
-                </Button>
-              )
-            }
-          >
-            {can('ADD_GUARDIAN') && atLimit && (
-              <p id="guardian-limit" className="text-sm text-gray-600" data-testid="guardian-limit">
-                {t('fam.limitReached')}
-              </p>
-            )}
-            <ul className="flex flex-col divide-y divide-gray-100 dark:divide-gray-800">
-              {family.guardians.map((g) => (
-                <li key={g.id} className="flex flex-col gap-2 py-3" data-testid="guardian-row">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <PersonName names={g} withOther order="natural" className="font-medium" />
-                    {g.primary && <PrimaryBadge />}
-                    {g.documentGaps.includes('NAME_AR') && (
-                      <Badge color="warning" size="sm">
-                        {t('fam.nameArMissing')}
-                      </Badge>
-                    )}
-                    {g.documentGaps.includes('NAME_FR') && (
-                      <Badge color="warning" size="sm">
-                        {t('fam.nameFrMissing')}
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-2 text-sm text-gray-600 dark:text-gray-400">
-                    <span>{t(`rel.${g.relationship}`)}</span>
-                    {g.phone && (
-                      <>
-                        · <PhoneText phone={g.phone} link />
-                      </>
-                    )}
-                    {g.email && (
-                      <>
-                        · <bdi dir="ltr">{g.email}</bdi>
-                      </>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {can('EDIT_GUARDIAN') && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => open({ kind: 'guardian', guardian: g })}
-                        data-testid="guardian-edit"
-                      >
-                        <PencilIcon />
-                        {t('common.edit')}
-                      </Button>
-                    )}
-                    {!g.primary && can('SET_PRIMARY_GUARDIAN') && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={!g.phone}
-                        aria-describedby={!g.phone ? `no-phone-${g.id}` : undefined}
-                        onClick={() => open({ kind: 'primary', guardian: g })}
-                        data-testid="guardian-make-primary"
-                      >
-                        <StarIcon />
-                        {t('fam.makePrimary')}
-                      </Button>
-                    )}
-                    {!g.primary && can('REMOVE_GUARDIAN') && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => open({ kind: 'remove', guardian: g })}
-                        data-testid="guardian-remove"
-                      >
-                        <Trash2Icon />
-                        {t('fam.remove')}
-                      </Button>
-                    )}
-                  </div>
-                  {!g.primary && !g.phone && can('SET_PRIMARY_GUARDIAN') && (
-                    <p id={`no-phone-${g.id}`} className="text-xs text-gray-500">
-                      {t('fam.makePrimaryNoPhone')}
-                    </p>
-                  )}
-                  {g.primary && family.guardians.length > 1 && can('REMOVE_GUARDIAN') && (
-                    <p className="text-xs text-gray-500">{t('fam.primaryCannotRemove')}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          <div className="flex flex-col gap-5">
-            <Card
-              title={t('fam.address')}
-              testId="address-card"
-              actions={
-                can('EDIT_ADDRESS') && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => open({ kind: 'address' })}
-                    data-testid="address-edit"
-                  >
-                    <PencilIcon />
-                    {t('common.edit')}
-                  </Button>
-                )
-              }
-            >
-              <p dir="auto" className="text-sm whitespace-pre-line" data-testid="family-address">
-                {family.addressText ?? t('fam.noAddress')}
-              </p>
-            </Card>
-
-            <Card title={t('fam.children')} testId="children-card">
-              {family.children.length === 0 ? (
-                <p className="text-sm text-gray-500">{t('fam.noChildren')}</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {family.children.map((c, i) => (
-                    <li
-                      key={c.id ?? `out-${i}`}
-                      data-testid={c.inScope ? 'child-in-scope' : 'child-out-of-scope'}
-                      className="flex flex-wrap items-center gap-2 text-sm"
-                    >
-                      {c.inScope && c.id ? (
-                        <Link
-                          href={`/students/${c.id}`}
-                          prefetch={false}
-                          className="text-brand-600 hover:underline"
-                        >
-                          <PersonName names={c} withOther />
-                        </Link>
-                      ) : (
-                        <PersonName names={c} />
-                      )}
-                      {c.inScope ? (
-                        <>
-                          <span className="text-gray-500">
-                            · <MatriculeText value={c.matricule} />
-                          </span>
-                          {showEstablishment && (
-                            <span className="text-gray-500">
-                              · {establishmentName(c.establishment, locale)}
-                            </span>
-                          )}
-                          {c.status && <StatusBadge status={c.status} />}
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-gray-500">
-                            · {establishmentName(c.establishment, locale)}
-                          </span>
-                          <OtherEstablishmentBadge />
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+        <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <GuardiansCard
+            family={family}
+            handlers={{
+              onAdd: () => open({ kind: 'guardian', guardian: null }),
+              onEdit: (guardian) => open({ kind: 'guardian', guardian }),
+              onMakePrimary: (guardian) => open({ kind: 'primary', guardian }),
+              onRemove: (guardian) => open({ kind: 'remove', guardian }),
+            }}
+          />
+          <div className="flex min-w-0 flex-col gap-5">
+            <ChildrenCard family={family} showEstablishment={showEstablishment} />
+            <AddressCard
+              address={family.addressText}
+              onEdit={can('EDIT_ADDRESS') ? () => open({ kind: 'address' }) : undefined}
+            />
           </div>
         </div>
       )}

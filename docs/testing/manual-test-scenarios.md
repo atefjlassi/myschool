@@ -447,11 +447,12 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 | # | Action | Expected result |
 |---|---|---|
 | 1 | Familles → search `Trabelsi` | One row: Famille Ben Salah, Mohamed Ben Salah (Père), `+216 20 000 101`, Enfants actifs 2 |
-| 2 | Open → "Ajouter un tuteur" with phone `20 000 103` | "Ce numéro est déjà utilisé par un autre tuteur." (no family name revealed) |
-| 3 | Same with no phone, then add a 4th guardian | "Tuteurs (4/4)"; "Ajouter un tuteur" disabled with "Cette famille a déjà 4 tuteurs, le maximum…" |
-| 4 | Guardian without phone | "Rendre principal" disabled with "Ajoutez d'abord un téléphone à ce tuteur…" |
-| 5 | Amel Trabelsi → "Rendre principal" → confirm | Title becomes "Famille Trabelsi"; Mohamed stays a guardian |
-| 6 | Remove a non-primary guardian; edit the household address with 301 characters, then a short one | Removed; "300 caractères au plus."; then saved |
+| 2 | Open it | Name in both scripts; active children, main phone and establishments below; a call button per guardian with a phone; one card per child, the arrow opens the student |
+| 3 | "Ajouter un tuteur" with phone `20 000 103` | "Ce numéro est déjà utilisé par un autre tuteur." (no family name revealed) |
+| 4 | Same with no phone, then add a 4th guardian | "Tuteurs (4/4)"; "Ajouter un tuteur" disabled with "Cette famille a déjà 4 tuteurs, le maximum…" |
+| 5 | "…" menu of the guardian without phone, then of the main guardian | "Rendre principal" greyed out with "Ajoutez d'abord un téléphone à ce tuteur…"; "Retirer" greyed out with "Le tuteur principal ne peut pas être retiré…" |
+| 6 | Amel Trabelsi → "…" → "Rendre principal" → confirm | Title becomes "Famille Trabelsi"; Mohamed stays a guardian |
+| 7 | Remove a non-primary guardian ("…" → "Retirer"); edit the household address with 301 characters, then a short one | Removed; "300 caractères au plus."; then saved |
 
 **Result:** ☐ pass ☐ fail —
 

@@ -581,6 +581,10 @@
       "onlyAr": "en arabe"
     },
     "familyName": "Famille {name}",
+    "familyNameIn": {
+      "fr": "Famille {name}",
+      "ar": "عائلة {name}"
+    },
     "status": {
       "ACTIVE": "Actif",
       "ARCHIVED": "Archivé"
@@ -590,8 +594,7 @@
       "incompleteSr": "Fiche incomplète pour les documents officiels",
       "primary": "Tuteur principal",
       "otherEst": "Autre établissement",
-      "matricule": "Matricule {mat}",
-      "activeChildren": "Enfants actifs {n}"
+      "matricule": "Matricule {mat}"
     },
     "rel": {
       "FATHER": "Père",
@@ -834,6 +837,10 @@
     },
     "fam": {
       "back": "Familles",
+      "activeChildren": "Enfants actifs",
+      "mainPhone": "Téléphone principal",
+      "establishments": "{n, plural, =0 {Établissement} one {Établissement} other {Établissements}}",
+      "guardianActions": "Actions pour {name}",
       "guardians": "Tuteurs ({n}/4)",
       "addGuardian": "Ajouter un tuteur",
       "limitReached": "Cette famille a déjà 4 tuteurs, le maximum. Retirez-en un pour en ajouter un autre.",
