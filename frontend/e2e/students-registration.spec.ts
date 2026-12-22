@@ -49,7 +49,7 @@ test('AC-1/AC-2: a secretary registers a family with 2 guardians and lands on th
   await expect(page.getByTestId('done-status')).toContainText('00015');
   await expect(page.getByTestId('student-title')).toHaveText('Ilyes Jaziri');
   const guardians = page.getByTestId('family-guardians');
-  await expect(guardians).toContainText('Jaziri Sonia');
+  await expect(guardians).toContainText('Sonia Jaziri');
   await expect(guardians).toContainText('+216 55 111 222');
   await expect(guardians.getByTestId('badge-primary')).toHaveCount(1);
 });
@@ -64,7 +64,7 @@ test('AC-3/AC-5: field errors are listed and kept on the inputs, values survive'
   const summary = page.getByTestId('error-summary');
   await expect(summary).toBeFocused();
   await expect(summary).toContainText(
-    'Tuteur 1 · Téléphone : Le tuteur principal doit avoir un téléphone.',
+    'Tuteur principal · Téléphone : Le tuteur principal doit avoir un téléphone.',
   );
   await expect(page.locator('#g0-lastNameFr-error')).toContainText('Lettres latines uniquement');
   await expect(page.locator('#s-firstNameFr-error')).toHaveText('Saisissez aussi le prénom.');
@@ -78,6 +78,7 @@ test('AC-8/AC-11: a known phone offers the family; the student joins it (sibling
   await page.getByTestId('g0-phone').fill('20 000 101');
   const callout = page.getByTestId('known-phone');
   await expect(callout).toContainText('Ce numéro appartient à la Famille Ben Salah');
+  await expect(page.getByTestId('registration-save')).toBeDisabled(); // answer first
   await expect(callout.getByTestId('child-in-scope')).toHaveCount(2);
   // AC-28: Amine is in the other establishment: name + establishment, no matricule.
   const amine = callout.getByTestId('child-out-of-scope');
@@ -130,7 +131,7 @@ test('AC-9: "Ce n\'est pas cette famille" then saving anyway → phone in use on
 
 test('AC-10: a possible duplicate asks first; "not the same child" saves', async ({ page }) => {
   await login(page, OWNER, '/fr/students/new');
-  await expect(page.getByTestId('s-matricule-auto')).toBeChecked();
+  await expect(page.getByTestId('s-matricule-auto')).toContainText('00015');
   await fillGuardian(page, 0, {
     phone: '55 333 444',
     relationship: 'FATHER',
@@ -186,4 +187,22 @@ test('AR: registration in Arabic (RTL), Arabic names right-to-left, known family
   await studentIdOf(page);
   await expect(page.getByTestId('done-status')).toContainText('00015');
   await expect(page.getByTestId('student-title')).toHaveText('إلياس الجزيري');
+});
+
+test('before the page is ready the fields are disabled, so nothing typed is lost', async ({
+  page,
+  browser,
+}) => {
+  await login(page, SECRETARY_E1, '/fr/students/new');
+  await expect(page.getByTestId('g0-phone')).toBeEnabled();
+
+  // Same page without JavaScript = the HTML as it is before hydration.
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: await page.context().storageState(),
+  });
+  const raw = await context.newPage();
+  await raw.goto(page.url());
+  await expect(raw.getByTestId('g0-phone')).toBeDisabled();
+  await context.close();
 });

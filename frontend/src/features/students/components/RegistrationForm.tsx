@@ -1,7 +1,7 @@
 'use client';
 
 import { useHydrated } from '@/components/use-hydrated';
-import { PlusIcon, Trash2Icon } from 'lucide-react';
+import { ArrowLeftIcon, CircleCheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -9,8 +9,7 @@ import { FieldText } from '@/components/FieldText';
 import { FieldTextarea } from '@/components/FieldTextarea';
 import { PageTitle } from '@/components/PageTitle';
 import { RequiredLegend } from '@/components/RequiredLegend';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -22,19 +21,20 @@ import {
   ADDRESS_MAX,
   EMPTY_GUARDIAN,
   emptyStudent,
-  NOTES_MAX,
   type GuardianValues,
   type RegistrationValues,
   type StudentValues,
 } from '../schemas';
 import type { DocumentGap, DuplicateStudent, FamilyLookupFamily } from '../types';
-import { GENDERS, MAX_GUARDIANS, RELATIONSHIPS } from '../types';
+import { MAX_GUARDIANS, RELATIONSHIPS } from '../types';
 import { useStudentAction } from '../use-student-action';
 import { Card, PersonName, PhoneText, PrimaryBadge } from './bits';
 import { DuplicateDialog } from './DuplicateDialog';
 import { ErrorSummary, errorsUnder, NamePairs, useFieldMessage } from './form-bits';
-import { type GapGroup, IncompleteCallout } from './IncompleteCallout';
+import type { GapGroup } from './IncompleteCallout';
 import { KnownPhoneCallout, RelatedChildren } from './KnownPhoneCallout';
+import { RegistrationStudentFields } from './RegistrationStudentFields';
+import { RegistrationSummary, typedLastName } from './RegistrationSummary';
 
 /** A family the new student joins (sibling mode): from the phone lookup or `?familyId=`. */
 export type SiblingFamily = Pick<FamilyLookupFamily, 'id' | 'guardians' | 'children'>;
@@ -43,7 +43,10 @@ type Draft = { values: RegistrationValues; sibling: SiblingFamily | null };
 
 type Lookup =
   | { phone: string; status: 'checking' }
+  /** Checked: nobody has this number. */
   | { phone: string; status: 'none' }
+  /** Not checked (network, server): never announced as free. */
+  | { phone: string; status: 'failed' }
   | { phone: string; status: 'rateLimited' }
   | { phone: string; status: 'sessionExpired' }
   | { phone: string; status: 'known'; family: FamilyLookupFamily };
@@ -51,9 +54,10 @@ type Lookup =
 const LOOKUP_DEBOUNCE_MS = 450;
 
 /**
- * Nouvelle inscription (design §3.3, AC-1…AC-11): one page, guardians first (phone first, live
- * lookup of a known family), household address, then the student; sticky save bar. Sibling mode
- * replaces the guardians by the existing family. The input is a draft (sessionStorage, per user
+ * Nouvelle inscription (docs/design/ui-redesign, AC-1…AC-11): one page in numbered steps: the main
+ * guardian (phone first, live lookup of a known family) and the others, the student, the address;
+ * a summary with the save button beside it. Sibling mode replaces the guardians by the existing
+ * family. The first guardian is always the main one (changed later on the family page). The input is a draft (sessionStorage, per user
  * and tenant, cleared on success and logout): it holds a minor's data in this tab only.
  */
 export function RegistrationForm({
@@ -137,6 +141,11 @@ export function RegistrationForm({
     .map(([i, l]) => ({ index: Number(i), lookup: l }))
     .sort((a, b) => a.index - b.index)
     .find((x) => x.lookup.status === 'known');
+  /** Known family the user has neither joined nor refused yet: saving waits for the answer. */
+  const undecided =
+    !sibling && offered?.lookup.status === 'known' && !dismissed.includes(offered.lookup.family.id)
+      ? offered.lookup.family
+      : null;
 
   // ------------------------------------------------------------ updates
   const update = (fn: (v: RegistrationValues) => RegistrationValues) =>
@@ -156,8 +165,6 @@ export function RegistrationForm({
     update((v) => ({
       ...v,
       guardians: v.guardians.filter((_, j) => j !== i),
-      primaryIndex:
-        v.primaryIndex === i ? 0 : v.primaryIndex > i ? v.primaryIndex - 1 : v.primaryIndex,
     }));
     lookedUp.current = {};
     setLookups({});
@@ -219,7 +226,12 @@ export function RegistrationForm({
         options,
       );
     } else {
-      action.run(() => actions.register({ tenantId, values, confirmDuplicate }), options);
+      // A draft saved before the main guardian became the first one may say otherwise.
+      const registration = { ...values, primaryIndex: 0 };
+      action.run(
+        () => actions.register({ tenantId, values: registration, confirmDuplicate }),
+        options,
+      );
     }
   }
 
@@ -240,9 +252,11 @@ export function RegistrationForm({
   }
 
   // ------------------------------------------------------------ summary labels
+  const guardianTitle = (i: number) =>
+    i === 0 ? t('reg.primary') : t('reg.guardianN', { n: i + 1 });
   const who = (path: string) => {
     const g = /^guardians\[(\d+)\]/.exec(path);
-    if (g) return t('reg.guardianN', { n: Number(g[1]) + 1 });
+    if (g) return guardianTitle(Number(g[1]));
     if (path.startsWith('student.')) return t('summary.student');
     if (path === 'addressText') return t('summary.family');
     return null;
@@ -270,14 +284,12 @@ export function RegistrationForm({
       : null;
   };
 
-  const siblingName = sibling
-    ? t('familyName', {
-        name: familyLastName(
-          sibling.guardians.find((g) => g.primary) ?? sibling.guardians[0],
-          locale,
-        ),
-      })
-    : '';
+  const familyNameOf = (f: Pick<FamilyLookupFamily, 'guardians'>) =>
+    t('familyName', {
+      name: familyLastName(f.guardians.find((g) => g.primary) ?? f.guardians[0], locale),
+    });
+  const siblingName = sibling ? familyNameOf(sibling) : '';
+  const newLastName = typedLastName(values.guardians[0], locale);
   const failureCode = action.failure?.code;
   const showCode =
     failureCode &&
@@ -288,401 +300,285 @@ export function RegistrationForm({
   return (
     <form
       noValidate
-      className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 pb-4"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-5"
       data-testid="registration-form"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <div className="flex flex-col gap-1">
-        <PageTitle testId="registration-title">
-          {sibling ? t('reg.titleSibling', { family: siblingName }) : t('reg.title')}
-        </PageTitle>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          {sibling ? t('reg.subtitleSibling') : t('reg.subtitle')}
-        </p>
-        {(!sibling ||
-          establishments.length > 1 ||
-          (canSetMatricule && values.student.matriculeMode === 'manual')) && <RequiredLegend />}
-      </div>
-
-      <ErrorSummary errors={errors} who={who} fieldLabel={fieldLabel} focusKey={attempt} />
-      {failureCode === 'server.error' && (
-        <p
-          role="alert"
-          data-testid="registration-server-error"
-          className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+      {/* Disabled until hydrated: a value typed earlier (slow computer) would be wiped. */}
+      <fieldset disabled={!hydrated} className="contents" data-testid="registration-fields">
+        <Link
+          href="/students"
+          className="inline-flex items-center gap-1 self-start text-sm text-gray-600 hover:text-brand-600 dark:text-gray-400"
         >
-          {t('reg.serverError')}
-        </p>
-      )}
-      {showCode && <ActionErrorMessage code={failureCode} testId="registration-error" />}
-
-      {sibling ? (
-        <Card title={t('reg.sectionFamily')} testId="sibling-family">
-          <p className="text-sm text-gray-700 dark:text-gray-300">
-            {t('sib.banner', { family: siblingName })}
-          </p>
-          <ul className="flex flex-col gap-2">
-            {sibling.guardians.map((g, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
-                <PersonName names={g} withOther className="font-medium" />
-                <span className="text-gray-500">· {t(`rel.${g.relationship}`)}</span>
-                {g.phone && (
-                  <span className="text-gray-500">
-                    · <PhoneText phone={g.phone} />
-                  </span>
-                )}
-                {g.primary && <PrimaryBadge />}
-              </li>
-            ))}
-          </ul>
-          {sibling.children.length > 0 && (
-            <div className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">{t('known.children')}</span>
-              <RelatedChildren items={sibling.children} />
-            </div>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={leaveFamily}
-            data-testid="sibling-leave"
-          >
-            {t('sib.leave')}
-          </Button>
-        </Card>
-      ) : (
-        <>
-          <Card title={t('reg.sectionGuardians')} testId="guardians-section">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {t('reg.sectionGuardiansHelp')}
-            </p>
-            {values.guardians.map((g, i) => {
-              const ge = errorsUnder(errors, `guardians[${i}].`);
-              const l = lookups[i];
-              const isPrimary = values.primaryIndex === i;
-              const known = l?.status === 'known' ? l.family : null;
-              const othersTyped = values.guardians.some(
-                (o, j) =>
-                  (j !== i && Object.values(o).some((v) => v.trim() !== '')) ||
-                  (j === i &&
-                    (o.lastNameFr || o.firstNameFr || o.lastNameAr || o.firstNameAr || o.email)),
-              );
-              return (
-                <fieldset
-                  key={i}
-                  data-testid={`guardian-card-${i}`}
-                  className="flex flex-col gap-3 rounded-xl border border-gray-200 p-3 sm:p-4 dark:border-gray-800"
-                >
-                  <legend className="px-1 text-sm font-semibold text-gray-800 dark:text-white/90">
-                    {t('reg.guardianN', { n: i + 1 })}
-                  </legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="flex flex-col gap-1.5">
-                      <FieldText
-                        id={`g${i}-phone`}
-                        label={t('f.phone')}
-                        type="tel"
-                        inputMode="tel"
-                        dir="ltr"
-                        autoComplete="off"
-                        className="text-start"
-                        optional={!isPrimary}
-                        required={isPrimary}
-                        value={g.phone}
-                        onValueChange={(v) => setGuardian(i, 'phone', v)}
-                        error={ge.phone}
-                        hint={t('f.phoneHint', { tn: '98 123 456', intl: '+33 6 12 34 56 78' })}
-                        data-testid={`g${i}-phone`}
-                      />
-                      <p
-                        role="status"
-                        className="text-xs text-gray-500"
-                        data-testid={`g${i}-lookup-status`}
-                      >
-                        {l?.status === 'checking' ? t('f.phoneChecking') : ''}
-                        {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
-                        {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
-                      </p>
-                    </div>
-                    <FieldSelect
-                      id={`g${i}-relationship`}
-                      label={t('f.relationship')}
-                      required
-                      value={g.relationship}
-                      onValueChange={(v) => setGuardian(i, 'relationship', v)}
-                      placeholder={t('common.choose')}
-                      options={RELATIONSHIPS.map((r) => ({ value: r, label: t(`rel.${r}`) }))}
-                      error={ge.relationship}
-                      errorMessage={
-                        ge.relationship ? message('relationship', ge.relationship) : undefined
-                      }
-                      data-testid={`g${i}-relationship`}
-                    />
-                  </div>
-                  {known && offered?.index === i && (
-                    <KnownPhoneCallout
-                      family={known}
-                      dismissed={dismissed.includes(known.id)}
-                      otherGuardiansTyped={!!othersTyped}
-                      onAdd={() => joinFamily(known)}
-                      onDismiss={() => dismiss(known.id, i)}
-                    />
-                  )}
-                  <NamePairs
-                    idPrefix={`g${i}`}
-                    values={g}
-                    onChange={(field, v) => setGuardian(i, field, v)}
-                    errors={ge}
-                  />
-                  <FieldText
-                    id={`g${i}-email`}
-                    label={t('f.email')}
-                    type="email"
-                    dir="ltr"
-                    className="text-start"
-                    optional
-                    value={g.email}
-                    onValueChange={(v) => setGuardian(i, 'email', v)}
-                    error={ge.email}
-                    maxLength={254}
-                    data-testid={`g${i}-email`}
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <label className="flex min-h-11 items-start gap-2 text-sm">
-                      <input
-                        type="radio"
-                        name="primary-guardian"
-                        checked={isPrimary}
-                        onChange={() => update((v) => ({ ...v, primaryIndex: i }))}
-                        className="mt-1"
-                        data-testid={`g${i}-primary`}
-                      />
-                      <span className="flex flex-col">
-                        <span className="font-medium">{t('reg.primary')}</span>
-                        <span className="text-xs text-gray-500">{t('reg.primaryHelp')}</span>
-                      </span>
-                    </label>
-                    {i > 0 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeGuardian(i)}
-                        data-testid={`g${i}-remove`}
-                      >
-                        <Trash2Icon />
-                        {t('reg.removeGuardian')}
-                      </Button>
-                    )}
-                  </div>
-                </fieldset>
-              );
-            })}
-            {values.guardians.length < MAX_GUARDIANS ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="self-start"
-                onClick={addGuardian}
-                data-testid="guardian-add"
-              >
-                <PlusIcon />
-                {t('reg.addGuardian')}
-              </Button>
-            ) : (
-              <p className="text-sm text-gray-600" data-testid="guardian-limit">
-                {t('reg.limit')}
-              </p>
-            )}
-          </Card>
-
-          <Card title={t('f.address')}>
-            <FieldTextarea
-              id="addressText"
-              label={t('f.address')}
-              optional
-              value={values.addressText}
-              onValueChange={(v) => update((x) => ({ ...x, addressText: v }))}
-              hint={t('f.addressHelp')}
-              maxLength={ADDRESS_MAX}
-              error={errors.addressText}
-              data-testid="addressText"
-            />
-          </Card>
-        </>
-      )}
-
-      <Card title={t('reg.sectionStudent')} testId="student-section">
-        <StudentFields
-          values={values.student}
-          onChange={setStudent}
-          errors={errorsUnder(errors, 'student.')}
-          establishments={establishments}
-          canSetMatricule={canSetMatricule}
-          nextMatricule={nextMatricule}
-        />
-        <IncompleteCallout groups={gapGroups} showCanSave />
-      </Card>
-
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end dark:border-gray-800 dark:bg-gray-900/95">
-        <Link href="/students" className={buttonVariants({ variant: 'outline' })}>
-          {t('common.cancel')}
+          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+          {t('detail.back')}
         </Link>
-        <Button
-          type="submit"
-          disabled={!hydrated || action.pending}
-          data-testid="registration-save"
-        >
-          {action.pending ? t('common.saving') : sibling ? t('reg.saveSibling') : t('reg.save')}
-        </Button>
-      </div>
+        <div className="flex flex-col gap-1">
+          <PageTitle testId="registration-title">
+            {sibling ? t('reg.titleSibling', { family: siblingName }) : t('reg.title')}
+          </PageTitle>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            {sibling ? t('reg.subtitleSibling') : t('reg.sectionGuardiansHelp')}
+          </p>
+          {(!sibling ||
+            establishments.length > 1 ||
+            (canSetMatricule && values.student.matriculeMode === 'manual')) && <RequiredLegend />}
+        </div>
 
-      <DuplicateDialog
-        duplicates={duplicates}
-        pending={action.pending}
-        onBack={() => setDuplicates(null)}
-        onConfirm={() => submit(true)}
-      />
-    </form>
-  );
-}
-
-/** Student section shared by the registration and the sibling mode (design §3.3 "Élève"). */
-function StudentFields({
-  values,
-  onChange,
-  errors,
-  establishments,
-  canSetMatricule,
-  nextMatricule,
-}: {
-  values: StudentValues;
-  onChange: (field: keyof StudentValues, value: string) => void;
-  errors: Record<string, string>;
-  establishments: Array<{ id: string; label: string }>;
-  canSetMatricule: boolean;
-  nextMatricule: string | null;
-}) {
-  const t = useTranslations('students');
-  const single = establishments.length === 1 ? establishments[0] : null;
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('f.namesHelp')}</p>
-      <NamePairs idPrefix="s" values={values} onChange={onChange} errors={errors} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FieldText
-          id="s-birthDate"
-          type="date"
-          dir="ltr"
-          className="text-start"
-          label={t('f.birthDate')}
-          optional
-          value={values.birthDate}
-          onValueChange={(v) => onChange('birthDate', v)}
-          error={errors.birthDate}
-          data-testid="s-birthDate"
-        />
-        <FieldSelect
-          id="s-gender"
-          label={t('f.gender')}
-          optional
-          value={values.gender}
-          onValueChange={(v) => onChange('gender', v)}
-          placeholder={t('common.choose')}
-          options={GENDERS.map((g) => ({ value: g, label: t(`gender.${g}`) }))}
-          error={errors.gender}
-          data-testid="s-gender"
-        />
-        {single ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-400">
-              {t('f.establishment')}
-            </span>
-            <span className="text-sm" data-testid="s-establishment-text">
-              {single.label}
-            </span>
-          </div>
-        ) : (
-          <FieldSelect
-            id="s-establishmentId"
-            label={t('f.establishment')}
-            required
-            value={values.establishmentId}
-            onValueChange={(v) => onChange('establishmentId', v)}
-            placeholder={t('common.choose')}
-            options={establishments.map((e) => ({ value: e.id, label: e.label }))}
-            error={errors.establishmentId}
-            data-testid="s-establishmentId"
-          />
+        <ErrorSummary errors={errors} who={who} fieldLabel={fieldLabel} focusKey={attempt} />
+        {failureCode === 'server.error' && (
+          <p
+            role="alert"
+            data-testid="registration-server-error"
+            className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
+            {t('reg.serverError')}
+          </p>
         )}
-        {canSetMatricule ? (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">
-              {t('f.matricule')}
-            </legend>
-            {(['auto', 'manual'] as const).map((mode) => (
-              <label
-                key={mode}
-                className={cn(
-                  'flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm',
-                  values.matriculeMode === mode
-                    ? 'border-brand-300 bg-brand-50 dark:bg-brand-500/10'
-                    : 'border-gray-200 dark:border-gray-800',
+        {showCode && <ActionErrorMessage code={failureCode} testId="registration-error" />}
+
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-5">
+            {sibling ? (
+              <Card title={t('reg.step', { n: 1, title: siblingName })} testId="sibling-family">
+                <p className="text-sm text-gray-700 dark:text-gray-300">
+                  {t('sib.banner', { family: siblingName })}
+                </p>
+                <ul className="flex flex-col gap-2">
+                  {sibling.guardians.map((g, i) => (
+                    <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                      <PersonName names={g} withOther className="font-medium" />
+                      <span className="text-gray-500">· {t(`rel.${g.relationship}`)}</span>
+                      {g.phone && (
+                        <span className="text-gray-500">
+                          · <PhoneText phone={g.phone} />
+                        </span>
+                      )}
+                      {g.primary && <PrimaryBadge />}
+                    </li>
+                  ))}
+                </ul>
+                {sibling.children.length > 0 && (
+                  <div className="flex flex-col gap-1 text-sm">
+                    <span className="font-medium">{t('known.children')}</span>
+                    <RelatedChildren items={sibling.children} />
+                  </div>
                 )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="self-start"
+                  onClick={leaveFamily}
+                  data-testid="sibling-leave"
+                >
+                  {t('sib.leave')}
+                </Button>
+              </Card>
+            ) : (
+              <Card
+                title={t('reg.step', { n: 1, title: t('reg.primary') })}
+                testId="guardians-section"
               >
-                <input
-                  type="radio"
-                  name="matricule-mode"
-                  checked={values.matriculeMode === mode}
-                  onChange={() => onChange('matriculeMode', mode)}
-                  data-testid={`s-matricule-${mode}`}
-                />
-                {mode === 'auto'
-                  ? t('f.matriculeAuto', { next: ltr(nextMatricule ?? '—') })
-                  : t('f.matriculeManual')}
-              </label>
-            ))}
-            {values.matriculeMode === 'manual' && (
-              <FieldText
-                id="s-matricule"
-                label={t('f.matriculeValue')}
-                required
-                dir="ltr"
-                className="text-start"
-                value={values.matricule}
-                onValueChange={(v) => onChange('matricule', v)}
-                hint={t('f.matriculeHelp')}
-                error={errors.matricule}
-                maxLength={20}
-                data-testid="s-matricule"
-              />
+                <p className="text-sm text-gray-600 dark:text-gray-400">{t('reg.primaryHelp')}</p>
+                {values.guardians.map((g, i) => {
+                  const ge = errorsUnder(errors, `guardians[${i}].`);
+                  const l = lookups[i];
+                  const isPrimary = i === 0;
+                  const known = l?.status === 'known' ? l.family : null;
+                  const othersTyped = values.guardians.some(
+                    (o, j) =>
+                      (j !== i && Object.values(o).some((v) => v.trim() !== '')) ||
+                      (j === i &&
+                        (o.lastNameFr ||
+                          o.firstNameFr ||
+                          o.lastNameAr ||
+                          o.firstNameAr ||
+                          o.email)),
+                  );
+                  return (
+                    <fieldset
+                      key={i}
+                      data-testid={`guardian-card-${i}`}
+                      className={cn(
+                        'flex min-w-0 flex-col gap-4',
+                        !isPrimary &&
+                          'rounded-xl border border-gray-200 p-3 sm:p-4 dark:border-gray-800',
+                      )}
+                    >
+                      <legend
+                        className={
+                          isPrimary
+                            ? 'sr-only'
+                            : 'px-1 text-sm font-semibold text-gray-800 dark:text-white/90'
+                        }
+                      >
+                        {guardianTitle(i)}
+                      </legend>
+                      <div className="grid items-start gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                        <div className="flex flex-col gap-1.5">
+                          <FieldText
+                            id={`g${i}-phone`}
+                            label={t('f.phone')}
+                            type="tel"
+                            inputMode="tel"
+                            dir="ltr"
+                            autoComplete="off"
+                            className="text-start"
+                            optional={!isPrimary}
+                            required={isPrimary}
+                            value={g.phone}
+                            onValueChange={(v) => setGuardian(i, 'phone', v)}
+                            error={ge.phone}
+                            hint={t('f.phoneHint', { tn: '98 123 456', intl: '+33 6 12 34 56 78' })}
+                            data-testid={`g${i}-phone`}
+                          />
+                          <p
+                            role="status"
+                            className="text-xs text-gray-500"
+                            data-testid={`g${i}-lookup-status`}
+                          >
+                            {l?.status === 'checking' ? t('f.phoneChecking') : ''}
+                            {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
+                            {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
+                            {l?.status === 'none' && isPrimary && (
+                              <span className="flex items-center gap-1.5 text-sm text-green-700 dark:text-green-500">
+                                <CircleCheckIcon aria-hidden className="size-4 shrink-0" />
+                                {t('reg.phoneFree')}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        <FieldSelect
+                          id={`g${i}-relationship`}
+                          label={t('f.relationship')}
+                          required
+                          value={g.relationship}
+                          onValueChange={(v) => setGuardian(i, 'relationship', v)}
+                          placeholder={t('common.choose')}
+                          options={RELATIONSHIPS.map((r) => ({ value: r, label: t(`rel.${r}`) }))}
+                          error={ge.relationship}
+                          errorMessage={
+                            ge.relationship ? message('relationship', ge.relationship) : undefined
+                          }
+                          data-testid={`g${i}-relationship`}
+                        />
+                      </div>
+                      {known && offered?.index === i && (
+                        <KnownPhoneCallout
+                          family={known}
+                          dismissed={dismissed.includes(known.id)}
+                          otherGuardiansTyped={!!othersTyped}
+                          onAdd={() => joinFamily(known)}
+                          onDismiss={() => dismiss(known.id, i)}
+                        />
+                      )}
+                      <NamePairs
+                        idPrefix={`g${i}`}
+                        values={g}
+                        onChange={(field, v) => setGuardian(i, field, v)}
+                        errors={ge}
+                      />
+                      <FieldText
+                        id={`g${i}-email`}
+                        label={t('f.email')}
+                        type="email"
+                        dir="ltr"
+                        className="text-start"
+                        optional
+                        value={g.email}
+                        onValueChange={(v) => setGuardian(i, 'email', v)}
+                        error={ge.email}
+                        maxLength={254}
+                        data-testid={`g${i}-email`}
+                      />
+                      {!isPrimary && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="h-11 self-start"
+                          onClick={() => removeGuardian(i)}
+                          data-testid={`g${i}-remove`}
+                        >
+                          <Trash2Icon />
+                          {t('reg.removeGuardian')}
+                        </Button>
+                      )}
+                    </fieldset>
+                  );
+                })}
+                {values.guardians.length < MAX_GUARDIANS ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 self-start"
+                    onClick={addGuardian}
+                    data-testid="guardian-add"
+                  >
+                    <PlusIcon />
+                    {t('reg.addOther')}
+                  </Button>
+                ) : (
+                  <p className="text-sm text-gray-600" data-testid="guardian-limit">
+                    {t('reg.limit')}
+                  </p>
+                )}
+              </Card>
             )}
-          </fieldset>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('f.matricule')}</Label>
-            <span className="text-sm text-gray-600 dark:text-gray-400">
-              {t('f.matriculeAutoSecretary')}
-            </span>
+
+            <Card
+              title={t('reg.step', { n: 2, title: t('reg.sectionStudent') })}
+              testId="student-section"
+            >
+              <RegistrationStudentFields
+                values={values.student}
+                onChange={setStudent}
+                errors={errorsUnder(errors, 'student.')}
+                establishments={establishments}
+                canSetMatricule={canSetMatricule}
+                nextMatricule={nextMatricule}
+              />
+            </Card>
+
+            {!sibling && (
+              <Card title={t('reg.step', { n: 3, title: t('f.address') })}>
+                <FieldTextarea
+                  id="addressText"
+                  label={t('f.address')}
+                  optional
+                  value={values.addressText}
+                  onValueChange={(v) => update((x) => ({ ...x, addressText: v }))}
+                  hint={t('f.addressHelp')}
+                  maxLength={ADDRESS_MAX}
+                  error={errors.addressText}
+                  data-testid="addressText"
+                />
+              </Card>
+            )}
           </div>
-        )}
-      </div>
-      <FieldTextarea
-        id="s-notes"
-        label={t('f.notes')}
-        optional
-        value={values.notes}
-        onValueChange={(v) => onChange('notes', v)}
-        hint={t('f.notesHelp')}
-        maxLength={NOTES_MAX}
-        error={errors.notes}
-        data-testid="s-notes"
-      />
-    </div>
+
+          <RegistrationSummary
+            familyName={
+              sibling ? siblingName : newLastName && t('familyName', { name: newLastName })
+            }
+            student={values.student}
+            gapGroups={gapGroups}
+            undecidedFamily={undecided && familyNameOf(undecided)}
+            sibling={!!sibling}
+            pending={action.pending}
+          />
+        </div>
+
+        <DuplicateDialog
+          duplicates={duplicates}
+          pending={action.pending}
+          onBack={() => setDuplicates(null)}
+          onConfirm={() => submit(true)}
+        />
+      </fieldset>
+    </form>
   );
 }
 
@@ -699,9 +595,6 @@ function defaultEstablishment(
   return establishments.length === 1 ? establishments[0].id : '';
 }
 
-/** Left-to-right isolate (LRI…PDI) for a number inside a translated sentence (design §4 notes). */
-const ltr = (value: string) => `\u2066${value}\u2069`;
-
 async function lookup(phone: string): Promise<Lookup> {
   try {
     const res = await fetch('/bff/family-lookups', {
@@ -711,12 +604,12 @@ async function lookup(phone: string): Promise<Lookup> {
     });
     if (res.status === 429) return { phone, status: 'rateLimited' };
     if (res.status === 401) return { phone, status: 'sessionExpired' };
-    if (!res.ok) return { phone, status: 'none' };
+    if (!res.ok) return { phone, status: 'failed' };
     const body = (await res.json()) as { found: boolean; family?: FamilyLookupFamily | null };
     return body.found && body.family
       ? { phone, status: 'known', family: body.family }
       : { phone, status: 'none' };
   } catch {
-    return { phone, status: 'none' };
+    return { phone, status: 'failed' };
   }
 }

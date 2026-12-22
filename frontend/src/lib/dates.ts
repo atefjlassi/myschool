@@ -61,6 +61,12 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((plainDateUtc(to).getTime() - plainDateUtc(from).getTime()) / 86_400_000);
 }
 
+/** Completed years on `today` (plain dates); a 29 February birthday counts from 1 March. */
+export function ageOn(birthDate: string, today: string): number {
+  const years = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
+  return Math.max(0, today.slice(5) < birthDate.slice(5) ? years - 1 : years);
+}
+
 /** Adds days to a plain date. */
 export function addDays(value: string, days: number): string {
   const d = plainDateUtc(value);

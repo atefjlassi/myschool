@@ -3,6 +3,7 @@ import {
   CheckCircle2Icon,
   CheckIcon,
   LockIcon,
+  PhoneIcon,
   StarIcon,
   TriangleAlertIcon,
 } from 'lucide-react';
@@ -60,12 +61,13 @@ export function PersonName({
         )}
       </span>
       {other && (
+        // Start-aligned line, isolated run: an Arabic name sits under the start of the French one.
         <span
-          {...scriptAttrs(other.script)}
+          lang={other.script}
           className={cn('text-start', context === 'table' ? 'meta-line' : 'meta-line-lg')}
           data-testid="name-other"
         >
-          {other.text}
+          <bdi {...scriptAttrs(other.script)}>{other.text}</bdi>
         </span>
       )}
     </span>
@@ -82,6 +84,24 @@ export function PhoneText({ phone, link = false }: { phone?: string | null; link
     </a>
   ) : (
     <span className="tabular-nums">{text}</span>
+  );
+}
+
+/** Call button of a guardian: the number is the label, 44px high for phones. */
+export function CallLink({ phone }: { phone?: string | null }) {
+  const t = useTranslations('students');
+  if (!phone) return null;
+  return (
+    <a
+      href={`tel:${phone}`}
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-50 px-3.5 text-sm font-medium text-brand-600 outline-none hover:bg-brand-100 focus-visible:shadow-focus-ring dark:bg-brand-500/12 dark:text-brand-400"
+    >
+      <PhoneIcon aria-hidden className="size-4 shrink-0" />
+      <span className="sr-only">{t('common.call')} </span>
+      <bdi dir="ltr" className="whitespace-nowrap tabular-nums">
+        {formatPhone(phone)}
+      </bdi>
+    </a>
   );
 }
 

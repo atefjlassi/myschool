@@ -213,7 +213,9 @@ describe.each(['fr', 'ar'] as const)('required fields (%s)', (locale) => {
       />,
       locale,
     );
-    await userEvent.setup().click(screen.getByTestId('guardian-edit'));
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('guardian-menu'));
+    await user.click(await screen.findByTestId('guardian-edit'));
     const dialog = await screen.findByTestId('guardian-dialog');
     expect(within(dialog).getByTestId('required-legend')).toHaveTextContent(legend);
     expect(within(dialog).getByTestId('gd-phone')).toHaveAttribute('aria-required', 'true');
@@ -225,6 +227,7 @@ describe.each(['fr', 'ar'] as const)('record header and tabs (%s)', (locale) => 
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student({ ...AR_STUDENT, allowedActions: ['VIEW_HISTORY'] })}
         showEstablishment={false}
         otherEstablishments={[]}
@@ -248,6 +251,7 @@ describe.each(['fr', 'ar'] as const)('record header and tabs (%s)', (locale) => 
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student({ allowedActions: ['VIEW_HISTORY'] })}
         showEstablishment={false}
         otherEstablishments={[]}
@@ -308,6 +312,9 @@ describe.each(['fr', 'ar'] as const)('PersonName secondary line (%s)', (locale) 
     expect(inCard).toHaveClass('meta-line-lg');
     expect(inTable).not.toHaveClass('text-gray-500');
     expect(inTable).toHaveAttribute('lang', locale === 'fr' ? 'ar' : 'fr');
+    // The line follows the page's direction; only the text run has its own.
+    expect(inTable).not.toHaveAttribute('dir');
+    expect(inTable.querySelector('bdi')).toHaveAttribute('dir', locale === 'fr' ? 'rtl' : 'ltr');
   });
 });
 

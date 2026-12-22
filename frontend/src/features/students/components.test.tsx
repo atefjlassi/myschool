@@ -168,7 +168,13 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
       locale,
     );
 
-  it('tab order: phone → relationship → FR names → AR names → e-mail → primary radio', async () => {
+  it('the fields are usable once hydrated (they are disabled in the server HTML)', () => {
+    render();
+    expect(screen.getByTestId('registration-fields')).toBeEnabled();
+    expect(screen.getByTestId('g0-phone')).toBeEnabled();
+  });
+
+  it('tab order: phone → relationship → FR names → AR names → e-mail → add a guardian', async () => {
     render();
     const user = userEvent.setup();
     screen.getByTestId('g0-phone').focus();
@@ -179,7 +185,7 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
       'g0-lastNameAr',
       'g0-firstNameAr',
       'g0-email',
-      'g0-primary',
+      'guardian-add',
     ];
     for (const id of order) {
       await user.tab();
@@ -191,17 +197,93 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
     expect(screen.getByTestId('g0-phone')).toHaveAttribute('dir', 'ltr');
   });
 
-  it('guardian 1 is primary; up to 4 guardians, then the limit note (AC-13)', async () => {
+  it('up to 4 guardians, then the limit note (AC-13); the first one cannot be removed', async () => {
     render();
     const user = userEvent.setup();
-    expect(screen.getByTestId('g0-primary')).toBeChecked();
     for (let i = 0; i < 3; i++) await user.click(screen.getByTestId('guardian-add'));
     expect(screen.getByTestId('guardian-card-3')).toBeInTheDocument();
     expect(screen.queryByTestId('guardian-add')).not.toBeInTheDocument();
     expect(screen.getByTestId('guardian-limit')).toBeInTheDocument();
-    await user.click(screen.getByTestId('g2-primary'));
-    expect(screen.getByTestId('g2-primary')).toBeChecked();
-    expect(screen.getByTestId('g0-primary')).not.toBeChecked();
+    expect(screen.queryByTestId('g0-remove')).not.toBeInTheDocument();
+    expect(screen.getByTestId('g3-remove')).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('the first guardian is sent as the main one', async () => {
+    const register = vi.fn(async () => ({ ok: false as const, code: 'server.error' }));
+    render({ actions: { register, addToFamily: vi.fn() } as never });
+    await userEvent.click(screen.getByTestId('registration-save'));
+    await waitFor(() => expect(register).toHaveBeenCalledOnce());
+    expect(register).toHaveBeenCalledWith(
+      expect.objectContaining({ values: expect.objectContaining({ primaryIndex: 0 }) }),
+    );
+  });
+
+  it('summary: the new family and the student as they are typed', async () => {
+    render();
+    const user = userEvent.setup();
+    const summary = screen.getByTestId('registration-summary');
+    await user.type(screen.getByTestId('g0-lastNameFr'), 'Zouari');
+    await user.type(screen.getByTestId('s-firstNameFr'), 'Lina');
+    expect(summary).toHaveTextContent(
+      locale === 'fr' ? 'Famille Zouari (nouvelle)' : 'عائلة Zouari (جديدة)',
+    );
+    expect(summary).toHaveTextContent('Lina');
+    expect(within(summary).getByTestId('incomplete-callout')).toBeInTheDocument();
+  });
+
+  it('unknown phone: announced as free', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ found: false })),
+    );
+    render();
+    await userEvent.type(screen.getByTestId('g0-phone'), '24 118 602');
+    await waitFor(
+      () =>
+        expect(screen.getByTestId('g0-lookup-status')).toHaveTextContent(
+          locale === 'fr' ? 'Numéro libre' : 'رقم غير مستعمل',
+        ),
+      { timeout: 3000 },
+    );
+  });
+
+  it('failed lookup: never announced as free', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    render();
+    await userEvent.type(screen.getByTestId('g0-phone'), '24 118 602');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByTestId('g0-lookup-status')).toBeEmptyDOMElement());
+    expect(screen.getByTestId('registration-save')).toBeEnabled();
+  });
+
+  it('known family: saving waits for the answer (AC-8, AC-9)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ found: true, family: knownFamily() })),
+    );
+    render();
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('g0-phone'), '20 000 101');
+    const callout = await screen.findByTestId('known-phone', {}, { timeout: 3000 });
+    const save = screen.getByTestId('registration-save');
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(
+      locale === 'fr' ? /rejoint la Famille Ben Salah/ : /عائلة بن صالح/,
+    );
+    await user.click(within(callout).getByTestId('known-phone-not-this'));
+    expect(save).toBeEnabled();
+  });
+
+  it('matricule: automatic, or typed by an owner or director; the focus follows', async () => {
+    render({ canSetMatricule: true, nextMatricule: '00013' });
+    const user = userEvent.setup();
+    expect(screen.getByTestId('s-matricule-auto')).toHaveTextContent('00013');
+    await user.click(screen.getByTestId('s-matricule-manual'));
+    await waitFor(() => expect(screen.getByTestId('s-matricule')).toHaveFocus());
+    await user.click(screen.getByTestId('s-matricule-automatic'));
+    await waitFor(() => expect(screen.getByTestId('s-matricule-manual')).toHaveFocus());
   });
 
   it('live incomplete callout once a name is typed, never blocking (AC-6)', async () => {
@@ -305,11 +387,27 @@ describe.each(['fr', 'ar'] as const)('KnownPhoneCallout / DuplicateDialog (%s)',
   });
 });
 
+function renderDetail(detail: StudentDetail, locale: 'fr' | 'ar') {
+  return renderWithIntl(
+    <StudentDetailView
+      tenantId={TENANT}
+      today="2026-12-22"
+      student={detail}
+      showEstablishment={false}
+      otherEstablishments={[]}
+      tab="file"
+      actions={studentActions as never}
+    />,
+    locale,
+  );
+}
+
 describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (locale) => {
   it('buttons come from allowedActions; incomplete callout offers "Compléter"', async () => {
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student()}
         showEstablishment={false}
         otherEstablishments={[]}
@@ -351,6 +449,7 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
           </button>
           <StudentDetailView
             tenantId={TENANT}
+            today="2026-12-22"
             student={student({ version })}
             showEstablishment={false}
             otherEstablishments={[]}
@@ -377,6 +476,7 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student({ allowedActions: [] })}
         showEstablishment={false}
         otherEstablishments={[]}
@@ -392,10 +492,11 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
     expect(screen.queryByTestId('incomplete-complete')).not.toBeInTheDocument();
   });
 
-  it('archived banner with restore for OWNER/DIRECTOR (AC-22)', () => {
+  it('archived banner, restore for OWNER/DIRECTOR (AC-22)', async () => {
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student({
           status: 'ARCHIVED',
           archivedOn: '2026-11-15',
@@ -411,8 +512,72 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
     );
     const banner = screen.getByTestId('archived-banner');
     expect(banner).toHaveTextContent(locale === 'fr' ? '15 novembre 2026' : '2026');
-    expect(within(banner).getByTestId('banner-restore')).toBeInTheDocument();
     expect(screen.getByTestId('tab-history')).toBeInTheDocument();
+    // Restore is the main action; editing stays possible from the menu.
+    expect(screen.getByTestId('student-restore')).toBeInTheDocument();
+    expect(screen.queryByTestId('student-edit')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('student-more'));
+    expect(await screen.findByTestId('action-edit')).toBeInTheDocument();
+    expect(screen.queryByTestId('action-restore')).not.toBeInTheDocument();
+  });
+
+  it('key facts under the name: age (12th birthday is tomorrow), matricule, establishment', () => {
+    renderDetail(student({ birthDate: '2014-12-23' }), locale);
+    const facts = screen.getByTestId('student-facts');
+    expect(within(facts).getByTestId('fact-age')).toHaveTextContent(
+      locale === 'fr' ? /^11 ans$/ : /^11 سنة$/,
+    );
+    expect(within(facts).getByTestId('fact-matricule')).toHaveTextContent('00001');
+    expect(within(facts).getByTestId('fact-establishment')).toHaveTextContent(
+      locale === 'fr' ? E1.nameFr : E1.nameAr,
+    );
+  });
+
+  it('no birth date: the age is flagged as not provided', () => {
+    renderDetail(student({ birthDate: null, documentGaps: ['BIRTH_DATE'] }), locale);
+    expect(within(screen.getByTestId('fact-age')).getByTestId('not-provided')).toBeInTheDocument();
+  });
+
+  it('the warning says what is missing', () => {
+    renderDetail(student({ documentGaps: ['NAME_AR', 'BIRTH_DATE'] }), locale);
+    const callout = screen.getByTestId('incomplete-callout');
+    expect(callout).toHaveTextContent(
+      locale === 'fr'
+        ? 'Nom arabe manquant. Date de naissance manquante.'
+        : 'لم يُدخَل الاسم بالعربية. لم يُدخَل تاريخ الولادة.',
+    );
+  });
+
+  it('family first: each guardian with a phone has a call link; without a phone, none', () => {
+    const base = student();
+    const [father] = base.family.guardians;
+    const mother = {
+      ...father,
+      id: '0193b1c2-7a00-7000-8000-000000000b02',
+      firstNameFr: 'Leïla',
+      relationship: 'MOTHER' as const,
+      phone: null,
+      primary: false,
+    };
+    renderDetail(student({ family: { ...base.family, guardians: [father, mother] } }), locale);
+    const calls = within(screen.getByTestId('family-guardians')).getAllByRole('link');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toHaveAttribute('href', 'tel:+21620000101');
+    expect(calls[0]).toHaveAccessibleName(/\+216 20 000 101/);
+    const family = screen.getByTestId('family-card');
+    const identity = screen.getByTestId('identity-card');
+    expect(family.compareDocumentPosition(identity)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('identity: French and Arabic names side by side in one table', () => {
+    renderDetail(student(), locale);
+    const table = within(screen.getByTestId('identity-card')).getByRole('table');
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(2);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('Ben Salah');
+    expect(within(rows[0]).getByText('Ben Salah')).toHaveAttribute('lang', 'fr');
+    expect(within(rows[1]).getByTestId('not-provided')).toBeInTheDocument(); // no Arabic name
   });
 });
 
@@ -451,7 +616,12 @@ describe.each(['fr', 'ar'] as const)('FamilyDetailView (%s, design §3.7)', (loc
     ...overrides,
   });
 
-  it('primary has no make-primary/remove; no phone → disabled with its reason (AC-14)', () => {
+  const openMenu = async (row: HTMLElement) => {
+    await userEvent.click(within(row).getByTestId('guardian-menu'));
+    return screen.findByRole('menu');
+  };
+
+  it('refused actions stay in the menu with their reason (AC-14, AC-15)', async () => {
     renderWithIntl(
       <FamilyDetailView
         tenantId={TENANT}
@@ -463,10 +633,24 @@ describe.each(['fr', 'ar'] as const)('FamilyDetailView (%s, design §3.7)', (loc
       locale,
     );
     const rows = screen.getAllByTestId('guardian-row');
-    expect(within(rows[0]).queryByTestId('guardian-make-primary')).not.toBeInTheDocument();
-    expect(within(rows[0]).queryByTestId('guardian-remove')).not.toBeInTheDocument();
-    expect(within(rows[1]).getByTestId('guardian-make-primary')).toBeDisabled();
-    expect(within(rows[1]).getByTestId('guardian-remove')).toBeEnabled();
+    // Primary guardian: cannot be removed while primary.
+    let menu = await openMenu(rows[0]);
+    expect(within(menu).queryByTestId('guardian-make-primary')).not.toBeInTheDocument();
+    const remove = within(menu).getByTestId('guardian-remove');
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).toHaveTextContent(locale === 'fr' ? 'ne peut pas être retiré' : 'لا يمكن حذف');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+    // Other guardian without a phone: cannot become primary, can be removed.
+    menu = await openMenu(rows[1]);
+    const makePrimary = within(menu).getByTestId('guardian-make-primary');
+    expect(makePrimary).toHaveAttribute('aria-disabled', 'true');
+    expect(makePrimary).toHaveTextContent(locale === 'fr' ? 'un téléphone' : 'رقم هاتف');
+    expect(within(menu).getByTestId('guardian-remove')).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(screen.queryByTestId('family-delete')).not.toBeInTheDocument();
   });
 
@@ -502,7 +686,49 @@ describe.each(['fr', 'ar'] as const)('FamilyDetailView (%s, design §3.7)', (loc
     );
     expect(screen.getByTestId('badge-read-only')).toBeInTheDocument();
     expect(screen.queryByTestId('guardian-add')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('guardian-edit')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('guardian-menu')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('address-edit')).not.toBeInTheDocument();
+  });
+
+  it('header: name in the other script, active children, main phone, establishments', () => {
+    renderWithIntl(
+      <FamilyDetailView
+        tenantId={TENANT}
+        family={family()}
+        showEstablishment
+        tab="file"
+        actions={{} as never}
+      />,
+      locale,
+    );
+    const subtitle = screen.getByTestId('family-subtitle');
+    expect(subtitle).toHaveTextContent(locale === 'fr' ? 'عائلة بن صالح' : 'Famille Ben Salah');
+    expect(subtitle.querySelector('bdi')).toHaveAttribute('dir', locale === 'fr' ? 'rtl' : 'ltr');
+    expect(screen.getByTestId('fact-children')).toHaveTextContent('1');
+    expect(screen.getByTestId('fact-phone')).toHaveTextContent('+216 20 000 101');
+    const places = screen.getByTestId('fact-establishments');
+    expect(places).toHaveTextContent(locale === 'fr' ? E1.nameFr : E1.nameAr);
+    expect(places).toHaveTextContent(locale === 'fr' ? E2.nameFr : E2.nameAr);
+  });
+
+  it('children: a link in scope, plain text for another establishment (AC-28)', () => {
+    renderWithIntl(
+      <FamilyDetailView
+        tenantId={TENANT}
+        family={family()}
+        showEstablishment={false}
+        tab="file"
+        actions={{} as never}
+      />,
+      locale,
+    );
+    expect(within(screen.getByTestId('child-in-scope')).getByRole('link')).toHaveAttribute(
+      'href',
+      '/students/0193b1c2-7a00-7000-8000-000000000c01',
+    );
+    const other = screen.getByTestId('child-out-of-scope');
+    expect(within(other).queryByRole('link')).not.toBeInTheDocument();
+    expect(other).toHaveTextContent(locale === 'fr' ? E2.nameFr : E2.nameAr);
   });
 
   it('a family without student: note and delete for the OWNER (AC-23)', () => {

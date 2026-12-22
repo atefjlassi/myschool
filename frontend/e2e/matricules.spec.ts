@@ -21,7 +21,7 @@ test('AC-27: the owner sets a prefix; the next registration uses it', async ({ p
   await expect(page.getByTestId('matricules-saved')).toBeVisible();
 
   await page.goto('/fr/students/new');
-  await expect(page.getByTestId('s-matricule-auto').locator('..')).toContainText('OL-000015');
+  await expect(page.getByTestId('s-matricule-auto')).toContainText('OL-000015');
   await fillGuardian(page, 0, {
     phone: '55 999 000',
     relationship: 'MOTHER',

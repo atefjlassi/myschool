@@ -5,6 +5,7 @@ import {
   DIRECTOR_E1,
   FAMILY_BEN_SALAH,
   MALEK,
+  openDialog,
   openMore,
   OWNER,
   SECRETARY_E1,
@@ -21,7 +22,7 @@ test('AC-21: edit completes the Arabic names; a stale version offers "Recharger"
 }) => {
   await login(page, SECRETARY_E1, `/fr/students/${YASSINE}`);
   await expect(page.getByTestId('student-title')).toHaveText('Yassine Ben Salah');
-  await page.getByTestId('student-edit').click();
+  await openDialog(page, 'student-edit', 'edit-dialog');
   const dialog = page.getByTestId('edit-dialog');
   // SECRETARY: the matricule is read-only in the dialog.
   await expect(dialog.getByTestId('e-matricule')).toHaveCount(0);
@@ -62,7 +63,7 @@ test('AC-22: a secretary archives; only a director restores', async ({ page, bro
   await expect(page.getByTestId('archived-banner')).toContainText(
     'Élève archivé le 15 novembre 2026. Motif : Transfert vers une autre école.',
   );
-  await expect(page.getByTestId('banner-restore')).toHaveCount(0); // SECRETARY cannot restore
+  await expect(page.getByTestId('student-restore')).toHaveCount(0); // SECRETARY cannot restore
 
   // Gone from the default list, found with the archived filter.
   await page.goto('/fr/students?q=Yassine');
@@ -73,7 +74,7 @@ test('AC-22: a secretary archives; only a director restores', async ({ page, bro
 
   const director = await browser.newPage();
   await login(director, DIRECTOR_E1, `/fr/students/${YASSINE}`);
-  await director.getByTestId('banner-restore').click();
+  await openDialog(director, 'student-restore', 'restore-dialog');
   await director.getByTestId('restore-dialog-confirm').click();
   await expect(director.getByTestId('done-status')).toHaveText(
     'Élève restauré : il est de nouveau actif.',
@@ -144,7 +145,7 @@ test('AC-24: the owner changes the establishment; AC-33: Historique with former 
   await page.getByTestId('est-new').selectOption({ label: 'Lycée Les Oliviers' });
   await page.getByTestId('establishment-confirm').click();
   await expect(page.getByTestId('done-status')).toHaveText('Établissement modifié.');
-  await expect(page.getByTestId('identity-card')).toContainText('Lycée Les Oliviers');
+  await expect(page.getByTestId('fact-establishment')).toHaveText('Lycée Les Oliviers');
 });
 
 test('AR: student detail in Arabic, archived banner and history labels', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login, stub } from './helpers';
-import { DIRECTOR_E1, FAMILY_BEN_SALAH, SECRETARY_E1 } from './students-helpers';
+import { DIRECTOR_E1, FAMILY_BEN_SALAH, openDialog, SECRETARY_E1 } from './students-helpers';
 
 // F-102 families and guardians (design §3.2, §3.7, AC-13…AC-16, AC-20) on the stub.
 test.beforeEach(async () => {
@@ -30,7 +30,7 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
   await expect(card).toContainText('Tuteurs (2/4)');
 
   // AC-16: a phone used by another family's guardian.
-  await page.getByTestId('guardian-add').click();
+  await openDialog(page, 'guardian-add', 'guardian-dialog');
   let dialog = page.getByTestId('guardian-dialog');
   await dialog.getByTestId('gd-phone').fill('20 000 103');
   await dialog.getByTestId('gd-relationship').selectOption('GRANDPARENT');
@@ -47,8 +47,12 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
 
   // The new guardian has no phone: "Rendre principal" is disabled with its reason (AC-14).
   const habib = page.getByTestId('guardian-row').filter({ hasText: 'Habib' });
-  await expect(habib.getByTestId('guardian-make-primary')).toBeDisabled();
-  await expect(habib).toContainText("Ajoutez d'abord un téléphone à ce tuteur");
+  await habib.getByTestId('guardian-menu').click();
+  const makePrimary = page.getByTestId('guardian-make-primary');
+  await expect(makePrimary).toHaveAttribute('aria-disabled', 'true');
+  await expect(makePrimary).toContainText("Ajoutez d'abord un téléphone à ce tuteur");
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   await page.getByTestId('guardian-add').click();
   dialog = page.getByTestId('guardian-dialog');
@@ -62,7 +66,8 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
 
   // Make the mother primary; the father loses the flag.
   const amel = page.getByTestId('guardian-row').filter({ hasText: 'Amel' });
-  await amel.getByTestId('guardian-make-primary').click();
+  await amel.getByTestId('guardian-menu').click();
+  await page.getByTestId('guardian-make-primary').click();
   await expect(page.getByTestId('primary-dialog')).toContainText(
     'Mohamed Ben Salah reste tuteur de la famille.',
   );
@@ -71,14 +76,15 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
   await expect(amel.getByTestId('badge-primary')).toBeVisible();
 
   // Remove Habib (AC-15).
-  await habib.getByTestId('guardian-remove').click();
+  await habib.getByTestId('guardian-menu').click();
+  await page.getByTestId('guardian-remove').click();
   await page.getByTestId('remove-dialog-confirm').click();
   await expect(card).toContainText('Tuteurs (3/4)');
 });
 
 test('household address: 300 characters at most, then saved', async ({ page }) => {
   await login(page, DIRECTOR_E1, `/fr/families/${FAMILY_BEN_SALAH}`);
-  await page.getByTestId('address-edit').click();
+  await openDialog(page, 'address-edit', 'family-address-input');
   const input = page.getByTestId('family-address-input');
   await input.fill('x'.repeat(301));
   await page.getByTestId('address-save').click();

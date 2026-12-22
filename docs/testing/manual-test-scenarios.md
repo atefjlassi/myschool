@@ -379,10 +379,10 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | "Nouvelle inscription" | One page: Tuteurs (Tuteur 1, phone first), Adresse du foyer, Élève; Matricule "Automatique (prochain : 00013)" selected; "* champ obligatoire" under the title, Tuteur 1's Téléphone and Lien de parenté marked `*`, E-mail/Adresse/Date de naissance/Sexe "(facultatif)" |
-| 2 | Tab through Tuteur 1 | Order: Téléphone → Lien de parenté → Nom/Prénom (français) → Nom/Prénom (arabe) → E-mail → Tuteur principal |
-| 3 | Leave Tuteur 1's phone empty, type a name in Arabic letters in "Nom (français)", type only "Nom" of the student, "Enregistrer l'inscription" | Red summary takes focus: "Tuteur 1 · Téléphone : Le tuteur principal doit avoir un téléphone.", the Latin-letters error, "Saisissez aussi le prénom."; typed values kept |
-| 4 | Fix: phone `55 123 456`, Mère, names FR only; "Ajouter un tuteur": Père, no phone, names FR; student names FR only, no birth date | Amber "Fiche incomplète pour les documents officiels" lists the missing Arabic names, birth date and sex, "Vous pouvez enregistrer maintenant…" |
+| 1 | "Nouvelle inscription" | One page: "1. Tuteur principal" (phone first), "2. Élève", "3. Adresse du foyer", and "Récapitulatif" beside them with the save button (it stays in view when scrolling); Matricule "Automatique (prochain : 00013)" with "Saisir un matricule"; "* champ obligatoire" under the title, Téléphone and Lien de parenté marked `*`, E-mail/Adresse/Date de naissance/Sexe "(facultatif)" |
+| 2 | Tab through the main guardian | Order: Téléphone → Lien de parenté → Nom/Prénom (français) → Nom/Prénom (arabe) → E-mail → Ajouter un autre tuteur |
+| 3 | Leave the main guardian's phone empty, type a name in Arabic letters in "Nom (français)", type only "Nom" of the student, "Enregistrer l'inscription" | Red summary takes focus: "Tuteur principal · Téléphone : Le tuteur principal doit avoir un téléphone.", the Latin-letters error, "Saisissez aussi le prénom."; typed values kept |
+| 4 | Fix: phone `55 123 456`, Mère, names FR only; "Ajouter un autre tuteur": Père, no phone, names FR; student names FR only, no birth date | Green "Numéro libre : une nouvelle famille sera créée."; the summary shows the new family and the student; in it, amber "Fiche incomplète pour les documents officiels" lists the missing Arabic names, birth date and sex, "Vous pouvez enregistrer maintenant…" |
 | 5 | Enregistrer | Lands on the student: green "Inscription enregistrée. Matricule attribué : 00013."; family card shows both guardians, the mother with "Tuteur principal" and `+216 55 123 456` |
 | 6 | Reload the form page in another tab after typing, then reload | Typed values survive a reload (draft); they are gone after a successful save and after logout |
 
@@ -393,7 +393,7 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Nouvelle inscription, Tuteur 1 phone `20 000 101` | "Vérification du numéro…", then "Ce numéro appartient à la Famille Ben Salah" with Yassine `00001` and Mariem `00002` |
+| 1 | Nouvelle inscription, phone `20 000 101` | "Vérification du numéro…", then "Ce numéro appartient à la Famille Ben Salah" with Yassine `00001` and Mariem `00002`; the save button is disabled until you choose, and the summary says so |
 | 2 | "Ce n'est pas cette famille" | Amber "Un numéro ne peut appartenir qu'à un seul tuteur…", focus back on the phone; saving with this number → "Ce numéro est déjà utilisé par un autre tuteur." on the phone, nothing created |
 | 3 | Retype the phone, "Ajouter l'élève à cette famille" | Title "Nouvel élève dans la Famille Ben Salah"; guardians read-only; student fields kept; button "Enregistrer l'élève" |
 | 4 | Student "Ben Salah" / "Yassine", birth date 14/03/2016, Enregistrer | Dialog "Doublon possible" listing `00001` with "Ouvrir sa fiche"; focus on "Revenir au formulaire" |
@@ -407,12 +407,25 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Open Adam Mansouri (`00006`) → "Compléter" in the amber callout | Edit dialog; type the Arabic names; save → "Modifications enregistrées.", the callout lists only what is still missing |
+| 1 | Open Adam Mansouri (`00006`) → "Compléter" in the amber callout | Edit dialog; type the Arabic names; save → "Modifications enregistrées.", the callout names only what is still missing |
 | 2 | Open the same file in a second tab, edit and save there; in the first tab edit and save | Red "Ces données ont été modifiées entre-temps…" and "Recharger" |
 | 3 | "Autres actions" → Archiver; set a date in the future | "La date ne peut pas être dans le futur." |
-| 4 | Today's date, motif "Départ" | Gray banner "Élève archivé le … Motif : Départ." with "Restaurer"; not in the default list any more |
+| 4 | Today's date, motif "Départ" | Gray banner "Élève archivé le … Motif : Départ."; "Restaurer" is the main button and "Modifier" moved into "Autres actions"; not in the default list any more |
 | 5 | "Restaurer" → confirm | "Élève restauré : il est de nouveau actif." |
 | 6 | Register a throw-away student, then "Supprimer" → confirm | Back on the list with "Fiche supprimée."; its matricule is never given again (next registration gets the following number) |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-04b — Student page layout
+**Covers:** AC-21, UI redesign (`docs/design/ui-redesign/`) · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open Yassine Ben Salah (`00001`) | Name in both scripts, then age, matricule and establishment; the family comes before the identity |
+| 2 | Look at "Tuteurs" | Each guardian with a phone has a blue button with the number (a call link); no button without a phone |
+| 3 | Look at "Identité" | Last and first names in one table, French and Arabic side by side; birth date, gender and remarks below |
+| 4 | Open a student without a birth date | Age and birth date say "Non renseigné"; the amber callout says "Date de naissance manquante." |
+| 5 | Same page in العربية, then at 375 px | Right-to-left; on the narrow screen one column, buttons across the width, nothing cut off |
 
 **Result:** ☐ pass ☐ fail —
 
@@ -434,11 +447,12 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 | # | Action | Expected result |
 |---|---|---|
 | 1 | Familles → search `Trabelsi` | One row: Famille Ben Salah, Mohamed Ben Salah (Père), `+216 20 000 101`, Enfants actifs 2 |
-| 2 | Open → "Ajouter un tuteur" with phone `20 000 103` | "Ce numéro est déjà utilisé par un autre tuteur." (no family name revealed) |
-| 3 | Same with no phone, then add a 4th guardian | "Tuteurs (4/4)"; "Ajouter un tuteur" disabled with "Cette famille a déjà 4 tuteurs, le maximum…" |
-| 4 | Guardian without phone | "Rendre principal" disabled with "Ajoutez d'abord un téléphone à ce tuteur…" |
-| 5 | Amel Trabelsi → "Rendre principal" → confirm | Title becomes "Famille Trabelsi"; Mohamed stays a guardian |
-| 6 | Remove a non-primary guardian; edit the household address with 301 characters, then a short one | Removed; "300 caractères au plus."; then saved |
+| 2 | Open it | Name in both scripts; active children, main phone and establishments below; a call button per guardian with a phone; one card per child, the arrow opens the student |
+| 3 | "Ajouter un tuteur" with phone `20 000 103` | "Ce numéro est déjà utilisé par un autre tuteur." (no family name revealed) |
+| 4 | Same with no phone, then add a 4th guardian | "Tuteurs (4/4)"; "Ajouter un tuteur" disabled with "Cette famille a déjà 4 tuteurs, le maximum…" |
+| 5 | "…" menu of the guardian without phone, then of the main guardian | "Rendre principal" greyed out with "Ajoutez d'abord un téléphone à ce tuteur…"; "Retirer" greyed out with "Le tuteur principal ne peut pas être retiré…" |
+| 6 | Amel Trabelsi → "…" → "Rendre principal" → confirm | Title becomes "Famille Trabelsi"; Mohamed stays a guardian |
+| 7 | Remove a non-primary guardian ("…" → "Retirer"); edit the household address with 301 characters, then a short one | Removed; "300 caractères au plus."; then saved |
 
 **Result:** ☐ pass ☐ fail —
 
