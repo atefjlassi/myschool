@@ -34,8 +34,9 @@ export function IncompleteCallout({
               ? 'warn.birthDate'
               : 'warn.gender',
       );
-      return g.who === 'student'
-        ? t('warn.student', { msg })
+      if (g.who === 'student') return t('warn.student', { msg });
+      return g.who.guardian === 1
+        ? t('warn.primary', { msg })
         : t('warn.guardian', { n: g.who.guardian, msg });
     }),
   );

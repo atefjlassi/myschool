@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login, stub } from './helpers';
-import { DIRECTOR_E1, FAMILY_BEN_SALAH, SECRETARY_E1 } from './students-helpers';
+import { DIRECTOR_E1, FAMILY_BEN_SALAH, openDialog, SECRETARY_E1 } from './students-helpers';
 
 // F-102 families and guardians (design §3.2, §3.7, AC-13…AC-16, AC-20) on the stub.
 test.beforeEach(async () => {
@@ -30,7 +30,7 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
   await expect(card).toContainText('Tuteurs (2/4)');
 
   // AC-16: a phone used by another family's guardian.
-  await page.getByTestId('guardian-add').click();
+  await openDialog(page, 'guardian-add', 'guardian-dialog');
   let dialog = page.getByTestId('guardian-dialog');
   await dialog.getByTestId('gd-phone').fill('20 000 103');
   await dialog.getByTestId('gd-relationship').selectOption('GRANDPARENT');
@@ -84,7 +84,7 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
 
 test('household address: 300 characters at most, then saved', async ({ page }) => {
   await login(page, DIRECTOR_E1, `/fr/families/${FAMILY_BEN_SALAH}`);
-  await page.getByTestId('address-edit').click();
+  await openDialog(page, 'address-edit', 'family-address-input');
   const input = page.getByTestId('family-address-input');
   await input.fill('x'.repeat(301));
   await page.getByTestId('address-save').click();

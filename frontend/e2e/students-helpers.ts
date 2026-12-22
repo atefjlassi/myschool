@@ -61,6 +61,15 @@ export async function studentIdOf(page: Page): Promise<string> {
   return STUDENT_URL.exec(page.url())![1];
 }
 
+/** Opens a dialog with its button; a click that lands before hydration does nothing: retry. */
+export async function openDialog(page: Page, button: string, content: string) {
+  const target = page.getByTestId(content);
+  await expect(async () => {
+    if (!(await target.isVisible())) await page.getByTestId(button).click({ timeout: 1_000 });
+    await expect(target).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+}
+
 /** Opens the "Autres actions" menu (retries until hydrated). */
 export async function openMore(page: Page, item: string) {
   await expect(async () => {

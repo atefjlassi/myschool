@@ -5,6 +5,7 @@ import {
   DIRECTOR_E1,
   FAMILY_BEN_SALAH,
   MALEK,
+  openDialog,
   openMore,
   OWNER,
   SECRETARY_E1,
@@ -21,7 +22,7 @@ test('AC-21: edit completes the Arabic names; a stale version offers "Recharger"
 }) => {
   await login(page, SECRETARY_E1, `/fr/students/${YASSINE}`);
   await expect(page.getByTestId('student-title')).toHaveText('Yassine Ben Salah');
-  await page.getByTestId('student-edit').click();
+  await openDialog(page, 'student-edit', 'edit-dialog');
   const dialog = page.getByTestId('edit-dialog');
   // SECRETARY: the matricule is read-only in the dialog.
   await expect(dialog.getByTestId('e-matricule')).toHaveCount(0);
@@ -73,7 +74,7 @@ test('AC-22: a secretary archives; only a director restores', async ({ page, bro
 
   const director = await browser.newPage();
   await login(director, DIRECTOR_E1, `/fr/students/${YASSINE}`);
-  await director.getByTestId('student-restore').click();
+  await openDialog(director, 'student-restore', 'restore-dialog');
   await director.getByTestId('restore-dialog-confirm').click();
   await expect(director.getByTestId('done-status')).toHaveText(
     'Élève restauré : il est de nouveau actif.',

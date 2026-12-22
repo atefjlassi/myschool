@@ -312,6 +312,9 @@ describe.each(['fr', 'ar'] as const)('PersonName secondary line (%s)', (locale) 
     expect(inCard).toHaveClass('meta-line-lg');
     expect(inTable).not.toHaveClass('text-gray-500');
     expect(inTable).toHaveAttribute('lang', locale === 'fr' ? 'ar' : 'fr');
+    // The line follows the page's direction; only the text run has its own.
+    expect(inTable).not.toHaveAttribute('dir');
+    expect(inTable.querySelector('bdi')).toHaveAttribute('dir', locale === 'fr' ? 'rtl' : 'ltr');
   });
 });
 

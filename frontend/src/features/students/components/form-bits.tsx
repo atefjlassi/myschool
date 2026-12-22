@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * Form helpers of F-102: field ids from API paths, field-specific error copy, the FR/AR name
- * pairs (design §3.3: FR pair then AR pair, AR inputs `dir="rtl" lang="ar"` whatever the UI
+ * pairs (one group per script: FR then AR, AR inputs `dir="rtl" lang="ar"` whatever the UI
  * language) and the error summary (design §6: `role="alert"`, takes focus, links to the fields).
  */
 export type NameValues = {
@@ -68,10 +68,10 @@ export function NamePairs({
       ? ({ dir: 'rtl', lang: 'ar' } as const)
       : ({ dir: 'ltr', lang: 'fr' } as const);
     return (
-      <div className="flex flex-col gap-2 rounded-xl bg-gray-50 p-3 dark:bg-white/3">
-        <span aria-hidden className="text-xs font-medium text-gray-500 dark:text-gray-400">
+      <fieldset className="min-w-0 rounded-xl border border-gray-200 px-3.5 pt-1.5 pb-3.5 dark:border-gray-800">
+        <legend className="px-1.5 text-xs font-medium text-gray-600 dark:text-gray-400">
           {ar ? t('reg.namesAr') : t('reg.namesFr')}
-        </span>
+        </legend>
         <div className="grid gap-3 min-[420px]:grid-cols-2">
           {(['lastName', 'firstName'] as const).map((part) => {
             const field = `${part}${script}` as keyof NameValues;
@@ -79,7 +79,7 @@ export function NamePairs({
               <FieldText
                 key={field}
                 id={`${idPrefix}-${field}`}
-                label={t(`f.${field}`)}
+                label={t(`detail.${part}`)}
                 value={values[field]}
                 onValueChange={(v) => onChange(field, v)}
                 error={errors[field]}
@@ -92,7 +92,7 @@ export function NamePairs({
             );
           })}
         </div>
-      </div>
+      </fieldset>
     );
   };
   return (

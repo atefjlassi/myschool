@@ -174,7 +174,7 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
     expect(screen.getByTestId('g0-phone')).toBeEnabled();
   });
 
-  it('tab order: phone → relationship → FR names → AR names → e-mail → primary radio', async () => {
+  it('tab order: phone → relationship → FR names → AR names → e-mail → add a guardian', async () => {
     render();
     const user = userEvent.setup();
     screen.getByTestId('g0-phone').focus();
@@ -185,7 +185,7 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
       'g0-lastNameAr',
       'g0-firstNameAr',
       'g0-email',
-      'g0-primary',
+      'guardian-add',
     ];
     for (const id of order) {
       await user.tab();
@@ -197,17 +197,93 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
     expect(screen.getByTestId('g0-phone')).toHaveAttribute('dir', 'ltr');
   });
 
-  it('guardian 1 is primary; up to 4 guardians, then the limit note (AC-13)', async () => {
+  it('up to 4 guardians, then the limit note (AC-13); the first one cannot be removed', async () => {
     render();
     const user = userEvent.setup();
-    expect(screen.getByTestId('g0-primary')).toBeChecked();
     for (let i = 0; i < 3; i++) await user.click(screen.getByTestId('guardian-add'));
     expect(screen.getByTestId('guardian-card-3')).toBeInTheDocument();
     expect(screen.queryByTestId('guardian-add')).not.toBeInTheDocument();
     expect(screen.getByTestId('guardian-limit')).toBeInTheDocument();
-    await user.click(screen.getByTestId('g2-primary'));
-    expect(screen.getByTestId('g2-primary')).toBeChecked();
-    expect(screen.getByTestId('g0-primary')).not.toBeChecked();
+    expect(screen.queryByTestId('g0-remove')).not.toBeInTheDocument();
+    expect(screen.getByTestId('g3-remove')).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('the first guardian is sent as the main one', async () => {
+    const register = vi.fn(async () => ({ ok: false as const, code: 'server.error' }));
+    render({ actions: { register, addToFamily: vi.fn() } as never });
+    await userEvent.click(screen.getByTestId('registration-save'));
+    await waitFor(() => expect(register).toHaveBeenCalledOnce());
+    expect(register).toHaveBeenCalledWith(
+      expect.objectContaining({ values: expect.objectContaining({ primaryIndex: 0 }) }),
+    );
+  });
+
+  it('summary: the new family and the student as they are typed', async () => {
+    render();
+    const user = userEvent.setup();
+    const summary = screen.getByTestId('registration-summary');
+    await user.type(screen.getByTestId('g0-lastNameFr'), 'Zouari');
+    await user.type(screen.getByTestId('s-firstNameFr'), 'Lina');
+    expect(summary).toHaveTextContent(
+      locale === 'fr' ? 'Famille Zouari (nouvelle)' : 'عائلة Zouari (جديدة)',
+    );
+    expect(summary).toHaveTextContent('Lina');
+    expect(within(summary).getByTestId('incomplete-callout')).toBeInTheDocument();
+  });
+
+  it('unknown phone: announced as free', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ found: false })),
+    );
+    render();
+    await userEvent.type(screen.getByTestId('g0-phone'), '24 118 602');
+    await waitFor(
+      () =>
+        expect(screen.getByTestId('g0-lookup-status')).toHaveTextContent(
+          locale === 'fr' ? 'Numéro libre' : 'رقم غير مستعمل',
+        ),
+      { timeout: 3000 },
+    );
+  });
+
+  it('failed lookup: never announced as free', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    render();
+    await userEvent.type(screen.getByTestId('g0-phone'), '24 118 602');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByTestId('g0-lookup-status')).toBeEmptyDOMElement());
+    expect(screen.getByTestId('registration-save')).toBeEnabled();
+  });
+
+  it('known family: saving waits for the answer (AC-8, AC-9)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ found: true, family: knownFamily() })),
+    );
+    render();
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('g0-phone'), '20 000 101');
+    const callout = await screen.findByTestId('known-phone', {}, { timeout: 3000 });
+    const save = screen.getByTestId('registration-save');
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(
+      locale === 'fr' ? /rejoint la Famille Ben Salah/ : /عائلة بن صالح/,
+    );
+    await user.click(within(callout).getByTestId('known-phone-not-this'));
+    expect(save).toBeEnabled();
+  });
+
+  it('matricule: automatic, or typed by an owner or director; the focus follows', async () => {
+    render({ canSetMatricule: true, nextMatricule: '00013' });
+    const user = userEvent.setup();
+    expect(screen.getByTestId('s-matricule-auto')).toHaveTextContent('00013');
+    await user.click(screen.getByTestId('s-matricule-manual'));
+    await waitFor(() => expect(screen.getByTestId('s-matricule')).toHaveFocus());
+    await user.click(screen.getByTestId('s-matricule-automatic'));
+    await waitFor(() => expect(screen.getByTestId('s-matricule-manual')).toHaveFocus());
   });
 
   it('live incomplete callout once a name is typed, never blocking (AC-6)', async () => {

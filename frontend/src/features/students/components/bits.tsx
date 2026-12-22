@@ -61,12 +61,13 @@ export function PersonName({
         )}
       </span>
       {other && (
+        // Start-aligned line, isolated run: an Arabic name sits under the start of the French one.
         <span
-          {...scriptAttrs(other.script)}
+          lang={other.script}
           className={cn('text-start', context === 'table' ? 'meta-line' : 'meta-line-lg')}
           data-testid="name-other"
         >
-          {other.text}
+          <bdi {...scriptAttrs(other.script)}>{other.text}</bdi>
         </span>
       )}
     </span>
