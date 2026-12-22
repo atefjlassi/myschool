@@ -4495,6 +4495,28 @@ components:
           allOf:
             - $ref: '#/components/schemas/EnrollmentClass'
 
+    WithCurrentEnrollment:
+      type: object
+      description: Part of the student schemas (F-103 AC-18).
+      properties:
+        currentEnrollment:
+          type: object
+          nullable: true
+          description: Null when not enrolled this year, or when the student is out of the caller's scope (AC-22).
+          allOf:
+            - $ref: '#/components/schemas/CurrentEnrollment'
+
+    WithPlacementInput:
+      type: object
+      description: Part of the registration of a student (F-103 AC-5).
+      properties:
+        enrollment:
+          type: object
+          nullable: true
+          description: Enrolls the student in the current year of the establishment.
+          allOf:
+            - $ref: '#/components/schemas/PlacementInput'
+
     EnrollmentPlacement:
       type: object
       required: [level, fromDate]
@@ -4837,13 +4859,10 @@ components:
     StudentListItem:
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
           required: [id, matricule, status, establishment, documentGaps, createdAt]
           properties:
-            currentEnrollment:
-              nullable: true
-              allOf:
-                - $ref: '#/components/schemas/CurrentEnrollment'
             id:
               type: string
               format: uuid
@@ -4942,14 +4961,10 @@ components:
         `matricule` and `status` are null).
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
           required: [inScope, establishment]
           properties:
-            currentEnrollment:
-              nullable: true
-              description: Null when `inScope` is false (F-103 AC-22).
-              allOf:
-                - $ref: '#/components/schemas/CurrentEnrollment'
             inScope:
               type: boolean
             id:
@@ -5025,14 +5040,11 @@ components:
     StudentDetail:
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
           required:
             [id, version, matricule, status, establishment, documentGaps, family, allowedActions, createdAt, updatedAt]
           properties:
-            currentEnrollment:
-              nullable: true
-              allOf:
-                - $ref: '#/components/schemas/CurrentEnrollment'
             id:
               type: string
               format: uuid
@@ -5102,13 +5114,10 @@ components:
       description: An active student of a listed family, in the caller's scope.
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
           required: [id, establishment]
           properties:
-            currentEnrollment:
-              nullable: true
-              allOf:
-                - $ref: '#/components/schemas/CurrentEnrollment'
             id:
               type: string
               format: uuid
@@ -5232,14 +5241,10 @@ components:
     StudentInput:
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithPlacementInput'
         - type: object
           required: [establishmentId]
           properties:
-            enrollment:
-              nullable: true
-              description: Enrolls the student in the current year of the establishment (F-103 AC-5).
-              allOf:
-                - $ref: '#/components/schemas/PlacementInput'
             birthDate:
               type: string
               format: date
