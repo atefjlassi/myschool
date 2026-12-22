@@ -17,11 +17,28 @@ test('AC-21/22: French shell — organization, roles, navigation, backend versio
   await expect(page.getByTestId('home-roles')).toHaveText('Promoteur');
   await expect(page.getByTestId('tenant-switcher')).toHaveCount(0); // 1 organization
   await expect(page.getByTestId('app-sidebar')).toBeVisible();
-  await expect(page.getByTestId('app-sidebar').getByTestId('nav-payments')).toBeVisible();
+  await expect(page.getByTestId('app-sidebar').getByTestId('nav-students')).toBeVisible();
+  // Features that are not built are not announced in the menu.
+  await expect(page.getByTestId('nav-payments')).toHaveCount(0);
   await expect(page.getByTestId('system-version')).toHaveText('9.9.9-e2e');
 
   await openUserMenu(page);
   await expect(page.getByTestId('user-menu-roles')).toHaveText('Promoteur');
+});
+
+test('the sidebar collapses to icons and stays collapsed after a reload', async ({ page }) => {
+  await login(page, 'owner.a@myschool.local');
+  const sidebar = page.getByTestId('app-sidebar');
+  await expect(sidebar).toHaveCSS('width', '264px');
+  await page.getByTestId('sidebar-toggle').click();
+  await expect(sidebar).toHaveCSS('width', '72px');
+
+  await page.reload();
+  await expect(sidebar).toHaveCSS('width', '72px');
+  await sidebar.getByRole('link', { name: 'Élèves' }).click();
+  await expect(page).toHaveURL('/fr/students');
+  await page.getByTestId('sidebar-toggle').click();
+  await expect(sidebar).toHaveCSS('width', '264px');
 });
 
 test('AC-20: switching to Arabic renders RTL with the Arabic font and is remembered', async ({
@@ -79,8 +96,8 @@ test.describe('375 px (AC-21)', () => {
     await trigger.click();
     const sheet = page.getByTestId('mobile-nav');
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByTestId('nav-classes')).toBeVisible();
-    await expect(sheet.getByTestId('nav-payments')).toHaveCount(0); // teacher
+    await expect(sheet.getByTestId('nav-home')).toBeVisible();
+    await expect(sheet.getByTestId('nav-students')).toHaveCount(0); // teacher
     // RTL: inline start is the right edge.
     await expect
       .poll(async () => {

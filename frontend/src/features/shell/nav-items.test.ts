@@ -1,61 +1,41 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { isNavItemActive, NAV_ITEMS, navItemsFor } from './nav-items';
+import { isNavItemActive, navItemsFor } from './nav-items';
 
 const keys = (roles: Parameters<typeof navItemsFor>[0]) => navItemsFor(roles).map((i) => i.key);
+const settings = (roles: Parameters<typeof navItemsFor>[0]) =>
+  navItemsFor(roles).find((i) => i.key === 'settings');
 
 describe('navItemsFor (AC-21 role-filtered navigation)', () => {
-  it('shows home to everyone, even without roles (platform admin without tenant)', () => {
+  it('shows the dashboard to everyone, even without roles (platform admin without tenant)', () => {
     expect(keys([])).toEqual(['home']);
   });
 
-  it('gives the owner every module', () => {
-    expect(keys(['OWNER'])).toEqual(NAV_ITEMS.map((i) => i.key));
-  });
-
-  it('filters per role', () => {
-    expect(keys(['TEACHER'])).toEqual(['home', 'classes', 'grades', 'attendance']);
-    expect(keys(['SECRETARY'])).toEqual([
-      'home',
-      'students',
-      'families',
-      'classes',
-      'payments',
-      'attendance',
-    ]);
-    expect(keys(['ACCOUNTANT'])).toEqual(['home', 'students', 'families', 'payments']);
-    expect(keys(['PARENT'])).toEqual(['home', 'payments', 'grades', 'attendance']);
-  });
-
-  it('F-101: Settings is a real item for the owner and directors only (AC-9/AC-10)', () => {
-    expect(keys(['DIRECTOR'])).toContain('settings');
-    expect(NAV_ITEMS.find((i) => i.key === 'settings')?.placeholder).toBeUndefined();
-    for (const role of ['SECRETARY', 'ACCOUNTANT', 'TEACHER', 'PARENT', 'STUDENT'] as const) {
-      expect(keys([role])).not.toContain('settings');
-    }
-  });
-
-  it('F-102: Élèves and Familles (just below) are real items for staff readers, not teachers', () => {
-    for (const role of ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] as const) {
-      expect(keys([role]).slice(1, 3)).toEqual(['students', 'families']);
-    }
-    expect(NAV_ITEMS.find((i) => i.key === 'students')?.placeholder).toBeUndefined();
+  it('lists only what is built: no placeholder for payments, classes, marks or absences', () => {
+    expect(keys(['OWNER'])).toEqual(['home', 'students', 'families', 'settings']);
+    expect(keys(['DIRECTOR'])).toEqual(['home', 'students', 'families', 'settings']);
+    expect(keys(['SECRETARY'])).toEqual(['home', 'students', 'families']);
+    expect(keys(['ACCOUNTANT'])).toEqual(['home', 'students', 'families']);
     for (const role of ['TEACHER', 'PARENT', 'STUDENT'] as const) {
-      expect(keys([role])).not.toContain('students');
-      expect(keys([role])).not.toContain('families');
+      expect(keys([role])).toEqual(['home']);
     }
   });
 
   it('unions the items of several roles without duplicates', () => {
-    expect(keys(['TEACHER', 'ACCOUNTANT'])).toEqual([
-      'home',
-      'students',
-      'families',
-      'classes',
-      'payments',
-      'grades',
-      'attendance',
+    expect(keys(['TEACHER', 'ACCOUNTANT', 'SECRETARY'])).toEqual(['home', 'students', 'families']);
+  });
+
+  it('Settings: the owner gets the three pages as a submenu', () => {
+    expect(settings(['OWNER'])?.children?.map((c) => c.href)).toEqual([
+      '/settings/organization',
+      '/settings/establishments',
+      '/settings/matricules',
     ]);
+  });
+
+  it('Settings: a director has a single page, so a plain link and no submenu (AC-10)', () => {
+    expect(settings(['DIRECTOR'])?.children).toBeUndefined();
+    expect(settings(['DIRECTOR'])?.href).toBe('/settings');
   });
 });
 

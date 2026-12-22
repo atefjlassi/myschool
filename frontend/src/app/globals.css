@@ -181,10 +181,14 @@
 
 /* Sidebar menu items (TailAdmin). */
 @utility menu-item {
-  @apply relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium;
+  @apply relative flex min-h-10.5 w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm font-medium outline-none focus-visible:shadow-focus-ring;
 }
 @utility menu-item-active {
-  /* brand-600 on brand-50: 5.8:1 (brand-500 was 4.3:1, under AA for 14px). */
+  /* White on brand-500: 4.8:1 (AA). */
+  @apply bg-brand-500 text-white;
+}
+/* Closed submenu that contains the current page. brand-600 on brand-50: 5.8:1. */
+@utility menu-item-section {
   @apply bg-brand-50 text-brand-600 dark:bg-brand-500/12 dark:text-brand-400;
 }
 @utility menu-item-inactive {

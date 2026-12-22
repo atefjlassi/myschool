@@ -59,6 +59,21 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 
 **Result:** ☐ pass ☐ fail —
 
+### MT-F002-03 — Sidebar and top bar
+**Covers:** AC-21, UI redesign (`docs/design/ui-redesign/`) · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Log in | Sidebar with the logo, "Tableau de bord" (solid blue), Élèves, Familles, Paramètres; no item for a feature that is not built. Top bar: school name, language, name with role |
+| 2 | Click "Paramètres" | Submenu opens: Organisation, Établissements, Matricules; no page change |
+| 3 | Open "Matricules", then close the submenu | The page stays; "Paramètres" is tinted because the current page is inside |
+| 4 | Click the round handle on the sidebar edge, then reload | Icons only, with a tooltip on each; still collapsed after the reload |
+| 5 | Click the handle again, switch to العربية | Full sidebar on the right; arrows point the other way |
+| 6 | Reduce the window under 768 px, open the menu button | Same menu in a panel; choosing a page closes it |
+| 7 | Log in as `teacher.a@` | Only "Tableau de bord" |
+
+**Result:** ☐ pass ☐ fail —
+
 ---
 
 ## F-004 — Platform console, invitations, passwords, audit

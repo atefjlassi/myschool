@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
 import { NavList } from './NavList';
 import { navItemsFor } from './nav-items';
@@ -14,36 +15,85 @@ vi.mock('@/i18n/navigation', () => ({
   ),
 }));
 
-const items = navItemsFor(['OWNER']);
+const owner = navItemsFor(['OWNER']);
+const director = navItemsFor(['DIRECTOR']);
+const currentLinks = () =>
+  screen.getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page');
 
-describe.each(['fr', 'ar'] as const)('NavList current page (%s)', (locale) => {
+beforeEach(() => {
+  path.current = '/';
+});
+
+describe.each(['fr', 'ar'] as const)('NavList (%s)', (locale) => {
   it.each([
-    ['/', 'home'],
-    ['/students', 'students'],
-    ['/students/0193b1c2-7a00-7000-8000-000000000c01', 'students'],
-    ['/students/new', 'students'],
-    ['/families/0193b1c2-7a00-7000-8000-000000000a01', 'families'],
-    ['/settings/establishments/x/levels', 'settings'],
-  ])('%s → only "%s" has aria-current="page" and the active style', (pathname, key) => {
+    ['/', 'nav-home'],
+    ['/students', 'nav-students'],
+    ['/students/0193b1c2-7a00-7000-8000-000000000c01', 'nav-students'],
+    ['/students/new', 'nav-students'],
+    ['/families/0193b1c2-7a00-7000-8000-000000000a01', 'nav-families'],
+    ['/settings/organization', 'nav-settings-organization'],
+    ['/settings/establishments/x/levels', 'nav-settings-establishments'],
+  ])('%s → only "%s" is the current page, with the active style', (pathname, testId) => {
     path.current = pathname;
-    renderWithIntl(<NavList items={items} />, locale);
-    const current = screen
-      .getAllByRole('link')
-      .filter((a) => a.getAttribute('aria-current') === 'page');
+    renderWithIntl(<NavList items={owner} />, locale);
+    const current = currentLinks();
     expect(current).toHaveLength(1);
-    expect(current[0]).toHaveAttribute('data-testid', `nav-${key}`);
+    expect(current[0]).toHaveAttribute('data-testid', testId);
     expect(current[0]).toHaveClass('menu-item-active');
-    expect(screen.getByTestId('nav-home')).toHaveClass(
-      key === 'home' ? 'menu-item-active' : 'menu-item-inactive',
-    );
   });
 
-  it('inactive links keep a readable hover colour (no brand-50 text on brand-50)', () => {
-    path.current = '/students';
-    renderWithIntl(<NavList items={items} />, locale);
-    const families = screen.getByTestId('nav-families');
-    expect(families).toHaveClass('menu-item-inactive');
-    expect(families.className).not.toMatch(/hover:text-accent(\s|$)/);
-    expect(families).not.toHaveAttribute('aria-current');
+  it('the submenu is closed outside Settings and opens and closes on click', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<NavList items={owner} />, locale);
+    const toggle = screen.getByRole('button', {
+      name: locale === 'fr' ? 'Paramètres' : 'الإعدادات',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('nav-settings-matricules')).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('nav-settings-matricules')).toHaveAttribute(
+      'href',
+      '/settings/matricules',
+    );
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('collapsed: icons keep their name, Settings is a link and nothing expands', () => {
+    path.current = '/settings/matricules';
+    renderWithIntl(<NavList items={owner} collapsed />, locale);
+    const students = screen.getByRole('link', { name: locale === 'fr' ? 'Élèves' : 'التلاميذ' });
+    expect(students).toHaveAttribute('title', locale === 'fr' ? 'Élèves' : 'التلاميذ');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('nav-settings')).toHaveAttribute('href', '/settings');
+    expect(currentLinks()).toHaveLength(1);
+    expect(currentLinks()[0]).toHaveAttribute('data-testid', 'nav-settings');
+  });
+
+  it('a director gets a plain Settings link', () => {
+    path.current = '/settings/establishments';
+    renderWithIntl(<NavList items={director} />, locale);
+    expect(screen.getByTestId('nav-settings')).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+it('a closed submenu still shows that the current page is inside it', async () => {
+  const user = userEvent.setup();
+  path.current = '/settings/matricules';
+  renderWithIntl(<NavList items={owner} />);
+  await user.click(screen.getByTestId('nav-settings'));
+  expect(screen.getByTestId('nav-settings')).toHaveClass('menu-item-section');
+});
+
+it('calls onNavigate for links (the phone menu closes), not when a submenu opens', async () => {
+  const user = userEvent.setup();
+  const onNavigate = vi.fn();
+  renderWithIntl(<NavList items={owner} onNavigate={onNavigate} />);
+  await user.click(screen.getByTestId('nav-settings'));
+  expect(onNavigate).not.toHaveBeenCalled();
+  await user.click(screen.getByTestId('nav-settings-matricules'));
+  expect(onNavigate).toHaveBeenCalledOnce();
 });

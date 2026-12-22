@@ -14,12 +14,13 @@
     "navigation": "التنقل الرئيسي",
     "openNavigation": "فتح القائمة",
     "closeNavigation": "إغلاق القائمة",
+    "collapseNavigation": "تصغير القائمة",
+    "expandNavigation": "توسيع القائمة",
     "userMenu": "قائمة المستخدم",
     "logout": "تسجيل الخروج",
     "language": "اللغة",
     "noOrganization": "لا توجد مؤسسة",
     "platformAdmin": "مسؤول المنصة",
-    "soon": "قريبا",
     "tenantSwitcher": {
       "label": "تغيير المؤسسة",
       "current": "المؤسسة النشطة",
@@ -28,14 +29,13 @@
     "platformConsole": "لوحة تحكم المنصة"
   },
   "nav": {
-    "home": "الرئيسية",
+    "home": "لوحة القيادة",
     "students": "التلاميذ",
     "families": "العائلات",
-    "classes": "الأقسام",
-    "payments": "الدفوعات",
-    "grades": "الأعداد",
-    "attendance": "الغيابات",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "settingsOrganization": "المؤسسة",
+    "settingsEstablishments": "المؤسسات التربوية",
+    "settingsMatricules": "المعرفات"
   },
   "roles": {
     "OWNER": "الباعث",
@@ -546,11 +546,6 @@
   },
   "settings": {
     "title": "الإعدادات",
-    "tabs": {
-      "organization": "المؤسسة",
-      "establishments": "المؤسسات التربوية",
-      "matricules": "المعرفات"
-    },
     "establishmentTabs": "إعدادات المؤسسة التربوية",
     "overview": "نظرة عامة",
     "academicYears": "السنوات الدراسية",

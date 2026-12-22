@@ -16,7 +16,10 @@ export function useRoleLabels(me: CurrentUser): string {
   return labels.length > 0 ? format.list(labels, { type: 'conjunction' }) : '';
 }
 
-/** Header (AC-21): organization, tenant switcher (≥ 2 orgs), language, user menu with logout. */
+/**
+ * Header (AC-21): organization, tenant switcher (≥ 2 orgs), language, user menu with logout. The
+ * app name is in the sidebar (and in the phone menu).
+ */
 export function AppHeader({
   me,
   activeTenantId,
@@ -30,13 +33,12 @@ export function AppHeader({
   const locale = useLocale();
   const roleLabels = useRoleLabels(me);
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background px-3 sm:px-4">
+    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-1 border-b bg-white px-2 sm:gap-3 sm:px-6 lg:px-8 dark:bg-gray-900">
       <MobileNav items={navItems} />
-      <span className="hidden font-semibold md:inline">{t('common.appName')}</span>
-      <span aria-hidden className="hidden text-muted-foreground md:inline">
-        |
-      </span>
-      <span data-testid="header-organization" className="min-w-0 flex-1 truncate font-medium">
+      <span
+        data-testid="header-organization"
+        className="min-w-0 flex-1 truncate text-base font-semibold text-gray-800 dark:text-white/90"
+      >
         {me.activeTenant ? organizationName(me.activeTenant, locale) : t('shell.noOrganization')}
       </span>
       <TenantSwitcher organizations={me.organizations} activeTenantId={activeTenantId} />

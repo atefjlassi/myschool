@@ -10,9 +10,11 @@ test.beforeEach(async () => {
 test('AC-9: owner renames a class; a duplicate name is refused (AC-7)', async ({ page }) => {
   await login(page, 'owner.a@myschool.local');
   await expect(page).toHaveURL('/fr'); // setup DONE: no redirect
-  await page.getByTestId('app-sidebar').getByTestId('nav-settings').click();
+  const sidebar = page.getByTestId('app-sidebar');
+  await sidebar.getByTestId('nav-settings').click();
+  await sidebar.getByTestId('nav-settings-organization').click();
   await expect(page).toHaveURL('/fr/settings/organization');
-  await page.getByTestId('settings-tab-establishments').click();
+  await sidebar.getByTestId('nav-settings-establishments').click();
   await expect(page.getByTestId('establishment-card')).toHaveCount(2);
   await page.getByTestId('establishment-open').first().click();
   await expect(page).toHaveURL(`/fr/settings/establishments/${EST_A1}`);
@@ -69,14 +71,14 @@ test('AC-8: removing a level that has classes offers to deactivate it instead', 
   ).toBeVisible();
 });
 
-test('AC-10: a DIRECTOR sees only their establishment, no organization tab, no wizard redirect', async ({
+test('AC-10: a DIRECTOR sees only their establishment, no organization page, no wizard redirect', async ({
   page,
 }) => {
   await login(page, DIRECTOR_A1);
   await expect(page).toHaveURL('/fr');
   await page.getByTestId('app-sidebar').getByTestId('nav-settings').click();
   await expect(page).toHaveURL('/fr/settings/establishments');
-  await expect(page.getByTestId('settings-tab-organization')).toHaveCount(0);
+  await expect(page.getByTestId('nav-settings-organization')).toHaveCount(0);
   await expect(page.getByTestId('establishment-card')).toHaveCount(1);
   await expect(page.getByTestId('establishment-name')).toHaveText('École Les Oliviers');
   await expect(page.getByTestId('establishment-add')).toHaveCount(0);
