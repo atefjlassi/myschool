@@ -2,6 +2,8 @@ package com.myschool.academic.internal.service;
 
 import com.myschool.academic.internal.domain.AcademicYear;
 import com.myschool.academic.internal.domain.AcademicYearRepository;
+import com.myschool.academic.internal.domain.OfferedLevel;
+import com.myschool.academic.internal.domain.OfferedLevelRepository;
 import com.myschool.academic.internal.domain.SchoolClassRepository;
 import com.myschool.platform.EstablishmentApi;
 import com.myschool.platform.EstablishmentSummary;
@@ -9,63 +11,82 @@ import com.myschool.shared.security.EstablishmentAccess;
 import com.myschool.shared.security.EstablishmentScope;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** School year and number of classes for the home page (F-102 AC-37), over the caller's establishments. */
+/**
+ * School year, levels and classes of the caller's establishments: home page (F-102 AC-37), settings cards
+ * and wizard summary (F-101 amendment).
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AcademicOverviewService {
 
+    /** Current year of one establishment; no year: null label and zeros. */
+    public record EstablishmentOverview(
+            UUID establishmentId, @Nullable String yearLabel, long offeredLevelCount, long activeClassCount) {}
+
     /**
      * @param yearLabel null when no establishment has a year, or when their labels differ
      * @param activeClassCount active classes of those years
      */
-    public record Overview(@Nullable String yearLabel, long activeClassCount) {}
+    public record Overview(
+            @Nullable String yearLabel, long activeClassCount, List<EstablishmentOverview> establishments) {}
 
     static final String[] READ_ROLES = {"OWNER", "DIRECTOR", "SECRETARY", "ACCOUNTANT"};
 
     private final EstablishmentApi establishmentApi;
     private final EstablishmentAccess establishmentAccess;
     private final AcademicYearRepository academicYearRepository;
+    private final OfferedLevelRepository offeredLevelRepository;
     private final SchoolClassRepository schoolClassRepository;
     private final Clock clock;
 
     public Overview overview() {
         EstablishmentScope scope = establishmentAccess.scope(READ_ROLES);
         LocalDate today = LocalDate.now(clock.withZone(AcademicSetupRequirements.SCHOOL_ZONE));
-        List<AcademicYear> years = establishmentApi.findAll().stream()
+        List<EstablishmentOverview> establishments = establishmentApi.findAll().stream()
                 .map(EstablishmentSummary::id)
                 .filter(scope::includes)
-                .map(id -> homeYear(academicYearRepository.findByEstablishmentIdOrderByStartDateDesc(id), today))
-                .flatMap(Optional::stream)
+                .map(id -> establishment(id, today))
                 .toList();
-        if (years.isEmpty()) {
-            return new Overview(null, 0);
-        }
-        Set<String> labels = years.stream().map(AcademicYear::getLabel).collect(Collectors.toSet());
+        Set<String> labels = establishments.stream()
+                .map(EstablishmentOverview::yearLabel)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         return new Overview(
                 labels.size() == 1 ? labels.iterator().next() : null,
-                schoolClassRepository.countByAcademicYearIdInAndActiveTrue(
-                        years.stream().map(AcademicYear::getId).toList()));
+                establishments.stream()
+                        .mapToLong(EstablishmentOverview::activeClassCount)
+                        .sum(),
+                establishments);
     }
 
-    /**
-     * The year containing {@code date}, otherwise the next one to start, otherwise the most recent. Unlike
-     * {@link AcademicStructureService#currentYearEntity}, the summer break shows the year being prepared.
-     */
-    static Optional<AcademicYear> homeYear(List<AcademicYear> years, LocalDate date) {
-        return years.stream()
-                .filter(year -> !year.getEndDate().isBefore(date))
-                .min(Comparator.comparing(AcademicYear::getStartDate))
-                .or(() -> years.stream().max(Comparator.comparing(AcademicYear::getStartDate)));
+    private EstablishmentOverview establishment(UUID id, LocalDate today) {
+        return AcademicStructureService.currentYearEntity(
+                        academicYearRepository.findByEstablishmentIdOrderByStartDateDesc(id), today)
+                .map(year -> new EstablishmentOverview(
+                        id,
+                        year.getLabel(),
+                        offeredLevels(year),
+                        schoolClassRepository.countByAcademicYearIdAndActiveTrue(year.getId())))
+                .orElseGet(() -> new EstablishmentOverview(id, null, 0, 0));
+    }
+
+    /** A level offered in several sections counts once. */
+    private long offeredLevels(AcademicYear year) {
+        return offeredLevelRepository.findByAcademicYearIdOrderBySortOrderAscIdAsc(year.getId()).stream()
+                .filter(level -> Boolean.TRUE.equals(level.getActive()))
+                .map(OfferedLevel::getCatalogLevelId)
+                .distinct()
+                .count();
     }
 }

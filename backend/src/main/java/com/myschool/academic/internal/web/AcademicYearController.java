@@ -26,10 +26,7 @@ class AcademicYearController implements AcademicYearsApi {
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')")
     public ResponseEntity<AcademicOverview> getAcademicOverview() {
-        var overview = academicOverviewService.overview();
-        return ResponseEntity.ok(new AcademicOverview()
-                .academicYearLabel(overview.yearLabel())
-                .activeClassCount(overview.activeClassCount()));
+        return ResponseEntity.ok(AcademicWebMapper.toOverview(academicOverviewService.overview()));
     }
 
     @Override

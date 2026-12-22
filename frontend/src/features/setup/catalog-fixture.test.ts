@@ -46,4 +46,22 @@ describe('stub catalog fixture = catalog release 1', () => {
       expect(e.labelAr.trim()).not.toBe('');
     }
   });
+
+  it('has the school calendars of catalog release 2 (AC-3b)', () => {
+    const release = readdirSync(MIGRATIONS).find((f) =>
+      f.endsWith('__academic_catalog_release_2_school_calendar.sql'),
+    );
+    const calendar = readFileSync(join(MIGRATIONS, release!), 'utf8');
+    expect(catalog.catalogVersion).toBe(2);
+    for (const year of catalog.schoolYears) {
+      expect(calendar).toContain(
+        `('${year.label}', DATE '${year.startDate}', DATE '${year.endDate}', 2)`,
+      );
+      for (const term of year.terms) {
+        expect(calendar).toContain(
+          `('${year.label}', ${term.ordinal}, DATE '${term.startDate}', DATE '${term.endDate}')`,
+        );
+      }
+    }
+  });
 });

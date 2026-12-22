@@ -65,7 +65,7 @@ test('invite an owner, set the password through Keycloak, accept, land in the ne
   // F-101: /setup resumes at the first wizard step of the new organization.
   await expect(invitee).toHaveURL(/\/fr\/setup\/organization$/);
   await expect(invitee.getByTestId('header-organization')).toHaveText(orgName);
-  await expect(invitee.getByTestId('setup-organization')).toContainText(orgName);
+  await expect(invitee.getByTestId('legal-name-fr')).toHaveText(orgName);
 
   // The link is now used (AC-5).
   await invitee.goto(shownLink);

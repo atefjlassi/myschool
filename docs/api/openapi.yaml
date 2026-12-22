@@ -3451,6 +3451,47 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CatalogCycle'
+        schoolYears:
+          type: array
+          description: |
+            Published national school calendars, oldest first: defaults a client pre-fills in a new
+            academic year, always editable. A year without an entry has no default term dates.
+          items:
+            $ref: '#/components/schemas/CatalogSchoolYear'
+
+    CatalogSchoolYear:
+      type: object
+      required: [label, startDate, endDate, terms]
+      properties:
+        label:
+          type: string
+          example: 2026-2027
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        terms:
+          type: array
+          description: The three terms, by ordinal.
+          items:
+            $ref: '#/components/schemas/CatalogSchoolTerm'
+
+    CatalogSchoolTerm:
+      type: object
+      required: [ordinal, startDate, endDate]
+      properties:
+        ordinal:
+          type: integer
+          format: int32
+          example: 1
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
 
     Establishment:
       type: object
@@ -3708,10 +3749,38 @@ components:
           format: int64
           description: Required by `PUT`, ignored by `POST`.
 
+    EstablishmentAcademicOverview:
+      type: object
+      description: The current school year of one establishment (settings cards, wizard summary).
+      required: [establishmentId, offeredLevelCount, activeClassCount]
+      properties:
+        establishmentId:
+          type: string
+          format: uuid
+        academicYearLabel:
+          type: string
+          nullable: true
+          description: Null when the establishment has no year.
+          example: 2026-2027
+        offeredLevelCount:
+          type: integer
+          format: int64
+          description: Active offered levels of that year, each level counted once whatever its sections.
+          example: 3
+        activeClassCount:
+          type: integer
+          format: int64
+          example: 8
+
     AcademicOverview:
       type: object
-      required: [activeClassCount]
+      required: [activeClassCount, establishments]
       properties:
+        establishments:
+          type: array
+          description: Establishments in the caller's scope, oldest first.
+          items:
+            $ref: '#/components/schemas/EstablishmentAcademicOverview'
         academicYearLabel:
           type: string
           nullable: true

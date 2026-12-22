@@ -80,7 +80,8 @@
     "emptyTitle": "Aucun élève pour le moment",
     "emptyBody": "Inscrivez votre premier élève avec ses parents.",
     "emptyReadOnly": "Les élèves apparaîtront ici dès qu'ils seront inscrits par le secrétariat.",
-    "loadError": "Certaines informations n’ont pas pu être chargées. Rechargez la page."
+    "loadError": "Certaines informations n’ont pas pu être chargées. Rechargez la page.",
+    "emptySetup": "Vous pourrez inscrire vos élèves dès que votre école sera configurée."
   },
   "errors": {
     "forbidden": {
@@ -378,8 +379,6 @@
     "close": "Fermer"
   },
   "setup": {
-    "title": "Assistant de configuration",
-    "subtitle": "Configurez {organization} : établissements, année scolaire, niveaux, classes et services.",
     "common": {
       "optional": "facultatif",
       "saved": "Enregistré.",
@@ -400,20 +399,24 @@
     },
     "nav": {
       "previous": "Précédent",
-      "next": "Suivant"
+      "next": "Enregistrer et continuer",
+      "later": "Terminer plus tard",
+      "saved": "Chaque étape est enregistrée."
     },
     "stepper": {
       "label": "Étapes de la configuration",
-      "completed": "terminée"
+      "completed": "terminée",
+      "group": "Groupe scolaire",
+      "position": "Étape {n} sur {total}"
     },
     "steps": {
       "ORGANIZATION": "Organisation",
       "ESTABLISHMENTS": "Établissements",
       "ACADEMIC_YEAR": "Année scolaire",
-      "LEVELS": "Niveaux et sections",
+      "LEVELS": "Niveaux",
       "CLASSES": "Classes",
       "SERVICES": "Services",
-      "DONE": "Terminé"
+      "DONE": "Vérifier et terminer"
     },
     "fields": {
       "phone": "Téléphone",
@@ -429,7 +432,6 @@
       "legalNameFrHint": "Contactez le support pour la modifier.",
       "legalNameAr": "Raison sociale (arabe)",
       "taxId": "Matricule fiscal",
-      "logo": "Logo",
       "contact": "Coordonnées",
       "warnLegalNameAr": "La raison sociale en arabe manque : elle sera nécessaire avant d'imprimer des documents."
     },
@@ -438,7 +440,7 @@
       "missingAr": "Nom arabe manquant"
     },
     "establishments": {
-      "description": "Ajoutez vos établissements (une école, un collège…) avec les cycles proposés.",
+      "description": "Une école, un collège, un lycée… Chacun a ses classes et ses services.",
       "nameFr": "Nom de l'établissement (français)",
       "nameAr": "Nom de l'établissement (arabe)",
       "cycles": "Cycles proposés",
@@ -458,13 +460,23 @@
       "editTitle": "Modifier l'établissement",
       "create": "Créer",
       "deleteTitle": "Supprimer l'établissement ?",
-      "deleteDescription": "« {name} » sera supprimé. Impossible s'il a déjà une année scolaire ou des services."
+      "deleteDescription": "« {name} » sera supprimé. Impossible s'il a déjà une année scolaire ou des services.",
+      "settingsDescription": "Chaque établissement a sa propre année scolaire, ses niveaux, ses classes et ses services.",
+      "finish": "Terminer la configuration",
+      "ready": "Configuration terminée",
+      "missing": "{count, plural, one {# étape à terminer} other {# étapes à terminer}} : {steps}",
+      "cycle": "Cycle",
+      "activeStudents": "Élèves actifs",
+      "identity": "Identité",
+      "establishment": "Établissement",
+      "director": "Directeur",
+      "address": "Adresse",
+      "french": "Français",
+      "arabic": "Arabe",
+      "notProvided": "Non renseigné"
     },
     "academicYear": {
-      "description": "Dates de l'année scolaire et des trois trimestres.",
-      "copyFrom": "Copier depuis un autre établissement",
-      "copy": "Copier",
-      "copyNone": "Les autres établissements n'ont pas encore d'année scolaire.",
+      "description": "Vérifiez les dates et modifiez-les si votre calendrier est différent.",
       "label": "Année scolaire",
       "labelHint": "Ex. 2026-2027",
       "startDate": "Début",
@@ -480,7 +492,11 @@
       "termEnd": "Fin",
       "delete": "Supprimer l'année {label}",
       "deleteTitle": "Supprimer l'année scolaire ?",
-      "deleteDescription": "L'année {label} et ses trimestres seront supprimés. Impossible si des niveaux y sont ouverts."
+      "deleteDescription": "L'année {label} et ses trimestres seront supprimés. Impossible si des niveaux y sont ouverts.",
+      "usual": "Les dates habituelles en Tunisie sont déjà remplies. Vérifiez-les et modifiez-les si votre calendrier est différent.",
+      "copied": "Dates reprises de « {name} ». Modifiez-les si cet établissement a un autre calendrier.",
+      "notPublished": "Le calendrier national {label} n’est pas encore disponible : saisissez les dates des trimestres.",
+      "useUsual": "Revenir aux dates habituelles"
     },
     "inUse": {
       "title": "Élément utilisé",
@@ -488,43 +504,58 @@
       "deactivate": "Désactiver"
     },
     "levels": {
-      "description": "Cochez les niveaux ouverts cette année, et les sections au lycée.",
-      "hint": "Les niveaux des cycles de l'établissement sont pré-cochés. Décochez ceux qui ne sont pas ouverts.",
-      "sections": "Sections (au moins une)",
-      "customize": "Personnaliser",
+      "description": "Tous les niveaux du cycle sont cochés. Décochez ceux que vous n’ouvrez pas.",
+      "customize": "Personnaliser les libellés",
       "customizeHint": "Libellés et codes courts utilisés pour nommer les classes.",
       "labelFr": "Libellé (français)",
       "labelAr": "Libellé (arabe)",
       "shortCode": "Code court",
       "deactivateTitle": "Désactiver ce niveau ?",
-      "deactivateDescription": "{count, plural, =0 {Aucune classe ne sera désactivée.} one {# classe sera désactivée.} other {# classes seront désactivées.}}"
+      "deactivateDescription": "{count, plural, =0 {Aucune classe ne sera désactivée.} one {# classe sera désactivée.} other {# classes seront désactivées.}}",
+      "open": "Ouvert",
+      "level": "Niveau",
+      "otherLanguage": "En arabe",
+      "codeHint": "Le code court sert à nommer les classes : 7B donne 7B1, 7B2…",
+      "deactivateHint": "Décocher un niveau désactive ses classes, sans les supprimer.",
+      "otherCycle": "Ouvrir aussi des niveaux : {cycle}"
     },
     "classes": {
-      "description": "Créez les classes de chaque niveau en une fois, puis ajustez la liste.",
-      "generateTitle": "Générer les classes",
+      "description": "Indiquez combien de classes vous avez par niveau : les noms sont proposés.",
       "patternHint": "Modèle : '{code}' = code du niveau, '{n}' = 1, 2, 3…, '{letter}' = A, B, C… Ex. '{code}{n}' donne 7B1, 7B2.",
       "level": "Niveau",
-      "count": "Nombre",
+      "count": "Nombre de classes",
       "pattern": "Modèle",
       "capacity": "Capacité",
-      "existingCount": "{count, plural, one {# classe existante} other {# classes existantes}}",
-      "generate": "Générer",
-      "generatedTitle": "{count, plural, one {# classe à créer} other {# classes à créer}}",
       "name": "Nom",
       "createButton": "{count, plural, =0 {Créer} one {Créer # classe} other {Créer # classes}}",
-      "existingTitle": "{count, plural, one {# classe enregistrée} other {# classes enregistrées}}",
-      "noLevels": "Aucun niveau ouvert cette année : choisissez d'abord les niveaux."
+      "noLevels": "Aucun niveau ouvert cette année : choisissez d'abord les niveaux.",
+      "places": "Places par classe",
+      "created": "Classes créées",
+      "total": "{count, plural, =0 {Aucune classe} one {# classe} other {# classes}}",
+      "totalPlaces": "{count, plural, one {# place} other {# places}}",
+      "changeNames": "Changer la façon de nommer les classes",
+      "changeNamesHint": "Choisissez une façon de nommer, ou modifiez chaque nom dans le tableau ci-dessus.",
+      "names": "Noms",
+      "styleNumbers": "Chiffres : 7B1, 7B2…",
+      "styleLetters": "Lettres : 7BA, 7BB…",
+      "styleCustom": "Autre modèle",
+      "createAndContinue": "{count, plural, one {Créer # classe et continuer} other {Créer # classes et continuer}}",
+      "createMany": "Créer plusieurs classes",
+      "addOne": "Ajouter une classe",
+      "editTitle": "Modifier la classe {name}",
+      "class": "Classe",
+      "none": "Aucune classe pour ce niveau.",
+      "toCreate": "{count, plural, one {# classe à créer} other {# classes à créer}}",
+      "existing": "{count, plural, one {# classe existe déjà.} other {# classes existent déjà.}}",
+      "editExisting": "Les modifier dans Paramètres"
     },
     "services": {
-      "description": "Les services vendus par l'établissement (les tarifs viendront plus tard). Cette étape peut rester vide.",
-      "addTitle": "Ajouter des services",
-      "custom": "Service personnalisé",
+      "description": "Cochez ce que vous proposez aux familles. Vous pouvez aussi passer cette étape.",
       "empty": "Aucun service pour l'instant.",
       "type": "Type",
       "nameFr": "Nom (français)",
       "nameAr": "Nom (arabe)",
       "warnNameAr": "Nom arabe manquant : nécessaire avant d'imprimer des reçus.",
-      "existingTitle": "Services enregistrés",
       "types": {
         "CANTEEN": "Cantine",
         "TRANSPORT": "Transport",
@@ -554,31 +585,76 @@
           "nameFr": "Club",
           "nameAr": "نادي"
         }
-      }
+      },
+      "addOther": "Ajouter un autre service",
+      "addOne": "Ajouter un service",
+      "pricesLater": "Les tarifs viendront plus tard.",
+      "offeredTitle": "Services proposés",
+      "service": "Service",
+      "inArabic": "En arabe",
+      "missingAr": "Nom arabe manquant",
+      "editTitle": "Modifier « {name} »"
     },
     "done": {
-      "description": "Vérifiez que tout est prêt, puis terminez la configuration.",
+      "description": "Vérifiez le résumé, puis terminez. Vous pourrez tout modifier dans Paramètres.",
       "completed": "La configuration est terminée. Vous pouvez tout modifier dans Paramètres.",
       "missing": "{count, plural, one {# étape reste à faire.} other {# étapes restent à faire.}}",
-      "ready": "Toutes les étapes sont faites.",
-      "organization": "Organisation",
       "todo": "à faire",
       "checklist": "Configuration",
       "nextActions": "Ensuite",
       "inviteStaff": "Inviter le personnel",
-      "importStudents": "Importer les élèves (Excel)",
+      "importStudents": "Importer vos élèves",
       "finish": "Terminer la configuration",
-      "home": "Aller à l'accueil"
+      "home": "Aller à l'accueil",
+      "establishment": "Établissement",
+      "year": "Année",
+      "levels": "Niveaux",
+      "beforePrinting": "À compléter avant d’imprimer des documents",
+      "gapLegalName": "Raison sociale en arabe",
+      "gapEstablishment": "Nom arabe de l’établissement « {name} »",
+      "gapDirector": "Nom arabe du directeur de « {name} »",
+      "importStudentsHelp": "Depuis un fichier Excel",
+      "registerStudent": "Inscrire un élève",
+      "registerStudentHelp": "Un par un, avec sa famille",
+      "inviteStaffHelp": "Directeurs, secrétaires…"
+    },
+    "progress": {
+      "label": "Configuration",
+      "showSteps": "Voir les étapes"
+    },
+    "resume": {
+      "title": "Terminez la configuration de votre école",
+      "progress": "{done, plural, =0 {Aucune étape faite} one {# étape faite} other {# étapes faites}} sur {total}.",
+      "next": "Prochaine étape : {step}.",
+      "nextIn": "Prochaine étape : {step}, {establishment}.",
+      "action": "Reprendre la configuration"
+    },
+    "titles": {
+      "ORGANIZATION": "Votre organisation",
+      "ESTABLISHMENTS": "Vos établissements",
+      "ACADEMIC_YEAR": "Année scolaire",
+      "LEVELS": "Niveaux ouverts",
+      "CLASSES": "Classes",
+      "SERVICES": "Services",
+      "DONE": "Tout est prêt",
+      "NOT_DONE": "Il reste des étapes"
     }
   },
   "settings": {
-    "title": "Paramètres",
     "establishmentTabs": "Paramètres de l'établissement",
     "overview": "Aperçu",
-    "academicYears": "Années scolaires",
-    "years": "Années scolaires",
     "newYear": "Nouvelle année",
-    "noYear": "Aucune année scolaire pour cet établissement. Créez-en une d'abord."
+    "noYear": "Aucune année scolaire pour cet établissement. Créez-en une d'abord.",
+    "establishments": "Établissements",
+    "year": "Année",
+    "yearTitle": "Année {label}",
+    "cancel": "Annuler",
+    "tab": {
+      "ACADEMIC_YEAR": "Année scolaire",
+      "LEVELS": "Niveaux",
+      "CLASSES": "Classes",
+      "SERVICES": "Services"
+    }
   },
   "students": {
     "common": {

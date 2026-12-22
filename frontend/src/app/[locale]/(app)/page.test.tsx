@@ -1,10 +1,12 @@
 // @vitest-environment node
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const deps = vi.hoisted(() => ({
   getMe: vi.fn(),
   fetchSetupProgress: vi.fn(),
   getHomeData: vi.fn(async () => ({})),
+  dashboard: vi.fn<(props: { setup: unknown }) => null>(() => null),
   requireSession: vi.fn(async () => ({ accessToken: 't' })),
   redirect: vi.fn((url: string) => {
     throw Object.assign(new Error('NEXT_REDIRECT'), { digest: `NEXT_REDIRECT;replace;${url}` });
@@ -14,13 +16,16 @@ vi.mock('@/features/me/data', () => ({ getMe: deps.getMe }));
 vi.mock('@/features/setup/data', () => ({ fetchSetupProgress: deps.fetchSetupProgress }));
 vi.mock('@/lib/auth/get-session', () => ({ requireSession: deps.requireSession }));
 vi.mock('@/features/home/data', () => ({ getHomeData: deps.getHomeData }));
-vi.mock('@/features/home/HomeDashboard', () => ({ HomeDashboard: () => null }));
+vi.mock('@/features/home/HomeDashboard', () => ({ HomeDashboard: deps.dashboard }));
+vi.mock('@/features/setup/ResumeSetupCard', () => ({ ResumeSetupCard: () => null }));
 vi.mock('@/features/students/data', () => ({
   READ_ROLES: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'],
   requireStudentsAccess: async () => ({ session: {}, establishments: [] }),
 }));
 vi.mock('@/features/system/data', () => ({ getSystemInfo: async () => ({ version: '1' }) }));
-vi.mock('@/features/shell/HomeContent', () => ({ HomeContent: () => null }));
+vi.mock('@/features/shell/HomeContent', () => ({
+  HomeContent: ({ dashboard }: { dashboard: React.ReactNode }) => dashboard,
+}));
 vi.mock('@/features/system/SystemInfoCard', () => ({ SystemInfoCard: () => null }));
 vi.mock('next/navigation', () => ({
   redirect: deps.redirect,
@@ -37,28 +42,32 @@ const props = (locale = 'fr') =>
 
 const me = (roles: string[]) => ({ user: { id: 'u' }, roles, activeTenant: null });
 
-describe('home page wizard redirect (F-101 AC-1, design §8.3)', () => {
+describe('home page (F-101 AC-1a, F-102 AC-37)', () => {
   beforeEach(() => {
     deps.redirect.mockClear();
     deps.fetchSetupProgress.mockReset();
   });
 
-  it('an OWNER with unfinished setup goes to /{locale}/setup', async () => {
-    deps.getMe.mockResolvedValue(me(['OWNER']));
-    deps.fetchSetupProgress.mockResolvedValue({ completed: false });
+  it('AC-1a: unfinished setup gives a card to the owner and the director, never a redirect', async () => {
     const { default: HomePage } = await import('./page');
-    await expect(HomePage(props('ar'))).rejects.toThrow('NEXT_REDIRECT');
-    expect(deps.redirect).toHaveBeenCalledWith('/ar/setup');
-  });
-
-  it('no redirect once setup is done, or for a DIRECTOR (progress not even read)', async () => {
-    const { default: HomePage } = await import('./page');
-    deps.getMe.mockResolvedValue(me(['OWNER']));
-    deps.fetchSetupProgress.mockResolvedValue({ completed: true });
-    await expect(HomePage(props())).resolves.toBeTruthy();
-    deps.getMe.mockResolvedValue(me(['DIRECTOR']));
-    await expect(HomePage(props())).resolves.toBeTruthy();
-    expect(deps.fetchSetupProgress).toHaveBeenCalledTimes(1);
+    const activeTenant = { id: 'o1' };
+    const unfinished = { completed: false, nextStep: { step: 'LEVELS' } };
+    deps.fetchSetupProgress.mockResolvedValue(unfinished);
+    for (const role of ['OWNER', 'DIRECTOR']) {
+      deps.dashboard.mockClear();
+      deps.getMe.mockResolvedValue({ ...me([role]), activeTenant });
+      renderToStaticMarkup(await HomePage(props('ar')));
+      expect(deps.dashboard.mock.calls[0][0].setup).toBeTruthy();
+    }
+    deps.dashboard.mockClear();
+    deps.fetchSetupProgress.mockResolvedValue({ completed: true, nextStep: null });
+    renderToStaticMarkup(await HomePage(props()));
+    expect(deps.dashboard.mock.calls[0][0].setup).toBeNull();
+    // a secretary's setup progress is not even read
+    deps.fetchSetupProgress.mockClear();
+    deps.getMe.mockResolvedValue({ ...me(['SECRETARY']), activeTenant });
+    await HomePage(props());
+    expect(deps.fetchSetupProgress).not.toHaveBeenCalled();
     expect(deps.redirect).not.toHaveBeenCalled();
   });
 
@@ -77,7 +86,7 @@ describe('home page wizard redirect (F-101 AC-1, design §8.3)', () => {
   });
 
   it('a backend error never blocks the home page', async () => {
-    deps.getMe.mockResolvedValue(me(['OWNER']));
+    deps.getMe.mockResolvedValue({ ...me(['OWNER']), activeTenant: { id: 'o1' } });
     deps.fetchSetupProgress.mockRejectedValue(new Error('boom'));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { default: HomePage } = await import('./page');
@@ -85,7 +94,7 @@ describe('home page wizard redirect (F-101 AC-1, design §8.3)', () => {
   });
 
   it('a login redirect (401 from the API client) is not swallowed', async () => {
-    deps.getMe.mockResolvedValue(me(['OWNER']));
+    deps.getMe.mockResolvedValue({ ...me(['OWNER']), activeTenant: { id: 'o1' } });
     deps.fetchSetupProgress.mockRejectedValue(
       Object.assign(new Error('NEXT_REDIRECT'), { digest: 'NEXT_REDIRECT;replace;/auth/login' }),
     );

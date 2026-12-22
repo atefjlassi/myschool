@@ -77,7 +77,7 @@ stateDiagram-v2
     DONE --> [*]
     note right of DONE
         Audited (setup.completed),
-        the home page stops redirecting to the wizard
+        the home page stops proposing to resume
     end note
 ```
 

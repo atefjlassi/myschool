@@ -18,8 +18,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @RequiredArgsConstructor
 class CatalogPrivilegesIT {
 
-    private static final List<String> TABLES =
-            List.of("catalog_release", "catalog_cycle", "catalog_level", "catalog_section", "catalog_level_section");
+    private static final List<String> TABLES = List.of(
+            "catalog_release",
+            "catalog_cycle",
+            "catalog_level",
+            "catalog_section",
+            "catalog_level_section",
+            "catalog_school_year",
+            "catalog_school_term");
 
     private final TenantFixture fixture;
     private final JdbcClient appJdbc;
@@ -50,6 +56,8 @@ class CatalogPrivilegesIT {
         assertInsufficientPrivilege("DELETE FROM catalog_level_section");
         assertInsufficientPrivilege("UPDATE catalog_cycle SET label_ar = 'x'");
         assertInsufficientPrivilege("DELETE FROM catalog_section");
+        assertInsufficientPrivilege("UPDATE catalog_school_year SET end_date = end_date");
+        assertInsufficientPrivilege("DELETE FROM catalog_school_term");
     }
 
     private void assertInsufficientPrivilege(String sql) {

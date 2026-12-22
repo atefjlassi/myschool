@@ -12,8 +12,8 @@ import java.util.UUID;
 public interface AcademicStructureApi {
 
     /**
-     * The establishment's year containing {@code date}; otherwise the latest year that started before
-     * it; otherwise the earliest future one (F-101 design 6.2).
+     * The establishment's year containing {@code date}; otherwise the next one to start; otherwise the
+     * most recent (F-101 AC-13).
      */
     Optional<AcademicYearRef> currentYear(UUID establishmentId, LocalDate date);
 

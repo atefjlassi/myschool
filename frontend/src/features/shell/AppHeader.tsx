@@ -1,6 +1,7 @@
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { CurrentUser } from '@/features/me/data';
 import { organizationName } from '@/features/me/org-name';
+import { cn } from '@/lib/utils';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { MobileNav } from './MobileNav';
 import type { NavItem } from './nav-items';
@@ -24,17 +25,25 @@ export function AppHeader({
   me,
   activeTenantId,
   navItems,
+  className,
 }: {
   me: CurrentUser;
   activeTenantId: string | null;
+  /** Empty in the setup wizard: no menu button. */
   navItems: NavItem[];
+  className?: string;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const roleLabels = useRoleLabels(me);
   return (
-    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-1 border-b bg-white px-2 sm:gap-3 sm:px-6 lg:px-8 dark:bg-gray-900">
-      <MobileNav items={navItems} />
+    <header
+      className={cn(
+        'sticky top-0 z-40 flex h-16 shrink-0 items-center gap-1 border-b bg-white px-2 sm:gap-3 sm:px-6 lg:px-8 dark:bg-gray-900',
+        className,
+      )}
+    >
+      {navItems.length > 0 && <MobileNav items={navItems} />}
       <span
         data-testid="header-organization"
         className="min-w-0 flex-1 truncate text-base font-semibold text-gray-800 dark:text-white/90"

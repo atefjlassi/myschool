@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import catalog from '../../../e2e/stub/catalog.json';
-import { initialLevelsState, isUnchanged, selectionOf } from './levels';
+import { initialLevelsState, planLevels, selectionOf } from './levels';
 import type { Catalog, OfferedLevel } from './types';
 
 const CATALOG = catalog as Catalog;
@@ -56,11 +56,81 @@ describe('levels picker state (AC-5, AC-6)', () => {
     ]);
   });
 
-  it('detects an unchanged selection (deactivated pairs count as existing)', () => {
-    const existing = [offered(L.PRIMARY_1.id, null), offered(L.PRIMARY_2.id, null, false)];
-    const same = selectionOf(CATALOG, { levels: [L.PRIMARY_1.id, L.PRIMARY_2.id], sections: [] });
-    expect(isUnchanged(same, existing)).toBe(true);
-    const fewer = selectionOf(CATALOG, { levels: [L.PRIMARY_1.id], sections: [] });
-    expect(isUnchanged(fewer, existing)).toBe(false);
+  it('a deactivated pair starts unticked', () => {
+    const state = initialLevelsState(
+      CATALOG,
+      ['PRIMARY'],
+      [offered(L.PRIMARY_1.id, null), offered(L.PRIMARY_2.id, null, false)],
+    );
+    expect(state.levels).toEqual([L.PRIMARY_1.id]);
+  });
+});
+
+describe('what saving the levels does (AC-8a)', () => {
+  const one = offered(L.PRIMARY_1.id, null);
+  const two = { ...offered(L.PRIMARY_2.id, null), id: 'two' };
+  const names = (selection: { levels: Array<{ catalogLevelId: string }> }) =>
+    selection.levels.map((l) => l.catalogLevelId);
+
+  it('nothing changed: nothing to send', () => {
+    const state = { levels: [L.PRIMARY_1.id, L.PRIMARY_2.id], sections: [] };
+    const plan = planLevels(CATALOG, state, [one, two], {});
+    expect(plan).toMatchObject({
+      selectionChanged: false,
+      deactivate: [],
+      activate: [],
+      codes: [],
+    });
+  });
+
+  it('unticked: deactivated and kept when it has classes, removed when it has none', () => {
+    const state = { levels: [L.PRIMARY_1.id], sections: [] };
+    const used = planLevels(CATALOG, state, [one, two], { two: 3 });
+    expect(used.deactivate).toEqual([two]);
+    expect(names(used.selection)).toEqual([L.PRIMARY_1.id, L.PRIMARY_2.id]);
+    expect(used.selectionChanged).toBe(false);
+
+    const unused = planLevels(CATALOG, state, [one, two], {});
+    expect(unused.deactivate).toEqual([]);
+    expect(names(unused.selection)).toEqual([L.PRIMARY_1.id]);
+    expect(unused.selectionChanged).toBe(true);
+  });
+
+  it('a deactivated level is never deleted by a save, and comes back when ticked', () => {
+    const off = { ...two, active: false };
+    const kept = planLevels(CATALOG, { levels: [L.PRIMARY_1.id], sections: [] }, [one, off], {});
+    expect(names(kept.selection)).toEqual([L.PRIMARY_1.id, L.PRIMARY_2.id]);
+    expect(kept.activate).toEqual([]);
+    const back = planLevels(
+      CATALOG,
+      { levels: [L.PRIMARY_1.id, L.PRIMARY_2.id], sections: [] },
+      [one, off],
+      {},
+    );
+    expect(back.activate).toEqual([off]);
+    expect(back.selectionChanged).toBe(false);
+  });
+
+  it('sections: one with classes is kept while the others of the level go', () => {
+    const letters = L.SECONDARY_4.sections.find((s) => s.code === 'LETTERS')!.id;
+    const math = { ...offered(L.SECONDARY_4.id, MATH4), id: 'math' };
+    const lit = { ...offered(L.SECONDARY_4.id, letters), id: 'lit' };
+    // the level is unticked as a whole; only Mathématiques has classes
+    const plan = planLevels(CATALOG, { levels: [], sections: [] }, [math, lit], { math: 1 });
+    expect(plan.deactivate).toEqual([math]);
+    expect(plan.selection.levels).toEqual([
+      { catalogLevelId: L.SECONDARY_4.id, catalogSectionIds: [MATH4] },
+    ]);
+  });
+
+  it('sends only the short codes that really change, for ticked levels', () => {
+    const state = {
+      levels: [L.PRIMARY_1.id, L.PRIMARY_3.id],
+      sections: [],
+      codes: { [L.PRIMARY_1.id]: 'x', [L.PRIMARY_3.id]: ' CE2 ', [L.PRIMARY_4.id]: 'NO' },
+    };
+    expect(planLevels(CATALOG, state, [one], {}).codes).toEqual([
+      { catalogLevelId: L.PRIMARY_3.id, catalogSectionId: null, shortCode: 'CE2' },
+    ]);
   });
 });

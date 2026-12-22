@@ -7,7 +7,10 @@ import static com.myschool.testsupport.ApiCalls.offeredLevels;
 import static com.myschool.testsupport.ApiCalls.selection;
 import static com.myschool.testsupport.ApiCalls.yearBody;
 import static com.myschool.testsupport.ApiCalls.years;
+import static com.myschool.testsupport.CatalogIds.LETTERS;
+import static com.myschool.testsupport.CatalogIds.MATHEMATICS;
 import static com.myschool.testsupport.CatalogIds.PRIMARY_1;
+import static com.myschool.testsupport.CatalogIds.SECONDARY_4;
 import static com.myschool.testsupport.ProblemAssertions.assertProblem;
 import static com.myschool.testsupport.TenantFixture.ACCOUNTANT_A1;
 import static com.myschool.testsupport.TenantFixture.DIRECTOR_A1;
@@ -86,6 +89,37 @@ class AcademicOverviewIT {
             assertOverview(user, ORG_A, label(0), 2);
         }
         assertOverview(OWNER_B, ORG_B, null, 0);
+
+        // per establishment, in the caller's scope only
+        JsonNode owner = Json.body(api.get(URI, OWNER_A, ORG_A)).get("establishments");
+        assertThat(owner)
+                .extracting(AcademicOverviewIT::describe)
+                .containsExactly(
+                        ESTABLISHMENT_A1 + " " + label(0) + " 1 2", ESTABLISHMENT_A2 + " " + label(0) + " 1 1");
+        JsonNode director = Json.body(api.get(URI, DIRECTOR_A1, ORG_A)).get("establishments");
+        assertThat(director)
+                .extracting(AcademicOverviewIT::describe)
+                .containsExactly(ESTABLISHMENT_A1 + " " + label(0) + " 1 2");
+        assertThat(Json.body(api.get(URI, OWNER_B, ORG_B)).get("establishments").toString())
+                .doesNotContain(ESTABLISHMENT_A1.toString())
+                .doesNotContain(ESTABLISHMENT_A2.toString());
+    }
+
+    // a level offered in two sections is one level; an establishment without a year has zeros
+    @Test
+    void overview_levelsCountedOnce_noYearZero() {
+        UUID yearId = UUID.fromString(api.postJson(years(ESTABLISHMENT_A1), yearBody(label(0)), OWNER_A, ORG_A)
+                .get("id")
+                .asString());
+        api.put(
+                offeredLevels(ESTABLISHMENT_A1, yearId),
+                selection(level(PRIMARY_1), level(SECONDARY_4, LETTERS, MATHEMATICS)),
+                OWNER_A,
+                ORG_A);
+
+        assertThat(Json.body(api.get(URI, OWNER_A, ORG_A)).get("establishments"))
+                .extracting(AcademicOverviewIT::describe)
+                .containsExactly(ESTABLISHMENT_A1 + " " + label(0) + " 2 0", ESTABLISHMENT_A2 + " null 0 0");
     }
 
     // a past year is not counted; different labels give no common label
@@ -105,6 +139,15 @@ class AcademicOverviewIT {
         for (TestUser user : List.of(TEACHER_A, PARENT_AB)) {
             assertProblem(api.get(URI, user, ORG_A), HttpStatus.FORBIDDEN, "auth.forbidden");
         }
+    }
+
+    /** id, year label, levels, classes. */
+    private static String describe(JsonNode establishment) {
+        JsonNode label = establishment.get("academicYearLabel");
+        return establishment.get("establishmentId").asString() + " "
+                + (label == null || label.isNull() ? "null" : label.asString()) + " "
+                + establishment.get("offeredLevelCount").asLong() + " "
+                + establishment.get("activeClassCount").asLong();
     }
 
     private String label(int offset) {

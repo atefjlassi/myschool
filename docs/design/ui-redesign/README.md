@@ -1,6 +1,6 @@
 # UI redesign of the existing screens
 
-- **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell), step 2 (student page, family page, registration form) and step 3 (student list, family list, home; branch `feature/lists-and-home`). The rest is not built.
+- **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell), step 2 (student page, family page, registration form) step 3 (student list, family list, home) and step 4 (settings, setup wizard; branch `feature/settings-and-wizard`). The rest is not built.
 - **Screens:** open [`index.html`](index.html) in a browser (62 screens: desktop, Arabic, phone, other states). They load Outfit and Noto Sans Arabic from Google Fonts; everything else is self-contained.
 - **Editable canvas (private to the owner):** https://claude.ai/artifact/GesGowdW8BeZ5rQ4XRo8Nw. If the two differ, export again; the canvas also holds "today" versions and the rejected sidebars A and B.
 - **Related:** F-109 (Excel import) has its own design in [`../F-109-excel-import/`](../F-109-excel-import/README.md) and uses the same shell.
@@ -32,8 +32,8 @@
 | API: counts by status, filters by age and gender, filter on missing information | Student list, home |
 | API: home figures, latest registrations, incomplete files | Home |
 | API: children in the family list, search by child, counts by tab, filter on missing names | Family list |
-| API: classes created for several levels in one call (today: per level) — to be checked by the architect | Wizard, step Classes |
-| Default school-year dates kept as **configurable reference data**, not in code. The dates in the mockup (15/09 – 30/06 and the three terms) are examples: **[VERIFY]** against the official calendar | Wizard, Settings |
+| API: classes created for several levels in one call: already possible | Wizard, step Classes |
+| Default school-year dates kept as **configurable reference data**, not in code. Done: `catalog_school_year`, one entry per school year. 2027-2028 must be added when the ministry publishes it | Wizard, Settings |
 | F-109 (import), F-107 (staff invitations) | Import button, wizard's last step |
 
 API changes start in `docs/api/openapi.yaml`.
@@ -59,6 +59,11 @@ Each step is one branch and one PR.
    - the student list shows the guardian's name above the phone (approved 2026-12-22, with the age groups and the same home for every role in its own establishment);
    - a family's children in another establishment are counted ("+ 1 dans un autre établissement"), not named (AC-28);
    - home greets with the full name (the account has no separate first name) and an owner with an unfinished setup still goes to the wizard until step 4.
-4. **Settings and wizard**, with leaving the wizard and default dates.
+4. **Settings and wizard**, with leaving the wizard and default dates. **Built** (F-101 AC-1a, AC-3a, AC-3b, AC-7a, AC-8a, AC-13), with these differences:
+   - term dates follow the published 2026-2027 calendar, confirmed by the product owner, not the examples of the mockup; they are stored per school year, and a year without a calendar gets empty terms;
+   - the number of students per class waits for F-103; Excel import (F-109) and staff invitations (F-107) are shown as "Bientôt";
+   - the school year label stays an editable field;
+   - in Settings, the labels of a level are still editable, folded under the table; the matricule width stays 4 to 8 digits;
+   - an establishment is edited and deleted from its overview page, not from its card.
 5. **F-103** (spec first), then add the class everywhere listed in §2.
 6. **F-109** Excel import, which depends on F-103.

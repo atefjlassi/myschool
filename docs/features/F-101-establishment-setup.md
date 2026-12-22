@@ -38,6 +38,16 @@ A new customer must go from "account created" to "ready to import students" in u
 - **AC-11** Everything (forms, catalog labels) is displayed in FR and AR; switching language keeps the wizard state.
 - **AC-12** Tenant isolation: catalog is shared read-only; all copied data is tenant-owned and invisible to other tenants.
 
+### Amendment: settings and setup wizard (UI redesign step 4, approved 2026-12-22)
+Screens approved in `docs/design/ui-redesign/`. Contract drafted in `docs/api/openapi.yaml`, additions only.
+
+- **AC-1a** (replaces the forced redirect of AC-1) The wizard has "Terminer plus tard" on every step. Home no longer redirects: it shows a card with the steps done, the next step and "Reprendre la configuration". Accepting the first invitation still opens the wizard. A DIRECTOR sees the card for the steps of their own establishments.
+- **AC-3a** The dates of a new academic year are pre-filled and editable: from the establishment configured before it when there is one, otherwise from the published national calendar of that year. "Revenir aux dates habituelles" restores the national ones. A year without a published calendar gets 15 September and 30 June, with empty terms.
+- **AC-3b** National calendars are reference data (catalog, one entry per school year), added by a catalog release, never in code.
+- **AC-7a** The wizard creates the classes of all levels from one table (number and capacity per level) in one request: all or nothing.
+- **AC-8a** In Settings, unticking a level that has classes deactivates it with its classes (after a confirmation); a level without classes is removed.
+- **AC-13** One rule for the current school year everywhere (home, wizard, settings, later enrollment): the year containing today; otherwise the next one to start; otherwise the most recent. This changes design §6.2, which preferred the previous year.
+
 ## Reference catalog (Tunisia) — accepted as below; labels can be corrected later via a new `catalogVersion`
 | Cycle | Levels |
 |---|---|
@@ -321,7 +331,7 @@ PostgreSQL runs referential-integrity checks **without RLS**. A plain `establish
      - `DONE` needs every other step complete for every establishment.
      - A failure gives `409 setup.stepIncomplete`, or `409 setup.incomplete` for `DONE`.
 - **Audit and response:** `DONE` writes the audit event `setup.completed` (§9). The response is the full `SetupProgress`.
-- **Late establishments:** an establishment added after `DONE` gets no wizard redirect. Its data is entered in Settings (AC-9), and the Settings establishment page shows the same checklist from `GET /setup-progress`.
+- **Late establishments:** an establishment added after `DONE` gets no wizard redirect; since 2026-12-22 its settings card opens the wizard on its own missing steps. Its data is entered in Settings (AC-9), and the Settings establishment page shows the same checklist from `GET /setup-progress`.
 
 ### 6. Validation rules
 
@@ -344,7 +354,7 @@ PostgreSQL runs referential-integrity checks **without RLS**. A plain `establish
 | duplicate label in the establishment | `409 academicYear.duplicateLabel` |
 
 - `POST` creates the year and its terms. `PUT` replaces the whole aggregate, with the year's `version`; terms are matched by ordinal. `DELETE …?version=` gives `409 academicYear.inUse` when offered levels exist.
-- **Current year** (`AcademicStructureApi.currentYear`): the year containing the date; otherwise the latest year that started before it; otherwise the earliest future one.
+- **Current year** (`AcademicStructureApi.currentYear`): the year containing the date; otherwise the next one to start; otherwise the most recent (AC-13, changed 2026-12-22).
 
 #### 6.3 Offered levels (AC-5, AC-6, AC-8)
 `PUT …/offered-levels` takes the **desired selection** `{levels: [{catalogLevelId, catalogSectionIds: []}]}`. The server computes the difference in one transaction:
@@ -469,7 +479,7 @@ messages/{fr,ar}.json                          # setup.*, settings.*, catalog-in
 - `LEVELS` and `CLASSES` need the establishment's current year. If there is none, the page redirects to that establishment's `academic-year` step.
 
 #### 8.3 Landing
-- `(app)/page.tsx` (home) redirects an `OWNER` whose `progress.completed` is false. Other roles and other pages never redirect, so an owner can still use the app before finishing.
+- **Replaced by AC-1a (2026-12-22): home shows a card, no redirect.** `(app)/page.tsx` (home) redirects an `OWNER` whose `progress.completed` is false. Other roles and other pages never redirect, so an owner can still use the app before finishing.
 - The invitation accept action already redirects to `/{locale}/setup` (F-004 §6.5).
 - The redirect costs one `GET /setup-progress` per home render for owners (cheap; Gate 2 Q9).
 

@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { saveOrganizationProfile } from '@/features/setup/actions';
 import { getOrganizationProfile, requireOwner } from '@/features/setup/data';
 import { OrganizationProfileForm } from '@/features/setup/OrganizationProfileForm';
-import { StepHeader } from '@/features/setup/StepHeader';
+import { StepCard, StepHeader } from '@/features/setup/StepHeader';
 
 /** Settings → Organisation (OWNER only, AC-9/AC-10). */
 export default async function OrganizationSettingsPage() {
@@ -11,12 +11,14 @@ export default async function OrganizationSettingsPage() {
   return (
     <>
       <StepHeader title={t('steps.ORGANIZATION')} description={t('organization.description')} />
-      <OrganizationProfileForm
-        profile={profile}
-        tenantId={tenantId}
-        mode="settings"
-        action={saveOrganizationProfile}
-      />
+      <StepCard>
+        <OrganizationProfileForm
+          profile={profile}
+          tenantId={tenantId}
+          mode="settings"
+          action={saveOrganizationProfile}
+        />
+      </StepCard>
     </>
   );
 }

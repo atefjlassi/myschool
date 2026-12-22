@@ -4,16 +4,21 @@ import com.myschool.academic.internal.domain.AcademicYear;
 import com.myschool.academic.internal.domain.OfferedLevel;
 import com.myschool.academic.internal.domain.SchoolClass;
 import com.myschool.academic.internal.domain.Term;
+import com.myschool.academic.internal.service.AcademicOverviewService;
 import com.myschool.academic.internal.service.AcademicYearCommand;
 import com.myschool.academic.internal.service.CatalogService;
+import com.myschool.api.model.AcademicOverview;
 import com.myschool.api.model.AcademicYearList;
 import com.myschool.api.model.AcademicYearRequest;
 import com.myschool.api.model.Catalog;
 import com.myschool.api.model.CatalogCycle;
 import com.myschool.api.model.CatalogLevel;
+import com.myschool.api.model.CatalogSchoolTerm;
+import com.myschool.api.model.CatalogSchoolYear;
 import com.myschool.api.model.CatalogSection;
 import com.myschool.api.model.CatalogSectionMode;
 import com.myschool.api.model.Cycle;
+import com.myschool.api.model.EstablishmentAcademicOverview;
 import com.myschool.api.model.OfferedLevelList;
 import com.myschool.api.model.SchoolClassList;
 import java.util.Comparator;
@@ -36,6 +41,31 @@ final class AcademicWebMapper {
                                 .levels(cycle.levels().stream()
                                         .map(AcademicWebMapper::toLevel)
                                         .toList()))
+                        .toList())
+                .schoolYears(snapshot.schoolYears().stream()
+                        .map(view -> new CatalogSchoolYear()
+                                .label(view.year().getLabel())
+                                .startDate(view.year().getStartDate())
+                                .endDate(view.year().getEndDate())
+                                .terms(view.terms().stream()
+                                        .map(term -> new CatalogSchoolTerm()
+                                                .ordinal(term.getOrdinal().intValue())
+                                                .startDate(term.getStartDate())
+                                                .endDate(term.getEndDate()))
+                                        .toList()))
+                        .toList());
+    }
+
+    static AcademicOverview toOverview(AcademicOverviewService.Overview overview) {
+        return new AcademicOverview()
+                .academicYearLabel(overview.yearLabel())
+                .activeClassCount(overview.activeClassCount())
+                .establishments(overview.establishments().stream()
+                        .map(establishment -> new EstablishmentAcademicOverview()
+                                .establishmentId(establishment.establishmentId())
+                                .academicYearLabel(establishment.yearLabel())
+                                .offeredLevelCount(establishment.offeredLevelCount())
+                                .activeClassCount(establishment.activeClassCount()))
                         .toList());
     }
 

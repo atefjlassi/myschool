@@ -43,6 +43,19 @@ public class CatalogRepository {
                 .getResultList();
     }
 
+    /** Published school calendars, oldest first. */
+    public List<CatalogSchoolYear> schoolYears() {
+        return entityManager
+                .createQuery("select y from CatalogSchoolYear y order by y.startDate", CatalogSchoolYear.class)
+                .getResultList();
+    }
+
+    public List<CatalogSchoolTerm> schoolTerms() {
+        return entityManager
+                .createQuery("select t from CatalogSchoolTerm t order by t.ordinal", CatalogSchoolTerm.class)
+                .getResultList();
+    }
+
     public List<CatalogLevelSection> levelSections() {
         return entityManager
                 .createQuery("select ls from CatalogLevelSection ls order by ls.sortOrder", CatalogLevelSection.class)

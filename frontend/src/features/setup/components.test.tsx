@@ -3,12 +3,24 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import catalog from '../../../e2e/stub/catalog.json';
 import { renderWithIntl } from '../../../test/intl';
-import { ClassGenerator } from './ClassGenerator';
+import { AcademicYearForm } from './AcademicYearForm';
+import { ClassPlanner } from './ClassPlanner';
+import { ClassTable } from './ClassTable';
 import { DocumentHeaderPreview } from './DocumentHeaderPreview';
 import { InUseDialog } from '@/components/InUseDialog';
 import { LevelsPicker } from './LevelsPicker';
+import { ResumeSetupCard } from './ResumeSetupCard';
+import { ServicesChecklist } from './ServicesChecklist';
+import { SetupSummary } from './SetupSummary';
 import { stepperGroups } from './steps';
-import type { Catalog, OfferedLevel, SetupProgress } from './types';
+import type {
+  AcademicYear,
+  Catalog,
+  OfferedLevel,
+  SchoolClass,
+  SchoolService,
+  SetupProgress,
+} from './types';
 import { WizardStepper } from './WizardStepper';
 
 const nav = vi.hoisted(() => ({
@@ -72,7 +84,7 @@ describe('WizardStepper (design §8.2)', () => {
       'completed',
     );
     expect(screen.getByTestId('step-ORGANIZATION')).toHaveAttribute('data-state', 'pending');
-    expect(current).toHaveTextContent(locale === 'ar' ? 'المستويات والشعب' : 'Niveaux et sections');
+    expect(current).toHaveTextContent(locale === 'ar' ? 'المستويات' : 'Niveaux');
     expect(screen.getByTestId(`stepper-establishment-${E1}`)).toHaveTextContent(
       locale === 'ar' ? 'مدرسة أ' : 'École A',
     );
@@ -159,7 +171,8 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
           catalog={CATALOG}
           cycles={['PREPARATORY', 'SECONDARY']}
           offered={[]}
-          actions={{ save: vi.fn(), deactivate: vi.fn(), update: vi.fn() }}
+          classCounts={{}}
+          action={vi.fn()}
         />,
         locale,
       );
@@ -185,7 +198,8 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
         catalog={CATALOG}
         cycles={['SECONDARY']}
         offered={[]}
-        actions={{ save, deactivate: vi.fn(), update: vi.fn() }}
+        classCounts={{}}
+        action={save}
       />,
     );
     await user.click(screen.getByTestId('level-check-SECONDARY_2'));
@@ -211,7 +225,8 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
         catalog={CATALOG}
         cycles={['PREPARATORY']}
         offered={[]}
-        actions={{ save, deactivate: vi.fn(), update: vi.fn() }}
+        classCounts={{}}
+        action={save}
       />,
     );
     await user.click(screen.getByTestId('level-check-PREPARATORY_9'));
@@ -220,7 +235,9 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
     expect(save.mock.calls[0][0]).toMatchObject({
       tenantId: TENANT,
       mode: 'wizard',
-      unchanged: false,
+      selectionChanged: true,
+      deactivate: [],
+      codes: [],
       selection: {
         levels: [
           { catalogLevelId: L.PREPARATORY_7.id, catalogSectionIds: [] },
@@ -230,13 +247,9 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
     });
   });
 
-  it('in use (AC-8): the dialog deactivates the level (PATCH) and saves again keeping it', async () => {
+  it('AC-8a: unticking a level with classes asks first, then deactivates it', async () => {
     const level7 = offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710');
-    const save = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: false, code: 'offeredLevel.inUse', inUse: [level7.id] })
-      .mockResolvedValueOnce({ ok: true });
-    const deactivate = vi.fn().mockResolvedValue({ ok: true });
+    const save = vi.fn().mockResolvedValue({ ok: true });
     const user = userEvent.setup();
     renderWithIntl(
       <LevelsPicker
@@ -247,34 +260,32 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
         catalog={CATALOG}
         cycles={['PREPARATORY']}
         offered={[level7]}
-        actions={{ save, deactivate, update: vi.fn() }}
+        classCounts={{ [level7.id]: 3 }}
+        action={save}
       />,
     );
     await user.click(screen.getByTestId('level-check-PREPARATORY_7'));
     await user.click(screen.getByTestId('settings-save'));
     const dialog = await screen.findByTestId('in-use-dialog');
     expect(dialog).toHaveTextContent('7ème année de base');
-    // The dialog can open while the first save is still pending (button disabled): a click then is
-    // lost under a loaded parallel run. Wait until it is enabled.
-    const deactivateButton = within(dialog).getByTestId('in-use-deactivate');
-    await waitFor(() => expect(deactivateButton).toBeEnabled());
-    await user.click(deactivateButton);
-    await waitFor(() => expect(deactivate).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
-    expect(deactivate.mock.calls[0][0].levels).toEqual([{ id: level7.id, version: 0 }]);
-    expect(save.mock.calls[1][0]).toMatchObject({
-      unchanged: true, // PATCH deactivated it; the PUT is skipped (nothing else changed)
+    expect(dialog).toHaveTextContent('3 classes seront désactivées.');
+    expect(save).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByTestId('in-use-deactivate'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][0]).toMatchObject({
+      selectionChanged: false,
+      deactivate: [{ id: level7.id, version: 0 }],
+      activate: [],
     });
   });
 
-  it('a ticked deactivated level shows "Désactivé" and reactivates by PATCH only', async () => {
+  it('a deactivated level is unticked with its badge; ticking it again reactivates it', async () => {
     const level7 = {
       ...offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710'),
       active: false,
       version: 4,
     };
-    const save = vi.fn();
-    const update = vi.fn().mockResolvedValue({ ok: true });
+    const save = vi.fn().mockResolvedValue({ ok: true });
     const user = userEvent.setup();
     renderWithIntl(
       <LevelsPicker
@@ -285,61 +296,127 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
         catalog={CATALOG}
         cycles={['PREPARATORY']}
         offered={[level7]}
-        actions={{ save, deactivate: vi.fn(), update }}
+        classCounts={{}}
+        action={save}
       />,
       'ar',
     );
     const row = screen.getByTestId('level-PREPARATORY_7');
     expect(within(row).getByTestId('badge-inactive')).toHaveTextContent('معطّل');
-    await user.click(within(row).getByTestId('reactivate-7B'));
-    await waitFor(() =>
-      expect(update).toHaveBeenCalledWith({
-        tenantId: TENANT,
-        establishmentId: E1,
-        academicYearId: YEAR,
-        offeredLevelId: level7.id,
-        patch: { version: 4, active: true },
-      }),
-    );
-    expect(save).not.toHaveBeenCalled();
+    const check = screen.getByTestId('level-check-PREPARATORY_7');
+    expect(check).not.toBeChecked();
+    await user.click(check);
+    await user.clear(screen.getByTestId('code-PREPARATORY_7'));
+    await user.type(screen.getByTestId('code-PREPARATORY_7'), '7E');
+    await user.click(screen.getByTestId('settings-save'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][0]).toMatchObject({
+      activate: [level7.id],
+      codes: [{ catalogLevelId: L.PREPARATORY_7.id, catalogSectionId: null, shortCode: '7E' }],
+    });
   });
 });
 
-describe('ClassGenerator (AC-7)', () => {
+describe('AcademicYearForm (AC-3a)', () => {
+  const props = {
+    tenantId: TENANT,
+    mode: 'wizard' as const,
+    establishmentId: E1,
+    year: null,
+    today: '2026-12-22',
+    calendars: CATALOG.schoolYears ?? [],
+  };
+  const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+
+  it('pre-fills the national calendar; an edited date can be put back', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<AcademicYearForm {...props} action={vi.fn()} />);
+    expect(value('year-label')).toBe('2026-2027');
+    expect(value('term-1-startDate')).toBe('2026-12-28');
+    expect(screen.getByTestId('year-note')).toHaveTextContent('Les dates habituelles en Tunisie');
+    expect(screen.queryByTestId('year-usual')).not.toBeInTheDocument();
+    await user.clear(document.getElementById('term-1-startDate')!);
+    await user.type(document.getElementById('term-1-startDate')!, '2027-01-04');
+    expect(value('term-1-startDate')).toBe('2027-01-04');
+    await user.click(screen.getByTestId('year-usual'));
+    expect(value('term-1-startDate')).toBe('2026-12-28');
+  });
+
+  it('starts from the establishment configured before', () => {
+    const year = {
+      id: YEAR,
+      establishmentId: E1,
+      label: '2026-2027',
+      startDate: '2026-09-14',
+      endDate: '2027-06-30',
+      terms: CATALOG.schoolYears![0].terms.map((term, i) => ({ ...term, id: String(i) })),
+      version: 0,
+    } as unknown as AcademicYear;
+    renderWithIntl(
+      <AcademicYearForm
+        {...props}
+        source={{ nameFr: 'Collège', nameAr: 'إعدادية النصر', year }}
+        action={vi.fn()}
+      />,
+      'ar',
+    );
+    expect(value('year-startDate')).toBe('2026-09-14');
+    expect(screen.getByTestId('year-note')).toHaveTextContent('إعدادية النصر');
+    expect(screen.getByTestId('year-usual')).toBeInTheDocument();
+  });
+
+  it('no published calendar: the terms stay empty and it says why', () => {
+    renderWithIntl(<AcademicYearForm {...props} takenLabels={['2026-2027']} action={vi.fn()} />);
+    expect(value('year-label')).toBe('2027-2028');
+    expect(value('year-startDate')).toBe('2027-09-15');
+    expect(value('term-0-startDate')).toBe('');
+    expect(screen.getByTestId('year-note')).toHaveTextContent('2027-2028');
+  });
+});
+
+describe('ClassPlanner (AC-7, AC-7a)', () => {
   const levels = [
     offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710'),
     offered(L.PREPARATORY_8, '0193b1c2-7a00-7000-8000-000000000711'),
   ];
+  const props = {
+    tenantId: TENANT,
+    establishmentId: E1,
+    academicYearId: YEAR,
+    levels,
+    existing: [] as SchoolClass[],
+  };
+  const names = () => screen.getAllByTestId('plan-class').map((c) => c.textContent);
 
   it.each(['fr', 'ar'] as const)(
-    '%s: generates editable names from the pattern',
+    '%s: names and totals follow the numbers typed',
     async (locale) => {
       const user = userEvent.setup();
-      renderWithIntl(
-        <ClassGenerator
-          tenantId={TENANT}
-          mode="wizard"
-          establishmentId={E1}
-          academicYearId={YEAR}
-          levels={levels}
-          existing={[]}
-          action={vi.fn()}
-        />,
-        locale,
+      renderWithIntl(<ClassPlanner {...props} action={vi.fn()} />, locale);
+      expect(names()).toEqual(['7B1', '8B1']);
+      await user.clear(screen.getByTestId('plan-count-7B'));
+      await user.type(screen.getByTestId('plan-count-7B'), '3');
+      await user.type(screen.getByTestId('plan-capacity-7B'), '30');
+      expect(names()).toEqual(['7B1', '7B2', '7B3', '8B1']);
+      expect(screen.getByTestId('plan-total')).toHaveTextContent(
+        locale === 'fr' ? '4 classes · 90 places' : '4 أقسام · 90 مكانا',
       );
-      await user.clear(screen.getByTestId('generator-count-7B'));
-      await user.type(screen.getByTestId('generator-count-7B'), '3');
-      await user.clear(screen.getByTestId('generator-pattern-8B'));
-      await user.type(screen.getByTestId('generator-pattern-8B'), '{{code}{{letter}');
-      await user.click(screen.getByTestId('generate-classes'));
-      const names = screen
-        .getAllByTestId(/^generated-name-\d+$/)
-        .map((i) => (i as HTMLInputElement).value);
-      expect(names).toEqual(['7B1', '7B2', '7B3', '8BA']);
+      expect(screen.getByTestId('wizard-next')).toHaveTextContent(
+        locale === 'fr' ? 'Créer 4 classes et continuer' : 'إنشاء 4 أقسام والمتابعة',
+      );
     },
   );
 
-  it('flags duplicates, then posts the batch; API field errors land on the rows', async () => {
+  it('numbering continues after the saved classes', () => {
+    const saved = [
+      { id: 'c1', offeredLevelId: levels[0].id, name: '7B1', active: true, version: 0 },
+    ] as unknown as SchoolClass[];
+    renderWithIntl(<ClassPlanner {...props} existing={saved} action={vi.fn()} />);
+    expect(screen.getByTestId('plan-existing')).toHaveTextContent('7B1');
+    expect(names()).toEqual(['8B1']);
+  });
+
+  it('flags duplicates, then posts every level at once; API errors land on the names', async () => {
     const action = vi
       .fn()
       .mockResolvedValueOnce({
@@ -349,55 +426,221 @@ describe('ClassGenerator (AC-7)', () => {
       })
       .mockResolvedValueOnce({ ok: true, next: `/setup/${E1}/services` });
     const user = userEvent.setup();
-    renderWithIntl(
-      <ClassGenerator
-        tenantId={TENANT}
-        mode="wizard"
-        establishmentId={E1}
-        academicYearId={YEAR}
-        levels={levels}
-        existing={[]}
-        action={action}
-      />,
-    );
-    await user.click(screen.getByTestId('generate-classes'));
-    await user.clear(screen.getByTestId('generated-name-1'));
-    await user.type(screen.getByTestId('generated-name-1'), '7b1');
-    expect(screen.getByTestId('generated-name-error-1')).toHaveTextContent(
-      'Ce nom est déjà utilisé.',
-    );
+    renderWithIntl(<ClassPlanner {...props} action={action} />);
+    await user.click(screen.getByTestId('plan-naming'));
+    const second = await screen.findByTestId('plan-name-8B-0');
+    await user.clear(second);
+    await user.type(second, '7b1');
+    expect(screen.getAllByTestId('plan-name-error')).toHaveLength(2);
     await user.click(screen.getByTestId('wizard-next'));
     expect(await screen.findByTestId('classes-error')).toHaveTextContent('existent déjà');
-    expect(screen.getByTestId('generated-name-error-0')).toBeVisible();
-    await user.clear(screen.getByTestId('generated-name-1'));
-    await user.type(screen.getByTestId('generated-name-1'), '8B1');
+    await user.clear(second);
+    await user.type(second, '8B-A');
     await user.click(screen.getByTestId('wizard-next'));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith(`/setup/${E1}/services`));
     expect(action.mock.calls[1][0].rows).toEqual([
       { offeredLevelId: levels[0].id, name: '7B1', capacity: '' },
-      { offeredLevelId: levels[1].id, name: '8B1', capacity: '' },
+      { offeredLevelId: levels[1].id, name: '8B-A', capacity: '' },
     ]);
   });
 
-  it('a pattern without counter for several classes is refused', async () => {
+  it('a pattern without counter for several classes is refused, nothing sent', async () => {
+    const action = vi.fn();
     const user = userEvent.setup();
+    renderWithIntl(<ClassPlanner {...props} action={action} />);
+    await user.clear(screen.getByTestId('plan-count-7B'));
+    await user.type(screen.getByTestId('plan-count-7B'), '2');
+    await user.click(screen.getByTestId('plan-naming'));
+    await user.selectOptions(await screen.findByTestId('plan-pattern'), 'custom');
+    await user.clear(screen.getByTestId('plan-custom'));
+    await user.type(screen.getByTestId('plan-custom'), 'A');
+    expect(screen.getByTestId('plan-error-7B')).toHaveTextContent('{n}');
+    await user.click(screen.getByTestId('wizard-next'));
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('letters: 7BA, 7BB…', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ClassPlanner {...props} action={vi.fn()} />);
+    await user.click(screen.getByTestId('plan-naming'));
+    await user.selectOptions(await screen.findByTestId('plan-pattern'), '{code}{letter}');
+    expect(screen.getByTestId('plan-name-7B-0')).toHaveValue('7BA');
+  });
+});
+
+describe('ClassTable (AC-7, AC-8)', () => {
+  const level7 = offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710');
+  const level8 = {
+    ...offered(L.PREPARATORY_8, '0193b1c2-7a00-7000-8000-000000000711'),
+    active: false,
+  };
+  const klass = (id: string, name: string, levelId: string, active = true) =>
+    ({
+      id,
+      name,
+      offeredLevelId: levelId,
+      capacity: 30,
+      active,
+      version: 2,
+    }) as unknown as SchoolClass;
+  const setup = (actions: Partial<React.ComponentProps<typeof ClassTable>['actions']> = {}) =>
     renderWithIntl(
-      <ClassGenerator
+      <ClassTable
         tenantId={TENANT}
-        mode="settings"
         establishmentId={E1}
         academicYearId={YEAR}
-        levels={levels}
-        existing={[]}
+        levels={[level7, level8]}
+        classes={[klass('c1', '7B1', level7.id), klass('c2', '8B1', level8.id, false)]}
+        actions={{ create: vi.fn(), update: vi.fn(), remove: vi.fn(), ...actions }}
+      />,
+    );
+
+  it('groups by level; a closed level gets no new class', () => {
+    setup();
+    expect(within(screen.getByTestId('class-group-7B')).getByTestId('class-row')).toHaveTextContent(
+      '7B1',
+    );
+    expect(screen.getAllByTestId('class-add')).toHaveLength(1);
+    expect(screen.getByTestId('class-count')).toHaveTextContent('1 classe');
+  });
+
+  it('adds one class with the next name proposed', async () => {
+    const create = vi.fn().mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    setup({ create });
+    await user.click(screen.getByTestId('class-add'));
+    const dialog = await screen.findByTestId('create-classes-dialog');
+    expect(within(dialog).getByRole('textbox')).toHaveValue('7B2');
+    await user.click(within(dialog).getByTestId('create-classes-submit'));
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][0]).toMatchObject({
+      mode: 'settings',
+      rows: [{ offeredLevelId: level7.id, name: '7B2', capacity: '' }],
+    });
+    expect(await screen.findByTestId('class-table-saved')).toBeInTheDocument();
+  });
+
+  it('a class in use is deactivated instead of deleted', async () => {
+    const remove = vi.fn().mockResolvedValue({ ok: false, code: 'class.inUse' });
+    const update = vi.fn().mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    setup({ remove, update });
+    await user.click(screen.getAllByTestId('class-edit')[0]);
+    await user.click(await screen.findByTestId('class-delete'));
+    const dialog = await screen.findByTestId('in-use-dialog');
+    const button = within(dialog).getByTestId('in-use-deactivate');
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0][0]).toMatchObject({
+      schoolClassId: 'c1',
+      patch: { version: 2, active: false },
+    });
+  });
+});
+
+describe('ServicesChecklist (step 6)', () => {
+  const canteen = {
+    id: '0193b1c2-7a00-7000-8000-000000000801',
+    type: 'CANTEEN',
+    nameFr: 'Cantine',
+    nameAr: 'المطعم المدرسي',
+    active: true,
+    version: 1,
+  } as unknown as SchoolService;
+
+  it('creates the ticked suggestions, deactivates the unticked service', async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, next: '/setup/done' });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ServicesChecklist
+        tenantId={TENANT}
+        establishmentId={E1}
+        services={[canteen]}
+        action={action}
+      />,
+      'ar',
+    );
+    expect(screen.getByTestId('service-check-CANTEEN')).toBeChecked();
+    await user.click(screen.getByTestId('service-check-CANTEEN'));
+    await user.click(screen.getByTestId('service-check-TRANSPORT'));
+    await user.click(screen.getByTestId('wizard-next'));
+    await waitFor(() => expect(action).toHaveBeenCalled());
+    expect(action.mock.calls[0][0]).toMatchObject({
+      rows: [{ type: 'TRANSPORT', nameFr: 'Transport', nameAr: 'النقل المدرسي' }],
+      active: [{ id: canteen.id, version: 1, active: false }],
+    });
+  });
+
+  it('an error on a typed service lands on its row, after the ticked ones', async () => {
+    const action = vi.fn().mockResolvedValue({
+      ok: false,
+      fieldErrors: { 'services[1].nameFr': 'validation.required' },
+    });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ServicesChecklist tenantId={TENANT} establishmentId={E1} services={[]} action={action} />,
+    );
+    await user.click(screen.getByTestId('service-check-CLUB'));
+    await user.click(screen.getByTestId('service-custom'));
+    await user.click(screen.getByTestId('wizard-next'));
+    expect(await screen.findByTestId('service-nameFr-error-0')).toHaveTextContent(
+      'Ce champ est obligatoire.',
+    );
+  });
+});
+
+describe('leaving and finishing the wizard', () => {
+  it.each(['fr', 'ar'] as const)('AC-1a: the home card says where the owner stopped (%s)', (l) => {
+    renderWithIntl(
+      <ResumeSetupCard progress={progress} next={{ step: 'LEVELS', establishmentId: E1 }} />,
+      l,
+    );
+    const card = screen.getByTestId('resume-setup');
+    expect(card).toHaveTextContent(l === 'fr' ? '1 étape faite sur 7.' : 'أُنجزت مرحلة واحدة من 7.');
+    expect(card).toHaveTextContent(
+      l === 'fr' ? 'Prochaine étape : Niveaux, École A.' : 'المرحلة القادمة: المستويات، مدرسة أ.',
+    );
+    expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '14');
+    expect(screen.getByTestId('resume-setup-link')).toHaveAttribute('href', `/setup/${E1}/levels`);
+  });
+
+  it('the summary links the missing steps; a director cannot finish', () => {
+    renderWithIntl(
+      <SetupSummary
+        tenantId={TENANT}
+        progress={progress}
+        rows={[{ establishmentId: E1, yearLabel: '2026-2027', levels: 3, classes: 8, services: 2 }]}
+        documentGaps={['Raison sociale en arabe']}
+        isOwner={false}
         action={vi.fn()}
       />,
     );
-    await user.clear(screen.getByTestId('generator-count-7B'));
-    await user.type(screen.getByTestId('generator-count-7B'), '2');
-    await user.clear(screen.getByTestId('generator-pattern-7B'));
-    await user.type(screen.getByTestId('generator-pattern-7B'), 'A');
-    await user.click(screen.getByTestId('generate-classes'));
-    expect(screen.getByTestId('generator-error-7B')).toHaveTextContent('{n}');
-    expect(screen.queryByTestId('generated-classes')).toBeNull();
+    expect(screen.getByTestId('summary-row')).toHaveTextContent('École A2026-2027382');
+    expect(screen.getByTestId('missing-CLASSES')).toHaveAttribute('href', `/setup/${E1}/classes`);
+    expect(screen.getByTestId('document-gaps')).toHaveTextContent('Raison sociale en arabe');
+    expect(screen.queryByTestId('wizard-next')).not.toBeInTheDocument();
+    expect(screen.getByTestId('setup-home')).toBeInTheDocument();
+  });
+
+  it('the owner cannot finish while steps are missing: the button goes on with the first one', () => {
+    const props = { tenantId: TENANT, rows: [], documentGaps: [], isOwner: true, action: vi.fn() };
+    const { unmount } = renderWithIntl(<SetupSummary {...props} progress={progress} />);
+    expect(screen.getByTestId('setup-continue')).toHaveAttribute('href', '/setup/organization');
+    expect(screen.queryByTestId('wizard-next')).not.toBeInTheDocument();
+    unmount();
+    const at = '2026-12-17T10:00:00Z';
+    const ready: SetupProgress = {
+      ...progress,
+      organizationSteps: progress.organizationSteps.map((s) =>
+        s.step === 'DONE' ? s : { ...s, completedAt: at },
+      ),
+      establishments: progress.establishments.map((e) => ({
+        ...e,
+        steps: e.steps.map((s) => ({ ...s, completedAt: at })),
+      })),
+    };
+    renderWithIntl(<SetupSummary {...props} progress={ready} />);
+    expect(screen.getByTestId('wizard-next')).toHaveTextContent('Terminer la configuration');
   });
 });

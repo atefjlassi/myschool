@@ -1,9 +1,10 @@
-import { redirect, unstable_rethrow } from 'next/navigation';
+import { unstable_rethrow } from 'next/navigation';
 import { getHomeData } from '@/features/home/data';
 import { HomeDashboard } from '@/features/home/HomeDashboard';
 import { getMe } from '@/features/me/data';
 import { fetchSetupProgress } from '@/features/setup/data';
-import { shouldRedirectToSetup } from '@/features/setup/steps';
+import { ResumeSetupCard } from '@/features/setup/ResumeSetupCard';
+import { resumeStep } from '@/features/setup/steps';
 import type { SetupProgress } from '@/features/setup/types';
 import { HomeContent } from '@/features/shell/HomeContent';
 import { READ_ROLES, requireStudentsAccess } from '@/features/students/data';
@@ -13,15 +14,15 @@ import { requireSession } from '@/lib/auth/get-session';
 
 /**
  * Home: the staff dashboard (F-102 AC-37) or, for the other users, the welcome of F-002 AC-22; then
- * the backend version footer line (F-001). F-101 AC-1 (design §8.3, Gate 2 Q9): an
- * OWNER whose setup is not finished is sent to the wizard, from this page only.
+ * the backend version footer line (F-001). While the setup is unfinished, an OWNER or DIRECTOR gets
+ * a card to resume it; nobody is forced back to the wizard (F-101 AC-1a).
  */
 export default async function HomePage({ params, searchParams }: PageProps<'/[locale]'>) {
   const { locale } = await params;
   const { tenantChanged } = await searchParams;
   const me = await getMe(); // cached: same call as the layout
-  if (me.roles.includes('OWNER')) {
-    let progress: SetupProgress | null = null;
+  let progress: SetupProgress | null = null;
+  if (me.activeTenant && me.roles.some((role) => role === 'OWNER' || role === 'DIRECTOR')) {
     try {
       progress = await fetchSetupProgress(await requireSession());
     } catch (e) {
@@ -30,14 +31,15 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
       // Never block the home page on the wizard check.
       console.error('Failed to load setup progress', e instanceof Error ? e.message : e);
     }
-    if (shouldRedirectToSetup(me.roles, progress)) redirect(`/${locale}/setup`);
   }
+  const next = resumeStep(progress);
   let dashboard: React.ReactNode = null;
   if (me.activeTenant && me.roles.some((role) => READ_ROLES.includes(role))) {
     const access = await requireStudentsAccess();
     dashboard = (
       <HomeDashboard
         name={me.user.displayName}
+        setup={progress && next ? <ResumeSetupCard progress={progress} next={next} /> : null}
         data={await getHomeData(access.session, locale)}
         canWrite={access.canWrite}
         showClasses={access.isLead}

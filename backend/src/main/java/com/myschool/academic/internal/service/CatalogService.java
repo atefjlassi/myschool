@@ -4,6 +4,8 @@ import com.myschool.academic.internal.domain.CatalogCycle;
 import com.myschool.academic.internal.domain.CatalogLevel;
 import com.myschool.academic.internal.domain.CatalogLevelSection;
 import com.myschool.academic.internal.domain.CatalogRepository;
+import com.myschool.academic.internal.domain.CatalogSchoolTerm;
+import com.myschool.academic.internal.domain.CatalogSchoolYear;
 import com.myschool.academic.internal.domain.CatalogSection;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,8 +38,12 @@ public class CatalogService {
     /** A cycle with its current levels, in order. */
     public record CycleView(CatalogCycle cycle, List<LevelView> levels) {}
 
+    /** A published school calendar with its terms, in order. */
+    public record SchoolYearView(CatalogSchoolYear year, List<CatalogSchoolTerm> terms) {}
+
     /** The whole current catalog. */
-    public record Snapshot(short version, List<CycleView> cycles, Map<UUID, LevelView> levelsById) {}
+    public record Snapshot(
+            short version, List<CycleView> cycles, Map<UUID, LevelView> levelsById, List<SchoolYearView> schoolYears) {}
 
     public Snapshot catalog() {
         Snapshot current = snapshot;
@@ -69,6 +75,12 @@ public class CatalogService {
         List<CycleView> cycles = catalogRepository.cycles().stream()
                 .map(cycle -> new CycleView(cycle, List.copyOf(levelsByCycle.getOrDefault(cycle.getId(), List.of()))))
                 .toList();
-        return new Snapshot(catalogRepository.currentVersion(), cycles, Map.copyOf(levelsById));
+        Map<String, List<CatalogSchoolTerm>> termsByYear = catalogRepository.schoolTerms().stream()
+                .collect(Collectors.groupingBy(CatalogSchoolTerm::getSchoolYearLabel));
+        List<SchoolYearView> schoolYears = catalogRepository.schoolYears().stream()
+                .map(year ->
+                        new SchoolYearView(year, List.copyOf(termsByYear.getOrDefault(year.getLabel(), List.of()))))
+                .toList();
+        return new Snapshot(catalogRepository.currentVersion(), cycles, Map.copyOf(levelsById), schoolYears);
     }
 }

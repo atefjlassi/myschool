@@ -1,5 +1,5 @@
 {
-  "catalogVersion": 1,
+  "catalogVersion": 2,
   "cycles": [
     {
       "id": "0f101000-0000-7000-8000-000000000001",
@@ -337,6 +337,30 @@
               "sortOrder": 7
             }
           ]
+        }
+      ]
+    }
+  ],
+  "schoolYears": [
+    {
+      "label": "2026-2027",
+      "startDate": "2026-09-15",
+      "endDate": "2027-06-30",
+      "terms": [
+        {
+          "ordinal": 1,
+          "startDate": "2026-09-15",
+          "endDate": "2026-12-13"
+        },
+        {
+          "ordinal": 2,
+          "startDate": "2026-12-28",
+          "endDate": "2027-03-14"
+        },
+        {
+          "ordinal": 3,
+          "startDate": "2027-03-29",
+          "endDate": "2027-06-30"
         }
       ]
     }

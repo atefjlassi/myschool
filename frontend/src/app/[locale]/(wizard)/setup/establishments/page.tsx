@@ -13,7 +13,7 @@ import {
   requireOwner,
 } from '@/features/setup/data';
 import { EstablishmentsManager } from '@/features/setup/EstablishmentsManager';
-import { StepHeader } from '@/features/setup/StepHeader';
+import { StepCard, WizardStepHeader } from '@/features/setup/StepHeader';
 import { previousHref } from '@/features/setup/steps';
 
 /** Step 2 (OWNER only): one or more establishments (AC-2, Decision 1). */
@@ -28,22 +28,29 @@ export default async function EstablishmentsStepPage() {
   ]);
   return (
     <>
-      <StepHeader title={t('steps.ESTABLISHMENTS')} description={t('establishments.description')} />
-      <EstablishmentsManager
-        tenantId={tenantId}
-        mode="wizard"
-        establishments={establishments}
-        cycles={catalog.cycles}
-        organization={{ legalNameFr: profile.legalNameFr, legalNameAr: profile.legalNameAr }}
-        canManage
-        previousHref={previousHref(progress, { step: 'ESTABLISHMENTS' })}
-        actions={{
-          create: createEstablishments,
-          update: updateEstablishment,
-          remove: deleteEstablishment,
-          complete: completeStep,
-        }}
+      <WizardStepHeader
+        progress={progress}
+        step={{ step: 'ESTABLISHMENTS' }}
+        title={t('titles.ESTABLISHMENTS')}
+        description={t('establishments.description')}
       />
+      <StepCard>
+        <EstablishmentsManager
+          tenantId={tenantId}
+          view="wizard"
+          establishments={establishments}
+          cycles={catalog.cycles}
+          organization={{ legalNameFr: profile.legalNameFr, legalNameAr: profile.legalNameAr }}
+          canManage
+          previousHref={previousHref(progress, { step: 'ESTABLISHMENTS' })}
+          actions={{
+            create: createEstablishments,
+            update: updateEstablishment,
+            remove: deleteEstablishment,
+            complete: completeStep,
+          }}
+        />
+      </StepCard>
     </>
   );
 }

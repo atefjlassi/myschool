@@ -56,23 +56,15 @@ class AcademicStructureService implements AcademicStructureApi {
     }
 
     /**
-     * The year containing {@code date}; otherwise the latest that started before it; otherwise the
-     * earliest future one (design 6.2).
+     * The one rule for the current year (F-101 AC-13): the year containing {@code date}; otherwise the next
+     * one to start (summer break: the year being prepared); otherwise the most recent. Years of an
+     * establishment never overlap.
      */
     static Optional<AcademicYear> currentYearEntity(List<AcademicYear> years, LocalDate date) {
-        Optional<AcademicYear> containing = years.stream()
-                .filter(y -> !date.isBefore(y.getStartDate()) && !date.isAfter(y.getEndDate()))
-                .findFirst();
-        if (containing.isPresent()) {
-            return containing;
-        }
-        Optional<AcademicYear> past = years.stream()
-                .filter(y -> y.getStartDate().isBefore(date))
-                .max(Comparator.comparing(AcademicYear::getStartDate));
-        if (past.isPresent()) {
-            return past;
-        }
-        return years.stream().min(Comparator.comparing(AcademicYear::getStartDate));
+        return years.stream()
+                .filter(y -> !y.getEndDate().isBefore(date))
+                .min(Comparator.comparing(AcademicYear::getStartDate))
+                .or(() -> years.stream().max(Comparator.comparing(AcademicYear::getStartDate)));
     }
 
     static AcademicYearRef ref(AcademicYear y) {
