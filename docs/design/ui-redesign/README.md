@@ -1,6 +1,6 @@
 # UI redesign of the existing screens
 
-- **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell, branch `chore/ui-shell-redesign`) and step 2 (student page, family page, registration form; branch `chore/ui-student-page`). The rest is not built.
+- **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell), step 2 (student page, family page, registration form) and step 3 (student list, family list, home; branch `feature/lists-and-home`). The rest is not built.
 - **Screens:** open [`index.html`](index.html) in a browser (62 screens: desktop, Arabic, phone, other states). They load Outfit and Noto Sans Arabic from Google Fonts; everything else is self-contained.
 - **Editable canvas (private to the owner):** https://claude.ai/artifact/GesGowdW8BeZ5rQ4XRo8Nw. If the two differ, export again; the canvas also holds "today" versions and the rejected sidebars A and B.
 - **Related:** F-109 (Excel import) has its own design in [`../F-109-excel-import/`](../F-109-excel-import/README.md) and uses the same shell.
@@ -42,9 +42,6 @@ API changes start in `docs/api/openapi.yaml`.
 
 | # | Question | Recommendation |
 |---|---|---|
-| 4 | Same home for every role? | Directors and secretaries see their own establishment; no Nouvelle inscription for accountants |
-| 5 | Age groups (under 6, 6–11, 12–14, 15–18, 19+)? | Keep |
-| 6 | Show the guardian's name next to the phone in the student list? | Yes |
 | 7 | Can an archived student be deleted directly? | No, restore first |
 | 10 | "Administration → Classes" and "Paramètres → Classes": who does what? | Administration for daily work, Paramètres to create classes |
 | 11 | Payments, marks, absences and the family balance: where? | Tabs on the student page; balance at the top of the family page |
@@ -57,7 +54,11 @@ Each step is one branch and one PR.
 
 1. **Shell:** sidebar C and top bar. Everything else sits inside them. Frontend only. **Built.** The Settings tabs moved into the sidebar submenu with it; a director has one Settings page, so a plain link.
 2. **Student page, family page, registration** without the class. Mostly frontend. **Student page built**, with two differences from the mockup: the class is left out until F-103, and an archived student keeps "Autres actions" (edit, move, delete) next to "Restaurer", pending question 7. **Family page built**, with two differences: a child's card shows the matricule and the establishment instead of the class (F-103) and the age (the API does not return a sibling's birth date); a refused action stays in the guardian's menu, greyed out with its reason. **Registration built**, without the class; "Numéro libre" shows only when the check succeeded, never when it failed; the birth date keeps the browser's date field; the student's last name is not filled in from the guardian's (decided 2026-12-22: it stays empty).
-3. **Student and family lists, home:** need the new API filters and counts.
+3. **Student and family lists, home.** **Built** (F-102 AC-19a…AC-20b, AC-37), with these differences:
+   - class and level (column, filters) wait for F-103; the "Importer depuis Excel" button waits for F-109;
+   - the student list shows the guardian's name above the phone (approved 2026-12-22, with the age groups and the same home for every role in its own establishment);
+   - a family's children in another establishment are counted ("+ 1 dans un autre établissement"), not named (AC-28);
+   - home greets with the full name (the account has no separate first name) and an owner with an unfinished setup still goes to the wizard until step 4.
 4. **Settings and wizard**, with leaving the wizard and default dates.
 5. **F-103** (spec first), then add the class everywhere listed in §2.
 6. **F-109** Excel import, which depends on F-103.

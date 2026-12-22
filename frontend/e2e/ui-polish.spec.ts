@@ -51,15 +51,15 @@ test.describe('375 px lists', () => {
     await login(page, OWNER, '/fr/students');
     await expect(page.getByTestId('students-table')).toBeVisible();
     await expect(page.getByTestId('students-search')).toBeVisible();
-    await expect(page.getByTestId('students-status')).toBeHidden();
+    await expect(page.getByTestId('students-age')).toBeHidden();
     const toggle = page.getByTestId('filters-toggle');
     await expect(toggle).toBeEnabled(); // hydrated
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await page.getByTestId('students-status').selectOption('ARCHIVED');
-    await expect(page).toHaveURL(/status=ARCHIVED/);
+    await page.getByTestId('students-age').selectOption('6-11');
+    await expect(page).toHaveURL(/age=6-11/);
     await expect(page.getByTestId('filters-count')).toHaveText('1');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       375,

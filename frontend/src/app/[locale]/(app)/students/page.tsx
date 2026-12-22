@@ -7,8 +7,8 @@ import { establishmentName } from '@/features/students/names';
 import { searchQuery } from '@/features/students/phone';
 
 /**
- * Élèves (design §3.1, AC-17…AC-19, AC-36): the caller's students, searchable and filtered by
- * the URL (`q`, `status`, `establishment`, `page`). Lists write no audit event (AC-32).
+ * Élèves (docs/design/ui-redesign, AC-17…AC-19c, AC-36): the caller's students, by tab, search and
+ * filters kept in the URL (`status`, `q`, `establishment`, `age`, `gender`, `page`). Lists write no audit event (AC-32).
  */
 export default async function StudentsPage({
   params,
@@ -30,14 +30,10 @@ export default async function StudentsPage({
       uiLocale,
     );
     state = { kind: 'filled', data };
-    if (data.page.totalElements === 0 && !listParams.q) {
-      // First use (no student at all, whatever the filters): the empty card replaces the filters.
-      const all =
-        listParams.status === 'ALL' && !listParams.establishment
-          ? data
-          : await listStudents(access.session, { status: 'ALL', page: 0 }, uiLocale);
-      if (all.page.totalElements === 0) state = { kind: 'firstUse' };
-    }
+    const narrowed =
+      listParams.q || listParams.establishment || listParams.age || listParams.gender;
+    // First use (no student at all): the empty card replaces the tabs and filters.
+    if (data.counts.all === 0 && !narrowed) state = { kind: 'firstUse' };
   } catch (e) {
     unstable_rethrow(e);
     state = { kind: 'error' };

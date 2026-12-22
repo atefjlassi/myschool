@@ -12,9 +12,9 @@ test('AC-21/22: French shell — organization, roles, navigation, backend versio
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-  await expect(page.getByTestId('home-welcome')).toHaveText('Bienvenue Sami Trabelsi');
+  await expect(page.getByTestId('home-welcome')).toHaveText('Bonjour Sami Trabelsi');
   await expect(page.getByTestId('header-organization')).toHaveText('École Les Oliviers');
-  await expect(page.getByTestId('home-roles')).toHaveText('Promoteur');
+  await expect(page.getByTestId('home-dashboard')).toBeVisible();
   await expect(page.getByTestId('tenant-switcher')).toHaveCount(0); // 1 organization
   await expect(page.getByTestId('app-sidebar')).toBeVisible();
   await expect(page.getByTestId('app-sidebar').getByTestId('nav-students')).toBeVisible();
@@ -53,7 +53,7 @@ test('AC-20: switching to Arabic renders RTL with the Arabic font and is remembe
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.getByTestId('home-welcome')).toHaveText('مرحبا Sami Trabelsi');
   await expect(page.getByTestId('header-organization')).toHaveText('مدرسة الزياتين');
-  await expect(page.getByTestId('home-roles')).toHaveText('الباعث');
+  await expect(page.getByTestId('home-dashboard')).toBeVisible();
   const fontFamily = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
   expect(fontFamily.toLowerCase()).toContain('noto');
   await expect
@@ -75,7 +75,7 @@ test('AC-20: a user whose preferred locale is Arabic lands in /ar after login', 
   await expect(page).toHaveURL('/ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByTestId('header-organization')).toHaveText('مدرسة الأمل');
-  await expect(page.getByTestId('home-roles')).toHaveText('الكاتب');
+  await expect(page.getByTestId('home-dashboard')).toBeVisible();
 });
 
 test.describe('375 px (AC-21)', () => {

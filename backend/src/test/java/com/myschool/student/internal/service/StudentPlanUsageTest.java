@@ -33,6 +33,7 @@ class StudentPlanUsageTest {
                 mock(JdbcClient.class),
                 mock(StudentAccess.class),
                 mock(StudentViews.class),
+                mock(StudentRules.class),
                 studentRepository,
                 organizationApi,
                 mock(TenantContext.class),

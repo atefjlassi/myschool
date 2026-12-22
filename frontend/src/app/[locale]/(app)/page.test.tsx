@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const deps = vi.hoisted(() => ({
   getMe: vi.fn(),
   fetchSetupProgress: vi.fn(),
+  getHomeData: vi.fn(async () => ({})),
   requireSession: vi.fn(async () => ({ accessToken: 't' })),
   redirect: vi.fn((url: string) => {
     throw Object.assign(new Error('NEXT_REDIRECT'), { digest: `NEXT_REDIRECT;replace;${url}` });
@@ -12,6 +13,12 @@ const deps = vi.hoisted(() => ({
 vi.mock('@/features/me/data', () => ({ getMe: deps.getMe }));
 vi.mock('@/features/setup/data', () => ({ fetchSetupProgress: deps.fetchSetupProgress }));
 vi.mock('@/lib/auth/get-session', () => ({ requireSession: deps.requireSession }));
+vi.mock('@/features/home/data', () => ({ getHomeData: deps.getHomeData }));
+vi.mock('@/features/home/HomeDashboard', () => ({ HomeDashboard: () => null }));
+vi.mock('@/features/students/data', () => ({
+  READ_ROLES: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'],
+  requireStudentsAccess: async () => ({ session: {}, establishments: [] }),
+}));
 vi.mock('@/features/system/data', () => ({ getSystemInfo: async () => ({ version: '1' }) }));
 vi.mock('@/features/shell/HomeContent', () => ({ HomeContent: () => null }));
 vi.mock('@/features/system/SystemInfoCard', () => ({ SystemInfoCard: () => null }));
@@ -53,6 +60,20 @@ describe('home page wizard redirect (F-101 AC-1, design §8.3)', () => {
     await expect(HomePage(props())).resolves.toBeTruthy();
     expect(deps.fetchSetupProgress).toHaveBeenCalledTimes(1);
     expect(deps.redirect).not.toHaveBeenCalled();
+  });
+
+  it('AC-37: the dashboard is loaded for the staff of an organization only', async () => {
+    const { default: HomePage } = await import('./page');
+    deps.getHomeData.mockClear();
+    const activeTenant = { id: 'o1' };
+    deps.getMe.mockResolvedValue({ ...me(['TEACHER', 'PARENT']), activeTenant });
+    await HomePage(props());
+    deps.getMe.mockResolvedValue(me(['SECRETARY'])); // no active organization
+    await HomePage(props());
+    expect(deps.getHomeData).not.toHaveBeenCalled();
+    deps.getMe.mockResolvedValue({ ...me(['ACCOUNTANT']), activeTenant });
+    await HomePage(props('ar'));
+    expect(deps.getHomeData).toHaveBeenCalledWith({}, 'ar');
   });
 
   it('a backend error never blocks the home page', async () => {

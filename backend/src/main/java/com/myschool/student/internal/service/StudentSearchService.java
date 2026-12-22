@@ -3,10 +3,15 @@ package com.myschool.student.internal.service;
 import com.myschool.api.model.DocumentGap;
 import com.myschool.api.model.EstablishmentRef;
 import com.myschool.api.model.FamilyGuardianSummary;
+import com.myschool.api.model.FamilyListCounts;
+import com.myschool.api.model.FamilyListFilter;
 import com.myschool.api.model.FamilyListItem;
+import com.myschool.api.model.FamilyListStudent;
 import com.myschool.api.model.FamilyPage;
+import com.myschool.api.model.Gender;
 import com.myschool.api.model.PageMetadata;
 import com.myschool.api.model.PlanUsage;
+import com.myschool.api.model.StudentListCounts;
 import com.myschool.api.model.StudentListItem;
 import com.myschool.api.model.StudentPage;
 import com.myschool.api.model.StudentStatusFilter;
@@ -23,6 +28,9 @@ import com.myschool.student.internal.domain.NameNormalizer;
 import com.myschool.student.internal.domain.StudentRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +44,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * Student and family lists (F-102 AC-17..AC-20, design 4.5, 8). Native SQL on the tenant's rows (explicit
+ * Student and family lists with their tab counts (F-102 AC-17..AC-20b, design 4.5, 8). Native SQL on the tenant's rows (explicit
  * {@code tenant_id} plus RLS), the read scope in the WHERE clause, user input bound as parameters with
  * {@code %}, {@code _} and {@code \} escaped. Search terms are never logged. Writes no audit event (AC-32).
  */
@@ -56,6 +64,10 @@ public class StudentSearchService {
     private static final Map<String, String> FAMILY_SORTS = Map.of(
             "nameFr", "coalesce(g.sort_key_fr, g.sort_key_ar) COLLATE \"C\"",
             "nameAr", "coalesce(g.sort_key_ar, g.sort_key_fr) COLLATE \"C\"");
+    /** AC-6, as {@link StudentProjection#gaps}: a name script, the birth date or the gender is missing. */
+    private static final String INCOMPLETE_STUDENT =
+            "(s.last_name_fr IS NULL OR s.last_name_ar IS NULL" + " OR s.birth_date IS NULL OR s.gender IS NULL)";
+
     private static final Pattern PHONE_SEPARATORS = Pattern.compile("[\\s.\\-+]");
     private static final Pattern DIGITS = Pattern.compile("^[0-9]+$");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
@@ -63,6 +75,7 @@ public class StudentSearchService {
     private final JdbcClient jdbcClient;
     private final StudentAccess access;
     private final StudentViews views;
+    private final StudentRules rules;
     private final StudentRepository studentRepository;
     private final OrganizationApi organizationApi;
     private final TenantContext tenantContext;
@@ -72,11 +85,19 @@ public class StudentSearchService {
             @Nullable String q,
             @Nullable StudentStatusFilter status,
             @Nullable UUID establishment,
+            @Nullable Gender gender,
+            @Nullable Integer ageMin,
+            @Nullable Integer ageMax,
+            boolean incomplete,
             int page,
             int size,
             @Nullable String sort) {
         String order = order(sort == null ? DEFAULT_STUDENT_SORT : sort, STUDENT_SORTS, "s.id");
+        if (ageMin != null && ageMax != null && ageMin > ageMax) {
+            throw new FieldValidationException("ageMin", ProblemCodes.VALIDATION_INVALID);
+        }
         EstablishmentScope scope = access.readScope();
+        LocalDate today = rules.today();
         return transactions.readOnly(() -> {
             UUID tenantId = tenantContext.requireTenant();
             StringBuilder where = new StringBuilder(" WHERE s.tenant_id = :tenantId");
@@ -95,34 +116,63 @@ public class StudentSearchService {
                 where.append(" AND s.establishment_id = :establishment");
                 params.put("establishment", establishment);
             }
-            StudentStatusFilter filter = status == null ? StudentStatusFilter.ACTIVE : status;
-            if (filter != StudentStatusFilter.ALL) {
-                where.append(" AND s.status = :status");
-                params.put("status", filter.getValue());
+            if (gender != null) {
+                where.append(" AND s.gender = :gender");
+                params.put("gender", gender.getValue());
+            }
+            if (ageMin != null) {
+                where.append(" AND s.birth_date <= :bornUntil");
+                params.put("bornUntil", today.minusYears(ageMin));
+            }
+            if (ageMax != null) {
+                where.append(" AND s.birth_date > :bornAfter");
+                params.put("bornAfter", today.minusYears(ageMax + 1L));
             }
             if (q != null && !q.isBlank()) {
                 where.append(" AND (").append(studentSearch(q, params)).append(')');
             }
-            StudentPage result = new StudentPage().content(List.of());
+            String tab = studentTab(status == null ? StudentStatusFilter.ACTIVE : status, incomplete);
+            StudentPage result = new StudentPage()
+                    .content(List.of())
+                    .counts(new StudentListCounts()
+                            .active(0L)
+                            .incomplete(0L)
+                            .archived(0L)
+                            .all(0L));
             long total = 0;
             if (!none) {
                 total = jdbcClient
-                        .sql("SELECT count(*) FROM student s" + where)
+                        .sql("SELECT count(*) FILTER (WHERE s.status = 'ACTIVE') AS active,"
+                                + " count(*) FILTER (WHERE s.status = 'ACTIVE' AND " + INCOMPLETE_STUDENT
+                                + ") AS incomplete,"
+                                + " count(*) FILTER (WHERE s.status = 'ARCHIVED') AS archived,"
+                                + " count(*) AS all_students,"
+                                + " count(*) FILTER (WHERE " + tab + ") AS total FROM student s" + where)
                         .params(params)
-                        .query(Long.class)
+                        .query((rs, n) -> {
+                            result.counts(new StudentListCounts()
+                                    .active(rs.getLong("active"))
+                                    .incomplete(rs.getLong("incomplete"))
+                                    .archived(rs.getLong("archived"))
+                                    .all(rs.getLong("all_students")));
+                            return rs.getLong("total");
+                        })
                         .single();
                 Map<UUID, EstablishmentRef> refs = views.establishments();
                 result.content(jdbcClient
                         .sql("SELECT s.id, s.matricule, s.last_name_fr, s.first_name_fr, s.last_name_ar,"
                                 + " s.first_name_ar, s.status, s.establishment_id, s.birth_date, s.gender,"
-                                + " (SELECT g.phone FROM guardian g WHERE g.tenant_id = s.tenant_id"
-                                + " AND g.family_id = s.family_id AND g.is_primary) AS primary_phone"
-                                + " FROM student s" + where + " ORDER BY " + order
+                                + " s.created_at, g.phone AS primary_phone, g.last_name_fr AS g_last_name_fr,"
+                                + " g.first_name_fr AS g_first_name_fr, g.last_name_ar AS g_last_name_ar,"
+                                + " g.first_name_ar AS g_first_name_ar"
+                                + " FROM student s LEFT JOIN guardian g ON g.tenant_id = s.tenant_id"
+                                + " AND g.family_id = s.family_id AND g.is_primary"
+                                + where + " AND " + tab + " ORDER BY " + order
                                 + " LIMIT :limit OFFSET :offset")
                         .params(params)
                         .param("limit", size)
                         .param("offset", (long) page * size)
-                        .query((rs, n) -> studentItem(rs, refs))
+                        .query((rs, n) -> studentItem(rs, refs, today))
                         .list());
             }
             result.page(metadata(page, size, total));
@@ -133,49 +183,143 @@ public class StudentSearchService {
         });
     }
 
-    public FamilyPage listFamilies(@Nullable String q, int page, int size, @Nullable String sort) {
+    public FamilyPage listFamilies(
+            @Nullable String q,
+            @Nullable FamilyListFilter filter,
+            @Nullable UUID establishment,
+            int page,
+            int size,
+            @Nullable String sort) {
         String order = order(sort == null ? DEFAULT_FAMILY_SORT : sort, FAMILY_SORTS, "f.id");
         EstablishmentScope scope = access.readScope();
         return transactions.readOnly(() -> {
             StringBuilder where = new StringBuilder(" WHERE f.tenant_id = :tenantId");
             Map<String, Object> params = new LinkedHashMap<>();
             params.put("tenantId", tenantContext.requireTenant());
+            // the family's students in the caller's scope: the only ones that decide what is listed (AC-28)
+            String scoped = "";
             if (scope instanceof EstablishmentScope.Only only) {
                 if (only.establishmentIds().isEmpty()) {
-                    return new FamilyPage().content(List.of()).page(metadata(page, size, 0));
+                    return new FamilyPage()
+                            .content(List.of())
+                            .counts(new FamilyListCounts()
+                                    .withActiveStudents(0L)
+                                    .incomplete(0L)
+                                    .withoutActiveStudent(0L))
+                            .page(metadata(page, size, 0));
                 }
-                where.append(" AND EXISTS (SELECT 1 FROM student s WHERE s.tenant_id = f.tenant_id"
-                        + " AND s.family_id = f.id AND s.establishment_id IN (:scope))");
+                scoped = " AND s.establishment_id IN (:scope)";
                 params.put("scope", only.establishmentIds());
             }
+            String listed = scoped;
+            if (establishment != null) {
+                listed = scoped + " AND s.establishment_id = :establishment";
+                params.put("establishment", establishment);
+            }
+            if (!listed.isEmpty()) {
+                where.append(" AND ").append(existsStudent(listed));
+            }
             if (q != null && !q.isBlank()) {
-                where.append(" AND EXISTS (SELECT 1 FROM guardian q WHERE q.tenant_id = f.tenant_id"
+                where.append(" AND (EXISTS (SELECT 1 FROM guardian q WHERE q.tenant_id = f.tenant_id"
                                 + " AND q.family_id = f.id AND (")
                         .append(familySearch(q, params))
                         .append("))");
+                String childNames = tokenConditions("s.search_text", q, params);
+                if (childNames != null) {
+                    where.append(" OR ").append(existsStudent(scoped + " AND " + childNames));
+                }
+                where.append(")");
             }
+            String active = existsStudent(listed + " AND s.status = 'ACTIVE'");
+            String incomplete = active + " AND (" + guardianWithout("last_name_fr") + " OR "
+                    + guardianWithout("last_name_ar") + ")";
+            String tab = switch (filter == null ? FamilyListFilter.ALL : filter) {
+                case ALL -> "TRUE";
+                case WITH_ACTIVE_STUDENTS -> active;
+                case INCOMPLETE -> incomplete;
+                case WITHOUT_ACTIVE_STUDENT -> "NOT " + active;
+            };
             String from = " FROM family f LEFT JOIN guardian g ON g.tenant_id = f.tenant_id"
                     + " AND g.family_id = f.id AND g.is_primary";
+            FamilyPage result = new FamilyPage();
             long total = jdbcClient
-                    .sql("SELECT count(*)" + from + where)
+                    .sql("SELECT count(*) FILTER (WHERE " + active + ") AS with_active,"
+                            + " count(*) FILTER (WHERE " + incomplete + ") AS incomplete,"
+                            + " count(*) FILTER (WHERE NOT " + active + ") AS without_active,"
+                            + " count(*) FILTER (WHERE " + tab + ") AS total FROM family f" + where)
                     .params(params)
-                    .query(Long.class)
+                    .query((rs, n) -> {
+                        result.counts(new FamilyListCounts()
+                                .withActiveStudents(rs.getLong("with_active"))
+                                .incomplete(rs.getLong("incomplete"))
+                                .withoutActiveStudent(rs.getLong("without_active")));
+                        return rs.getLong("total");
+                    })
                     .single();
             List<FamilyListItem> content = jdbcClient
                     .sql("SELECT f.id, g.last_name_fr, g.first_name_fr, g.last_name_ar, g.first_name_ar,"
-                            + " g.relationship, g.phone,"
+                            + " g.relationship, g.phone, "
+                            + guardianWithout("last_name_fr") + " AS missing_fr, "
+                            + guardianWithout("last_name_ar") + " AS missing_ar,"
                             + " (SELECT count(*) FROM student s WHERE s.tenant_id = f.tenant_id"
                             + " AND s.family_id = f.id) AS student_count,"
                             + " (SELECT count(*) FROM student s WHERE s.tenant_id = f.tenant_id"
                             + " AND s.family_id = f.id AND s.status = 'ACTIVE') AS active_count"
-                            + from + where + " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
+                            + from + where + " AND " + tab + " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
                     .params(params)
                     .param("limit", size)
                     .param("offset", (long) page * size)
                     .query((rs, n) -> familyItem(rs))
                     .list();
-            return new FamilyPage().content(content).page(metadata(page, size, total));
+            addActiveStudents(content, scoped, params);
+            return result.content(content).page(metadata(page, size, total));
         });
+    }
+
+    /** AC-20b: names the active students of the listed families, in the caller's scope only (AC-28). */
+    private void addActiveStudents(List<FamilyListItem> families, String scoped, Map<String, Object> params) {
+        if (families.isEmpty()) {
+            return;
+        }
+        Map<UUID, FamilyListItem> byId = new LinkedHashMap<>();
+        families.forEach(family -> byId.put(family.getId(), family));
+        Map<UUID, EstablishmentRef> refs = views.establishments();
+        jdbcClient
+                .sql("SELECT s.id, s.family_id, s.last_name_fr, s.first_name_fr, s.last_name_ar, s.first_name_ar,"
+                        + " s.establishment_id FROM student s WHERE s.tenant_id = :tenantId AND s.status = 'ACTIVE'"
+                        + " AND s.family_id IN (:families)" + scoped + " ORDER BY s.created_at, s.id")
+                .params(params)
+                .param("families", byId.keySet())
+                .query(rs -> {
+                    PersonNames names = names(rs);
+                    byId.get(rs.getObject("family_id", UUID.class))
+                            .addActiveStudentsItem(new FamilyListStudent()
+                                    .id(rs.getObject("id", UUID.class))
+                                    .lastNameFr(names.lastNameFr())
+                                    .firstNameFr(names.firstNameFr())
+                                    .lastNameAr(names.lastNameAr())
+                                    .firstNameAr(names.firstNameAr())
+                                    .establishment(StudentProjection.establishment(
+                                            rs.getObject("establishment_id", UUID.class), refs)));
+                });
+    }
+
+    /** The tab as a condition on {@code student s}. */
+    private static String studentTab(StudentStatusFilter status, boolean incomplete) {
+        String condition = status == StudentStatusFilter.ALL ? "TRUE" : "s.status = '" + status.getValue() + "'";
+        return incomplete ? condition + " AND " + INCOMPLETE_STUDENT : condition;
+    }
+
+    /** {@code condition}: constant SQL starting with AND, on {@code student s} of {@code family f}. */
+    private static String existsStudent(String condition) {
+        return "EXISTS (SELECT 1 FROM student s WHERE s.tenant_id = f.tenant_id AND s.family_id = f.id" + condition
+                + ")";
+    }
+
+    /** True when a guardian of {@code family f} lacks {@code nameColumn} (last and first names come in pairs). */
+    private static String guardianWithout(String nameColumn) {
+        return "EXISTS (SELECT 1 FROM guardian m WHERE m.tenant_id = f.tenant_id AND m.family_id = f.id AND m."
+                + nameColumn + " IS NULL)";
     }
 
     // ------------------------------------------------------------------------------------ search
@@ -243,10 +387,12 @@ public class StudentSearchService {
 
     // ------------------------------------------------------------------------------------ rows
 
-    private static StudentListItem studentItem(ResultSet rs, Map<UUID, EstablishmentRef> refs) throws SQLException {
+    private static StudentListItem studentItem(ResultSet rs, Map<UUID, EstablishmentRef> refs, LocalDate today)
+            throws SQLException {
         PersonNames names = names(rs);
+        LocalDate birthDate = rs.getObject("birth_date", LocalDate.class);
         List<DocumentGap> gaps = StudentProjection.nameGaps(names);
-        if (rs.getObject("birth_date") == null) {
+        if (birthDate == null) {
             gaps.add(DocumentGap.BIRTH_DATE);
         }
         if (rs.getString("gender") == null) {
@@ -261,6 +407,14 @@ public class StudentSearchService {
                 .firstNameAr(names.firstNameAr())
                 .status(com.myschool.api.model.StudentStatus.fromValue(rs.getString("status")))
                 .establishment(StudentProjection.establishment(rs.getObject("establishment_id", UUID.class), refs))
+                // the birth date stays on the server (AC-19c)
+                .age(birthDate == null ? null : Period.between(birthDate, today).getYears())
+                .createdAt(rs.getObject("created_at", OffsetDateTime.class))
+                .primaryGuardian(new com.myschool.api.model.PersonNames()
+                        .lastNameFr(rs.getString("g_last_name_fr"))
+                        .firstNameFr(rs.getString("g_first_name_fr"))
+                        .lastNameAr(rs.getString("g_last_name_ar"))
+                        .firstNameAr(rs.getString("g_first_name_ar")))
                 .primaryGuardianPhone(rs.getString("primary_phone"))
                 .documentGaps(gaps);
     }
@@ -268,6 +422,13 @@ public class StudentSearchService {
     private static FamilyListItem familyItem(ResultSet rs) throws SQLException {
         PersonNames names = names(rs);
         String relationship = rs.getString("relationship");
+        List<DocumentGap> gaps = new ArrayList<>();
+        if (rs.getBoolean("missing_fr")) {
+            gaps.add(DocumentGap.NAME_FR);
+        }
+        if (rs.getBoolean("missing_ar")) {
+            gaps.add(DocumentGap.NAME_AR);
+        }
         return new FamilyListItem()
                 .id(rs.getObject("id", UUID.class))
                 .primaryGuardian(new FamilyGuardianSummary()
@@ -281,7 +442,9 @@ public class StudentSearchService {
                                         : com.myschool.api.model.GuardianRelationship.fromValue(relationship))
                         .phone(rs.getString("phone")))
                 .studentCount(rs.getInt("student_count"))
-                .activeStudentCount(rs.getInt("active_count"));
+                .activeStudentCount(rs.getInt("active_count"))
+                .activeStudents(new ArrayList<>())
+                .guardianGaps(gaps);
     }
 
     private static PersonNames names(ResultSet rs) throws SQLException {

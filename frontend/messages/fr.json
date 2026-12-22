@@ -47,13 +47,40 @@
     "STUDENT": "Élève"
   },
   "home": {
-    "welcome": "Bienvenue {name}",
+    "welcome": "Bonjour {name}",
     "organization": "Organisation",
     "roles": "Rôles",
     "noRoles": "Aucun rôle dans cette organisation",
     "noTenant": "Aucune organisation active. Contactez l'administrateur de votre école.",
     "tenantChanged": "Votre organisation active a été changée depuis une autre session. Vous êtes maintenant dans : {organization}.",
-    "platformAdminNoTenant": "Vous êtes administrateur de la plateforme, sans organisation active. Gérez les organisations depuis la console."
+    "platformAdminNoTenant": "Vous êtes administrateur de la plateforme, sans organisation active. Gérez les organisations depuis la console.",
+    "dateAndYear": "{date} · Année scolaire {year}",
+    "new": "Nouvelle inscription",
+    "searchLabel": "Trouver un élève",
+    "searchPlaceholder": "Nom, matricule ou téléphone",
+    "searchSubmit": "Rechercher",
+    "students": "Élèves actifs",
+    "studentsLink": "Voir les élèves",
+    "families": "Familles",
+    "familiesLink": "Voir les familles",
+    "classes": "Classes",
+    "classesLink": "Voir les classes",
+    "incomplete": "Fiches incomplètes",
+    "incompleteLink": "Compléter",
+    "latest": "Dernières inscriptions",
+    "latestAll": "Tous les élèves",
+    "colStudent": "Élève",
+    "colMatricule": "Matricule",
+    "colEstablishment": "Établissement",
+    "colRegistered": "Inscrit le",
+    "todo": "À compléter",
+    "todoHelp": "Il manque des informations pour les documents officiels.",
+    "todoNone": "Toutes les fiches des élèves actifs sont complètes.",
+    "todoAll": "{count, plural, one {Voir la fiche} other {Voir les # fiches}}",
+    "emptyTitle": "Aucun élève pour le moment",
+    "emptyBody": "Inscrivez votre premier élève avec ses parents.",
+    "emptyReadOnly": "Les élèves apparaîtront ici dès qu'ils seront inscrits par le secrétariat.",
+    "loadError": "Certaines informations n’ont pas pu être chargées. Rechargez la page."
   },
   "errors": {
     "forbidden": {
@@ -564,7 +591,7 @@
       "prev": "Précédent",
       "next": "Suivant",
       "pagination": "Pagination",
-      "range": "{from}–{to} sur {total}",
+      "range": "<ltr>{from}–{to}</ltr> sur {total}",
       "close": "Fermer",
       "cancel": "Annuler",
       "save": "Enregistrer",
@@ -590,8 +617,6 @@
       "ARCHIVED": "Archivé"
     },
     "badge": {
-      "incomplete": "Incomplet",
-      "incompleteSr": "Fiche incomplète pour les documents officiels",
       "primary": "Tuteur principal",
       "otherEst": "Autre établissement",
       "matricule": "Matricule {mat}"
@@ -618,16 +643,11 @@
       "searchLabel": "Rechercher un élève",
       "searchPlaceholder": "Nom (français ou arabe), matricule ou téléphone",
       "searchMin": "Saisissez au moins 2 caractères.",
-      "filterStatus": "Statut",
-      "filterActive": "Actifs",
-      "filterArchived": "Archivés",
-      "filterAll": "Tous",
       "filterEstablishment": "Établissement",
       "allEstablishments": "Tous les établissements",
       "colMatricule": "Matricule",
       "colName": "Élève",
       "colEstablishment": "Établissement",
-      "colGuardianPhone": "Téléphone du tuteur principal",
       "archivedInfo": "Élèves archivés : ils gardent leur matricule et ne sont plus comptés comme actifs.",
       "emptyTitle": "Aucun élève pour le moment",
       "emptyBody": "Inscrivez votre premier élève avec ses parents, ou importez votre liste depuis Excel.",
@@ -645,13 +665,31 @@
       "planLimit": "Votre organisation compte {count} élèves actifs, au-delà des {max} prévus par votre abonnement. Vous pouvez continuer à inscrire des élèves ; contactez MySchool pour adapter votre abonnement.",
       "deleted": "Fiche supprimée.",
       "filtersToggle": "Filtres",
-      "filtersActive": "{count, plural, one {# filtre actif} other {# filtres actifs}}"
+      "filtersActive": "{count, plural, one {# filtre actif} other {# filtres actifs}}",
+      "tabsLabel": "Filtrer les élèves",
+      "tab": {
+        "ACTIVE": "Actifs",
+        "INCOMPLETE": "À compléter",
+        "ARCHIVED": "Archivés",
+        "ALL": "Tous"
+      },
+      "filterAge": "Âge",
+      "allAges": "Tous les âges",
+      "filterGender": "Sexe",
+      "allGenders": "Tous",
+      "chip": "{filter} : {value}",
+      "removeFilter": "Retirer le filtre {filter} : {value}",
+      "clearFilters": "Tout effacer",
+      "colAge": "Âge",
+      "colGuardian": "Tuteur principal",
+      "allCompleteTitle": "Rien à compléter",
+      "allCompleteBody": "Toutes les fiches des élèves actifs sont complètes."
     },
     "families": {
       "title": "Familles",
       "subtitle": "Une famille regroupe les frères et sœurs et leurs tuteurs. C'est elle qui est facturée.",
       "searchLabel": "Rechercher une famille",
-      "searchPlaceholder": "Nom ou téléphone d'un tuteur",
+      "searchPlaceholder": "Nom ou téléphone d’un tuteur, nom d’un enfant",
       "colFamily": "Famille",
       "colPrimary": "Tuteur principal",
       "colPhone": "Téléphone",
@@ -660,7 +698,21 @@
       "emptyBody": "Une famille est créée avec la première inscription de ses enfants.",
       "noResult": "Aucune famille ne correspond à « {q} ».",
       "loadError": "Impossible de charger la liste des familles.",
-      "deleted": "Famille supprimée."
+      "deleted": "Famille supprimée.",
+      "tabsLabel": "Filtrer les familles",
+      "tab": {
+        "WITH_ACTIVE_STUDENTS": "Avec élèves actifs",
+        "INCOMPLETE": "À compléter",
+        "WITHOUT_ACTIVE_STUDENT": "Sans élève actif"
+      },
+      "tabEmpty": {
+        "WITH_ACTIVE_STUDENTS": "Aucune famille n’a d’élève actif.",
+        "INCOMPLETE": "Les noms de tous les tuteurs sont complets.",
+        "WITHOUT_ACTIVE_STUDENT": "Toutes les familles ont un élève actif."
+      },
+      "noResultFiltered": "Aucune famille ne correspond à ces filtres.",
+      "searchInactive": "Chercher parmi les familles sans élève actif",
+      "elsewhere": "{count, plural, one {+ # dans un autre établissement} other {+ # dans un autre établissement}}"
     },
     "reg": {
       "title": "Nouvelle inscription",
@@ -922,6 +974,19 @@
       "preview": "Prochain matricule",
       "existing": "Les matricules existants ne changent pas. Un numéro déjà utilisé n'est jamais réattribué.",
       "formatOnly": "Aperçu du format seulement : le matricule exact est attribué à l'enregistrement de l'élève."
+    },
+    "gap": {
+      "NAME_FR": "Nom français manquant",
+      "NAME_AR": "Nom arabe manquant",
+      "BIRTH_DATE": "Date de naissance manquante",
+      "GENDER": "Sexe non renseigné"
+    },
+    "ageGroup": {
+      "under6": "Moins de 6 ans",
+      "6-11": "6 à 11 ans",
+      "12-14": "12 à 14 ans",
+      "15-18": "15 à 18 ans",
+      "over18": "19 ans et plus"
     }
   }
 }

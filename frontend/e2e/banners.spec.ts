@@ -26,7 +26,7 @@ test('AC-8: suspended organization → banner for every role, reads still work',
   await stub('/__stub/organizations/status', { organizationId: ORG_B, status: 'SUSPENDED' });
   await login(page, 'secretary.b@myschool.local', '/ar');
   await expect(page.getByTestId('banner-suspended')).toContainText('الحساب معلّق');
-  await expect(page.getByTestId('home-organization')).toHaveText('مدرسة الأمل');
+  await expect(page.getByTestId('header-organization')).toHaveText('مدرسة الأمل');
 
   await stub('/__stub/organizations/status', { organizationId: ORG_A, status: 'SUSPENDED' });
   const owner = await page.context().browser()!.newPage();

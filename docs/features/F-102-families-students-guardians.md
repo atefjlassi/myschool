@@ -206,6 +206,16 @@ The user approved the spec and every recommendation above: name in one script re
 ### Screens approved (Gate 1b, 2026-12-20)
 The design in `docs/design/F-102-families-students/` (README + prototype) is approved and binding for frontend-dev and the reviewer, with Q1–Q19 as recommended. Spec additions from its §8: only the OWNER deletes a family with no student (amends AC-23 and rule 10); ACCOUNTANT is establishment-scoped; names ≤ 100 characters; phone search ignores spaces; matricule width is a minimum; the API exposes `allowedActions` per record.
 
+### Amendment: lists and home page (UI redesign step 3, approved 2026-12-22)
+Screens approved in `docs/design/ui-redesign/`. Contract drafted in `docs/api/openapi.yaml`; additions only, no migration.
+
+- **AC-19a** The student list has four tabs with counts: Actifs, À compléter, Archivés, Tous. "À compléter" = active students missing a name script, the birth date or the gender. Counts follow the search and the filters.
+- **AC-19b** Filters: establishment, age group (under 6, 6–11, 12–14, 15–18, 19 and over), gender. A student without a birth date matches no age group. Level and class filters wait for F-103.
+- **AC-19c** A row shows the age, never the birth date, and the primary guardian's name next to the phone.
+- **AC-20a** The family list has three tabs with counts: Avec élèves actifs, À compléter (active student, and a guardian name missing in one script), Sans élève actif. It can be filtered by establishment.
+- **AC-20b** A family row names its active children in the caller's scope. The search also matches the children's names, in the caller's scope only (AC-28: a search never reveals a child of another establishment).
+- **AC-37** Home shows active students, families with active students, classes of the current school year, incomplete files, the latest 5 registrations and the first 3 incomplete files, all within the caller's scope. "Nouvelle inscription" is hidden for an ACCOUNTANT.
+
 ## Design
 
 Architect, 2026-12-20. Status: **draft for Gate 2**. Contract changes go into `docs/api/openapi.yaml` after Gate 2 (§9). Two ADR amendments are proposed (Gate 2 Q1, Q2); nothing is written to `docs/adr/` before approval. Every **[VERIFY]** must be proven by its named test or checked by the named person before merge. The approved UX design (`docs/design/F-102-families-students/`) binds §10.

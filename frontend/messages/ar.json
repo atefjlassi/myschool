@@ -53,7 +53,34 @@
     "noRoles": "لا توجد صلاحيات في هذه المؤسسة",
     "noTenant": "لا توجد مؤسسة نشطة. يرجى الاتصال بمسؤول مدرستك.",
     "tenantChanged": "تم تغيير مؤسستك النشطة من جلسة أخرى. أنت الآن في: {organization}.",
-    "platformAdminNoTenant": "أنت مسؤول المنصة دون مؤسسة نشطة. أدِر المؤسسات من لوحة التحكم."
+    "platformAdminNoTenant": "أنت مسؤول المنصة دون مؤسسة نشطة. أدِر المؤسسات من لوحة التحكم.",
+    "dateAndYear": "{date} · السنة الدراسية {year}",
+    "new": "تسجيل جديد",
+    "searchLabel": "بحث عن تلميذ",
+    "searchPlaceholder": "الاسم أو المعرف أو الهاتف",
+    "searchSubmit": "بحث",
+    "students": "تلاميذ نشطون",
+    "studentsLink": "عرض التلاميذ",
+    "families": "العائلات",
+    "familiesLink": "عرض العائلات",
+    "classes": "الأقسام",
+    "classesLink": "عرض الأقسام",
+    "incomplete": "ملفات منقوصة",
+    "incompleteLink": "إكمال الملفات",
+    "latest": "آخر عمليات التسجيل",
+    "latestAll": "كل التلاميذ",
+    "colStudent": "التلميذ",
+    "colMatricule": "المعرف",
+    "colEstablishment": "المؤسسة التربوية",
+    "colRegistered": "تاريخ التسجيل",
+    "todo": "ملفات للإكمال",
+    "todoHelp": "تنقص معطيات ضرورية للوثائق الرسمية.",
+    "todoNone": "كل ملفات التلاميذ النشطين مكتملة.",
+    "todoAll": "{count, plural, one {عرض الملف} two {عرض الملفين} few {عرض # ملفات} many {عرض # ملفا} other {عرض # ملف}}",
+    "emptyTitle": "لا يوجد أي تلميذ حاليا",
+    "emptyBody": "سجّل أول تلميذ مع وليّيه.",
+    "emptyReadOnly": "سيظهر التلاميذ هنا بمجرد تسجيلهم من قبل الكتابة.",
+    "loadError": "تعذّر تحميل بعض المعلومات. أعد تحميل الصفحة."
   },
   "errors": {
     "forbidden": {
@@ -564,7 +591,7 @@
       "prev": "السابق",
       "next": "التالي",
       "pagination": "ترقيم الصفحات",
-      "range": "{from}–{to} من {total}",
+      "range": "<ltr>{from}–{to}</ltr> من {total}",
       "close": "إغلاق",
       "cancel": "إلغاء",
       "save": "حفظ",
@@ -590,8 +617,6 @@
       "ARCHIVED": "مؤرشف"
     },
     "badge": {
-      "incomplete": "غير مكتمل",
-      "incompleteSr": "ملف غير مكتمل للوثائق الرسمية",
       "primary": "الولي الرئيسي",
       "otherEst": "مؤسسة تربوية أخرى",
       "matricule": "المعرف {mat}"
@@ -618,16 +643,11 @@
       "searchLabel": "البحث عن تلميذ",
       "searchPlaceholder": "الاسم (بالفرنسية أو بالعربية) أو المعرف أو الهاتف",
       "searchMin": "أدخل حرفين على الأقل.",
-      "filterStatus": "الحالة",
-      "filterActive": "النشطون",
-      "filterArchived": "المؤرشفون",
-      "filterAll": "الكل",
       "filterEstablishment": "المؤسسة التربوية",
       "allEstablishments": "كل المؤسسات التربوية",
       "colMatricule": "المعرف",
       "colName": "التلميذ",
       "colEstablishment": "المؤسسة التربوية",
-      "colGuardianPhone": "هاتف الولي الرئيسي",
       "archivedInfo": "التلاميذ المؤرشفون: يحتفظون بمعرفاتهم ولم يعودوا يُحتسبون ضمن النشطين.",
       "emptyTitle": "لا يوجد أي تلميذ حاليا",
       "emptyBody": "سجّل أول تلميذ مع وليّيه، أو استورد قائمتك من ملف Excel.",
@@ -645,13 +665,31 @@
       "planLimit": "تضمّ مؤسستك {count} تلميذا نشطا، أي أكثر من {max} المنصوص عليها في اشتراكك. يمكنك مواصلة تسجيل التلاميذ؛ اتصل بـ MySchool لتعديل اشتراكك.",
       "deleted": "تم حذف الملف.",
       "filtersToggle": "عوامل التصفية",
-      "filtersActive": "{count, plural, zero {لا يوجد عامل تصفية نشط} one {عامل تصفية نشط واحد} two {عاملا تصفية نشطان} few {# عوامل تصفية نشطة} many {# عامل تصفية نشطًا} other {# عامل تصفية نشط}}"
+      "filtersActive": "{count, plural, zero {لا يوجد عامل تصفية نشط} one {عامل تصفية نشط واحد} two {عاملا تصفية نشطان} few {# عوامل تصفية نشطة} many {# عامل تصفية نشطًا} other {# عامل تصفية نشط}}",
+      "tabsLabel": "تصفية التلاميذ",
+      "tab": {
+        "ACTIVE": "النشطون",
+        "INCOMPLETE": "للإكمال",
+        "ARCHIVED": "المؤرشفون",
+        "ALL": "الكل"
+      },
+      "filterAge": "العمر",
+      "allAges": "كل الأعمار",
+      "filterGender": "الجنس",
+      "allGenders": "الكل",
+      "chip": "{filter}: {value}",
+      "removeFilter": "إزالة عامل التصفية {filter}: {value}",
+      "clearFilters": "مسح الكل",
+      "colAge": "العمر",
+      "colGuardian": "الولي الرئيسي",
+      "allCompleteTitle": "لا شيء للإكمال",
+      "allCompleteBody": "كل ملفات التلاميذ النشطين مكتملة."
     },
     "families": {
       "title": "العائلات",
       "subtitle": "تجمع العائلة الإخوة والأخوات وأولياءهم. وهي التي تتم فوترتها.",
       "searchLabel": "البحث عن عائلة",
-      "searchPlaceholder": "اسم أحد الأولياء أو هاتفه",
+      "searchPlaceholder": "اسم أحد الأولياء أو هاتفه أو اسم أحد الأبناء",
       "colFamily": "العائلة",
       "colPrimary": "الولي الرئيسي",
       "colPhone": "الهاتف",
@@ -660,7 +698,21 @@
       "emptyBody": "تُنشأ العائلة مع أول تسجيل لأحد أبنائها.",
       "noResult": "لا توجد عائلة تطابق «{q}».",
       "loadError": "تعذّر تحميل قائمة العائلات.",
-      "deleted": "تم حذف العائلة."
+      "deleted": "تم حذف العائلة.",
+      "tabsLabel": "تصفية العائلات",
+      "tab": {
+        "WITH_ACTIVE_STUDENTS": "لها تلاميذ نشطون",
+        "INCOMPLETE": "للإكمال",
+        "WITHOUT_ACTIVE_STUDENT": "دون تلميذ نشط"
+      },
+      "tabEmpty": {
+        "WITH_ACTIVE_STUDENTS": "لا توجد عائلة لها تلميذ نشط.",
+        "INCOMPLETE": "أسماء كل الأولياء مكتملة.",
+        "WITHOUT_ACTIVE_STUDENT": "كل العائلات لها تلميذ نشط."
+      },
+      "noResultFiltered": "لا توجد عائلة تطابق هذه المرشحات.",
+      "searchInactive": "البحث في العائلات دون تلميذ نشط",
+      "elsewhere": "{count, plural, one {+ # في مؤسسة تربوية أخرى} other {+ # في مؤسسة تربوية أخرى}}"
     },
     "reg": {
       "title": "تسجيل جديد",
@@ -922,6 +974,19 @@
       "preview": "المعرف التالي",
       "existing": "لا تتغيّر المعرفات الحالية. لا يُسند رقم مستعمل من جديد أبدا.",
       "formatOnly": "معاينة للصيغة فقط: يُسند المعرف الفعلي عند حفظ التلميذ."
+    },
+    "gap": {
+      "NAME_FR": "الاسم بالفرنسية ناقص",
+      "NAME_AR": "الاسم بالعربية ناقص",
+      "BIRTH_DATE": "تاريخ الولادة ناقص",
+      "GENDER": "الجنس غير محدد"
+    },
+    "ageGroup": {
+      "under6": "أقل من 6 سنوات",
+      "6-11": "من 6 إلى 11 سنة",
+      "12-14": "من 12 إلى 14 سنة",
+      "15-18": "من 15 إلى 18 سنة",
+      "over18": "19 سنة فأكثر"
     }
   }
 }

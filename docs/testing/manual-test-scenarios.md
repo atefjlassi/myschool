@@ -42,7 +42,7 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 | # | Action | Expected result |
 |---|---|---|
 | 1 | Open http://localhost:3000 | Redirect to the Keycloak login page (French) |
-| 2 | Log in as `owner.a@` | Home: "Bienvenue", organization École Les Oliviers, role Promoteur |
+| 2 | Log in as `owner.a@` | Home: "Bonjour" and the name; École Les Oliviers in the top bar; role Promoteur in the user menu |
 | 3 | Switch language to العربية | Page in Arabic, right-to-left, Arabic font |
 | 4 | Switch back to Français, then log out | Back to the login page; Back button shows no protected data |
 
@@ -360,17 +360,49 @@ Precondition for every F-007 scenario: the stack was recreated once after F-007 
 Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00001`…`00012` (`00008` Nour Dridi and `00012` Malek Chaabane archived); the next matricule is `00013`. Phones are `+216 20 000 101`…`112` (Hammami Sami: `+33600000104`). El Amal has no student. Yassine Ben Salah is `/fr/students/0193b1c2-7a00-7000-8000-000000000c01`.
 
 ### MT-F102-01 — Student list, search and filters
-**Covers:** AC-17…AC-19, design §3.1 · **As:** `owner.a@`
+**Covers:** AC-17…AC-19c, `docs/design/ui-redesign` · **As:** `owner.a@`
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Sidebar "Élèves" (then "Familles" just below it exists) | 10 active students sorted by last name, 25 per page; columns Matricule, Élève, Téléphone du tuteur principal; no establishment column (one establishment); "Élèves" is highlighted in the sidebar, and stays so on a student's file |
-| 2 | Look at `00007` and `00006` | `00007` shows the Arabic name with the tag "en arabe" and an "Incomplet" badge; `00006` shows "Incomplet" |
+| 1 | Sidebar "Élèves" (then "Familles" just below it exists) | Tabs Actifs 10, À compléter, Archivés 2, Tous 12; 10 active students sorted by last name, 25 per page; columns Élève, Âge, Matricule, Tuteur principal (name and phone); no establishment column (one establishment); "Élèves" is highlighted in the sidebar, and stays so on a student's file |
+| 2 | Look at `00007` and `00006` | `00007` shows the Arabic name with the tag "en arabe" and the badges "Nom français manquant" and "Date de naissance manquante", age "—"; `00006` shows "Nom arabe manquant" |
 | 3 | Search `ياسين`, then `00009`, then `20 000 109` (with spaces), then `y` | 1 row (Yassine); 1 row (Aziz); 2 rows (Sassi children); the hint "Saisissez au moins 2 caractères." |
 | 4 | Search `Zzzz` | "Aucun élève trouvé" with "Effacer la recherche" and "Chercher aussi parmi les archivés" |
-| 5 | Statut "Archivés" | Gray note about archived students; Nour and Malek with the "Archivé" badge; the URL keeps `status=ARCHIVED`; Back restores the previous result |
+| 5 | Tab "Archivés" | Gray note about archived students; Nour and Malek with the "Archivé" badge; the URL keeps `status=ARCHIVED`; Back restores the previous result |
 | 6 | Switch to العربية | RTL; Arabic names first, sorted by Arabic last name; Adam Mansouri shows his French name with the tag "بالفرنسية"; phones and matricules stay left-to-right |
-| 7 | Phone width (375 px, or DevTools) | Search field visible at the top; Statut is behind a "Filtres" button; open it, pick "Archivés": the button shows `1`; no horizontal scroll |
+| 7 | Phone width (375 px, or DevTools) | Tabs and search visible at the top; Âge and Sexe are behind a "Filtres" button; open it, pick "Fille": the button shows `1`; no horizontal scroll |
+| 8 | Tab "À compléter", then Sexe "Fille", then Âge "6 à 11 ans" | The tab stays selected and every total follows the filters; each filter shows as a chip; a student without a birth date is in no age group |
+| 9 | Remove one chip, then "Tout effacer" | The filter, then all filters, are gone; the tab and the search stay |
+| 10 | Search `Zzzz`, then "Effacer la recherche" | The list is back and the search box is empty |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-01b — Family list
+**Covers:** AC-20…AC-20b, AC-28 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Sidebar "Familles" | Tabs Avec élèves actifs, À compléter, Sans élève actif with their totals; each row: family name in French and Arabic, primary guardian and relationship, call button, one button per active child |
+| 2 | Search `Yassine` (a child), then `Trabelsi` (a guardian), then `20 000 109` | Famille Ben Salah; Famille Ben Salah; Famille Sassi |
+| 3 | Click a child's name; go back; click the phone | The student's page; the phone app opens |
+| 4 | Tab "À compléter" | Families with an active child and a guardian name missing in one language, with the badge "Nom arabe manquant" or "Nom français manquant" |
+| 5 | Tab "Sans élève actif" | Families whose children are all archived, or without a child |
+| 6 | With a second establishment and a child of the same family in each, as a director of the first one | Only the child of your establishment is named, then "+ 1 dans un autre établissement"; searching the other child's name finds nothing |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-01c — Home page
+**Covers:** AC-37 · **As:** `owner.a@`, then an accountant, then `teacher.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open the home page | Date and school year; Élèves actifs, Familles, Classes, Fiches incomplètes; the 5 latest registrations, newest first; up to 3 files to complete with what is missing |
+| 2 | Compare with the lists | Élèves actifs and Fiches incomplètes equal the tabs of the student list; Familles equals "Avec élèves actifs" |
+| 3 | Type `yassine` in "Trouver un élève", Enter | The student list with the result, on the tab "Tous" |
+| 4 | "Voir les … fiches" | The student list on "À compléter" |
+| 5 | Switch to العربية, then phone width | RTL, Arabic names first; no horizontal scroll |
+| 6 | As the accountant | Same page for their establishment, without "Nouvelle inscription" and "Voir les classes" |
+| 7 | As the teacher | Welcome with the organization and the role, no figures |
 
 **Result:** ☐ pass ☐ fail —
 

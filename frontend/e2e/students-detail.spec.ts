@@ -119,7 +119,8 @@ test('AC-12/AC-23: move the last child to another family, then delete the empty 
     `/fr/families/${FAMILY_BEN_SALAH}`,
   );
 
-  await page.goto('/fr/families?q=Chaabane');
+  // The search also finds Ben Salah now (Malek Chaabane is there): look among the empty families.
+  await page.goto('/fr/families?q=Chaabane&filter=WITHOUT_ACTIVE_STUDENT');
   await page.getByTestId('family-name').click();
   await expect(page.getByTestId('family-no-student')).toBeVisible();
   await page.getByTestId('family-delete').click();

@@ -12,13 +12,15 @@ test('AC-20: family list searched by guardian name or phone', async ({ page }) =
   await page.getByTestId('app-sidebar').getByTestId('nav-families').click();
   await expect(page).toHaveURL('/fr/families');
   // Families with an E1 child only: not Kefi (child in E2 only) nor Bouslama (no student, G6).
-  await expect(page.getByTestId('family-row')).toHaveCount(9);
+  // 7 with an active child, then the 2 whose children are all archived.
+  await expect(page.getByTestId('family-row')).toHaveCount(7);
+  await expect(page.getByTestId('tab-WITHOUT_ACTIVE_STUDENT-count')).toHaveText('2');
   await page.getByTestId('families-search').fill('Trabelsi');
   await expect(page.getByTestId('family-row')).toHaveCount(1);
   await expect(page.getByTestId('family-name')).toHaveText('Famille Ben Salah');
   await page.getByTestId('families-search').fill('20 000 109');
   await expect(page.getByTestId('family-name')).toHaveText('Famille Sassi');
-  await expect(page.getByTestId('family-children')).toHaveText('2');
+  await expect(page.getByTestId('family-children').getByTestId('family-child')).toHaveCount(2);
   await page.getByTestId('families-search').fill('20 000 113');
   await expect(page.getByTestId('families-no-result')).toBeVisible();
 });

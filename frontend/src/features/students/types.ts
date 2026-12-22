@@ -28,6 +28,7 @@ export type GuardianRelationship = Schemas['GuardianRelationship'];
 export type Gender = Schemas['Gender'];
 export type ArchiveReason = Schemas['ArchiveReason'];
 export type StudentStatusFilter = Schemas['StudentStatusFilter'];
+export type FamilyListFilter = Schemas['FamilyListFilter'];
 export type PageMetadata = Schemas['PageMetadata'];
 export type MembershipRole = Schemas['MembershipRole'];
 
@@ -40,7 +41,6 @@ export const RELATIONSHIPS: readonly GuardianRelationship[] = [
 ];
 export const GENDERS: readonly Gender[] = ['MALE', 'FEMALE'];
 export const ARCHIVE_REASONS: readonly ArchiveReason[] = ['LEFT', 'TRANSFERRED', 'OTHER'];
-export const STATUS_FILTERS: readonly StudentStatusFilter[] = ['ACTIVE', 'ARCHIVED', 'ALL'];
 /** Design §3.7, AC-13. */
 export const MAX_GUARDIANS = 4;
 

@@ -26,7 +26,7 @@ test('AC-17/AC-19: a secretary of E1 sees only E1 students, no establishment col
   await expect(page.getByTestId('students-establishment')).toHaveCount(0);
   // AC-19: fallback tag for an Arabic-only name, incomplete marker.
   const salma = page.getByTestId('student-row').filter({ hasText: '00007' });
-  await expect(salma.getByTestId('name-fallback')).toHaveText('en arabe');
+  await expect(salma.getByTestId('name-fallback').first()).toHaveText('en arabe');
   await expect(salma.getByTestId('badge-incomplete')).toBeVisible();
 });
 
@@ -122,7 +122,7 @@ test('AR: the student list in Arabic sorts and shows Arabic names first', async 
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('التلاميذ');
   const adam = page.getByTestId('student-row').filter({ hasText: '00006' });
-  await expect(adam.getByTestId('name-fallback')).toHaveText('بالفرنسية');
+  await expect(adam.getByTestId('name-fallback').first()).toHaveText('بالفرنسية');
   const yassine = page.getByTestId('student-row').filter({ hasText: '00001' });
   await expect(yassine.getByTestId('student-name')).toHaveAttribute('lang', 'ar');
   await expect(yassine.getByTestId('student-name')).toHaveText('بن صالح ياسين');

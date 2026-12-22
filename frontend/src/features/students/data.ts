@@ -8,24 +8,41 @@ import { apiError } from '@/lib/api/problem';
 import { requireSession } from '@/lib/auth/get-session';
 import type { Session } from '@/lib/auth/session';
 import { establishmentsWithRole, type UserEstablishment, WRITE_ROLES } from './access';
+import {
+  AGE_GROUP_KEYS,
+  AGE_GROUPS,
+  type AgeGroup,
+  FAMILY_TABS,
+  type FamilyListParams,
+  type FamilyTab,
+  STUDENT_TABS,
+  type StudentListParams,
+  type StudentTab,
+} from './list-params';
 import type {
   FamilyDetail,
+  FamilyListFilter,
   FamilyPage,
+  Gender,
   HistoryEventPage,
   MembershipRole,
   StudentDetail,
   StudentNumbering,
   StudentPage,
-  StudentStatusFilter,
 } from './types';
-import { STATUS_FILTERS } from './types';
+import { GENDERS } from './types';
 
 /**
  * Server-side reads of F-102 (spec Design §10.1). Every page goes through `requireStudentsAccess`
  * (cosmetic role check, the API is the gate). `getStudent` / `getFamily` write a `viewed` audit
  * event per call (AC-32): they are cached per request so one render writes one event.
  */
-const READ_ROLES: readonly MembershipRole[] = ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'];
+export const READ_ROLES: readonly MembershipRole[] = [
+  'OWNER',
+  'DIRECTOR',
+  'SECRETARY',
+  'ACCOUNTANT',
+];
 
 export type StudentsAccess = {
   session: Session;
@@ -72,13 +89,6 @@ export const requireStudentsAccess = cache(async (): Promise<StudentsAccess> => 
 
 // ------------------------------------------------------------------ list params
 
-export type StudentListParams = {
-  q?: string;
-  status: StudentStatusFilter;
-  establishment?: string;
-  page: number;
-};
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: unknown): value is string {
@@ -94,22 +104,32 @@ export function studentListParams(
   sp: Record<string, string | string[] | undefined>,
 ): StudentListParams {
   const q = one(sp.q)?.trim();
-  const status = one(sp.status) as StudentStatusFilter | undefined;
+  const tab = one(sp.status) as StudentTab | undefined;
   const establishment = one(sp.establishment);
+  const age = one(sp.age) as AgeGroup | undefined;
+  const gender = one(sp.gender) as Gender | undefined;
   const page = Number(one(sp.page) ?? 0);
   return {
     q: q && q.length >= 2 ? q.slice(0, 100) : undefined,
-    status: status && STATUS_FILTERS.includes(status) ? status : 'ACTIVE',
+    tab: tab && STUDENT_TABS.includes(tab) ? tab : 'ACTIVE',
     establishment: isUuid(establishment) ? establishment : undefined,
+    age: age && AGE_GROUP_KEYS.includes(age) ? age : undefined,
+    gender: gender && GENDERS.includes(gender) ? gender : undefined,
     page: Number.isInteger(page) && page > 0 ? page : 0,
   };
 }
 
-export function familyListParams(sp: Record<string, string | string[] | undefined>) {
+export function familyListParams(
+  sp: Record<string, string | string[] | undefined>,
+): FamilyListParams {
   const q = one(sp.q)?.trim();
+  const tab = one(sp.filter) as FamilyTab | undefined;
+  const establishment = one(sp.establishment);
   const page = Number(one(sp.page) ?? 0);
   return {
     q: q && q.length >= 2 ? q.slice(0, 100) : undefined,
+    tab: tab && FAMILY_TABS.includes(tab) ? tab : 'WITH_ACTIVE_STUDENTS',
+    establishment: isUuid(establishment) ? establishment : undefined,
     page: Number.isInteger(page) && page > 0 ? page : 0,
   };
 }
@@ -124,16 +144,21 @@ export async function listStudents(
   session: Session,
   params: StudentListParams,
   locale: string,
+  { size = 25, sort = studentSort(locale) }: { size?: number; sort?: string } = {},
 ): Promise<StudentPage> {
+  const incomplete = params.tab === 'INCOMPLETE';
   const { data, error, response } = await apiFor(session).GET('/api/v1/students', {
     params: {
       query: {
         q: params.q,
-        status: params.status,
+        status: params.tab === 'INCOMPLETE' ? 'ACTIVE' : params.tab,
+        incomplete: incomplete || undefined,
         establishment: params.establishment,
+        gender: params.gender,
+        ...(params.age && AGE_GROUPS[params.age]),
         page: params.page,
-        size: 25,
-        sort: studentSort(locale),
+        size,
+        sort,
       },
     },
     cache: 'no-store',
@@ -144,12 +169,26 @@ export async function listStudents(
 
 export async function listFamilies(
   session: Session,
-  params: { q?: string; page: number; size?: number },
+  params: {
+    q?: string;
+    /** Every family when left out. */
+    tab?: FamilyListFilter;
+    establishment?: string;
+    page: number;
+    size?: number;
+  },
   locale: string,
 ): Promise<FamilyPage> {
   const { data, error, response } = await apiFor(session).GET('/api/v1/families', {
     params: {
-      query: { q: params.q, page: params.page, size: params.size ?? 25, sort: familySort(locale) },
+      query: {
+        q: params.q,
+        filter: params.tab,
+        establishment: params.establishment,
+        page: params.page,
+        size: params.size ?? 25,
+        sort: familySort(locale),
+      },
     },
     cache: 'no-store',
   });

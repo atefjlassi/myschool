@@ -1,15 +1,19 @@
 import { redirect, unstable_rethrow } from 'next/navigation';
+import { getHomeData } from '@/features/home/data';
+import { HomeDashboard } from '@/features/home/HomeDashboard';
 import { getMe } from '@/features/me/data';
 import { fetchSetupProgress } from '@/features/setup/data';
 import { shouldRedirectToSetup } from '@/features/setup/steps';
 import type { SetupProgress } from '@/features/setup/types';
 import { HomeContent } from '@/features/shell/HomeContent';
+import { READ_ROLES, requireStudentsAccess } from '@/features/students/data';
 import { getSystemInfo, type SystemInfo } from '@/features/system/data';
 import { SystemInfoCard } from '@/features/system/SystemInfoCard';
 import { requireSession } from '@/lib/auth/get-session';
 
 /**
- * Home (AC-22) + backend version footer line (F-001). F-101 AC-1 (design §8.3, Gate 2 Q9): an
+ * Home: the staff dashboard (F-102 AC-37) or, for the other users, the welcome of F-002 AC-22; then
+ * the backend version footer line (F-001). F-101 AC-1 (design §8.3, Gate 2 Q9): an
  * OWNER whose setup is not finished is sent to the wizard, from this page only.
  */
 export default async function HomePage({ params, searchParams }: PageProps<'/[locale]'>) {
@@ -28,6 +32,19 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     }
     if (shouldRedirectToSetup(me.roles, progress)) redirect(`/${locale}/setup`);
   }
+  let dashboard: React.ReactNode = null;
+  if (me.activeTenant && me.roles.some((role) => READ_ROLES.includes(role))) {
+    const access = await requireStudentsAccess();
+    dashboard = (
+      <HomeDashboard
+        name={me.user.displayName}
+        data={await getHomeData(access.session, locale)}
+        canWrite={access.canWrite}
+        showClasses={access.isLead}
+        showEstablishment={access.establishments.length >= 2}
+      />
+    );
+  }
   let info: SystemInfo | undefined;
   try {
     info = await getSystemInfo();
@@ -37,7 +54,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
 
   return (
     <div className="flex flex-col gap-10">
-      <HomeContent me={me} tenantChanged={tenantChanged === '1'} />
+      <HomeContent me={me} tenantChanged={tenantChanged === '1'} dashboard={dashboard} />
       <footer className="border-t pt-3">
         {info ? <SystemInfoCard info={info} /> : <SystemInfoCard error />}
       </footer>
