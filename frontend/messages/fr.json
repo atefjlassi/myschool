@@ -214,6 +214,12 @@
         "alreadyEnrolled": "Cet élève est déjà inscrit en classe pour cette année. Rechargez la page.",
         "ended": "Cette inscription en classe est terminée.",
         "inUse": "Cette inscription en classe est liée à d'autres données : elle ne peut pas être annulée."
+      },
+      "import": {
+        "changed": "Des données ont changé depuis la lecture du fichier. Vérifiez les lignes signalées, puis enregistrez de nouveau.",
+        "changedSince": "Cet import ne peut plus être annulé : un élève, une famille ou un tuteur a été modifié, placé dans une classe ou utilisé depuis.",
+        "alreadyUndone": "Cet import est déjà annulé.",
+        "notFound": "Import introuvable."
       }
     },
     "fields": {
@@ -273,14 +279,16 @@
       },
       "family": {
         "primaryGuardianRequired": "Choisissez le tuteur principal.",
-        "addressTooLong": "300 caractères au plus."
+        "addressTooLong": "300 caractères au plus.",
+        "notFound": "Famille introuvable."
       },
       "student": {
         "birthDateOutOfRange": "La date doit être passée et dater de moins de 30 ans.",
         "matriculeFormat": "1 à 20 caractères : lettres, chiffres, « / » ou « - ».",
         "matriculeInUse": "Ce matricule est déjà utilisé.",
         "notesTooLong": "500 caractères au plus.",
-        "archiveDateInFuture": "La date ne peut pas être dans le futur."
+        "archiveDateInFuture": "La date ne peut pas être dans le futur.",
+        "possibleDuplicate": "Cet élève existe peut-être déjà."
       },
       "studentNumbering": {
         "prefixFormat": "Lettres majuscules, chiffres ou tiret uniquement, 6 au plus."
@@ -290,6 +298,13 @@
         "classInvalid": "Cette classe n'est plus disponible.",
         "dateInvalid": "La date doit être dans l'année scolaire, au plus tard aujourd'hui, et pas avant le début dans la classe actuelle.",
         "notCandidate": "Cet élève a déjà une classe."
+      },
+      "import": {
+        "notXlsx": "Ce fichier n’est pas un fichier Excel .xlsx.",
+        "empty": "Aucun élève trouvé dans ce fichier.",
+        "noNameColumn": "La colonne des noms est introuvable.",
+        "tooManyRows": "3 000 lignes au plus.",
+        "tooLarge": "5 Mo au plus."
       }
     }
   },
@@ -748,8 +763,6 @@
       "archivedInfo": "Élèves archivés : ils gardent leur matricule et ne sont plus comptés comme actifs.",
       "emptyTitle": "Aucun élève pour le moment",
       "emptyBody": "Inscrivez votre premier élève avec ses parents, ou importez votre liste depuis Excel.",
-      "emptyImport": "Importer depuis Excel",
-      "soon": "Bientôt",
       "emptyMatricules": "Avant de commencer, vous pouvez choisir le format des matricules.",
       "emptyMatriculesLink": "Paramètres → Matricules",
       "emptyReadOnly": "Les élèves apparaîtront ici dès qu'ils seront inscrits par le secrétariat.",
@@ -787,7 +800,8 @@
       "filterClass": "Classe",
       "allClasses": "Toutes les classes",
       "withoutClass": "Sans classe",
-      "notEnrolled": "Non inscrits cette année"
+      "notEnrolled": "Non inscrits cette année",
+      "import": "Importer depuis Excel"
     },
     "families": {
       "title": "Familles",
@@ -872,7 +886,8 @@
       "address": "Adresse du foyer",
       "addressHelp": "Une seule adresse pour la famille. 300 caractères au plus.",
       "class": "Classe",
-      "level": "Niveau"
+      "level": "Niveau",
+      "secondPhone": "2ème téléphone"
     },
     "known": {
       "title": "Ce numéro appartient à la {family}",
@@ -899,7 +914,8 @@
       "birthDate": "Date de naissance manquante.",
       "gender": "Sexe non renseigné.",
       "canSave": "Vous pouvez enregistrer maintenant et compléter plus tard.",
-      "complete": "Compléter"
+      "complete": "Compléter",
+      "phone": "Téléphone du tuteur principal manquant."
     },
     "summary": {
       "item": "{who} · {field} : {msg}",
@@ -1078,6 +1094,10 @@
         "cancelled": "A annulé l'inscription en classe",
         "ended": "Fin de l'inscription en classe",
         "reopened": "Reprise de l'inscription en classe"
+      },
+      "studentImport": {
+        "created": "A importé des élèves",
+        "undone": "A annulé un import"
       }
     },
     "mat": {
@@ -1095,7 +1115,8 @@
       "NAME_FR": "Nom français manquant",
       "NAME_AR": "Nom arabe manquant",
       "BIRTH_DATE": "Date de naissance manquante",
-      "GENDER": "Sexe non renseigné"
+      "GENDER": "Sexe non renseigné",
+      "PHONE": "Téléphone manquant"
     },
     "ageGroup": {
       "under6": "Moins de 6 ans",
@@ -1222,6 +1243,161 @@
       "to": "Au",
       "current": "En cours",
       "future": "À venir"
+    }
+  },
+  "import": {
+    "back": "Élèves",
+    "gender": {
+      "MALE": "Garçon",
+      "FEMALE": "Fille"
+    },
+    "steps": {
+      "label": "Étapes de l’import",
+      "file": "Fichier",
+      "check": "Vérification",
+      "report": "Rapport"
+    },
+    "file": {
+      "title": "Importer des élèves depuis Excel",
+      "establishment": "Établissement",
+      "choose": "Choisir…",
+      "drop": "Déposez votre fichier Excel ici",
+      "pick": "Choisir un fichier",
+      "template": "Télécharger un modèle",
+      "other": "Choisir un autre fichier",
+      "help": "Fichier .xlsx en arabe, 5 Mo et 3 000 lignes au plus. Vous pouvez l’envoyer tel quel.",
+      "oneClass": "Utile si votre fichier contient une seule classe : tous ses élèves y seront inscrits.",
+      "reading": "Lecture du fichier…",
+      "continue": "Continuer",
+      "reads": "Ce que MySchool lit",
+      "column": {
+        "name": "Prénom, père et nom",
+        "address": "Adresse",
+        "gender": "Sexe",
+        "phone": "Téléphone du père"
+      },
+      "ignored": "Les autres colonnes (mois, paiements, totaux…) sont ignorées : rien n’en est enregistré.",
+      "error": {
+        "notXlsx": "Ce fichier n’est pas un fichier Excel .xlsx. Ouvrez-le dans Excel, puis « Enregistrer sous » → Classeur Excel (.xlsx).",
+        "empty": "Aucun élève trouvé dans ce fichier.",
+        "noNameColumn": "La colonne « الاسم و اللقب » est introuvable. Vérifiez le titre de la colonne des noms.",
+        "tooManyRows": "Ce fichier a plus de 3 000 lignes. Partagez-le en plusieurs fichiers.",
+        "tooLarge": "Ce fichier est trop lourd (5 Mo au plus).",
+        "missing": "Choisissez un fichier.",
+        "failed": "La lecture du fichier a échoué. Réessayez.",
+        "expired": "Session expirée, reconnectez-vous."
+      }
+    },
+    "review": {
+      "title": "Vérifier avant d’enregistrer",
+      "nothingSaved": "rien n’est encore enregistré",
+      "tabsLabel": "Lignes du fichier",
+      "figure": {
+        "students": "Élèves à enregistrer",
+        "families": "Familles",
+        "check": "À vérifier",
+        "noPhone": "Sans téléphone"
+      },
+      "tab": {
+        "check": "À vérifier",
+        "noPhone": "Sans téléphone",
+        "families": "Familles",
+        "all": "Tous les élèves",
+        "ignored": "Lignes ignorées"
+      },
+      "help": {
+        "check": "Le nom complet est dans une seule case : MySchool le partage en prénom, prénom du père et nom. Corrigez ces lignes si besoin.",
+        "noPhone": "Ajoutez le téléphone si vous l’avez. Sinon ces élèves sont importés quand même et restent dans « À compléter ».",
+        "families": "Même téléphone = même famille. Seules les familles de plusieurs enfants, ou déjà connues, sont affichées.",
+        "all": "Toutes les lignes lues dans le fichier.",
+        "ignored": "Titres, totaux et remarques. Rien n’en est enregistré."
+      },
+      "nothing": "Rien ici.",
+      "more": "Afficher la suite ({n})",
+      "kept": "Vos corrections restent dans cet onglet jusqu’à l’enregistrement.",
+      "otherFile": "Autre fichier",
+      "save": "{n, plural, =0 {Aucun élève} one {Enregistrer # élève} other {Enregistrer # élèves}}",
+      "blocked": "{n, plural, one {# élève ne peut pas être enregistré : corrigez la ligne en rouge ou laissez-la de côté.} other {# élèves ne peuvent pas être enregistrés : corrigez les lignes en rouge ou laissez-les de côté.}}"
+    },
+    "row": {
+      "line": "Ligne {n}",
+      "firstName": "Prénom",
+      "father": "Père",
+      "lastName": "Nom",
+      "phone": "Téléphone",
+      "secondPhone": "2ème téléphone",
+      "known": "Déjà dans MySchool",
+      "ok": "Prêt",
+      "duplicate": "Cet élève existe peut-être déjà. L’importer quand même",
+      "right": "C’est juste",
+      "rightFor": "Le partage du nom est juste : {name}",
+      "exclude": "Laisser de côté",
+      "excludeFor": "Laisser de côté : {name}",
+      "include": "Reprendre",
+      "includeFor": "Reprendre : {name}",
+      "sameFather": "Même père que la ligne {n} :",
+      "join": "Réunir",
+      "joined": "Dans la famille de la ligne {n}",
+      "separate": "Séparer",
+      "isStudent": "C’est un élève"
+    },
+    "problem": {
+      "name": "Le prénom et le nom sont obligatoires.",
+      "father": "Saisissez le prénom du père.",
+      "arabic": "Lettres arabes uniquement.",
+      "phone": "Téléphone invalide : 8 chiffres.",
+      "secondPhone": "2ème téléphone invalide : 8 chiffres.",
+      "phoneInUse": "Ce téléphone appartient à une famille enregistrée entre-temps. Saisissez-le de nouveau pour la rejoindre.",
+      "server": "Cette ligne a été refusée. Vérifiez-la."
+    },
+    "family": {
+      "name": "Famille",
+      "unchanged": "ses informations ne changent pas",
+      "separate": "Séparer {name} de cette famille"
+    },
+    "confirm": {
+      "title": "{n, plural, one {Enregistrer # élève ?} other {Enregistrer # élèves ?}}",
+      "body": "Tout est enregistré, ou rien. Un import peut être annulé tant que ses fiches n’ont pas changé.",
+      "save": "Enregistrer",
+      "saveOver": "Enregistrer quand même",
+      "newFamilies": "Nouvelles familles",
+      "knownFamilies": "Familles déjà connues",
+      "leftOut": "Lignes laissées de côté",
+      "class": "Classe",
+      "classChosen": "Choisie",
+      "classLater": "Plus tard",
+      "unsure": "{n, plural, one {# nom n’a pas été confirmé : il sera enregistré comme MySchool l’a partagé.} other {# noms n’ont pas été confirmés : ils seront enregistrés comme MySchool les a partagés.}}",
+      "over": "Cette classe n’a pas assez de places pour tous ces élèves. Vous pouvez continuer."
+    },
+    "report": {
+      "title": "{n, plural, one {# élève enregistré} other {# élèves enregistrés}}",
+      "undone": "Import annulé",
+      "another": "Importer un autre fichier",
+      "students": "Élèves",
+      "newFamilies": "Nouvelles familles",
+      "joinedFamilies": "Familles complétées",
+      "noPhone": "Sans téléphone",
+      "next": "À faire maintenant",
+      "classesTitle": "Placer les élèves dans leurs classes",
+      "classesBody": "Classes → une classe → Ajouter des élèves → Non inscrits cette année",
+      "classesOpen": "Ouvrir les classes",
+      "filesTitle": "Compléter les fiches",
+      "filesBody": "Date de naissance, nom en français, téléphone manquant",
+      "filesOpen": "Voir les fiches"
+    },
+    "history": {
+      "title": "Imports précédents",
+      "date": "Date",
+      "file": "Fichier",
+      "by": "Par",
+      "students": "Élèves",
+      "undo": "Annuler l’import",
+      "undone": "Annulé",
+      "former": "Ancien membre du personnel"
+    },
+    "undo": {
+      "title": "{n, plural, one {Annuler l’import de # élève ?} other {Annuler l’import de # élèves ?}}",
+      "body": "Les élèves et les familles créés par cet import sont supprimés définitivement. Leurs matricules ne seront pas réutilisés."
     }
   }
 }

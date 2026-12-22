@@ -603,6 +603,45 @@ Before: the school year 2026-2027 has levels and classes (Paramètres → Classe
 
 **Result:** ☐ pass ☐ fail —
 
+## F-109 — Excel import
+
+You need an `.xlsx` in Arabic with the columns `الاسم و اللقب`, `العنوان`, `الجنس`, `رقم الهاتف`. Use invented people.
+
+### MT-F109-01 — Import a school's own file
+**Covers:** AC-1…AC-11 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Élèves → "Importer depuis Excel"; send a `.csv` | Refused, with how to save as `.xlsx` |
+| 2 | Send the `.xlsx` | Numbers of students, families, names to check and missing phones; month titles and totals are under "Lignes ignorées" |
+| 3 | "À vérifier": correct a name with four words, confirm another with "C'est juste" | The line says "Prêt"; the count goes down |
+| 4 | Refresh the page | The corrections are still there |
+| 5 | "Sans téléphone": "Réunir" a student with the same father | They appear together under "Familles" |
+| 6 | "Enregistrer", confirm | Report with the numbers; Élèves lists them; those without a phone are in "À compléter" |
+| 7 | Send the same file again | The students are "existe peut-être déjà" and left out |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F109-02 — Undo
+**Covers:** AC-12 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Import, then "Annuler l'import" → confirm | The students and their families are gone; the import says "Annulé" |
+| 2 | Import again, edit one student, "Annuler l'import" | Refused: something changed since |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F109-03 — Second phone
+**Covers:** decision 3 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Famille → edit a guardian, add a "2ème téléphone" | Shown under the guardian on the family and student pages |
+| 2 | Élèves: search this number; then type it in a new registration | The student is found; the family is recognized |
+
+**Result:** ☐ pass ☐ fail —
+
 ---
 
 ## Not testable by hand yet

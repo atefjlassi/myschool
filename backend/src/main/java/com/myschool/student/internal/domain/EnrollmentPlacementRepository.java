@@ -1,5 +1,6 @@
 package com.myschool.student.internal.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,8 @@ public interface EnrollmentPlacementRepository extends JpaRepository<EnrollmentP
 
     /** Most recent first. */
     List<EnrollmentPlacement> findByEnrollmentIdOrderByFromDateDesc(UUID enrollmentId);
+
+    List<EnrollmentPlacement> findByEnrollmentIdIn(Collection<UUID> enrollmentIds);
 
     /** AC-7: active students now in the class. */
     @Query("select count(p) from EnrollmentPlacement p, Enrollment e, Student s where p.schoolClassId = :classId"

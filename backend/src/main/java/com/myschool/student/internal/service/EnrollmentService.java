@@ -213,6 +213,13 @@ public class EnrollmentService {
      */
     @Nullable
     Target resolveCurrent(UUID establishmentId, @Nullable PlacementInput input, String prefix, boolean confirmed) {
+        return resolveCurrent(establishmentId, input, prefix, confirmed, 1);
+    }
+
+    /** The same for {@code added} students at once (F-109). */
+    @Nullable
+    Target resolveCurrent(
+            UUID establishmentId, @Nullable PlacementInput input, String prefix, boolean confirmed, int added) {
         if (input == null) {
             return null;
         }
@@ -221,7 +228,7 @@ public class EnrollmentService {
                 .orElseThrow(() ->
                         new FieldValidationException(prefix + "offeredLevelId", ProblemCodes.ENROLLMENT_LEVEL_INVALID));
         Target target = resolve(year, input.getOfferedLevelId(), input.getSchoolClassId(), prefix);
-        checkCapacity(target.schoolClass(), 1, confirmed);
+        checkCapacity(target.schoolClass(), added, confirmed);
         return target;
     }
 
@@ -231,6 +238,16 @@ public class EnrollmentService {
             create(student, target, fromDate(target.year(), null));
             auditLog.record(entry(ENROLLMENT_CREATED, student.getId()));
         }
+    }
+
+    /** Undo of an import (F-109 AC-12): the enrollments it made, checked unchanged by the caller. */
+    void removeAll(List<Enrollment> enrollments) {
+        if (enrollments.isEmpty()) {
+            return;
+        }
+        placementRepository.deleteAllInBatch(placementRepository.findByEnrollmentIdIn(
+                enrollments.stream().map(Enrollment::getId).toList()));
+        enrollmentRepository.deleteAllInBatch(enrollments);
     }
 
     // ----------------------------------------------------------- archive, restore, move (AC-10..12)

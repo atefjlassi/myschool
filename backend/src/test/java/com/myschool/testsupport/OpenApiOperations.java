@@ -107,6 +107,7 @@ public final class OpenApiOperations {
                 .replace("{studentId}", "00000000-0000-7000-8000-000000000994")
                 .replace("{familyId}", "00000000-0000-7000-8000-000000000993")
                 .replace("{guardianId}", "00000000-0000-7000-8000-000000000992")
+                .replace("{studentImportId}", "00000000-0000-7000-8000-000000000990")
                 .replace("{enrollmentId}", "00000000-0000-7000-8000-000000000991")
                 .replace("{token}", "a".repeat(43));
     }

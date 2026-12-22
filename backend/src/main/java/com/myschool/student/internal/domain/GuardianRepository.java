@@ -19,6 +19,9 @@ public interface GuardianRepository extends JpaRepository<Guardian, UUID> {
     /** The guardian with this E.164 phone (unique per organization). */
     Optional<Guardian> findByPhone(String phone);
 
+    /** The oldest guardian with this second phone: it may be shared (F-109). */
+    Optional<Guardian> findFirstBySecondPhoneOrderByCreatedAtAscIdAsc(String secondPhone);
+
     List<Guardian> findByPhoneIn(Collection<String> phones);
 
     long countByFamilyId(UUID familyId);

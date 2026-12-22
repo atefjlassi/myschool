@@ -35,6 +35,11 @@ public final class DataIntegrity {
                 && constraint.equalsIgnoreCase(constraintName(e).orElse(""));
     }
 
+    /** Any unique violation: a batched insert does not always name the constraint. */
+    public static boolean isUniqueViolation(DataIntegrityViolationException e) {
+        return UNIQUE_VIOLATION.equals(sqlState(e).orElse(null));
+    }
+
     static Optional<String> sqlState(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
             if (t instanceof SQLException sql && sql.getSQLState() != null) {

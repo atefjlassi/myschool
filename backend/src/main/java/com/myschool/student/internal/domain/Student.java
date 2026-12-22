@@ -79,6 +79,10 @@ public class Student extends TenantAwareEntity {
     @Column(name = "status", nullable = false, length = 10)
     private StudentStatus status = StudentStatus.ACTIVE;
 
+    /** The import that created it (F-109), for its undo. */
+    @Column(name = "import_id", updatable = false)
+    private UUID importId;
+
     @Column(name = "archived_on")
     private LocalDate archivedOn;
 

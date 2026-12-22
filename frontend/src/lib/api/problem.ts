@@ -57,6 +57,10 @@ export const KNOWN_CODES = [
   'enrollment.alreadyEnrolled',
   'enrollment.ended',
   'enrollment.inUse',
+  'import.changed',
+  'import.changedSince',
+  'import.alreadyUndone',
+  'import.notFound',
   'service.duplicateName',
   'service.inUse',
   'setup.stepIncomplete',
@@ -117,6 +121,19 @@ export const FIELD_CODES = [
   'studentNumbering.prefixFormat',
   'guardian.phoneInUse',
   'student.matriculeInUse',
+  // F-103
+  'enrollment.levelInvalid',
+  'enrollment.classInvalid',
+  'enrollment.dateInvalid',
+  'enrollment.notCandidate',
+  // F-109: the file, then what changed since it was read
+  'import.notXlsx',
+  'import.empty',
+  'import.noNameColumn',
+  'import.tooManyRows',
+  'import.tooLarge',
+  'student.possibleDuplicate',
+  'family.notFound',
 ] as const;
 
 export type FieldCode = (typeof FIELD_CODES)[number];

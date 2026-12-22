@@ -210,10 +210,12 @@ public class RegistrationService {
         if (primary && phone == null && errors.size() == before) {
             errors.add(new ApiProblem.FieldError(prefix + "phone", ProblemCodes.GUARDIAN_PHONE_REQUIRED_FOR_PRIMARY));
         }
+        String secondPhone = rules.secondPhone(input.getSecondPhone(), phone, prefix, errors);
         String email = rules.email(input.getEmail(), prefix + "email", errors);
         Guardian guardian = Guardian.builder()
                 .relationship(relationship)
                 .phone(phone)
+                .secondPhone(secondPhone)
                 .email(email)
                 .primary(primary)
                 .build();

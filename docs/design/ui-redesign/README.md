@@ -69,4 +69,6 @@ Each step is one branch and one PR.
    - the class page searches with a button, as on the home page, so that it works on a slow computer;
    - with next year already prepared, the student page has one "Changer de classe" per year;
    - "Changer d'établissement" also asks for the level and class of the new establishment (AC-12).
-6. **F-109** Excel import, which depends on F-103.
+6. **F-109** Excel import. **Built** ([screens](../F-109-excel-import/index-v2.html)), with these differences:
+   - both phones can be corrected on the line; a phone already known shows "Déjà dans MySchool";
+   - the file and check steps are one page, the report another.

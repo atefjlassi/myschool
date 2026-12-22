@@ -297,7 +297,8 @@ export async function updateGuardian(
   const gid = uuid.safeParse(input.guardianId);
   const v = version.safeParse(input.version);
   if (!gid.success || !v.success) return INVALID;
-  const schema = guardianSchema(input.primary === true);
+  // Imported without a phone (F-109): it may stay so.
+  const schema = guardianSchema(input.primary === true && !!input.initial?.phone);
   const parsed = schema.safeParse(input.values ?? {});
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrorsOf(parsed.error) };
   const initial = guardianSchema(false).safeParse(input.initial ?? {});

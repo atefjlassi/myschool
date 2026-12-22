@@ -12,8 +12,6 @@ import static com.myschool.student.StudentAuditActions.TARGET_FAMILY;
 import static com.myschool.student.StudentAuditActions.TARGET_GUARDIAN;
 
 import com.myschool.api.model.FamilyDetail;
-import com.myschool.api.model.FamilyLookupFamily;
-import com.myschool.api.model.FamilyLookupGuardian;
 import com.myschool.api.model.FamilyLookupResult;
 import com.myschool.api.model.FamilyUpdateRequest;
 import com.myschool.api.model.GuardianCreateRequest;
@@ -24,7 +22,6 @@ import com.myschool.shared.audit.AuditLog;
 import com.myschool.shared.persistence.DataIntegrity;
 import com.myschool.shared.persistence.ReferenceProbe;
 import com.myschool.shared.persistence.Transactions;
-import com.myschool.shared.security.EstablishmentScope;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.text.PhoneNumbers;
 import com.myschool.shared.web.ApiProblem;
@@ -37,7 +34,6 @@ import com.myschool.student.internal.domain.Family;
 import com.myschool.student.internal.domain.FamilyRepository;
 import com.myschool.student.internal.domain.Guardian;
 import com.myschool.student.internal.domain.GuardianRepository;
-import com.myschool.student.internal.domain.Student;
 import com.myschool.student.internal.domain.StudentRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -63,7 +59,7 @@ public class FamilyService {
     private final StudentAccess access;
     private final StudentRules rules;
     private final StudentViews views;
-    private final EnrollmentViews enrollmentViews;
+    private final FamilyLookupViews lookupViews;
     private final StudentService studentService;
     private final FamilyRepository familyRepository;
     private final GuardianRepository guardianRepository;
@@ -144,6 +140,7 @@ public class FamilyService {
                     GuardianRelationship relationship =
                             rules.relationship(request.getRelationship(), "relationship", errors);
                     String phone = rules.phone(request.getPhone(), "phone", errors);
+                    String secondPhone = rules.secondPhone(request.getSecondPhone(), phone, "", errors);
                     String email = rules.email(request.getEmail(), "email", errors);
                     StudentRules.throwIfAny(errors);
                     checkPhoneFree(phone, null);
@@ -151,6 +148,7 @@ public class FamilyService {
                             .familyId(familyId)
                             .relationship(relationship)
                             .phone(phone)
+                            .secondPhone(secondPhone)
                             .email(email)
                             .primary(false)
                             .build();
@@ -188,11 +186,18 @@ public class FamilyService {
                     if (present.contains("phone")) {
                         int before = errors.size();
                         phone = rules.phone(request.getPhone(), "phone", errors);
-                        if (phone == null && guardian.isPrimary() && errors.size() == before) {
+                        // imported without a phone (F-109): it may stay so, never become so
+                        if (phone == null
+                                && guardian.isPrimary()
+                                && guardian.getPhone() != null
+                                && errors.size() == before) {
                             errors.add(new ApiProblem.FieldError(
                                     "phone", ProblemCodes.GUARDIAN_PHONE_REQUIRED_FOR_PRIMARY));
                         }
                     }
+                    String secondPhone = present.contains("secondPhone")
+                            ? rules.secondPhone(request.getSecondPhone(), phone, "", errors)
+                            : guardian.getSecondPhone();
                     String email = present.contains("email")
                             ? rules.email(request.getEmail(), "email", errors)
                             : guardian.getEmail();
@@ -201,6 +206,7 @@ public class FamilyService {
                     guardian.setNames(names);
                     guardian.setRelationship(relationship);
                     guardian.setPhone(phone);
+                    guardian.setSecondPhone(phone != null && phone.equals(secondPhone) ? null : secondPhone);
                     guardian.setEmail(email);
                     guardian = saveGuardian(guardian);
                     auditLog.record(entry);
@@ -270,44 +276,16 @@ public class FamilyService {
             throw new ApiProblemException(HttpStatus.BAD_REQUEST, ProblemCodes.PHONE_INVALID, "Invalid phone");
         }
         return transactions.readOnly(() -> {
-            Optional<Guardian> owner = guardianRepository.findByPhone(phone.get());
+            Optional<Guardian> owner = guardianRepository
+                    .findByPhone(phone.get())
+                    .or(() -> guardianRepository.findFirstBySecondPhoneOrderByCreatedAtAscIdAsc(phone.get()));
             if (owner.isEmpty()) {
                 return new FamilyLookupResult().found(false);
             }
             UUID familyId = owner.get().getFamilyId();
-            EstablishmentScope readScope = access.readScope();
-            List<Student> children = studentRepository.findByFamilyIdOrderByCreatedAtAscIdAsc(familyId);
-            boolean visible = StudentAccess.visible(
-                    readScope,
-                    children.stream().map(Student::getEstablishmentId).toList());
-            var refs = views.establishments();
-            var enrollments = enrollmentViews.current(
-                    children.stream().map(Student::getId).toList());
-            List<FamilyLookupGuardian> guardians =
-                    guardianRepository.findByFamilyIdOrderByPrimaryDescCreatedAtAscIdAsc(familyId).stream()
-                            .map(guardian -> {
-                                PersonNames names = guardian.getNames();
-                                return new FamilyLookupGuardian()
-                                        .lastNameFr(names.lastNameFr())
-                                        .firstNameFr(names.firstNameFr())
-                                        .lastNameAr(names.lastNameAr())
-                                        .firstNameAr(names.firstNameAr())
-                                        .relationship(com.myschool.api.model.GuardianRelationship.fromValue(
-                                                guardian.getRelationship().name()))
-                                        .primary(guardian.isPrimary())
-                                        .phone(visible ? guardian.getPhone() : null)
-                                        .email(visible ? guardian.getEmail() : null);
-                            })
-                            .toList();
             return new FamilyLookupResult()
                     .found(true)
-                    .family(new FamilyLookupFamily()
-                            .id(familyId)
-                            .visible(visible)
-                            .guardians(guardians)
-                            .children(children.stream()
-                                    .map(child -> StudentProjection.related(child, readScope, refs, enrollments))
-                                    .toList()));
+                    .family(lookupViews.families(List.of(familyId)).get(familyId));
         });
     }
 

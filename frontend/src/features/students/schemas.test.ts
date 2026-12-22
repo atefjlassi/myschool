@@ -50,6 +50,7 @@ describe('registration schema (spec Design §6.2, AC-1…AC-7)', () => {
         firstNameAr: null,
         relationship: 'FATHER',
         phone: '+21698123456',
+        secondPhone: null,
         email: null,
         primary: true,
       },

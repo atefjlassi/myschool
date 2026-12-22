@@ -32,7 +32,9 @@ export function IncompleteCallout({
             ? 'warn.nameAr'
             : gap === 'BIRTH_DATE'
               ? 'warn.birthDate'
-              : 'warn.gender',
+              : gap === 'GENDER'
+                ? 'warn.gender'
+                : 'warn.phone',
       );
       if (g.who === 'student') return t('warn.student', { msg });
       return g.who.guardian === 1

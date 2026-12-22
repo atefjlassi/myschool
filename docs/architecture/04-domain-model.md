@@ -133,6 +133,12 @@ classDiagram
         Short capacity
         boolean active
     }
+    class StudentImport {
+        «tenant»
+        String fileName
+        int studentCount
+        Instant undoneAt
+    }
     class Enrollment {
         «tenant»
         LocalDate enrolledOn, endedOn
@@ -195,6 +201,8 @@ classDiagram
     Family "1" *-- "1..4" Guardian : exactly one primary
     Family "1" *-- "1..*" Student : siblings
     Student "0..*" --> "1" Establishment : belongs to (wide key)
+    StudentImport "0..1" -- "0..*" Student : created by
+    StudentImport "0..1" -- "0..*" Family : created by
     Student "1" *-- "0..*" Enrollment : one per school year
     Enrollment "0..*" --> "1" AcademicYear : where the year took place
     Enrollment "1" *-- "1..*" EnrollmentPlacement : no gap, no overlap

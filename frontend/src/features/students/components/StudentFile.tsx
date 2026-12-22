@@ -16,6 +16,7 @@ import {
   MatriculeText,
   OtherEstablishmentBadge,
   PersonName,
+  PhoneText,
   PrimaryBadge,
   StatusBadge,
 } from './bits';
@@ -74,6 +75,7 @@ export function MissingInfo({ gaps, action }: { gaps: DocumentGap[]; action?: Re
     NAME_AR: t('warn.nameAr'),
     BIRTH_DATE: t('warn.birthDate'),
     GENDER: t('warn.gender'),
+    PHONE: t('warn.phone'),
   };
   return (
     <WarningCallout testId="incomplete-callout" action={action}>
@@ -138,6 +140,11 @@ export function StudentFamilyCard({
                     </>
                   )}
                 </span>
+                {g.secondPhone && (
+                  <span className="text-gray-600 dark:text-gray-400">
+                    {t('f.secondPhone')} : <PhoneText phone={g.secondPhone} link />
+                  </span>
+                )}
               </div>
               <CallLink phone={g.phone} />
             </li>

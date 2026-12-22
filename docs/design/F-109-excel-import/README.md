@@ -1,5 +1,7 @@
 # F-109 — Excel import (UX design)
 
+> **Version 2 (approved, 2026-12-22):** [`index-v2.html`](index-v2.html), eight screens redrawn from a real school file. They replace the screens below. Names are invented.
+
 - **Status:** design kept by the product owner, 2026-12-22 ("keep this design"). Not built. Spec: `docs/features/F-109-excel-import.md` (approved).
 - **Screens:** open [`index.html`](index.html) in a browser (flow plus 13 screens: French, two in Arabic, one on a phone). The flow diagram is `screens/Parcours.html`.
 - **Blocked by F-103** (enrollment), still `idea`: AC-9 enrolls students into classes.

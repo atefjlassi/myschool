@@ -60,6 +60,10 @@ public class Guardian extends TenantAwareEntity {
     @Column(name = "phone", length = 16)
     private String phone;
 
+    /** Another number of the same person (F-109), E.164, not unique. */
+    @Column(name = "second_phone", length = 16)
+    private String secondPhone;
+
     /** Lower case. */
     @Column(name = "email", length = 254)
     private String email;

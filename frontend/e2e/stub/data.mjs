@@ -231,6 +231,8 @@ export const state = {
   students: null,
   /** F-103: enrollments by id (enrollments.mjs) */
   enrollments: null,
+  /** F-109: saved imports (student-imports.mjs) */
+  imports: [],
 };
 
 export function reset() {
@@ -247,6 +249,7 @@ export function reset() {
   state.setup = seedSetup();
   state.students = seedStudents();
   state.enrollments = seedEnrollments(state.setup);
+  state.imports = [];
   const now = new Date();
   // Dev seed invitation (owner.b has no account), as in R__local_seed.sql.
   state.invitations.set('0193b1c2-7a00-7000-8000-0000000000e1', {

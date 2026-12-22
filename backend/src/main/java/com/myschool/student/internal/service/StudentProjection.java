@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The one place where a student next to a visible record is projected (F-102 design 2, AC-28, design Q5):
@@ -71,7 +72,8 @@ final class StudentProjection {
         return ref != null ? ref : new EstablishmentRef().id(establishmentId).nameFr("");
     }
 
-    static List<DocumentGap> gaps(Student student) {
+    /** {@code primaryPhone}: of the family's main guardian (F-109). */
+    static List<DocumentGap> gaps(Student student, @Nullable String primaryPhone) {
         List<DocumentGap> gaps = nameGaps(student.getNames());
         if (student.getBirthDate() == null) {
             gaps.add(DocumentGap.BIRTH_DATE);
@@ -79,11 +81,18 @@ final class StudentProjection {
         if (student.getGender() == null) {
             gaps.add(DocumentGap.GENDER);
         }
+        if (primaryPhone == null) {
+            gaps.add(DocumentGap.PHONE);
+        }
         return gaps;
     }
 
     static List<DocumentGap> gaps(Guardian guardian) {
-        return nameGaps(guardian.getNames());
+        List<DocumentGap> gaps = nameGaps(guardian.getNames());
+        if (guardian.isPrimary() && guardian.getPhone() == null) {
+            gaps.add(DocumentGap.PHONE);
+        }
+        return gaps;
     }
 
     static List<DocumentGap> nameGaps(PersonNames names) {

@@ -60,6 +60,7 @@ const valuesOf = (g: Guardian | null): GuardianValues =>
   g
     ? {
         phone: g.phone ?? '',
+        secondPhone: g.secondPhone ?? '',
         relationship: g.relationship,
         lastNameFr: g.lastNameFr ?? '',
         firstNameFr: g.firstNameFr ?? '',
@@ -395,8 +396,8 @@ function GuardianDialog({
               inputMode="tel"
               dir="ltr"
               className="text-start"
-              optional={!guardian?.primary}
-              required={!!guardian?.primary}
+              optional={!guardian?.primary || !guardian.phone}
+              required={!!guardian?.primary && !!guardian.phone}
               value={values.phone}
               onValueChange={(v) => set('phone', v)}
               error={errors.phone}
@@ -416,6 +417,19 @@ function GuardianDialog({
                 errors.relationship ? message('relationship', errors.relationship) : undefined
               }
               data-testid="gd-relationship"
+            />
+            <FieldText
+              id="gd-secondPhone"
+              label={t('f.secondPhone')}
+              type="tel"
+              inputMode="tel"
+              dir="ltr"
+              className="text-start"
+              optional
+              value={values.secondPhone}
+              onValueChange={(v) => set('secondPhone', v)}
+              error={errors.secondPhone}
+              data-testid="gd-secondPhone"
             />
           </div>
           <NamePairs idPrefix="gd" values={values} onChange={set} errors={errors} />

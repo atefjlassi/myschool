@@ -31,6 +31,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -60,6 +61,17 @@ class EstablishmentScopeSecurityIT {
                             List.of(ApiCalls.newClass(UUID.randomUUID().toString(), "Z1")))),
             Map.entry("updateSchoolClass", Map.of("version", 0)),
             Map.entry("addStudentsToClass", Map.of("studentIds", List.of(UUID.randomUUID()))),
+            Map.entry(
+                    "createStudentImport",
+                    Map.of(
+                            "fileName",
+                            "x.xlsx",
+                            "families",
+                            List.of(Map.of(
+                                    "guardian",
+                                    Map.of("firstNameAr", "سامي", "lastNameAr", "الزواري"),
+                                    "students",
+                                    List.of(Map.of("firstNameAr", "لينا", "lastNameAr", "الزواري")))))),
             Map.entry("createSchoolService", Map.of("type", "CLUB", "nameFr", "Club Z")),
             Map.entry("updateSchoolService", Map.of("version", 0)),
             // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
@@ -86,10 +98,11 @@ class EstablishmentScopeSecurityIT {
                 .filter(operation -> operation.roles().equals(List.of("OWNER")));
     }
 
-    // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7 and the 2 of F-103
+    // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7, the 2 of F-103 and the 4 of
+    // F-109
     @Test
-    void contract_flaggedOperations_twentyTwo() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(22);
+    void contract_flaggedOperations_twentySix() {
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(26);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",
@@ -170,6 +183,14 @@ class EstablishmentScopeSecurityIT {
 
     private MvcTestResult call(Operation operation, String path, TestUser user, UUID tenant) {
         String uri = operation.method().equals("delete") ? path + "?version=0" : path;
+        if (operation.operationId().equals("previewStudentImport")) {
+            return mvc.post()
+                    .uri(uri)
+                    .multipart()
+                    .file(new MockMultipartFile("file", "x.xlsx", "application/octet-stream", new byte[] {1}))
+                    .header(HttpHeaders.AUTHORIZATION, fixture.bearer(user, tenant))
+                    .exchange();
+        }
         var request = mvc.method(HttpMethod.valueOf(operation.method().toUpperCase()))
                 .uri(uri)
                 .header(HttpHeaders.AUTHORIZATION, fixture.bearer(user, tenant));

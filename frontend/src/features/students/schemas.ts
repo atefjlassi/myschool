@@ -109,6 +109,7 @@ const namesShape = {
 
 export type GuardianValues = {
   phone: string;
+  secondPhone: string;
   relationship: GuardianRelationship | '';
   lastNameFr: string;
   firstNameFr: string;
@@ -143,6 +144,7 @@ export type RegistrationValues = {
 
 export const EMPTY_GUARDIAN: GuardianValues = {
   phone: '',
+  secondPhone: '',
   relationship: '',
   lastNameFr: '',
   firstNameFr: '',
@@ -234,7 +236,13 @@ export const addressText = text
 
 // ------------------------------------------------------------------ guardian (§6.8)
 
-const guardianShape = { ...namesShape, phone: text, relationship: text, email: text };
+const guardianShape = {
+  ...namesShape,
+  phone: text,
+  secondPhone: text,
+  relationship: text,
+  email: text,
+};
 type GuardianRaw = z.output<z.ZodObject<typeof guardianShape>>;
 
 function checkGuardian(
@@ -260,6 +268,7 @@ function checkGuardian(
       path: [...prefix, 'relationship'],
     });
   }
+  report(ctx, [...prefix, 'secondPhone'], checkPhone(g.secondPhone));
   report(ctx, [...prefix, 'email'], checkEmail(g.email));
 }
 
@@ -268,6 +277,7 @@ function guardianOut(g: GuardianRaw) {
     ...cleanNames(g),
     relationship: g.relationship as GuardianRelationship,
     phone: valueOf(checkPhone(g.phone), null),
+    secondPhone: valueOf(checkPhone(g.secondPhone), null),
     email: valueOf(checkEmail(g.email), null),
   };
 }

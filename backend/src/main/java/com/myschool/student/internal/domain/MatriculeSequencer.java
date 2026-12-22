@@ -3,10 +3,13 @@ package com.myschool.student.internal.domain;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.ProblemCodes;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -133,6 +136,51 @@ public class MatriculeSequencer {
         return matricule;
     }
 
+    /** {@code count} free matricules in order, reserved together (F-109): same rules as {@link #reserveNext()}. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<String> reserveBlock(int count) {
+        UUID tenantId = tenantContext.requireTenant();
+        ensureSettingsRow();
+        Settings settings = jdbcClient
+                .sql("SELECT prefix, width, next_number FROM student_numbering WHERE tenant_id = :tenantId FOR UPDATE")
+                .param("tenantId", tenantId)
+                .query((rs, n) -> new Settings(rs.getString("prefix"), rs.getInt("width"), rs.getLong("next_number")))
+                .single();
+        List<String> reserved = new ArrayList<>(count);
+        long number = settings.nextNumber();
+        while (reserved.size() < count) {
+            Map<String, String> candidates = new LinkedHashMap<>();
+            for (; candidates.size() < count - reserved.size(); number++) {
+                String matricule = settings.format(number);
+                if (matricule.length() > MAX_LENGTH) {
+                    throw new IllegalStateException("Matricule sequence exhausted");
+                }
+                candidates.put(key(matricule), matricule);
+            }
+            // one statement; the numbers already taken by hand are skipped
+            Set<String> free = new HashSet<>(jdbcClient
+                    .sql("INSERT INTO used_matricule (tenant_id, matricule_key, created_by)"
+                            + " SELECT :tenantId, k, :userId FROM unnest(CAST(:keys AS varchar[])) AS k"
+                            + " ON CONFLICT (tenant_id, matricule_key) DO NOTHING RETURNING matricule_key")
+                    .param("tenantId", tenantId)
+                    .param("userId", tenantContext.currentUserId().orElse(null), Types.OTHER)
+                    .param("keys", candidates.keySet().toArray(String[]::new))
+                    .query(String.class)
+                    .list());
+            candidates.forEach((key, matricule) -> {
+                if (free.contains(key)) {
+                    reserved.add(matricule);
+                }
+            });
+        }
+        jdbcClient
+                .sql("UPDATE student_numbering SET next_number = :next WHERE tenant_id = :tenantId")
+                .param("next", number)
+                .param("tenantId", tenantId)
+                .update();
+        return reserved;
+    }
+
     /**
      * Reserves a typed matricule (format already checked, {@link #isValidFormat}). True when reserved now, or
      * already held by {@code studentId} (a changed-back matricule); false when another student holds or held
@@ -169,6 +217,28 @@ public class MatriculeSequencer {
                 .param("key", key(matricule))
                 .update();
         if (updated != 1) {
+            throw new IllegalStateException("Matricule not reserved for this student");
+        }
+    }
+
+    /** {@link #bind} for a block: matricules by the student that now holds each. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void bindAll(Map<UUID, String> matriculeByStudent) {
+        List<UUID> students = List.copyOf(matriculeByStudent.keySet());
+        int updated = jdbcClient
+                .sql(
+                        "UPDATE used_matricule u SET student_id = b.student_id"
+                                + " FROM unnest(CAST(:keys AS varchar[]), CAST(:students AS uuid[])) AS b(matricule_key, student_id)"
+                                + " WHERE u.tenant_id = :tenantId AND u.matricule_key = b.matricule_key AND u.student_id IS NULL")
+                .param(
+                        "keys",
+                        students.stream()
+                                .map(id -> key(matriculeByStudent.get(id)))
+                                .toArray(String[]::new))
+                .param("students", students.toArray(UUID[]::new))
+                .param("tenantId", tenantContext.requireTenant())
+                .update();
+        if (updated != students.size()) {
             throw new IllegalStateException("Matricule not reserved for this student");
         }
     }

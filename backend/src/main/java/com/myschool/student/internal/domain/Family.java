@@ -4,6 +4,7 @@ import com.myschool.shared.tenant.TenantAwareEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -27,6 +28,10 @@ public class Family extends TenantAwareEntity {
     /** Household address, free text, at most 300 characters. PII. */
     @Column(name = "address_text", length = 300)
     private String addressText;
+
+    /** The import that created it (F-109), for its undo. */
+    @Column(name = "import_id", updatable = false)
+    private UUID importId;
 
     @Override
     public String toString() {

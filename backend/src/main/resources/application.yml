@@ -1,6 +1,11 @@
 spring:
   application:
     name: myschool-backend
+  servlet:
+    # F-109: the only upload is an Excel file; its unzipped size is checked while reading
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   # Two database roles (ADR-0009): the runtime DataSource uses the app role (DML only, subject to RLS);
   # Flyway uses the owner role (owns schema and tables). Neither is a superuser.
   datasource:
