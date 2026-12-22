@@ -1,5 +1,5 @@
 /**
- * Student: students, guardians, families, matricule numbering; later enrollment (F-103).
+ * Student: students, guardians, families, matricule numbering, enrollment (F-103).
  *
  * <p>Other modules may only use types in this root package or its published events. Depends on platform
  * (establishments, plan, the {@code ActiveStudentCounts} SPI it implements) and identity (staff display
@@ -7,7 +7,7 @@
  */
 @ApplicationModule(
         displayName = "Student",
-        allowedDependencies = {"platform", "identity", "shared"})
+        allowedDependencies = {"academic", "platform", "identity", "shared"})
 package com.myschool.student;
 
 import org.springframework.modulith.ApplicationModule;

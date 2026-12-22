@@ -543,9 +543,70 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 **Result:** ☐ pass ☐ fail —
 
+## F-103 — Enrollment into classes
+
+Before: the school year 2026-2027 has levels and classes (Paramètres → Classes). Give one class ("5B1") 1 place.
+
+### MT-F103-01 — Class at registration, then "Les placer"
+**Covers:** AC-1, AC-5, AC-14, AC-16, AC-20 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Nouvelle inscription"; fill a guardian and a student, choose "Niveau" 5ème année, leave "Classe" on "Sans classe"; save | Student page: Classe = "5ème année de base" + "Sans classe"; "Scolarité" has one line "En cours" |
+| 2 | Tableau de bord | "Élèves sans classe" counts the student; "Les placer" opens Classes |
+| 3 | On 5ème année, "Les placer"; choose 5B1, tick the student, save | The class shows 1 / 1 "Complète"; the level says "Tous les élèves ont une classe" |
+| 4 | Open 5B1 | The student is listed; numbers of girls and boys match |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F103-02 — Full class
+**Covers:** AC-6, AC-16 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | In 5B1, "Ajouter des élèves" → "Non inscrits cette année"; tick one student | Amber: "5B1 aura 2 élèves pour 1 place.", with another class that has room; the button says "Ajouter quand même 1 élève" |
+| 2 | Save | Added; Classes shows "1 élève en plus" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F103-03 — Change of class, history, cancellation
+**Covers:** AC-8, AC-9, AC-13, AC-18 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Student page → "Changer de classe"; choose another class and a date last week; save | "Classe modifiée."; two lines in "Scolarité", the old class ends the day before |
+| 2 | Same, with a date before the current class started | The date is refused |
+| 3 | "Autres actions" → "Supprimer" | Refused: the student is linked to other data |
+| 4 | "Changer de classe" → "Annuler l'inscription en classe" → confirm | "Inscription en classe annulée."; Classe = "Non inscrit"; the history shows who did what |
+| 5 | Élèves: filter "Classe" = "Non inscrits cette année" | The student is listed |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F103-04 — Archive, restore, deactivated class
+**Covers:** AC-10, AC-11, AC-17 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Paramètres → Classes: deactivate a class with a student | Refused: "Des élèves sont inscrits ici…" |
+| 2 | Archive the student, look at the class | No longer listed nor counted; "Scolarité" has an end date |
+| 3 | Restore the student | Back in the same class |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F103-05 — Arabic and phone
+**Covers:** AC-14, AC-15 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open Classes, a class and a student page in Arabic | Right to left; class names (5B1) read left to right; dates keep their order |
+| 2 | The same on a phone (or a 375 px window) | No sideways scrolling; dialogs open from the bottom |
+
+**Result:** ☐ pass ☐ fail —
+
 ---
 
 ## Not testable by hand yet
+- **Move to another establishment with a new class (F-103 AC-12), two people taking the last place together (AC-6):** one establishment in the local seed; covered by `EnrollmentLifecycleIT` and `EnrollmentIT`.
 - **Director, secretary and accountant scoped to one establishment (F-102 AC-17, AC-28, AC-30):** the local seed has one establishment and no scoped staff account until F-107; covered by the stub e2e `students-scope.spec.ts` and the backend `RecordScopeSecurityIT`.
 - **Phone lookup rate limit (F-102, 60 per minute):** covered by `FamilyLookupIT` and the BFF route test.
 - **Arabic F-102 copy marked [VERIFY] in the design (نشط, تسجيل جديد, الوصي, …):** proofreading by a native speaker.

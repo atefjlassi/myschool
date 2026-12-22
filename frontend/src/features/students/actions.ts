@@ -3,16 +3,15 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { apiFor } from '@/lib/api/client';
-import { requireSession } from '@/lib/auth/get-session';
-import type { Session } from '@/lib/auth/session';
+import { call, guard, HANDLED, INVALID, isFailure, revalidate } from './action-kit';
 import { requireStudentsAccess } from './data';
-import { failureOf, unreachable } from './problem-map';
 import {
   addressText,
   archiveSchema,
   fieldErrorsOf,
   guardianSchema,
   numberingSchema,
+  placementOf,
   registrationSchema,
   studentSchema,
   studentUpdateSchema,
@@ -22,7 +21,7 @@ import {
   type RegistrationValues,
   type StudentValues,
 } from './schemas';
-import type { ActionFailure, ActionResult } from './types';
+import type { ActionResult } from './types';
 
 /**
  * Server Actions of F-102 (spec Design §10.1). Each one: session → tenant check against the
@@ -30,38 +29,6 @@ import type { ActionFailure, ActionResult } from './types';
  * gate for roles and scope; a `403 auth.forbidden` (e.g. role lost) comes back as an alert.
  * Success returns the page to open with a `?done=` status (no flash store).
  */
-const INVALID: ActionFailure = { ok: false, code: 'request.invalid' };
-const HANDLED = { handledForbiddenCodes: ['auth.forbidden'] } as const;
-
-async function guard(tenantId: unknown): Promise<Session | ActionFailure> {
-  const session = await requireSession();
-  if (typeof tenantId !== 'string' || session.activeTenantId !== tenantId) {
-    return { ok: false, code: 'tenant.changed' };
-  }
-  return session;
-}
-
-const isFailure = (v: unknown): v is ActionFailure =>
-  typeof v === 'object' && v !== null && (v as ActionFailure).ok === false;
-
-function revalidate() {
-  revalidatePath('/[locale]/students', 'layout');
-  revalidatePath('/[locale]/families', 'layout');
-}
-
-async function call<T>(
-  operation: string,
-  run: () => Promise<{ data?: T; error?: unknown; response: Response }>,
-): Promise<{ ok: true; data: T } | ActionFailure> {
-  try {
-    const { data, error, response } = await run();
-    if (!response.ok) return failureOf(response, error);
-    return { ok: true, data: data as T };
-  } catch (e) {
-    return unreachable(e, operation);
-  }
-}
-
 /** Changed fields only (merge PATCH, `null` clears): `initial` is what the form was opened with. */
 function changed<T extends Record<string, unknown>>(next: T, initial: Partial<T> | null) {
   const out: Partial<T> = {};
@@ -79,6 +46,8 @@ export async function registerFamily(input: {
   tenantId: string;
   values: RegistrationValues;
   confirmDuplicate?: boolean;
+  /** The user saw that the class is full (F-103 AC-6). */
+  confirmOverCapacity?: boolean;
 }): Promise<ActionResult> {
   const session = await guard(input?.tenantId);
   if (isFailure(session)) return session;
@@ -87,7 +56,11 @@ export async function registerFamily(input: {
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrorsOf(parsed.error) };
   const result = await call('Register family', () =>
     apiFor(session, HANDLED).POST('/api/v1/families', {
-      body: { ...parsed.data, confirmDuplicate: input.confirmDuplicate === true },
+      body: {
+        ...parsed.data,
+        confirmDuplicate: input.confirmDuplicate === true,
+        confirmOverCapacity: input.confirmOverCapacity === true,
+      },
     }),
   );
   if (!result.ok) return result;
@@ -100,6 +73,7 @@ export async function addStudentToFamily(input: {
   familyId: string;
   student: StudentValues;
   confirmDuplicate?: boolean;
+  confirmOverCapacity?: boolean;
 }): Promise<ActionResult> {
   const session = await guard(input?.tenantId);
   if (isFailure(session)) return session;
@@ -111,7 +85,11 @@ export async function addStudentToFamily(input: {
   const result = await call('Add student to family', () =>
     apiFor(session, HANDLED).POST('/api/v1/families/{familyId}/students', {
       params: { path: { familyId: familyId.data } },
-      body: { student: parsed.data.student, confirmDuplicate: input.confirmDuplicate === true },
+      body: {
+        student: parsed.data.student,
+        confirmDuplicate: input.confirmDuplicate === true,
+        confirmOverCapacity: input.confirmOverCapacity === true,
+      },
     }),
   );
   if (!result.ok) return result;
@@ -212,7 +190,13 @@ export async function moveStudent(
 }
 
 export async function changeStudentEstablishment(
-  input: StudentRef & { establishmentId: string },
+  input: StudentRef & {
+    establishmentId: string;
+    /** Level and class in the new establishment, empty = chosen later (F-103 AC-12). */
+    levelId?: string;
+    classId?: string;
+    confirmOverCapacity?: boolean;
+  },
 ): Promise<ActionResult> {
   const ref = await studentGuard(input);
   if (isFailure(ref)) return ref;
@@ -221,7 +205,12 @@ export async function changeStudentEstablishment(
   const result = await call('Change student establishment', () =>
     apiFor(ref.session, HANDLED).POST('/api/v1/students/{studentId}/change-establishment', {
       params: { path: { studentId: ref.studentId } },
-      body: { version: ref.version, establishmentId: est.data },
+      body: {
+        version: ref.version,
+        establishmentId: est.data,
+        enrollment: placementOf({ levelId: input.levelId ?? '', classId: input.classId ?? '' }),
+        confirmOverCapacity: input.confirmOverCapacity === true,
+      },
     }),
   );
   if (!result.ok) return result;

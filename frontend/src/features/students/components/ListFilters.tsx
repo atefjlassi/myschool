@@ -18,7 +18,7 @@ const DEBOUNCE_MS = 300;
 
 type Filter = {
   /** URL parameter. */
-  name: 'establishment' | 'age' | 'gender';
+  name: 'establishment' | 'level' | 'class' | 'age' | 'gender';
   label: string;
   all: string;
   options: Array<{ value: string; label: string }>;
@@ -34,10 +34,15 @@ type Filter = {
 export function ListFilters({
   kind,
   establishments = [],
+  levels = [],
+  classes = [],
 }: {
   kind: 'students' | 'families';
   /** Establishment options (already labelled in the UI language); the filter shows from 2. */
   establishments?: Array<{ id: string; label: string }>;
+  /** Levels of the national catalog open this year, and the classes (F-103 AC-18). */
+  levels?: Array<{ value: string; label: string }>;
+  classes?: Array<{ value: string; label: string }>;
 }) {
   const t = useTranslations('students');
   const router = useRouter();
@@ -50,6 +55,12 @@ export function ListFilters({
   /** Searches this box sent to the URL and not seen back yet. */
   const sent = useRef(new Set<string>());
   const form = useRef<HTMLFormElement>(null);
+  /** The query last asked for: a second choice made before the page answers builds on the first. */
+  const urlQuery = params.toString();
+  const latest = useRef(urlQuery);
+  useEffect(() => {
+    latest.current = urlQuery;
+  }, [urlQuery]);
   const hydrated = useHydrated();
   useEffect(() => () => (timer.current ? clearTimeout(timer.current) : undefined), []);
   // "Effacer la recherche" or Back changes the URL from outside: the box follows it. A search typed
@@ -58,8 +69,20 @@ export function ListFilters({
     if (!sent.current.delete(urlQ)) setQ(urlQ);
   }, [urlQ]);
 
+  /** A class belongs to one level and establishment; "non inscrits" have no level. */
+  function choose(name: Filter['name'], value: string) {
+    const chosen = new URLSearchParams(latest.current).get('class');
+    navigate({
+      [name]: value,
+      ...(name === 'class' && value === 'none' && { level: null }),
+      ...((name === 'level' || name === 'establishment') &&
+        chosen !== 'without' &&
+        !(name === 'establishment' && chosen === 'none') && { class: null }),
+    });
+  }
+
   function navigate(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(latest.current);
     if (typeof changes.q === 'string' && changes.q !== urlQ) sent.current.add(changes.q);
     for (const [k, v] of Object.entries(changes)) {
       if (v === null || v === '') next.delete(k);
@@ -68,6 +91,7 @@ export function ListFilters({
     next.delete('page');
     next.delete('done');
     const query = next.toString();
+    latest.current = query;
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
@@ -95,6 +119,26 @@ export function ListFilters({
     });
   }
   if (kind === 'students') {
+    if (levels.length > 0) {
+      filters.push(
+        {
+          name: 'level',
+          label: t('list.filterLevel'),
+          all: t('list.allLevels'),
+          options: levels,
+        },
+        {
+          name: 'class',
+          label: t('list.filterClass'),
+          all: t('list.allClasses'),
+          options: [
+            { value: 'without', label: t('list.withoutClass') },
+            { value: 'none', label: t('list.notEnrolled') },
+            ...classes,
+          ],
+        },
+      );
+    }
     filters.push(
       {
         name: 'age',
@@ -202,13 +246,13 @@ export function ListFilters({
           )}
         >
           {filters.map((f) => (
-            <div key={f.name} className="flex flex-col gap-1.5 md:min-w-44 md:flex-1">
+            <div key={f.name} className="flex flex-col gap-1.5 md:min-w-40 md:flex-1">
               <Label htmlFor={`${kind}-${f.name}`}>{f.label}</Label>
               <NativeSelect
                 id={`${kind}-${f.name}`}
                 value={active.find((a) => a.filter.name === f.name)?.option.value ?? ''}
                 disabled={!hydrated}
-                onChange={(e) => navigate({ [f.name]: e.target.value })}
+                onChange={(e) => choose(f.name, e.target.value)}
                 data-testid={`${kind}-${f.name}`}
               >
                 <option value="">{f.all}</option>

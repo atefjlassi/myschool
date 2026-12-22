@@ -42,7 +42,8 @@ flowchart TB
 
     subgraph student["student"]
         direction LR
-        stu["Family, Guardian, Student<br/>StudentApi (F-103/F-104/F-109)"]
+        stu["Family, Guardian, Student<br/>StudentApi (F-104/F-109)"]
+        enr["Enrollment, EnrollmentPlacement<br/>(F-103)"]
         num["Matricule numbering"]
         cnt["ActiveStudentCounts impl<br/>(plan limit)"]
     end
@@ -63,6 +64,7 @@ flowchart TB
     finance --> shared
     student --> platform
     student --> identity
+    student --> academic
     student --> shared
     spi -. "implements SPI<br/>(no platform → academic edge)" .-> setup
     later -.-> shared
@@ -71,6 +73,7 @@ flowchart TB
 **Rules visible here**
 - `platform` depends on nothing but `shared`, so every module may depend on it (establishments live there for that reason, ADR-0014 §3).
 - `platform` asks `academic` whether a setup step is satisfied through the `SetupStepRequirement` SPI, so there is no dependency cycle.
+- `academic` asks how many active students a class or level has through the `ClassStudents` SPI, implemented by `student` (F-103 AC-17): no `academic → student` edge.
 - Cross-tenant work goes through `TenantContext` only (`runAsPlatform*` for platform admins, `runInTenant` for invitation acceptance; callers restricted by ArchUnit, ADR-0011).
 - Every endpoint with `{establishmentId}` is guarded by `@establishmentAccess.can(...)` (ADR-0014 §1; ArchUnit + contract-driven IT).
 
@@ -79,6 +82,6 @@ flowchart TB
 | Provider | API | Used by |
 |---|---|---|
 | `platform` | `EstablishmentApi` (`findSummary`, `findAll`, `exists`, `lock`), `Cycle`, `SetupStep`, `SetupStepRequirement` | `academic`, `finance`, `identity` |
-| `academic` | `AcademicStructureApi` (`currentYear`, `offeredLevels`, `classes`, `findClass`) | F-103 enrollment, F-109 import (later) |
+| `academic` | `AcademicStructureApi` (years, offered levels, classes, `lockOfferedLevel`, `lockClass`), `ClassStudents` SPI | `student` (F-103 enrollment), F-109 import (later) |
 | `finance` | `SchoolServiceApi.findActive` | F-104 fee plans (later) |
 | `shared` | `TenantContext`, `AuditLog`, `EstablishmentAccess`, `Role` | everyone |

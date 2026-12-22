@@ -12,13 +12,16 @@ import {
   AGE_GROUP_KEYS,
   AGE_GROUPS,
   type AgeGroup,
+  CLASS_FILTERS,
   FAMILY_TABS,
   type FamilyListParams,
   type FamilyTab,
+  isClassFilter,
   STUDENT_TABS,
   type StudentListParams,
   type StudentTab,
 } from './list-params';
+import { searchQuery } from './phone';
 import type {
   FamilyDetail,
   FamilyListFilter,
@@ -106,6 +109,8 @@ export function studentListParams(
   const q = one(sp.q)?.trim();
   const tab = one(sp.status) as StudentTab | undefined;
   const establishment = one(sp.establishment);
+  const level = one(sp.level);
+  const schoolClass = one(sp.class);
   const age = one(sp.age) as AgeGroup | undefined;
   const gender = one(sp.gender) as Gender | undefined;
   const page = Number(one(sp.page) ?? 0);
@@ -113,6 +118,8 @@ export function studentListParams(
     q: q && q.length >= 2 ? q.slice(0, 100) : undefined,
     tab: tab && STUDENT_TABS.includes(tab) ? tab : 'ACTIVE',
     establishment: isUuid(establishment) ? establishment : undefined,
+    level: isUuid(level) ? level : undefined,
+    schoolClass: isUuid(schoolClass) || isClassFilter(schoolClass) ? schoolClass : undefined,
     age: age && AGE_GROUP_KEYS.includes(age) ? age : undefined,
     gender: gender && GENDERS.includes(gender) ? gender : undefined,
     page: Number.isInteger(page) && page > 0 ? page : 0,
@@ -155,10 +162,38 @@ export async function listStudents(
         incomplete: incomplete || undefined,
         establishment: params.establishment,
         gender: params.gender,
+        catalogLevel: params.level,
+        ...(isClassFilter(params.schoolClass)
+          ? { enrollment: CLASS_FILTERS[params.schoolClass] }
+          : { schoolClass: params.schoolClass }),
         ...(params.age && AGE_GROUPS[params.age]),
         page: params.page,
         size,
         sort,
+      },
+    },
+    cache: 'no-store',
+  });
+  if (!data) throw apiError('GET /api/v1/students', response, error);
+  return data;
+}
+
+/** Active students of a class, in its own year (F-103 AC-15). */
+export async function listClassStudents(
+  session: Session,
+  params: { schoolClassId: string; academicYearId: string; q?: string; page: number },
+  locale: string,
+): Promise<StudentPage> {
+  const { data, error, response } = await apiFor(session).GET('/api/v1/students', {
+    params: {
+      query: {
+        status: 'ACTIVE',
+        schoolClass: params.schoolClassId,
+        academicYear: params.academicYearId,
+        q: params.q && searchQuery(params.q),
+        page: params.page,
+        size: 50,
+        sort: studentSort(locale),
       },
     },
     cache: 'no-store',

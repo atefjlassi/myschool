@@ -5,6 +5,7 @@ import {
   GraduationCapIcon,
   LayoutGridIcon,
   type LucideIcon,
+  SchoolIcon,
   Settings2Icon,
   UsersIcon,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
   home: LayoutGridIcon,
   students: GraduationCapIcon,
   families: UsersIcon,
+  classes: SchoolIcon,
   settings: Settings2Icon,
 };
 

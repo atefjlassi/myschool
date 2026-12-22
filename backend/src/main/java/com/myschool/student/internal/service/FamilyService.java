@@ -63,6 +63,7 @@ public class FamilyService {
     private final StudentAccess access;
     private final StudentRules rules;
     private final StudentViews views;
+    private final EnrollmentViews enrollmentViews;
     private final StudentService studentService;
     private final FamilyRepository familyRepository;
     private final GuardianRepository guardianRepository;
@@ -280,6 +281,8 @@ public class FamilyService {
                     readScope,
                     children.stream().map(Student::getEstablishmentId).toList());
             var refs = views.establishments();
+            var enrollments = enrollmentViews.current(
+                    children.stream().map(Student::getId).toList());
             List<FamilyLookupGuardian> guardians =
                     guardianRepository.findByFamilyIdOrderByPrimaryDescCreatedAtAscIdAsc(familyId).stream()
                             .map(guardian -> {
@@ -303,7 +306,7 @@ public class FamilyService {
                             .visible(visible)
                             .guardians(guardians)
                             .children(children.stream()
-                                    .map(child -> StudentProjection.related(child, readScope, refs))
+                                    .map(child -> StudentProjection.related(child, readScope, refs, enrollments))
                                     .toList()));
         });
     }

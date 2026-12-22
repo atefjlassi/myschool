@@ -26,10 +26,19 @@ export const AGE_GROUPS = {
 export type AgeGroup = keyof typeof AGE_GROUPS;
 export const AGE_GROUP_KEYS = Object.keys(AGE_GROUPS) as AgeGroup[];
 
+/** `class` of the URL besides a class id: enrolled without a class, not enrolled this year. */
+export const CLASS_FILTERS = { without: 'WITHOUT_CLASS', none: 'NOT_ENROLLED' } as const;
+export type ClassFilter = keyof typeof CLASS_FILTERS;
+export const isClassFilter = (v: unknown): v is ClassFilter => v === 'without' || v === 'none';
+
 export type StudentListParams = {
   q?: string;
   tab: StudentTab;
   establishment?: string;
+  /** Level of the national catalog. */
+  level?: string;
+  /** A class id or a `ClassFilter`. */
+  schoolClass?: string;
   age?: AgeGroup;
   gender?: Gender;
   page: number;
@@ -48,6 +57,8 @@ export function studentUrlParams(p: StudentListParams): Record<string, string | 
     q: p.q,
     status: p.tab === 'ACTIVE' ? undefined : p.tab,
     establishment: p.establishment,
+    level: p.level,
+    class: p.schoolClass,
     age: p.age,
     gender: p.gender,
   };

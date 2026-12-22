@@ -19,6 +19,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  isOverCapacity,
+  PlacementFields,
+  usePlacementData,
+} from '@/features/enrollment/components/PlacementFields';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { todayInTunis } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -516,11 +521,25 @@ export function ChangeEstablishmentDialog({
   options: Array<{ id: string; label: string }>;
   pending: boolean;
   failure: ActionFailure | null;
-  onSubmit: (establishmentId: string) => void;
+  onSubmit: (values: {
+    establishmentId: string;
+    levelId: string;
+    classId: string;
+    confirmOverCapacity: boolean;
+  }) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('students');
   const [value, setValue] = useState('');
+  const [place, setPlace] = useState({ levelId: '', classId: '' });
+  const [reloadKey, setReloadKey] = useState(0);
+  const placement = usePlacementData(value, undefined, reloadKey).data;
+  const full = failure?.code === 'class.overCapacity';
+  const [seenFailure, setSeenFailure] = useState(failure);
+  if (failure !== seenFailure) {
+    setSeenFailure(failure);
+    if (full) setReloadKey((k) => k + 1);
+  }
   const inUse = failure?.code === 'student.inUse';
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -538,7 +557,15 @@ export function ChangeEstablishmentDialog({
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            onSubmit(value);
+            onSubmit({
+              establishmentId: value,
+              ...place,
+              confirmOverCapacity: isOverCapacity(
+                placement?.levels ?? [],
+                place.levelId,
+                place.classId,
+              ),
+            });
           }}
         >
           {inUse ? (
@@ -556,12 +583,27 @@ export function ChangeEstablishmentDialog({
             id="est-new"
             label={t('est.new')}
             value={value}
-            onValueChange={setValue}
+            onValueChange={(v) => {
+              setValue(v);
+              setPlace({ levelId: '', classId: '' });
+            }}
             placeholder={t('common.choose')}
             options={options.map((o) => ({ value: o.id, label: o.label }))}
             error={failure?.fieldErrors?.establishmentId}
             data-testid="est-new"
           />
+          {placement && placement.levels.length > 0 && (
+            <PlacementFields
+              idPrefix="est"
+              data={placement}
+              {...place}
+              onChange={(levelId, classId) => setPlace({ levelId, classId })}
+              errors={{
+                offeredLevelId: failure?.fieldErrors?.['enrollment.offeredLevelId'],
+                schoolClassId: failure?.fieldErrors?.['enrollment.schoolClassId'],
+              }}
+            />
+          )}
           <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}

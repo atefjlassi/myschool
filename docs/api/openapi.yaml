@@ -94,6 +94,10 @@ tags:
     description: |
       Students (F-102): list and search, detail, edit, archive/restore, move to another family,
       change of establishment, delete, history. Record-scoped (`x-record-scope: STUDENT`).
+  - name: enrollments
+    description: |
+      Enrollment of students in a school year, a level and a class (F-103): enroll, change class,
+      cancel, class overview, several students at once.
   - name: families
     description: |
       Families and guardians (F-102): registration (family + guardians + first student), phone
@@ -876,7 +880,7 @@ paths:
       operationId: listAcademicYears
       summary: Academic years of an establishment, most recent first (bounded, not paged)
       tags: [academic-years]
-      x-roles: [OWNER, DIRECTOR]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
       responses:
         '200':
@@ -1081,7 +1085,8 @@ paths:
       description: |
         Absent properties are unchanged; an explicit `null` is `400 validation.required`. `version`
         is required. Deactivating also deactivates the
-        level's classes in the same transaction; reactivating does not cascade.
+        level's classes in the same transaction; reactivating does not cascade. Refused with
+        `409 class.hasStudents` (`studentCount`) while active students are enrolled at it (F-103 AC-17).
       tags: [offered-levels]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -1156,6 +1161,75 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   # ---------------------------------------------------------------- F-101 classes
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/class-overview:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: getClassOverview
+      summary: Levels and classes of a year with their students (F-103 AC-7, AC-14)
+      description: |
+        Active levels in catalog order with their active classes. Counts active students with an
+        enrollment that has not ended. Also the source of the level and class choices of every form
+        (a SECRETARY cannot read `listOfferedLevels` or `listSchoolClasses`).
+      tags: [enrollments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The overview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-classes/{schoolClassId}/students:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/SchoolClassId'
+    post:
+      operationId: addStudentsToClass
+      summary: Put several students in a class, all or none (F-103 AC-16)
+      description: |
+        1 to 100 active students of the establishment: not enrolled in the year (enrolled at the
+        class's level), or enrolled at its level without a class. Any other one answers
+        `400 request.invalid` with `studentIds[i]` / `enrollment.notCandidate`. `409 class.overCapacity`
+        unless `confirmOverCapacity`. One audit event per student. The students of a class are read
+        with `listStudents?schoolClass=`.
+      tags: [enrollments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassStudentsRequest'
+      responses:
+        '200':
+          description: The class after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassOverviewClass'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EnrollmentConflict'
+
   /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-classes:
     parameters:
       - $ref: '#/components/parameters/EstablishmentId'
@@ -1230,7 +1304,8 @@ paths:
         duplicate check as the creation (`409 class.duplicateName`, field `name`). Reactivating a
         class (`active: true`) whose offered level is inactive answers `400` with field `active` and
         code `class.offeredLevelInvalid`. An explicit `null` on `name` or `active` is
-        `validation.required`.
+        `validation.required`. Deactivating is refused with `409 class.hasStudents` (`studentCount`)
+        while active students are in it (F-103 AC-17).
       tags: [school-classes]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -1518,6 +1593,38 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: academicYear
+          in: query
+          description: |
+            School year of the three filters below; default: the current year of each establishment
+            (F-101 AC-13).
+          schema:
+            type: string
+            format: uuid
+        - name: catalogLevel
+          in: query
+          description: Level of the national catalog, so that it covers every establishment (F-103 AC-18).
+          schema:
+            type: string
+            format: uuid
+        - name: offeredLevel
+          in: query
+          description: |
+            Level offered by an establishment in a year, section included (F-103 AC-16: students of the
+            level to put in a class). Its year is the one used, unless `academicYear` is given.
+          schema:
+            type: string
+            format: uuid
+        - name: schoolClass
+          in: query
+          description: Students now in this class.
+          schema:
+            type: string
+            format: uuid
+        - name: enrollment
+          in: query
+          schema:
+            $ref: '#/components/schemas/EnrollmentFilter'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/ListSize'
         - name: sort
@@ -1750,8 +1857,10 @@ paths:
       summary: Transfer a student to another establishment of the organization (AC-24)
       description: |
         The new establishment must exist in the organization (`establishmentId` /
-        `validation.invalid`) and differ from the current one. Refused with `409 student.inUse` when
-        an establishment-bound record references the student. Audited as
+        `validation.invalid`) and differ from the current one. The enrollment of
+        the current year ends in the old establishment, those of later years are cancelled, past years
+        stay (F-103 AC-12); `enrollment` enrolls the student in the new one. Refused with
+        `409 student.inUse` when another establishment-bound record references the student. Audited as
         `student.establishmentChanged`.
       tags: [students]
       x-roles: [OWNER]
@@ -1779,6 +1888,140 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  # ---------------------------------------------------------------- F-103 enrollment
+  /api/v1/students/{studentId}/enrollments:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+    get:
+      operationId: listEnrollments
+      summary: School years of a student with their classes, most recent first (F-103 AC-8)
+      description: |
+        Bounded, not paged. Past years keep the establishment where they took place. Writes no audit
+        event (the student page already writes `student.viewed`).
+      tags: [enrollments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-record-scope: STUDENT
+      responses:
+        '200':
+          description: The enrollments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: enrollStudent
+      summary: Enroll a student in a school year (F-103 AC-1..AC-4, AC-6)
+      description: |
+        The student is `ACTIVE` (`409 student.invalidStatus`). The year belongs to their establishment
+        (`academicYearId` / `validation.invalid`) and has not ended (`409 academicYear.closed`). The
+        level is active in that year (`offeredLevelId` / `enrollment.levelInvalid`), the class is an
+        active class of that level (`schoolClassId` / `enrollment.classInvalid`). `fromDate`: default
+        today, or the first day of a year not started; inside the year and not in the future
+        (`enrollment.dateInvalid`). `409 enrollment.alreadyEnrolled`: one enrollment per year.
+        `409 class.overCapacity` unless `confirmOverCapacity`. Audited as `enrollment.created`.
+      tags: [enrollments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: STUDENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCreateRequest'
+      responses:
+        '201':
+          description: The enrollment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EnrollmentConflict'
+
+  /api/v1/students/{studentId}/enrollments/{enrollmentId}:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+      - $ref: '#/components/parameters/EnrollmentId'
+    delete:
+      operationId: cancelEnrollment
+      summary: Cancel an enrollment made by mistake (F-103 AC-9)
+      description: |
+        Removes the enrollment and its placements. Refused once a record depends on it
+        (`409 enrollment.inUse`) and for a year that has ended (`409 academicYear.closed`). Audited as
+        `enrollment.cancelled`.
+      tags: [enrollments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: STUDENT
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Cancelled
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EnrollmentConflict'
+
+  /api/v1/students/{studentId}/enrollments/{enrollmentId}/placements:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+      - $ref: '#/components/parameters/EnrollmentId'
+    post:
+      operationId: changePlacement
+      summary: Change the level or the class during the year (F-103 AC-8, AC-6)
+      description: |
+        The current placement ends the day before `fromDate`; both stay visible. `fromDate`: default
+        today, inside the year, not in the future, not before the current placement
+        (`enrollment.dateInvalid`); on the same day the current placement is replaced. Same rules as
+        `enrollStudent` for the level, the class and `409 class.overCapacity`. An ended enrollment
+        answers `409 enrollment.ended`. Audited as `enrollment.placementChanged`.
+      tags: [enrollments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-record-scope: STUDENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlacementChangeRequest'
+      responses:
+        '200':
+          description: The enrollment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EnrollmentConflict'
 
   /api/v1/students/{studentId}/history-events:
     parameters:
@@ -2379,6 +2622,13 @@ components:
       schema:
         type: string
         format: uuid
+    EnrollmentId:
+      name: enrollmentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     FamilyId:
       name: familyId
       in: path
@@ -2507,7 +2757,7 @@ components:
         `setup.incomplete`, `collection.limitExceeded`. F-102: `guardian.phoneInUse`,
         `guardian.cannotRemovePrimary`, `family.guardianLimit`, `family.inUse`,
         `student.matriculeInUse`, `student.inUse`, `student.invalidStatus` (archive an archived
-        student, restore an active one); `errors` may list the items concerned.
+        student, restore an active one). F-103: `class.hasStudents`; `errors` may list the items concerned.
       content:
         application/problem+json:
           schema:
@@ -2517,12 +2767,22 @@ components:
             title: Conflict
             status: 409
             code: organization.invalidTransition
+    EnrollmentConflict:
+      description: |
+        `resource.conflict`, `student.invalidStatus`, `academicYear.closed`, `enrollment.alreadyEnrolled`,
+        `enrollment.ended`, `enrollment.inUse`, `class.overCapacity` (with `capacity` and
+        `studentsAfter`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ClassCapacityProblem'
     StudentConflict:
       description: |
         Conflict when creating a student (F-102): the codes of `Conflict` (notably
         `guardian.phoneInUse` with `errors[].field` = `guardians[i].phone`, `student.matriculeInUse`),
         plus `student.possibleDuplicate` with `duplicates` (AC-10): repeat the request with
-        `confirmDuplicate: true` to create the student anyway.
+        `confirmDuplicate: true` to create the student anyway. Also `class.overCapacity` (F-103 AC-6):
+        repeat it with `confirmOverCapacity: true`.
       content:
         application/problem+json:
           schema:
@@ -4174,6 +4434,310 @@ components:
       enum: [ACTIVE, ARCHIVED, ALL]
       default: ACTIVE
 
+    EnrollmentFilter:
+      type: string
+      description: |
+        `WITHOUT_CLASS`: enrolled at a level, no class yet. `NOT_ENROLLED`: no enrollment for the year,
+        or one that has ended.
+      enum: [WITHOUT_CLASS, NOT_ENROLLED]
+
+    EnrollmentLevel:
+      type: object
+      description: An offered level as shown next to a student.
+      required: [id, catalogLevelId, labelFr, labelAr, shortCode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        catalogLevelId:
+          type: string
+          format: uuid
+        labelFr:
+          type: string
+          example: 7ème année de base
+        labelAr:
+          type: string
+          example: السنة السابعة أساسي
+        shortCode:
+          type: string
+          example: 7B
+
+    EnrollmentClass:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: 7B1
+
+    CurrentEnrollment:
+      type: object
+      description: |
+        Enrollment of a student in the current year of their establishment (F-103 AC-18). Null on the
+        student when not enrolled, or outside the caller's scope (AC-22).
+      required: [enrollmentId, academicYearLabel, level]
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        schoolClass:
+          description: Null without a class.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/EnrollmentClass'
+
+    WithCurrentEnrollment:
+      type: object
+      description: Part of the student schemas (F-103 AC-18).
+      properties:
+        currentEnrollment:
+          type: object
+          nullable: true
+          description: Null when not enrolled this year, or when the student is out of the caller's scope (AC-22).
+          allOf:
+            - $ref: '#/components/schemas/CurrentEnrollment'
+
+    WithPlacementInput:
+      type: object
+      description: Part of the registration of a student (F-103 AC-5).
+      properties:
+        enrollment:
+          type: object
+          nullable: true
+          description: Enrolls the student in the current year of the establishment.
+          allOf:
+            - $ref: '#/components/schemas/PlacementInput'
+
+    EnrollmentPlacement:
+      type: object
+      required: [level, fromDate]
+      properties:
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        schoolClass:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/EnrollmentClass'
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+          nullable: true
+          description: Last day, inclusive; null for the current placement.
+
+    EnrollmentEndReason:
+      type: string
+      enum: [ARCHIVED, ESTABLISHMENT_CHANGED]
+
+    Enrollment:
+      type: object
+      required: [id, version, academicYearId, academicYearLabel, yearEndDate, establishment, placements, allowedActions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        academicYearId:
+          type: string
+          format: uuid
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        yearEndDate:
+          type: string
+          format: date
+        establishment:
+          $ref: '#/components/schemas/EstablishmentRef'
+        placements:
+          type: array
+          description: Most recent first; at least one.
+          items:
+            $ref: '#/components/schemas/EnrollmentPlacement'
+        endedOn:
+          type: string
+          format: date
+          nullable: true
+        endReason:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/EnrollmentEndReason'
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum: [CHANGE_CLASS, CANCEL]
+
+    EnrollmentList:
+      type: object
+      required: [content, canEnroll]
+      properties:
+        canEnroll:
+          type: boolean
+          description: The caller may enroll the student in a year that has no enrollment yet.
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Enrollment'
+
+    PlacementInput:
+      type: object
+      required: [offeredLevelId]
+      properties:
+        offeredLevelId:
+          type: string
+          format: uuid
+        schoolClassId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Absent or null = without a class.
+
+    EnrollmentCreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/PlacementInput'
+        - type: object
+          required: [academicYearId]
+          properties:
+            academicYearId:
+              type: string
+              format: uuid
+            fromDate:
+              type: string
+              format: date
+              nullable: true
+            confirmOverCapacity:
+              type: boolean
+              default: false
+
+    PlacementChangeRequest:
+      allOf:
+        - $ref: '#/components/schemas/PlacementInput'
+        - type: object
+          required: [version]
+          properties:
+            version:
+              type: integer
+              format: int64
+            fromDate:
+              type: string
+              format: date
+              nullable: true
+            confirmOverCapacity:
+              type: boolean
+              default: false
+
+    ClassStudentsRequest:
+      type: object
+      required: [studentIds]
+      properties:
+        studentIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+        fromDate:
+          type: string
+          format: date
+          nullable: true
+        confirmOverCapacity:
+          type: boolean
+          default: false
+
+    ClassOverviewClass:
+      type: object
+      required: [id, name, studentCount, girlCount, boyCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: 7B1
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+          example: 30
+        studentCount:
+          type: integer
+          format: int64
+          example: 24
+        girlCount:
+          type: integer
+          format: int64
+          example: 11
+        boyCount:
+          type: integer
+          format: int64
+          description: Students whose gender is not entered are in neither count.
+          example: 13
+
+    ClassOverviewLevel:
+      type: object
+      required: [level, classes, withoutClassCount]
+      properties:
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        classes:
+          type: array
+          description: By name.
+          items:
+            $ref: '#/components/schemas/ClassOverviewClass'
+        withoutClassCount:
+          type: integer
+          format: int64
+          example: 5
+
+    ClassOverview:
+      type: object
+      required: [academicYearId, academicYearLabel, open, levels]
+      properties:
+        academicYearId:
+          type: string
+          format: uuid
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        open:
+          type: boolean
+          description: False once the year has ended (read-only).
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassOverviewLevel'
+
+    ClassCapacityProblem:
+      description: Conflict problem; `capacity` and `studentsAfter` come with `class.overCapacity` only.
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+        - type: object
+          properties:
+            capacity:
+              type: integer
+              format: int32
+              example: 30
+            studentsAfter:
+              type: integer
+              format: int64
+              example: 33
+
     FamilyListFilter:
       type: string
       description: |
@@ -4295,6 +4859,7 @@ components:
     StudentListItem:
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
           required: [id, matricule, status, establishment, documentGaps, createdAt]
           properties:
@@ -4316,6 +4881,12 @@ components:
                 Whole years today in Africa/Tunis; null without a birth date. The birth date itself is
                 not returned in lists (minimal personal data).
               example: 12
+            gender:
+              type: string
+              nullable: true
+              description: Shown in the class lists (F-103 AC-15).
+              allOf:
+                - $ref: '#/components/schemas/Gender'
             createdAt:
               type: string
               format: date-time
@@ -4339,8 +4910,13 @@ components:
     StudentListCounts:
       type: object
       description: Totals of the list's tabs, for the current search and filters.
-      required: [active, incomplete, archived, all]
+      required: [active, incomplete, archived, all, withoutClass]
       properties:
+        withoutClass:
+          type: integer
+          format: int64
+          description: Active students enrolled in the year without a class (F-103 AC-20).
+          example: 12
         active:
           type: integer
           format: int64
@@ -4385,6 +4961,7 @@ components:
         `matricule` and `status` are null).
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
           required: [inScope, establishment]
           properties:
@@ -4463,6 +5040,7 @@ components:
     StudentDetail:
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
           required:
             [id, version, matricule, status, establishment, documentGaps, family, allowedActions, createdAt, updatedAt]
@@ -4536,6 +5114,7 @@ components:
       description: An active student of a listed family, in the caller's scope.
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
           required: [id, establishment]
           properties:
@@ -4662,6 +5241,7 @@ components:
     StudentInput:
       allOf:
         - $ref: '#/components/schemas/PersonNames'
+        - $ref: '#/components/schemas/WithPlacementInput'
         - type: object
           required: [establishmentId]
           properties:
@@ -4693,6 +5273,10 @@ components:
       type: object
       required: [guardians, student]
       properties:
+        confirmOverCapacity:
+          type: boolean
+          default: false
+          description: Accepts `409 class.overCapacity`.
         guardians:
           type: array
           description: 1–4 guardians, exactly one `primary` (`family.primaryGuardianRequired`).
@@ -4715,6 +5299,10 @@ components:
       type: object
       required: [student]
       properties:
+        confirmOverCapacity:
+          type: boolean
+          default: false
+          description: Accepts `409 class.overCapacity`.
         student:
           $ref: '#/components/schemas/StudentInput'
         confirmDuplicate:
@@ -4811,6 +5399,15 @@ components:
       type: object
       required: [version, establishmentId]
       properties:
+        enrollment:
+          type: object
+          nullable: true
+          description: Level and class in the current year of the new establishment.
+          allOf:
+            - $ref: '#/components/schemas/PlacementInput'
+        confirmOverCapacity:
+          type: boolean
+          default: false
         version:
           type: integer
           format: int64

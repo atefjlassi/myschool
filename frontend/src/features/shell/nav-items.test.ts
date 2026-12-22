@@ -12,17 +12,22 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
   });
 
   it('lists only what is built: no placeholder for payments, classes, marks or absences', () => {
-    expect(keys(['OWNER'])).toEqual(['home', 'students', 'families', 'settings']);
-    expect(keys(['DIRECTOR'])).toEqual(['home', 'students', 'families', 'settings']);
-    expect(keys(['SECRETARY'])).toEqual(['home', 'students', 'families']);
-    expect(keys(['ACCOUNTANT'])).toEqual(['home', 'students', 'families']);
+    expect(keys(['OWNER'])).toEqual(['home', 'students', 'families', 'classes', 'settings']);
+    expect(keys(['DIRECTOR'])).toEqual(['home', 'students', 'families', 'classes', 'settings']);
+    expect(keys(['SECRETARY'])).toEqual(['home', 'students', 'families', 'classes']);
+    expect(keys(['ACCOUNTANT'])).toEqual(['home', 'students', 'families', 'classes']);
     for (const role of ['TEACHER', 'PARENT', 'STUDENT'] as const) {
       expect(keys([role])).toEqual(['home']);
     }
   });
 
   it('unions the items of several roles without duplicates', () => {
-    expect(keys(['TEACHER', 'ACCOUNTANT', 'SECRETARY'])).toEqual(['home', 'students', 'families']);
+    expect(keys(['TEACHER', 'ACCOUNTANT', 'SECRETARY'])).toEqual([
+      'home',
+      'students',
+      'families',
+      'classes',
+    ]);
   });
 
   it('Settings: the owner gets the three pages as a submenu', () => {

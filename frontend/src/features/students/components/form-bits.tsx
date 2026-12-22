@@ -23,6 +23,8 @@ export function fieldIdOf(path: string): string {
   if (g) return `g${g[1]}-${g[2]}`;
   const s = /^student\.(\w+)$/.exec(path);
   if (s) return `s-${s[1]}`;
+  if (path === 'student.enrollment.offeredLevelId') return 's-level';
+  if (path === 'student.enrollment.schoolClassId') return 's-class';
   return path;
 }
 

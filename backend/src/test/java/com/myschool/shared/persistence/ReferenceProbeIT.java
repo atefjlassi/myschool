@@ -72,7 +72,10 @@ class ReferenceProbeIT {
 
         assertThat(toStudent)
                 .extracting(ReferenceProbe.Reference::table, ReferenceProbe.Reference::quotedColumn)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("test_enrollment", "student_id"));
+                .containsExactlyInAnyOrder(
+                        // F-103: the real one, found without any change to the probe
+                        org.assertj.core.groups.Tuple.tuple("enrollment", "student_id"),
+                        org.assertj.core.groups.Tuple.tuple("test_enrollment", "student_id"));
         assertThat(toFamily).isEmpty();
         assertThat(fixture.asTenant(ORG_A, OWNER_A, () -> probe.references("family", Set.of())))
                 .extracting(ReferenceProbe.Reference::table)

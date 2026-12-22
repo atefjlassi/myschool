@@ -1,3 +1,4 @@
+import { getClassOverview } from '@/features/enrollment/data';
 import { createClasses, deleteClass, updateClass } from '@/features/setup/actions';
 import { ClassTable } from '@/features/setup/ClassTable';
 import { establishmentContext, listOfferedLevels, listSchoolClasses } from '@/features/setup/data';
@@ -13,9 +14,10 @@ export default async function ClassesSettingsPage({
   const ctx = await establishmentContext(establishmentId);
   const { year } = selectYear(ctx.years, ctx.year, (await searchParams).year);
   if (!year) return <NoYear establishmentId={establishmentId} />;
-  const [levels, classes] = await Promise.all([
+  const [levels, classes, overview] = await Promise.all([
     listOfferedLevels(establishmentId, year.id),
     listSchoolClasses(establishmentId, year.id),
+    getClassOverview(ctx.access.session, establishmentId, year.id),
   ]);
   return (
     <ClassTable
@@ -25,6 +27,9 @@ export default async function ClassesSettingsPage({
       academicYearId={year.id}
       levels={levels}
       classes={classes}
+      studentCounts={Object.fromEntries(
+        (overview?.levels ?? []).flatMap((l) => l.classes.map((c) => [c.id, c.studentCount])),
+      )}
       actions={{ create: createClasses, update: updateClass, remove: deleteClass }}
     />
   );

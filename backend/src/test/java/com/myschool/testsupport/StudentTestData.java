@@ -62,6 +62,26 @@ public final class StudentTestData {
                 LocalDate.of(2016, 3, 14));
     }
 
+    /** An enrollment since the first day of the year, in its class or without one; returns its id. */
+    public UUID enrollment(UUID tenantId, UUID studentId, TenantFixture.StructureIds ids, boolean inClass) {
+        UUID id = UUID.randomUUID();
+        fixture.asOwner(() -> {
+            fixture.owner()
+                    .sql("INSERT INTO enrollment (id, tenant_id, student_id, establishment_id, academic_year_id,"
+                            + " enrolled_on) VALUES (?, ?, ?, ?, ?, DATE '2026-09-15')")
+                    .params(id, tenantId, studentId, ids.establishmentId(), ids.yearId())
+                    .update();
+            fixture.owner()
+                    .sql("INSERT INTO enrollment_placement (tenant_id, enrollment_id, academic_year_id,"
+                            + " offered_level_id, school_class_id, from_date)"
+                            + " VALUES (?, ?, ?, ?, ?, DATE '2026-09-15')")
+                    .params(tenantId, id, ids.yearId(), ids.offeredLevelId(), inClass ? ids.classId() : null)
+                    .update();
+            return null;
+        });
+        return id;
+    }
+
     /** The primary guardian's phone of a family. */
     public String guardianPhone(UUID familyId) {
         return fixture.asOwner(() -> fixture.owner()

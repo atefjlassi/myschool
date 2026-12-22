@@ -4,6 +4,7 @@
 // requirements, optimistic versions).
 import { randomUUID } from 'node:crypto';
 import { state, tunisDate } from './data.mjs';
+import { classStudentCount, levelStudentCount } from './enrollments.mjs';
 import { catalog } from './setup-seed.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -701,6 +702,7 @@ async function offeredLevels(req, res, who, url, establishmentId, year, levelId)
     for (const f of ['labelFr', 'labelAr', 'shortCode']) if (has(body, f)) o[f] = body[f].trim();
     if (has(body, 'active')) {
       if (o.active && body.active === false) {
+        if (levelStudentCount(o.id) > 0) return problem(res, 409, 'class.hasStudents');
         for (const c of classesOf(tenantId, year.id).filter(
           (c) => c.offeredLevelId === o.id && c.active,
         )) {
@@ -831,6 +833,8 @@ async function schoolClasses(req, res, who, url, establishmentId, year, classId)
     }
     if (name !== null) c.name = name;
     if (has(body, 'capacity')) c.capacity = body.capacity;
+    if (body.active === false && classStudentCount(c.id) > 0)
+      return problem(res, 409, 'class.hasStudents');
     if (has(body, 'active')) c.active = !!body.active;
     c.version++;
     send(res, 200, classView(c));

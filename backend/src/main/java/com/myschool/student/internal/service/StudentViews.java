@@ -1,5 +1,6 @@
 package com.myschool.student.internal.service;
 
+import com.myschool.api.model.CurrentEnrollment;
 import com.myschool.api.model.EstablishmentRef;
 import com.myschool.api.model.FamilyDetail;
 import com.myschool.api.model.StudentDetail;
@@ -40,6 +41,7 @@ class StudentViews {
     private final EstablishmentApi establishmentApi;
     private final EstablishmentAccess establishmentAccess;
     private final OrganizationApi organizationApi;
+    private final EnrollmentViews enrollmentViews;
     private final TenantContext tenantContext;
 
     /** Establishments of the tenant as {@code EstablishmentRef}, by id (oldest first). */
@@ -70,6 +72,8 @@ class StudentViews {
         EstablishmentScope readScope = establishmentAccess.scope(StudentRoles.READ);
         List<Student> members = studentRepository.findByFamilyIdOrderByCreatedAtAscIdAsc(student.getFamilyId());
         Family family = familyRepository.findInTenant(student.getFamilyId()).orElseThrow();
+        Map<UUID, CurrentEnrollment> enrollments =
+                enrollmentViews.current(members.stream().map(Student::getId).toList());
         StudentFamily familyView = new StudentFamily()
                 .id(family.getId())
                 .version(family.getVersion())
@@ -77,7 +81,7 @@ class StudentViews {
                 .guardians(guardians(family.getId()))
                 .siblings(members.stream()
                         .filter(sibling -> !sibling.getId().equals(student.getId()))
-                        .map(sibling -> StudentProjection.related(sibling, readScope, refs))
+                        .map(sibling -> StudentProjection.related(sibling, readScope, refs, enrollments))
                         .toList());
         PersonNames names = student.getNames();
         return new StudentDetail()
@@ -105,6 +109,7 @@ class StudentViews {
                                         student.getArchiveReason().name()))
                 .establishment(StudentProjection.establishment(student.getEstablishmentId(), refs))
                 .documentGaps(StudentProjection.gaps(student))
+                .currentEnrollment(enrollments.get(student.getId()))
                 .family(familyView)
                 .allowedActions(StudentPermissions.forStudent(
                         caller(refs.size()), student.getEstablishmentId(), student.getStatus()))
@@ -116,13 +121,15 @@ class StudentViews {
         Map<UUID, EstablishmentRef> refs = establishments();
         EstablishmentScope readScope = establishmentAccess.scope(StudentRoles.READ);
         List<Student> children = studentRepository.findByFamilyIdOrderByCreatedAtAscIdAsc(family.getId());
+        Map<UUID, CurrentEnrollment> enrollments =
+                enrollmentViews.current(children.stream().map(Student::getId).toList());
         return new FamilyDetail()
                 .id(family.getId())
                 .version(family.getVersion())
                 .addressText(family.getAddressText())
                 .guardians(guardians(family.getId()))
                 .children(children.stream()
-                        .map(child -> StudentProjection.related(child, readScope, refs))
+                        .map(child -> StudentProjection.related(child, readScope, refs, enrollments))
                         .toList())
                 .activeStudentCount((int) children.stream()
                         .filter(child -> child.getStatus() == StudentStatus.ACTIVE)

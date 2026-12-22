@@ -96,3 +96,20 @@ stateDiagram-v2
         still editable, history kept
     end note
 ```
+
+## 6.6 Enrollment of a school year
+F-103. One per student and year. The class can change during the year; each class keeps its dates.
+
+```mermaid
+stateDiagram-v2
+    [*] --> OPEN : enrolled at a level, with or without a class
+    OPEN --> OPEN : change of class or level, with a date
+    OPEN --> ENDED : student archived, or moved to another establishment
+    ENDED --> OPEN : student restored the same year, or enrolled again
+    OPEN --> [*] : cancelled (mistake), if nothing depends on it
+    ENDED --> [*] : cancelled (mistake), if nothing depends on it
+    note right of ENDED
+        A year that is over is a fact:
+        no change and no cancellation
+    end note
+```

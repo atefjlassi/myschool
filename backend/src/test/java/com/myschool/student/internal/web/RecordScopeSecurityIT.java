@@ -50,8 +50,8 @@ class RecordScopeSecurityIT {
     private Records e2;
     private UUID otherE1Family;
 
-    /** A student, its family (only child) and a non-primary guardian of that family. */
-    record Records(UUID student, UUID family, UUID guardian) {}
+    /** An enrolled student, its family (only child) and a non-primary guardian of that family. */
+    record Records(UUID student, UUID family, UUID guardian, UUID enrollment) {}
 
     @BeforeEach
     void setUp() {
@@ -68,17 +68,18 @@ class RecordScopeSecurityIT {
         UUID family = data.family(ORG_A);
         UUID guardian = data.guardian(ORG_A, family, StudentTestData.nextPhone());
         UUID student = data.student(ORG_A, family, establishment, matricule);
-        return new Records(student, family, guardian);
+        UUID enrollment = data.enrollment(ORG_A, student, fixture.insertStructure(ORG_A, establishment), true);
+        return new Records(student, family, guardian, enrollment);
     }
 
     static Stream<Operation> recordScoped() {
         return OpenApiOperations.recordScoped().stream();
     }
 
-    // the contract marks the 16 record-scoped operations (design 9.1), not addStudentToFamily
+    // the contract marks the 16 record-scoped operations of F-102 (design 9.1) and the 4 of F-103
     @Test
     void contract_recordScopedOperations() {
-        assertThat(OpenApiOperations.recordScoped()).hasSize(16);
+        assertThat(OpenApiOperations.recordScoped()).hasSize(20);
         assertThat(OpenApiOperations.recordScoped())
                 .extracting(Operation::operationId)
                 .doesNotContain("addStudentToFamily");
@@ -98,7 +99,10 @@ class RecordScopeSecurityIT {
         assertProblem(result, HttpStatus.NOT_FOUND, code);
         // same answer as an unknown id
         assertProblem(
-                call(operation, new Records(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()), DIRECTOR_A1),
+                call(
+                        operation,
+                        new Records(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()),
+                        DIRECTOR_A1),
                 HttpStatus.NOT_FOUND,
                 code);
     }
@@ -123,13 +127,14 @@ class RecordScopeSecurityIT {
                 .isLessThan(500);
     }
 
-    // review #9: the record-scoped reads are getStudent, getFamily and the two histories
+    // review #9: the record-scoped reads are getStudent, its enrollments, getFamily and the two histories
     @Test
     void contract_recordScopedReads() {
         assertThat(OpenApiOperations.recordScoped())
                 .filteredOn(operation -> operation.method().equals("get"))
                 .extracting(Operation::operationId)
-                .containsExactlyInAnyOrder("getStudent", "listStudentHistory", "getFamily", "listFamilyHistory");
+                .containsExactlyInAnyOrder(
+                        "getStudent", "listStudentHistory", "listEnrollments", "getFamily", "listFamilyHistory");
     }
 
     // AC-28: a family with children in E1 and E2 is visible; the E2 child is projected
@@ -153,7 +158,8 @@ class RecordScopeSecurityIT {
                 .path()
                 .replace("{studentId}", records.student().toString())
                 .replace("{familyId}", records.family().toString())
-                .replace("{guardianId}", records.guardian().toString());
+                .replace("{guardianId}", records.guardian().toString())
+                .replace("{enrollmentId}", records.enrollment().toString());
         String uri = operation.method().equals("delete") ? path + "?version=0" : path;
         var request = mvc.method(HttpMethod.valueOf(operation.method().toUpperCase()))
                 .uri(uri)
@@ -172,6 +178,8 @@ class RecordScopeSecurityIT {
             case "moveStudentToFamily" -> Map.of("version", 0, "targetFamilyId", otherE1Family);
             case "changeStudentEstablishment" -> Map.of("version", 0, "establishmentId", ESTABLISHMENT_A1);
             case "setPrimaryGuardian" -> Map.of("version", 0, "guardianId", records.guardian());
+            case "enrollStudent" -> Map.of("academicYearId", UUID.randomUUID(), "offeredLevelId", UUID.randomUUID());
+            case "changePlacement" -> Map.of("version", 0, "offeredLevelId", UUID.randomUUID());
             case "addGuardian" -> Map.of("lastNameFr", "Testeur", "firstNameFr", "Oncle", "relationship", "OTHER");
             default -> null;
         };

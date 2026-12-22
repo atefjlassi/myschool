@@ -39,7 +39,7 @@ const STUDENT: StudentListItem = {
   createdAt: '2026-12-21T23:30:00Z',
   documentGaps: ['NAME_AR'],
 };
-const COUNTS = { active: 132, incomplete: 7, archived: 8, all: 140 };
+const COUNTS = { active: 132, incomplete: 7, archived: 8, all: 140, withoutClass: 3 };
 const DATA: HomeData = {
   counts: COUNTS,
   latest: [STUDENT],
@@ -59,7 +59,6 @@ function renderHome(
       name="Nadia Ben Amor"
       data={{ ...DATA, ...data }}
       canWrite
-      showClasses
       showEstablishment
       today="2026-12-22"
       {...props}
@@ -69,7 +68,7 @@ function renderHome(
 }
 
 describe('HomeDashboard (AC-37)', () => {
-  it('fr: date and school year, four figures, latest registrations, files to complete', () => {
+  it('fr: date and school year, five figures, latest registrations, files to complete', () => {
     renderHome();
     expect(screen.getByTestId('home-welcome')).toHaveTextContent('Bonjour Nadia Ben Amor');
     expect(screen.getByTestId('home-date')).toHaveTextContent(
@@ -79,6 +78,9 @@ describe('HomeDashboard (AC-37)', () => {
     expect(screen.getByTestId('home-count-families')).toHaveTextContent('96');
     expect(screen.getByTestId('home-count-classes')).toHaveTextContent('14');
     expect(screen.getByTestId('home-count-incomplete')).toHaveTextContent('7');
+    expect(screen.getByTestId('home-count-without-class')).toHaveTextContent('3');
+    expect(screen.getByRole('link', { name: 'Les placer' })).toHaveAttribute('href', '/classes');
+    expect(screen.getByTestId('home-latest-row')).toHaveTextContent('Non inscrit');
     expect(screen.getByTestId('home-latest-row')).toHaveTextContent('22/12/2026');
     expect(screen.getByTestId('home-incomplete-row')).toHaveTextContent('Nom arabe manquant');
     expect(screen.getByRole('link', { name: 'Voir les 7 fiches' })).toHaveAttribute(
@@ -97,16 +99,20 @@ describe('HomeDashboard (AC-37)', () => {
     expect(screen.getByRole('link', { name: 'عرض 7 ملفات' })).toBeInTheDocument();
   });
 
-  it('accountant: no registration, no link to the classes', () => {
-    renderHome({}, { canWrite: false, showClasses: false });
+  it('accountant: no registration, may open the classes but places nobody', () => {
+    renderHome({}, { canWrite: false });
     expect(screen.queryByTestId('home-new')).not.toBeInTheDocument();
     expect(screen.getByTestId('home-count-classes')).toHaveTextContent('14');
-    expect(screen.queryByRole('link', { name: 'Voir les classes' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Voir les classes' })[0]).toHaveAttribute(
+      'href',
+      '/classes',
+    );
+    expect(screen.queryByRole('link', { name: 'Les placer' })).not.toBeInTheDocument();
   });
 
   it('no student yet: the empty card replaces the figures', () => {
     renderHome({
-      counts: { active: 0, incomplete: 0, archived: 0, all: 0 },
+      counts: { active: 0, incomplete: 0, archived: 0, all: 0, withoutClass: 0 },
       latest: [],
       incomplete: [],
       familyCount: 0,

@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { EnrollmentText } from '@/features/enrollment/components/bits';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { displayName, establishmentName, otherName, scriptAttrs } from '../names';
@@ -320,6 +321,12 @@ export function ChildrenCard({
                 </span>
                 <span className="text-gray-600 dark:text-gray-400">
                   {c.inScope && <MatriculeText value={c.matricule} />}
+                  {c.currentEnrollment && (
+                    <>
+                      {' · '}
+                      <EnrollmentText enrollment={c.currentEnrollment} />
+                    </>
+                  )}
                   {c.inScope && showEstablishment && ' · '}
                   {(showEstablishment || !c.inScope) && establishmentName(c.establishment, locale)}
                 </span>

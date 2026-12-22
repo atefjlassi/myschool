@@ -64,6 +64,7 @@ public class RegistrationService {
     private final StudentAccess access;
     private final StudentRules rules;
     private final StudentViews views;
+    private final EnrollmentService enrollments;
     private final FamilyRepository familyRepository;
     private final GuardianRepository guardianRepository;
     private final StudentRepository studentRepository;
@@ -95,9 +96,12 @@ public class RegistrationService {
                     StudentRules.throwIfAny(errors);
                     checkStudentRights(fields);
                     checkDuplicates(fields, Boolean.TRUE.equals(request.getConfirmDuplicate()));
+                    EnrollmentService.Target place =
+                            place(fields, request.getStudent(), Boolean.TRUE.equals(request.getConfirmOverCapacity()));
                     String matricule = reserveMatricule(fields.matricule());
                     Student student = persistStudent(family.getId(), fields, matricule);
                     auditLog.record(studentCreated(student.getId()));
+                    enrollments.enrollNow(student, place);
                     return created(student);
                 }));
     }
@@ -149,6 +153,8 @@ public class RegistrationService {
         }
         checkDuplicates(fields, Boolean.TRUE.equals(request.getConfirmDuplicate()));
 
+        EnrollmentService.Target place =
+                place(fields, request.getStudent(), Boolean.TRUE.equals(request.getConfirmOverCapacity()));
         String matricule = reserveMatricule(fields.matricule());
         Family family = familyRepository.saveAndFlush(
                 Family.builder().addressText(address).build());
@@ -180,7 +186,14 @@ public class RegistrationService {
                     .build());
         }
         auditLog.record(studentCreated(student.getId()));
+        enrollments.enrollNow(student, place);
         return created(student);
+    }
+
+    /** F-103 AC-5: level and class, checked and locked before the numbering. */
+    private EnrollmentService.@Nullable Target place(StudentFields fields, StudentInput input, boolean confirmed) {
+        return enrollments.resolveCurrent(
+                fields.establishmentId(), input.getEnrollment(), "student.enrollment.", confirmed);
     }
 
     private Guardian guardian(GuardianInput input, String prefix, List<ApiProblem.FieldError> errors) {

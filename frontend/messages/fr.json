@@ -32,6 +32,7 @@
     "home": "Tableau de bord",
     "students": "Élèves",
     "families": "Familles",
+    "classes": "Classes",
     "settings": "Paramètres",
     "settingsOrganization": "Organisation",
     "settingsEstablishments": "Établissements",
@@ -81,7 +82,11 @@
     "emptyBody": "Inscrivez votre premier élève avec ses parents.",
     "emptyReadOnly": "Les élèves apparaîtront ici dès qu'ils seront inscrits par le secrétariat.",
     "loadError": "Certaines informations n’ont pas pu être chargées. Rechargez la page.",
-    "emptySetup": "Vous pourrez inscrire vos élèves dès que votre école sera configurée."
+    "emptySetup": "Vous pourrez inscrire vos élèves dès que votre école sera configurée.",
+    "withoutClass": "Élèves sans classe",
+    "withoutClassLink": "Les placer",
+    "withoutClassSee": "Voir les classes",
+    "colClass": "Classe"
   },
   "errors": {
     "forbidden": {
@@ -157,7 +162,8 @@
         "notFound": "Année scolaire introuvable.",
         "duplicateLabel": "Cette année scolaire existe déjà pour cet établissement.",
         "overlap": "Ces dates chevauchent une autre année scolaire de cet établissement.",
-        "inUse": "Des niveaux sont ouverts dans cette année : elle ne peut pas être supprimée."
+        "inUse": "Des niveaux sont ouverts dans cette année : elle ne peut pas être supprimée.",
+        "closed": "Cette année scolaire est terminée : elle ne peut plus être modifiée."
       },
       "offeredLevel": {
         "notFound": "Niveau introuvable.",
@@ -166,7 +172,9 @@
       "class": {
         "notFound": "Classe introuvable.",
         "duplicateName": "Certains noms de classe existent déjà cette année. Renommez-les.",
-        "inUse": "Cette classe est utilisée : désactivez-la au lieu de la supprimer."
+        "inUse": "Cette classe est utilisée : désactivez-la au lieu de la supprimer.",
+        "overCapacity": "Cette classe n'a plus assez de places. Vérifiez, puis enregistrez de nouveau pour continuer quand même.",
+        "hasStudents": "Des élèves sont inscrits ici : changez-les de classe avant de désactiver."
       },
       "service": {
         "notFound": "Service introuvable.",
@@ -200,6 +208,12 @@
       },
       "phone": {
         "invalid": "Numéro invalide : 8 chiffres, ou l'indicatif du pays pour un numéro étranger."
+      },
+      "enrollment": {
+        "notFound": "Inscription en classe introuvable.",
+        "alreadyEnrolled": "Cet élève est déjà inscrit en classe pour cette année. Rechargez la page.",
+        "ended": "Cette inscription en classe est terminée.",
+        "inUse": "Cette inscription en classe est liée à d'autres données : elle ne peut pas être annulée."
       }
     },
     "fields": {
@@ -270,6 +284,12 @@
       },
       "studentNumbering": {
         "prefixFormat": "Lettres majuscules, chiffres ou tiret uniquement, 6 au plus."
+      },
+      "enrollment": {
+        "levelInvalid": "Ce niveau n'est pas ouvert cette année.",
+        "classInvalid": "Cette classe n'est plus disponible.",
+        "dateInvalid": "La date doit être dans l'année scolaire, au plus tard aujourd'hui, et pas avant le début dans la classe actuelle.",
+        "notCandidate": "Cet élève a déjà une classe."
       }
     }
   },
@@ -547,7 +567,8 @@
       "none": "Aucune classe pour ce niveau.",
       "toCreate": "{count, plural, one {# classe à créer} other {# classes à créer}}",
       "existing": "{count, plural, one {# classe existe déjà.} other {# classes existent déjà.}}",
-      "editExisting": "Les modifier dans Paramètres"
+      "editExisting": "Les modifier dans Paramètres",
+      "students": "Élèves"
     },
     "services": {
       "description": "Cochez ce que vous proposez aux familles. Vous pouvez aussi passer cette étape.",
@@ -759,7 +780,14 @@
       "colAge": "Âge",
       "colGuardian": "Tuteur principal",
       "allCompleteTitle": "Rien à compléter",
-      "allCompleteBody": "Toutes les fiches des élèves actifs sont complètes."
+      "allCompleteBody": "Toutes les fiches des élèves actifs sont complètes.",
+      "colClass": "Classe",
+      "filterLevel": "Niveau",
+      "allLevels": "Tous les niveaux",
+      "filterClass": "Classe",
+      "allClasses": "Toutes les classes",
+      "withoutClass": "Sans classe",
+      "notEnrolled": "Non inscrits cette année"
     },
     "families": {
       "title": "Familles",
@@ -842,7 +870,9 @@
       "notes": "Remarques",
       "notesHelp": "Pas d'informations médicales (santé, allergies, traitements). 500 caractères au plus.",
       "address": "Adresse du foyer",
-      "addressHelp": "Une seule adresse pour la famille. 300 caractères au plus."
+      "addressHelp": "Une seule adresse pour la famille. 300 caractères au plus.",
+      "class": "Classe",
+      "level": "Niveau"
     },
     "known": {
       "title": "Ce numéro appartient à la {family}",
@@ -898,7 +928,10 @@
       "restored": "Élève restauré : il est de nouveau actif.",
       "moved": "Élève déplacé vers la {family}.",
       "estChanged": "Établissement modifié.",
-      "registered": "Inscription enregistrée. Matricule attribué : {mat}."
+      "registered": "Inscription enregistrée. Matricule attribué : {mat}.",
+      "enrolled": "Élève inscrit en classe.",
+      "classChanged": "Classe modifiée.",
+      "enrollmentCancelled": "Inscription en classe annulée."
     },
     "action": {
       "archive": "Archiver",
@@ -923,7 +956,7 @@
     },
     "archive": {
       "title": "Archiver {name} ?",
-      "body": "L'élève garde son matricule et reste consultable avec le filtre « Archivés ». Sa famille et ses tuteurs ne changent pas.",
+      "body": "L'élève garde son matricule et reste consultable avec le filtre « Archivés ». Il quitte sa classe à la date de départ. Sa famille et ses tuteurs ne changent pas.",
       "date": "Date de départ",
       "reason": "Motif",
       "dateRequired": "Indiquez la date.",
@@ -960,7 +993,7 @@
     },
     "est": {
       "title": "Changer d'établissement",
-      "body": "{name} ne sera plus visible que par le personnel du nouvel établissement.",
+      "body": "{name} ne sera plus visible que par le personnel du nouvel établissement. Son inscription en classe de cette année s'arrête dans l'ancien.",
       "new": "Nouvel établissement",
       "inUse": "Cet élève est lié à son établissement actuel (inscription en classe, paiements…) : le changement n'est pas possible."
     },
@@ -1038,6 +1071,13 @@
         "created": "A ajouté un tuteur",
         "updated": "A modifié un tuteur",
         "deleted": "A retiré un tuteur"
+      },
+      "enrollment": {
+        "created": "A inscrit l'élève en classe",
+        "placementChanged": "A changé la classe",
+        "cancelled": "A annulé l'inscription en classe",
+        "ended": "Fin de l'inscription en classe",
+        "reopened": "Reprise de l'inscription en classe"
       }
     },
     "mat": {
@@ -1063,6 +1103,125 @@
       "12-14": "12 à 14 ans",
       "15-18": "15 à 18 ans",
       "over18": "19 ans et plus"
+    }
+  },
+  "enrollment": {
+    "withoutClass": "Sans classe",
+    "notEnrolled": "Non inscrit",
+    "notEnrolledYear": "Non inscrits cette année",
+    "withoutClassCount": "{n, plural, one {# élève sans classe} other {# élèves sans classe}}",
+    "studentCount": "{n, plural, =0 {Aucun élève} one {# élève} other {# élèves}}",
+    "age": "{n, plural, =0 {Moins d’un an} one {# an} other {# ans}}",
+    "gender": {
+      "MALE": "Garçon",
+      "FEMALE": "Fille"
+    },
+    "place": "Les placer",
+    "loading": "Chargement…",
+    "saving": "Enregistrement…",
+    "close": "Fermer",
+    "dismiss": "Annuler",
+    "loadError": "Le chargement a échoué. Rechargez la page.",
+    "sessionExpired": "Session expirée, reconnectez-vous.",
+    "noYear": "Aucune année scolaire en cours ou à venir dans cet établissement.",
+    "places": {
+      "unlimited": "Sans limite",
+      "free": "{n, plural, one {# place libre} other {# places libres}}",
+      "full": "Complète",
+      "over": "{n, plural, one {# élève en plus} other {# élèves en plus}}"
+    },
+    "capacity": {
+      "title": "{name} aura {n} élèves pour {max, plural, one {# place} other {# places}}.",
+      "other": "Vous pouvez continuer, ou choisir une autre classe : {name} (places libres : {n}).",
+      "continue": "Vous pouvez continuer quand même.",
+      "confirm": "Continuer quand même"
+    },
+    "fields": {
+      "title": "Inscription en classe {year}",
+      "optional": "facultatif",
+      "establishment": "Établissement",
+      "year": "Année",
+      "level": "Niveau",
+      "class": "Classe",
+      "noLevel": "Choisir plus tard",
+      "choose": "Choisir…",
+      "later": "Vous pouvez choisir la classe plus tard : l’élève apparaîtra dans « Sans classe ».",
+      "fromDate": "À partir du",
+      "fromStart": "À partir du premier jour de l’année : {date}."
+    },
+    "classes": {
+      "title": "Classes",
+      "count": "{n, plural, =0 {Aucune classe} one {# classe} other {# classes}}",
+      "manage": "Créer ou modifier les classes",
+      "noYear": "Aucune année scolaire pour le moment. Les classes apparaîtront quand l’année et les niveaux seront créés dans Paramètres.",
+      "noLevel": "Aucun niveau ouvert cette année.",
+      "none": "Aucune classe pour ce niveau.",
+      "allPlaced": "Tous les élèves ont une classe",
+      "students": "Élèves",
+      "places": "Places",
+      "open": "Ouvrir"
+    },
+    "class": {
+      "free": "Places libres",
+      "over": "En plus des places",
+      "girls": "Filles",
+      "boys": "Garçons",
+      "search": "Rechercher dans la classe",
+      "searchSubmit": "Rechercher",
+      "empty": "Aucun élève dans cette classe pour le moment.",
+      "student": "Élève",
+      "age": "Âge",
+      "gender": "Sexe",
+      "matricule": "Matricule",
+      "guardian": "Tuteur principal"
+    },
+    "add": {
+      "action": "Ajouter des élèves",
+      "title": "Ajouter des élèves en {class}",
+      "placeTitle": "Placer les élèves sans classe",
+      "size": "Élèves : {n} · Places : {max}",
+      "inClass": "Dans la classe",
+      "which": "Élèves à ajouter",
+      "search": "Nom ou matricule",
+      "students": "Élèves",
+      "none": "Cochez au moins un élève.",
+      "empty": "Aucun élève dans cette liste.",
+      "noMatch": "Aucun élève trouvé.",
+      "more": "Les {shown} premiers sur {total}. Utilisez la recherche pour trouver les autres.",
+      "after": "{n, plural, one {Après l’ajout : # élève} other {Après l’ajout : # élèves}}",
+      "confirm": "{n, plural, =0 {Ajouter des élèves} one {Ajouter # élève} other {Ajouter # élèves}}",
+      "placeConfirm": "{n, plural, =0 {Placer des élèves} one {Placer # élève} other {Placer # élèves}}",
+      "confirmOver": "{n, plural, one {Ajouter quand même # élève} other {Ajouter quand même # élèves}}",
+      "done": "{n, plural, one {# élève ajouté.} other {# élèves ajoutés.}}",
+      "changed": "La situation d’un élève coché a changé entre-temps : aucun élève n’a été ajouté. Choisissez de nouveau."
+    },
+    "change": {
+      "title": "Changer de classe",
+      "actionFor": "Changer de classe : {name}",
+      "current": "{name} · actuellement en {class}",
+      "currentWithout": "{name} · actuellement sans classe",
+      "later": "La classe sera choisie plus tard",
+      "pick": "Choisissez une classe, ou « Sans classe ».",
+      "classClosed": "Cette classe n’est plus disponible. Choisissez-en une autre.",
+      "history": "{class} reste dans sa scolarité, du {from} au {to}."
+    },
+    "enroll": {
+      "title": "Inscrire en classe",
+      "confirm": "Inscrire"
+    },
+    "cancel": {
+      "action": "Annuler l’inscription en classe",
+      "title": "Annuler l’inscription en classe de {name} ?",
+      "body": "À utiliser pour une erreur : toute l’inscription {year} disparaît, avec ses changements de classe. La fiche de l’élève reste.",
+      "confirm": "Annuler l’inscription"
+    },
+    "card": {
+      "title": "Scolarité",
+      "empty": "Pas encore inscrit en classe.",
+      "from": "Du",
+      "to": "Au",
+      "current": "En cours",
+      "future": "À venir"
     }
   }
 }

@@ -67,6 +67,25 @@ describe('ListFilters', () => {
     });
   });
 
+  it('level then class before the page answers: both are kept (F-103 AC-18)', async () => {
+    const props = {
+      levels: [{ value: 'k5', label: '5ème année' }],
+      classes: [{ value: 'c1', label: '5B1' }],
+    };
+    renderWithIntl(<ListFilters kind="students" {...props} />);
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByTestId('students-level'), 'k5');
+    await user.selectOptions(screen.getByTestId('students-class'), 'without');
+    expect(nav.replace).toHaveBeenLastCalledWith('/students?level=k5&class=without', {
+      scroll: false,
+    });
+    // "Non inscrits" have no level; choosing a level again leaves that filter.
+    await user.selectOptions(screen.getByTestId('students-class'), 'none');
+    expect(nav.replace).toHaveBeenLastCalledWith('/students?class=none', { scroll: false });
+    await user.selectOptions(screen.getByTestId('students-level'), 'k5');
+    expect(nav.replace).toHaveBeenLastCalledWith('/students?level=k5', { scroll: false });
+  });
+
   it('a chip removes its filter; "Tout effacer" removes the filters only', async () => {
     nav.search = 'status=ALL&q=ben&establishment=e1&gender=FEMALE';
     renderWithIntl(<ListFilters kind="students" establishments={ESTABLISHMENTS} />);

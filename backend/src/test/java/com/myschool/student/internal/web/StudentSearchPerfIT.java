@@ -8,6 +8,8 @@ import static com.myschool.testsupport.TenantFixture.OWNER_A;
 import static com.myschool.testsupport.TenantFixture.SECRETARY_A1;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myschool.testsupport.CatalogIds;
+import com.myschool.testsupport.EnrollmentTestData;
 import com.myschool.testsupport.StudentCalls;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
@@ -16,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,16 +71,47 @@ class StudentSearchPerfIT {
                             + " FROM family f CROSS JOIN generate_series(1, 2) AS n WHERE f.tenant_id = ?")
                     .params(ESTABLISHMENT_A1, ESTABLISHMENT_A2, ORG_A)
                     .update();
+            enroll(ESTABLISHMENT_A1);
+            enroll(ESTABLISHMENT_A2);
+            fixture.owner().sql("ANALYZE enrollment").update();
+            fixture.owner().sql("ANALYZE enrollment_placement").update();
             fixture.owner().sql("ANALYZE student").update();
             fixture.owner().sql("ANALYZE guardian").update();
             return null;
         });
     }
 
+    /** F-103: every student enrolled this year, one in ten without a class. */
+    private void enroll(UUID establishment) {
+        EnrollmentTestData school = new EnrollmentTestData(fixture);
+        UUID year = school.runningYear(ORG_A, establishment);
+        UUID level = school.level(ORG_A, establishment, year, CatalogIds.PRIMARY_1, "1B");
+        UUID schoolClass = school.schoolClass(ORG_A, establishment, year, level, "1B1", null);
+        school.update(
+                "INSERT INTO enrollment (tenant_id, student_id, establishment_id, academic_year_id, enrolled_on)"
+                        + " SELECT tenant_id, id, establishment_id, ?, ? FROM student WHERE establishment_id = ?",
+                year,
+                EnrollmentTestData.YEAR_START,
+                establishment);
+        school.update(
+                "INSERT INTO enrollment_placement (tenant_id, enrollment_id, academic_year_id, offered_level_id,"
+                        + " school_class_id, from_date) SELECT tenant_id, id, academic_year_id, ?,"
+                        + " CASE WHEN row_number() OVER () % 10 = 0 THEN NULL ELSE ?::uuid END, enrolled_on"
+                        + " FROM enrollment WHERE academic_year_id = ?",
+                level, schoolClass, year);
+    }
+
     @Test
     void search_5000Students_p95WithinBudget() {
         List<String> queries = List.of(
-                "", "?q=nom4", "?q=" + URLEncoder.encode("prenom 2", StandardCharsets.UTF_8), "?q=P0012", "?q=0001234");
+                "",
+                "?q=nom4",
+                "?q=" + URLEncoder.encode("prenom 2", StandardCharsets.UTF_8),
+                "?q=P0012",
+                "?q=0001234",
+                "?enrollment=WITHOUT_CLASS",
+                "?enrollment=NOT_ENROLLED",
+                "?catalogLevel=" + CatalogIds.PRIMARY_1);
         // warm up
         for (String query : queries) {
             assertThat(calls.api().get(STUDENTS + query, OWNER_A, ORG_A)).hasStatus(HttpStatus.OK);

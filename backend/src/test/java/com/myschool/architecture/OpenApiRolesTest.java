@@ -57,7 +57,7 @@ class OpenApiRolesTest {
                 .filter(operation -> !operation.operationId().equals("addStudentToFamily"))
                 .toList();
 
-        assertThat(withRecordId).hasSize(16).allSatisfy(operation -> {
+        assertThat(withRecordId).hasSize(20).allSatisfy(operation -> {
             String expected = operation.path().contains("{studentId}") ? "STUDENT" : "FAMILY";
             assertThat(operation.recordScope()).as(operation.toString()).isEqualTo(expected);
             assertThat(operation.roles()).as(operation.toString()).isSubsetOf(MEMBERSHIP_ROLES);
@@ -69,11 +69,11 @@ class OpenApiRolesTest {
                 .satisfies(operation -> assertThat(operation.recordScope()).isNull());
     }
 
-    // F-102 design 13: 23 operations, membership roles only, never TEACHER/PARENT/STUDENT (AC-30)
+    // F-102 design 13 (23) and F-103 (4 under /students): membership roles only, never TEACHER/PARENT/STUDENT (AC-30)
     @Test
-    void f102Operations_twentyThree_staffRolesOnly() {
+    void studentOperations_twentySeven_staffRolesOnly() {
         assertThat(OpenApiOperations.f102())
-                .hasSize(23)
+                .hasSize(27)
                 .allSatisfy(operation -> assertThat(operation.roles())
                         .as(operation.toString())
                         .isNotEmpty()

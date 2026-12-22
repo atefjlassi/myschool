@@ -52,6 +52,12 @@ const E2 = {
 };
 const FAMILY = '0193b1c2-7a00-7000-8000-000000000a01';
 
+/** The phone lookup answers `body`; the establishment has no school year (no level to choose). */
+const lookupAnswering = (body: unknown) =>
+  vi.fn(async (url: string) =>
+    Response.json(url === '/bff/family-lookups' ? body : { years: [], year: null, levels: [] }),
+  );
+
 const noopActions = {
   register: vi.fn(),
   addToFamily: vi.fn(),
@@ -233,10 +239,7 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
   });
 
   it('unknown phone: announced as free', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => Response.json({ found: false })),
-    );
+    vi.stubGlobal('fetch', lookupAnswering({ found: false }));
     render();
     await userEvent.type(screen.getByTestId('g0-phone'), '24 118 602');
     await waitFor(
@@ -259,10 +262,7 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
   });
 
   it('known family: saving waits for the answer (AC-8, AC-9)', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => Response.json({ found: true, family: knownFamily() })),
-    );
+    vi.stubGlobal('fetch', lookupAnswering({ found: true, family: knownFamily() }));
     render();
     const user = userEvent.setup();
     await user.type(screen.getByTestId('g0-phone'), '20 000 101');
@@ -304,7 +304,7 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
   });
 
   it('known phone → callout, then sibling mode with the family read-only (AC-8)', async () => {
-    const fetchMock = vi.fn(async () => Response.json({ found: true, family: knownFamily() }));
+    const fetchMock = lookupAnswering({ found: true, family: knownFamily() });
     vi.stubGlobal('fetch', fetchMock);
     render({ canSetMatricule: true, nextMatricule: '00013' });
     const user = userEvent.setup();

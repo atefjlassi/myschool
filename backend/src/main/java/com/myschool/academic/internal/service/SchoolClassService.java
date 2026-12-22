@@ -49,6 +49,7 @@ public class SchoolClassService {
     private final SchoolClassRepository repository;
     private final OfferedLevelRepository offeredLevelRepository;
     private final YearLookup yearLookup;
+    private final ClassOccupancy occupancy;
 
     /** One class of a batch. */
     public record NewClass(
@@ -186,6 +187,9 @@ public class SchoolClassService {
         }
         repository.save(schoolClass);
         flushMappingDuplicates();
+        if (Boolean.FALSE.equals(patch.getActive())) {
+            occupancy.requireEmptyClass(schoolClassId);
+        }
         return schoolClass;
     }
 

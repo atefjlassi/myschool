@@ -4,7 +4,16 @@
 // 409 with in/out-of-scope projection, matricule sequence, `allowedActions`, optimistic versions,
 // guardian limit / primary rules, in-use deletes, suspended organization. State: `state.students`.
 import { randomUUID } from 'node:crypto';
-import { state } from './data.mjs';
+import { state, tunisDate } from './data.mjs';
+import {
+  currentEnrollment,
+  endEnrollments,
+  enrollmentFilter,
+  enrollNow,
+  isEnrolled,
+  reopenEnrollment,
+  resolveCurrent,
+} from './enrollments.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -237,6 +246,7 @@ function related(who, s) {
     id: inScope ? s.id : null,
     matricule: inScope ? s.matricule : null,
     status: inScope ? s.status : null,
+    currentEnrollment: inScope ? currentEnrollment(s) : null,
     ...namesOf(s),
     establishment: establishmentRef(s.establishmentId),
   };
@@ -314,6 +324,7 @@ function studentDetail(who, s) {
     archiveReason: s.archiveReason,
     establishment: establishmentRef(s.establishmentId),
     documentGaps: documentGaps(s, true),
+    currentEnrollment: currentEnrollment(s),
     family: {
       id: family.id,
       version: family.version,
@@ -431,6 +442,8 @@ function listStudents(who, url, res) {
     );
   }
   // Totals of the tabs: search and filters, not the tab itself (AC-19a).
+  const enrollment = enrollmentFilter(url);
+  items = items.filter(enrollment.keep);
   const active = items.filter((s) => s.status === 'ACTIVE');
   const hasGap = (s) => documentGaps(s, true).length > 0;
   const counts = {
@@ -438,6 +451,7 @@ function listStudents(who, url, res) {
     incomplete: active.filter(hasGap).length,
     archived: items.length - active.length,
     all: items.length,
+    withoutClass: active.filter(enrollment.withoutClass).length,
   };
   if (status !== 'ALL') items = items.filter((s) => s.status === status);
   if (incomplete) items = items.filter(hasGap);
@@ -453,6 +467,8 @@ function listStudents(who, url, res) {
       status: s.status,
       establishment: establishmentRef(s.establishmentId),
       age: ageOf(s),
+      gender: s.gender,
+      currentEnrollment: currentEnrollment(s),
       createdAt: s.createdAt,
       primaryGuardian: namesOf(primaryOf(s.familyId)),
       primaryGuardianPhone: primaryOf(s.familyId)?.phone ?? null,
@@ -523,6 +539,7 @@ function listFamilies(who, url, res) {
           id: c.id,
           ...namesOf(c),
           establishment: establishmentRef(c.establishmentId),
+          currentEnrollment: currentEnrollment(c),
         })),
       guardianGaps: guardianGaps(f),
     };
@@ -732,6 +749,15 @@ function validateGuardian(raw, prefix, errors, { requirePhone }) {
   return { ...names, relationship: raw?.relationship, phone, email };
 }
 
+/** Level and class of a registration: `undefined` = none asked, `null` = refused (answered). */
+function placeOf(res, body) {
+  if (!body.student?.enrollment) return undefined;
+  return resolveCurrent(res, body.student.establishmentId, body.student.enrollment, {
+    prefix: 'student.enrollment.',
+    confirmed: body.confirmOverCapacity === true,
+  });
+}
+
 async function registerFamily(req, res, who) {
   const body = await readJson(req);
   if (!body || typeof body !== 'object') return problem(res, 400, 'request.malformed');
@@ -766,6 +792,8 @@ async function registerFamily(req, res, who) {
       : null;
   });
   if (stop) return stop;
+  const place = placeOf(res, body);
+  if (place === null) return true;
 
   const at = now();
   S().families.set(familyId, {
@@ -790,7 +818,9 @@ async function registerFamily(req, res, who) {
     });
     record(who, 'GUARDIAN', id, familyId, 'guardian.created');
   }
-  return created(res, insertStudent(who, student, familyId));
+  const s = insertStudent(who, student, familyId);
+  if (place) enrollNow(who, s, place);
+  return created(res, s);
 }
 
 async function addStudentToFamily(req, res, who, familyId) {
@@ -803,7 +833,11 @@ async function addStudentToFamily(req, res, who, familyId) {
   if (errors.length) return invalid(res, errors);
   const stop = createStudent(who, res, student, 'student.', body.confirmDuplicate === true);
   if (stop) return stop;
-  return created(res, insertStudent(who, student, familyId));
+  const place = placeOf(res, body);
+  if (place === null) return true;
+  const s = insertStudent(who, student, familyId);
+  if (place) enrollNow(who, s, place);
+  return created(res, s);
 }
 
 async function lookup(req, res, who) {
@@ -906,7 +940,7 @@ async function studentOperation(req, res, who, url, id, action) {
     if (!lead) return problem(res, 403, 'auth.forbidden');
     const conflict = stale(res, s, Number(url.searchParams.get('version')));
     if (conflict) return conflict;
-    if (S().referenced.has(s.id)) {
+    if (S().referenced.has(s.id) || isEnrolled(s.id)) {
       record(who, 'STUDENT', s.id, null, 'student.deleted', 'denied');
       return problem(res, 409, 'student.inUse');
     }
@@ -945,6 +979,7 @@ async function studentOperation(req, res, who, url, id, action) {
       archiveReason: body.reason,
     });
     touch(s);
+    endEnrollments(who, s, body.archivedOn, 'ARCHIVED');
     record(who, 'STUDENT', s.id, null, 'student.archived');
     return send(res, 200, studentDetail(who, s));
   }
@@ -955,6 +990,7 @@ async function studentOperation(req, res, who, url, id, action) {
     if (s.status !== 'ARCHIVED') return problem(res, 409, 'student.invalidStatus');
     Object.assign(s, { status: 'ACTIVE', archivedOn: null, archiveReason: null });
     touch(s);
+    reopenEnrollment(who, s);
     record(who, 'STUDENT', s.id, null, 'student.restored');
     return send(res, 200, studentDetail(who, s));
   }
@@ -979,7 +1015,16 @@ async function studentOperation(req, res, who, url, id, action) {
     if (!est || est.tenantId !== who.tenantId || est.id === s.establishmentId)
       return invalid(res, [{ field: 'establishmentId', code: 'validation.invalid' }]);
     if (S().referenced.has(s.id)) return problem(res, 409, 'student.inUse');
+    const place =
+      body.enrollment &&
+      resolveCurrent(res, est.id, body.enrollment, {
+        prefix: 'enrollment.',
+        confirmed: body.confirmOverCapacity === true,
+      });
+    if (place === null && body.enrollment) return true;
+    endEnrollments(who, s, tunisDate(-1), 'ESTABLISHMENT_CHANGED');
     s.establishmentId = est.id;
+    if (place) enrollNow(who, s, place);
     touch(s);
     record(who, 'STUDENT', s.id, null, 'student.establishmentChanged');
     return send(res, 200, studentDetail(who, s));

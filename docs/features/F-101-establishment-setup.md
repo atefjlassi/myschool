@@ -45,7 +45,7 @@ Screens approved in `docs/design/ui-redesign/`. Contract drafted in `docs/api/op
 - **AC-3a** The dates of a new academic year are pre-filled and editable: from the establishment configured before it when there is one, otherwise from the published national calendar of that year. "Revenir aux dates habituelles" restores the national ones. A year without a published calendar gets 15 September and 30 June, with empty terms.
 - **AC-3b** National calendars are reference data (catalog, one entry per school year), added by a catalog release, never in code.
 - **AC-7a** The wizard creates the classes of all levels from one table (number and capacity per level) in one request: all or nothing.
-- **AC-8a** In Settings, unticking a level that has classes deactivates it with its classes (after a confirmation); a level without classes is removed.
+- **AC-8a** In Settings, unticking a level that has classes deactivates it with its classes (after a confirmation); a level without classes is removed. F-103 AC-17 will refuse it while the level has active pupils.
 - **AC-13** One rule for the current school year everywhere (home, wizard, settings, later enrollment): the year containing today; otherwise the next one to start; otherwise the most recent. This changes design §6.2, which preferred the previous year.
 
 ## Reference catalog (Tunisia) — accepted as below; labels can be corrected later via a new `catalogVersion`

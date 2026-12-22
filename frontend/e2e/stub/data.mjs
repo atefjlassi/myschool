@@ -2,6 +2,7 @@
 // docker/keycloak/myschool-users-0.json (same ids, names, memberships).
 import { createHash } from 'node:crypto';
 import { seedSetup } from './setup-seed.mjs';
+import { seedEnrollments } from './enrollments-seed.mjs';
 import { seedStudents } from './students-seed.mjs';
 
 export const ORG_A = '0193b1c2-7a00-7000-8000-00000000000a';
@@ -228,6 +229,8 @@ export const state = {
   setup: null,
   /** F-102: families, guardians, students, numbering, history events (students.mjs) */
   students: null,
+  /** F-103: enrollments by id (enrollments.mjs) */
+  enrollments: null,
 };
 
 export function reset() {
@@ -243,6 +246,7 @@ export function reset() {
   state.requestIds = [];
   state.setup = seedSetup();
   state.students = seedStudents();
+  state.enrollments = seedEnrollments(state.setup);
   const now = new Date();
   // Dev seed invitation (owner.b has no account), as in R__local_seed.sql.
   state.invitations.set('0193b1c2-7a00-7000-8000-0000000000e1', {

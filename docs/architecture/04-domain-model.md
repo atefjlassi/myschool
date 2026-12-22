@@ -133,6 +133,15 @@ classDiagram
         Short capacity
         boolean active
     }
+    class Enrollment {
+        «tenant»
+        LocalDate enrolledOn, endedOn
+        EnrollmentEndReason endReason
+    }
+    class EnrollmentPlacement {
+        «tenant»
+        LocalDate fromDate, toDate
+    }
     class SchoolService {
         «tenant»
         SchoolServiceType type
@@ -186,6 +195,11 @@ classDiagram
     Family "1" *-- "1..4" Guardian : exactly one primary
     Family "1" *-- "1..*" Student : siblings
     Student "0..*" --> "1" Establishment : belongs to (wide key)
+    Student "1" *-- "0..*" Enrollment : one per school year
+    Enrollment "0..*" --> "1" AcademicYear : where the year took place
+    Enrollment "1" *-- "1..*" EnrollmentPlacement : no gap, no overlap
+    EnrollmentPlacement "0..*" --> "1" OfferedLevel
+    EnrollmentPlacement "0..*" --> "0..1" SchoolClass : null = without a class
 ```
 
 **Enumerations**

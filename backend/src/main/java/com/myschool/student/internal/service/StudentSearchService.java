@@ -1,6 +1,11 @@
 package com.myschool.student.internal.service;
 
+import com.myschool.academic.AcademicStructureApi;
+import com.myschool.academic.AcademicYearRef;
+import com.myschool.academic.ClassRef;
+import com.myschool.academic.OfferedLevelRef;
 import com.myschool.api.model.DocumentGap;
+import com.myschool.api.model.EnrollmentFilter;
 import com.myschool.api.model.EstablishmentRef;
 import com.myschool.api.model.FamilyGuardianSummary;
 import com.myschool.api.model.FamilyListCounts;
@@ -68,6 +73,9 @@ public class StudentSearchService {
     private static final String INCOMPLETE_STUDENT =
             "(s.last_name_fr IS NULL OR s.last_name_ar IS NULL" + " OR s.birth_date IS NULL OR s.gender IS NULL)";
 
+    /** Matches no row: an empty {@code IN ()} is not valid SQL. */
+    private static final UUID NO_ID = new UUID(0, 0);
+
     private static final Pattern PHONE_SEPARATORS = Pattern.compile("[\\s.\\-+]");
     private static final Pattern DIGITS = Pattern.compile("^[0-9]+$");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
@@ -76,10 +84,26 @@ public class StudentSearchService {
     private final StudentAccess access;
     private final StudentViews views;
     private final StudentRules rules;
+    private final EnrollmentViews enrollmentViews;
+    private final AcademicStructureApi academic;
     private final StudentRepository studentRepository;
     private final OrganizationApi organizationApi;
     private final TenantContext tenantContext;
     private final Transactions transactions;
+
+    /**
+     * F-103 AC-18.
+     *
+     * @param academicYear year of the other criteria; null = the current year of each establishment
+     * @param catalogLevel a level of the catalog, in every establishment
+     * @param offeredLevel a level of one year, section included; its year is used
+     */
+    public record EnrollmentCriteria(
+            @Nullable UUID academicYear,
+            @Nullable UUID catalogLevel,
+            @Nullable UUID offeredLevel,
+            @Nullable UUID schoolClass,
+            @Nullable EnrollmentFilter filter) {}
 
     public StudentPage listStudents(
             @Nullable String q,
@@ -89,6 +113,7 @@ public class StudentSearchService {
             @Nullable Integer ageMin,
             @Nullable Integer ageMax,
             boolean incomplete,
+            EnrollmentCriteria enrollment,
             int page,
             int size,
             @Nullable String sort) {
@@ -131,6 +156,7 @@ public class StudentSearchService {
             if (q != null && !q.isBlank()) {
                 where.append(" AND (").append(studentSearch(q, params)).append(')');
             }
+            String withoutClass = enrollmentConditions(enrollment, where, params);
             String tab = studentTab(status == null ? StudentStatusFilter.ACTIVE : status, incomplete);
             StudentPage result = new StudentPage()
                     .content(List.of())
@@ -138,7 +164,8 @@ public class StudentSearchService {
                             .active(0L)
                             .incomplete(0L)
                             .archived(0L)
-                            .all(0L));
+                            .all(0L)
+                            .withoutClass(0L));
             long total = 0;
             if (!none) {
                 total = jdbcClient
@@ -147,6 +174,8 @@ public class StudentSearchService {
                                 + ") AS incomplete,"
                                 + " count(*) FILTER (WHERE s.status = 'ARCHIVED') AS archived,"
                                 + " count(*) AS all_students,"
+                                + " count(*) FILTER (WHERE s.status = 'ACTIVE' AND " + withoutClass
+                                + ") AS without_class,"
                                 + " count(*) FILTER (WHERE " + tab + ") AS total FROM student s" + where)
                         .params(params)
                         .query((rs, n) -> {
@@ -154,7 +183,8 @@ public class StudentSearchService {
                                     .active(rs.getLong("active"))
                                     .incomplete(rs.getLong("incomplete"))
                                     .archived(rs.getLong("archived"))
-                                    .all(rs.getLong("all_students")));
+                                    .all(rs.getLong("all_students"))
+                                    .withoutClass(rs.getLong("without_class")));
                             return rs.getLong("total");
                         })
                         .single();
@@ -175,12 +205,72 @@ public class StudentSearchService {
                         .query((rs, n) -> studentItem(rs, refs, today))
                         .list());
             }
+            var enrollments = enrollmentViews.current(
+                    result.getContent().stream().map(StudentListItem::getId).toList());
+            result.getContent().forEach(item -> item.currentEnrollment(enrollments.get(item.getId())));
             result.page(metadata(page, size, total));
             if (access.scope(StudentRoles.OWNER) instanceof EstablishmentScope.All) {
                 result.planUsage(planUsage(tenantId));
             }
             return result;
         });
+    }
+
+    /**
+     * Adds the level, class and enrollment filters to {@code where}; returns the condition "enrolled without a
+     * class" on {@code student s}. Only the student module's tables are read: the levels of a catalog level
+     * come from {@link AcademicStructureApi}.
+     */
+    private String enrollmentConditions(EnrollmentCriteria criteria, StringBuilder where, Map<String, Object> params) {
+        List<UUID> years;
+        if (criteria.academicYear() != null) {
+            years = List.of(criteria.academicYear());
+        } else if (criteria.schoolClass() != null) {
+            years = academic.findClass(criteria.schoolClass()).stream()
+                    .map(ClassRef::academicYearId)
+                    .toList();
+        } else if (criteria.offeredLevel() != null) {
+            years = academic.findOfferedLevels(List.of(criteria.offeredLevel())).stream()
+                    .map(OfferedLevelRef::academicYearId)
+                    .toList();
+        } else {
+            years = enrollmentViews.currentYears().values().stream()
+                    .map(AcademicYearRef::id)
+                    .toList();
+        }
+        params.put("years", years.isEmpty() ? List.of(NO_ID) : years);
+        if (criteria.schoolClass() != null) {
+            params.put("schoolClass", criteria.schoolClass());
+            where.append(" AND ").append(enrolled(" AND p.school_class_id = :schoolClass"));
+        }
+        if (criteria.offeredLevel() != null) {
+            params.put("offeredLevel", criteria.offeredLevel());
+            where.append(" AND ").append(enrolled(" AND p.offered_level_id = :offeredLevel"));
+        }
+        if (criteria.catalogLevel() != null) {
+            List<UUID> levels = years.stream()
+                    .flatMap(year -> academic.offeredLevels(year).stream())
+                    .filter(level -> level.catalogLevelId().equals(criteria.catalogLevel()))
+                    .map(OfferedLevelRef::id)
+                    .toList();
+            params.put("levels", levels.isEmpty() ? List.of(NO_ID) : levels);
+            where.append(" AND ").append(enrolled(" AND p.offered_level_id IN (:levels)"));
+        }
+        String withoutClass = enrolled(" AND p.school_class_id IS NULL");
+        if (criteria.filter() == EnrollmentFilter.WITHOUT_CLASS) {
+            where.append(" AND ").append(withoutClass);
+        } else if (criteria.filter() == EnrollmentFilter.NOT_ENROLLED) {
+            where.append(" AND NOT ").append(enrolled(""));
+        }
+        return withoutClass;
+    }
+
+    /** {@code condition}: constant SQL starting with AND, on the open placement {@code p} of the years. */
+    private static String enrolled(String condition) {
+        return "EXISTS (SELECT 1 FROM enrollment e JOIN enrollment_placement p ON p.tenant_id = e.tenant_id"
+                + " AND p.enrollment_id = e.id AND p.to_date IS NULL WHERE e.tenant_id = s.tenant_id"
+                + " AND e.student_id = s.id AND e.academic_year_id IN (:years) AND e.ended_on IS NULL" + condition
+                + ")";
     }
 
     public FamilyPage listFamilies(
@@ -302,6 +392,12 @@ public class StudentSearchService {
                                     .establishment(StudentProjection.establishment(
                                             rs.getObject("establishment_id", UUID.class), refs)));
                 });
+        var enrollments = enrollmentViews.current(families.stream()
+                .flatMap(family -> family.getActiveStudents().stream())
+                .map(FamilyListStudent::getId)
+                .toList());
+        families.forEach(family -> family.getActiveStudents()
+                .forEach(student -> student.currentEnrollment(enrollments.get(student.getId()))));
     }
 
     /** The tab as a condition on {@code student s}. */
@@ -409,6 +505,7 @@ public class StudentSearchService {
                 .establishment(StudentProjection.establishment(rs.getObject("establishment_id", UUID.class), refs))
                 // the birth date stays on the server (AC-19c)
                 .age(birthDate == null ? null : Period.between(birthDate, today).getYears())
+                .gender(rs.getString("gender") == null ? null : Gender.fromValue(rs.getString("gender")))
                 .createdAt(rs.getObject("created_at", OffsetDateTime.class))
                 .primaryGuardian(new com.myschool.api.model.PersonNames()
                         .lastNameFr(rs.getString("g_last_name_fr"))

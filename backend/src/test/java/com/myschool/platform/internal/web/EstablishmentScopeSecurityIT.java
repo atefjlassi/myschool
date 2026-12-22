@@ -59,6 +59,7 @@ class EstablishmentScopeSecurityIT {
                             "classes",
                             List.of(ApiCalls.newClass(UUID.randomUUID().toString(), "Z1")))),
             Map.entry("updateSchoolClass", Map.of("version", 0)),
+            Map.entry("addStudentsToClass", Map.of("studentIds", List.of(UUID.randomUUID()))),
             Map.entry("createSchoolService", Map.of("type", "CLUB", "nameFr", "Club Z")),
             Map.entry("updateSchoolService", Map.of("version", 0)),
             // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
@@ -85,10 +86,10 @@ class EstablishmentScopeSecurityIT {
                 .filter(operation -> operation.roles().equals(List.of("OWNER")));
     }
 
-    // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7
+    // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7 and the 2 of F-103
     @Test
-    void contract_flaggedOperations_twenty() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(20);
+    void contract_flaggedOperations_twentyTwo() {
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(22);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",
@@ -139,12 +140,18 @@ class EstablishmentScopeSecurityIT {
                 .isLessThan(500);
     }
 
-    // AC-10: roles outside x-roles (TEACHER of A, SECRETARY of B) -> 403
+    // AC-10: roles outside x-roles (TEACHER of A, SECRETARY of B) -> 403; SECRETARY of B where allowed -> 404
     @ParameterizedTest(name = "{0}")
     @MethodSource("scopedOperations")
     void scopedOperation_otherRoles_403(Operation operation) {
         for (Object[] user : List.of(new Object[] {TEACHER_A, ORG_A}, new Object[] {SECRETARY_B, ORG_B})) {
-            assertProblem(call(operation, (TestUser) user[0], (UUID) user[1]), HttpStatus.FORBIDDEN, "auth.forbidden");
+            MvcTestResult result = call(operation, (TestUser) user[0], (UUID) user[1]);
+            if (user[0] == SECRETARY_B && operation.roles().contains("SECRETARY")) {
+                // F-103: a role that passes, in another tenant: the establishment does not exist there
+                assertProblem(result, HttpStatus.NOT_FOUND, "establishment.notFound");
+            } else {
+                assertProblem(result, HttpStatus.FORBIDDEN, "auth.forbidden");
+            }
         }
     }
 

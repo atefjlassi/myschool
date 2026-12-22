@@ -1,5 +1,9 @@
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
+import { cancelEnrollment, changeClass, enrollStudent } from '@/features/enrollment/actions';
+import { EnrollmentsCard } from '@/features/enrollment/components/EnrollmentsCard';
+import { listEnrollments } from '@/features/enrollment/data';
+import type { EnrollmentList } from '@/features/enrollment/types';
 import {
   archiveStudent,
   changeStudentEstablishment,
@@ -12,7 +16,7 @@ import { HistoryTable } from '@/features/students/components/HistoryTable';
 import { pageHref } from '@/features/students/components/ListPager';
 import { StudentDetailView } from '@/features/students/components/StudentDetailView';
 import { getStudent, listStudentHistory, requireStudentsAccess } from '@/features/students/data';
-import { establishmentName, familyLastName } from '@/features/students/names';
+import { displayName, establishmentName, familyLastName } from '@/features/students/names';
 import type { HistoryEventPage, StudentDetail } from '@/features/students/types';
 import { todayInTunis } from '@/lib/dates';
 
@@ -46,6 +50,15 @@ export default async function StudentPage({
     }
   }
 
+  let enrollments: EnrollmentList | null = null;
+  if (tab === 'file') {
+    try {
+      enrollments = await listEnrollments(access.session, student.id);
+    } catch (e) {
+      unstable_rethrow(e);
+    }
+  }
+
   return (
     <StudentDetailView
       tenantId={access.tenantId}
@@ -67,6 +80,18 @@ export default async function StudentPage({
           <HistoryTable
             data={history}
             hrefFor={(n) => pageHref(`/students/${student.id}`, { tab: 'history' }, n)}
+          />
+        ) : undefined
+      }
+      enrollments={
+        tab === 'file' ? (
+          <EnrollmentsCard
+            tenantId={access.tenantId}
+            student={{ id: student.id, name: displayName(student, uiLocale, 'natural').text }}
+            establishmentId={student.establishment.id}
+            today={todayInTunis()}
+            enrollments={enrollments}
+            actions={{ enroll: enrollStudent, change: changeClass, cancel: cancelEnrollment }}
           />
         ) : undefined
       }
@@ -106,6 +131,12 @@ function doneMessage(
     }
     case 'estChanged':
       return t('detail.estChanged');
+    case 'enrolled':
+      return t('detail.enrolled');
+    case 'classChanged':
+      return t('detail.classChanged');
+    case 'enrollmentCancelled':
+      return t('detail.enrollmentCancelled');
     default:
       return null;
   }
