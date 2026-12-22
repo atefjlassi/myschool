@@ -5,8 +5,16 @@ export type MembershipRole = components['schemas']['MembershipRole'];
 /** Platform console entry (F-004): French-only internal tool, hence a fixed `/fr` path. */
 export const PLATFORM_CONSOLE_PATH = '/fr/platform/organizations';
 
-export type NavKey =
-  'home' | 'students' | 'families' | 'classes' | 'payments' | 'grades' | 'attendance' | 'settings';
+export type NavKey = 'home' | 'students' | 'families' | 'settings';
+export type NavChildKey = 'settingsOrganization' | 'settingsEstablishments' | 'settingsMatricules';
+
+/** Page of a submenu. */
+export type NavChild = {
+  key: NavChildKey;
+  href: string;
+  testId: string;
+  roles: readonly MembershipRole[];
+};
 
 export type NavItem = {
   key: NavKey;
@@ -14,51 +22,54 @@ export type NavItem = {
   href: string;
   /** Roles that see the item; `'all'` = every signed-in user. */
   roles: readonly MembershipRole[] | 'all';
-  /** Placeholder for a feature that is not built yet (rendered disabled). */
-  placeholder?: boolean;
+  /** Submenu; `navItemsFor` leaves it out when the user would see fewer than two pages. */
+  children?: readonly NavChild[];
 };
 
 /**
- * Sidebar navigation (AC-21). Hiding an item is cosmetic: each page and the backend check roles.
- * Placeholders announce the R1 modules; their routes arrive with their features.
+ * Sidebar navigation (AC-21, docs/design/ui-redesign). Hiding an item is cosmetic: each page and
+ * the backend check roles. Only built features are listed; an item arrives with its feature.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'home', href: '/', roles: 'all' },
   // F-102 (design §2, Q1): Élèves, then Familles right below it; ACCOUNTANT reads both.
   { key: 'students', href: '/students', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   { key: 'families', href: '/families', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
-  {
-    key: 'classes',
-    href: '/classes',
-    roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'TEACHER'],
-    placeholder: true,
-  },
-  {
-    key: 'payments',
-    href: '/payments',
-    roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'PARENT'],
-    placeholder: true,
-  },
-  {
-    key: 'grades',
-    href: '/grades',
-    roles: ['OWNER', 'DIRECTOR', 'TEACHER', 'PARENT', 'STUDENT'],
-    placeholder: true,
-  },
-  {
-    key: 'attendance',
-    href: '/attendance',
-    roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'TEACHER', 'PARENT'],
-    placeholder: true,
-  },
   // F-101 (design §8.1): Settings for the owner and directors (AC-9/AC-10).
-  { key: 'settings', href: '/settings', roles: ['OWNER', 'DIRECTOR'] },
+  {
+    key: 'settings',
+    href: '/settings',
+    roles: ['OWNER', 'DIRECTOR'],
+    children: [
+      {
+        key: 'settingsOrganization',
+        href: '/settings/organization',
+        testId: 'nav-settings-organization',
+        roles: ['OWNER'],
+      },
+      {
+        key: 'settingsEstablishments',
+        href: '/settings/establishments',
+        testId: 'nav-settings-establishments',
+        roles: ['OWNER', 'DIRECTOR'],
+      },
+      {
+        key: 'settingsMatricules',
+        href: '/settings/matricules',
+        testId: 'nav-settings-matricules',
+        roles: ['OWNER'],
+      },
+    ],
+  },
 ];
 
 export function navItemsFor(roles: readonly MembershipRole[]): NavItem[] {
-  return NAV_ITEMS.filter(
-    (item) => item.roles === 'all' || item.roles.some((role) => roles.includes(role)),
-  );
+  const allowed = (entry: { roles: readonly MembershipRole[] | 'all' }) =>
+    entry.roles === 'all' || entry.roles.some((role) => roles.includes(role));
+  return NAV_ITEMS.filter(allowed).map(({ children, ...item }) => {
+    const visible = children?.filter(allowed) ?? [];
+    return visible.length >= 2 ? { ...item, children: visible } : item;
+  });
 }
 
 /**

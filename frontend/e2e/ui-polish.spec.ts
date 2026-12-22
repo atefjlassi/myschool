@@ -22,7 +22,10 @@ test('sidebar: the section of the current page has aria-current (records include
   await expect(sidebar.getByTestId('nav-students')).not.toHaveAttribute('aria-current', 'page');
 
   await page.goto('/fr/settings/matricules');
-  await expect(sidebar.getByTestId('nav-settings')).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar.getByTestId('nav-settings-matricules')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 });
 
 test('registration: "* champ obligatoire" legend, the main guardian phone is required', async ({

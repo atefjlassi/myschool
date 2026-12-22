@@ -3,6 +3,7 @@
 import { MenuIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { BrandMark } from './BrandMark';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { NavList } from './NavList';
@@ -18,7 +19,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
         render={
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-lg"
             className="md:hidden"
             aria-label={t('shell.openNavigation')}
             data-testid="mobile-nav-trigger"
@@ -34,9 +35,11 @@ export function MobileNav({ items }: { items: NavItem[] }) {
         data-testid="mobile-nav"
       >
         <SheetHeader>
-          <SheetTitle>{t('common.appName')}</SheetTitle>
+          <SheetTitle>
+            <BrandMark />
+          </SheetTitle>
         </SheetHeader>
-        <nav aria-label={t('shell.navigation')} className="px-3">
+        <nav aria-label={t('shell.navigation')}>
           <NavList items={items} onNavigate={() => setOpen(false)} />
         </nav>
       </SheetContent>

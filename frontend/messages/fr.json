@@ -14,12 +14,13 @@
     "navigation": "Navigation principale",
     "openNavigation": "Ouvrir le menu",
     "closeNavigation": "Fermer le menu",
+    "collapseNavigation": "Réduire le menu",
+    "expandNavigation": "Agrandir le menu",
     "userMenu": "Menu utilisateur",
     "logout": "Se déconnecter",
     "language": "Langue",
     "noOrganization": "Aucune organisation",
     "platformAdmin": "Administrateur de la plateforme",
-    "soon": "Bientôt",
     "tenantSwitcher": {
       "label": "Changer d'organisation",
       "current": "Organisation active",
@@ -28,14 +29,13 @@
     "platformConsole": "Console plateforme"
   },
   "nav": {
-    "home": "Accueil",
+    "home": "Tableau de bord",
     "students": "Élèves",
     "families": "Familles",
-    "classes": "Classes",
-    "payments": "Paiements",
-    "grades": "Notes",
-    "attendance": "Absences",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "settingsOrganization": "Organisation",
+    "settingsEstablishments": "Établissements",
+    "settingsMatricules": "Matricules"
   },
   "roles": {
     "OWNER": "Promoteur",
@@ -546,11 +546,6 @@
   },
   "settings": {
     "title": "Paramètres",
-    "tabs": {
-      "organization": "Organisation",
-      "establishments": "Établissements",
-      "matricules": "Matricules"
-    },
     "establishmentTabs": "Paramètres de l'établissement",
     "overview": "Aperçu",
     "academicYears": "Années scolaires",

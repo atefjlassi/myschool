@@ -39,6 +39,10 @@ describe('AppHeader (AC-21)', () => {
     const form = container.querySelector('form[action="/auth/logout"]');
     expect(form).toHaveAttribute('method', 'post');
 
+    // Name and role are readable without opening the menu; the app name is in the sidebar.
+    expect(screen.getByTestId('user-menu')).toHaveTextContent('Sami TrabelsiPromoteur');
+    expect(screen.queryByText('MySchool')).not.toBeInTheDocument();
+
     await user.click(screen.getByTestId('user-menu'));
     expect(await screen.findByTestId('user-menu-name')).toHaveTextContent('Sami Trabelsi');
     expect(screen.getByTestId('user-menu-roles')).toHaveTextContent('Promoteur');

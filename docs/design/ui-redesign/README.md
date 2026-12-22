@@ -1,0 +1,65 @@
+# UI redesign of the existing screens
+
+- **Status:** design approved screen by screen by the product owner, 2026-12-22. Step 1 (shell) built on branch `chore/ui-shell-redesign`; the rest is not built.
+- **Screens:** open [`index.html`](index.html) in a browser (62 screens: desktop, Arabic, phone, other states). They load Outfit and Noto Sans Arabic from Google Fonts; everything else is self-contained.
+- **Editable canvas (private to the owner):** https://claude.ai/artifact/GesGowdW8BeZ5rQ4XRo8Nw. If the two differ, export again; the canvas also holds "today" versions and the rejected sidebars A and B.
+- **Related:** F-109 (Excel import) has its own design in [`../F-109-excel-import/`](../F-109-excel-import/README.md) and uses the same shell.
+- **Builds on:** ADR-0004 (FR/AR, RTL), ADR-0012 (TailAdmin tokens, Base UI). Tokens are unchanged.
+- Names, phones and figures are invented sample data.
+
+## 1. Decisions
+
+| Area | Decided |
+|---|---|
+| Sidebar | Version C: logo on top, icon on every item, collapsible submenus, solid active item, round collapse handle, icon-only collapsed state. Transport and Cantine share the submenu "Services". No Cours, Pré-inscription, Demandes des parents or Messagerie. |
+| Menu content | No Comptabilité until a feature needs it. Items of features that are not built are hidden. Élèves and Familles are at the top level, not under "Utilisateurs" (the mockups still show the full menu). |
+| Top bar | School name, language switch, user name with role. No notification bell (no notifications exist). The logo moves to the sidebar. |
+| Home | Nouvelle inscription, student search, four figures (active students, families, classes, incomplete files), latest registrations, "À compléter". |
+| Home during setup | **The owner may leave the wizard and finish later.** Home shows a "Reprendre la configuration" card with the progress and the next step. This replaces the forced redirect of F-101 AC-1 (`shouldRedirectToSetup`). |
+| Student list | Tabs with counts (Actifs, À compléter, Archivés, Tous); filters Établissement, Niveau, Classe, Âge, Sexe with removable chips; Classe and Âge columns; the label says what is missing instead of "Incomplet"; Excel import next to Nouvelle inscription. |
+| Student page | Class, age, matricule, establishment under the name; family first with call buttons; FR/AR names side by side; tabs Fiche and Historique. |
+| Registration | Three numbered steps on one page: main guardian (phone first), student, address. Message when the number is free. Summary beside the form with what is missing and the save button. Optional class. |
+| Families | List names each child with their class, call button, tabs (Avec élèves actifs, À compléter, Sans élève actif), search by guardian or child. Family page: one "…" menu per guardian, a card per child. |
+| Settings | Organisation, Établissements and Matricules are sidebar sub-items; one row of tabs inside an establishment; classes grouped by level. |
+| Setup wizard | Steps replace the menu and are grouped by establishment, with a progress bar. All levels' classes in one table. Services as tick boxes. |
+| School-year dates | **Filled in with the usual Tunisian dates, always editable.** The next establishment starts from the dates of the first one. |
+
+## 2. What each part needs
+
+| Need | For |
+|---|---|
+| **F-103 (enrollment)**, still `idea` | Every class shown for a student: list columns and filters (Niveau, Classe), student page, siblings, family children, registration field, students per class in settings |
+| API: counts by status, filters by age and gender, filter on missing information | Student list, home |
+| API: home figures, latest registrations, incomplete files | Home |
+| API: children in the family list, search by child, counts by tab, filter on missing names | Family list |
+| API: classes created for several levels in one call (today: per level) — to be checked by the architect | Wizard, step Classes |
+| Default school-year dates kept as **configurable reference data**, not in code. The dates in the mockup (15/09 – 30/06 and the three terms) are examples: **[VERIFY]** against the official calendar | Wizard, Settings |
+| F-109 (import), F-107 (staff invitations) | Import button, wizard's last step |
+
+API changes start in `docs/api/openapi.yaml`.
+
+## 3. Open questions
+
+| # | Question | Recommendation |
+|---|---|---|
+| 4 | Same home for every role? | Directors and secretaries see their own establishment; no Nouvelle inscription for accountants |
+| 5 | Age groups (under 6, 6–11, 12–14, 15–18, 19+)? | Keep |
+| 6 | Show the guardian's name next to the phone in the student list? | Yes |
+| 7 | Can an archived student be deleted directly? | No, restore first |
+| 8 | Is the first guardian entered always the main one? | Yes, changeable on the family page |
+| 9 | Fill the student's last name from the guardian's? | Yes, editable |
+| 10 | "Administration → Classes" and "Paramètres → Classes": who does what? | Administration for daily work, Paramètres to create classes |
+| 11 | Payments, marks, absences and the family balance: where? | Tabs on the student page; balance at the top of the family page |
+
+Arabic to confirm by a native speaker **[VERIFY]**: the sidebar labels (لوحة القيادة، المتخلدات، الإطارات…) and all new texts. The glossary still lists two terms for a new registration (ترسيم جديد / تسجيل جديد); the screens use the app's current one, تسجيل جديد.
+
+## 4. Build order (proposal)
+
+Each step is one branch and one PR.
+
+1. **Shell:** sidebar C and top bar. Everything else sits inside them. Frontend only. **Built.** The Settings tabs moved into the sidebar submenu with it; a director has one Settings page, so a plain link.
+2. **Student page, family page, registration** without the class. Mostly frontend.
+3. **Student and family lists, home:** need the new API filters and counts.
+4. **Settings and wizard**, with leaving the wizard and default dates.
+5. **F-103** (spec first), then add the class everywhere listed in §2.
+6. **F-109** Excel import, which depends on F-103.

@@ -9,7 +9,7 @@ test.beforeEach(async () => {
 
 test('AC-27: the owner sets a prefix; the next registration uses it', async ({ page }) => {
   await login(page, OWNER, '/fr/settings/organization');
-  await page.getByTestId('settings-tab-matricules').click();
+  await page.getByTestId('nav-settings-matricules').click();
   await expect(page).toHaveURL('/fr/settings/matricules');
   await expect(page.getByTestId('mat-next')).toHaveText('00015');
   await page.getByTestId('mat-prefix').fill('ol/');
@@ -35,10 +35,12 @@ test('AC-27: the owner sets a prefix; the next registration uses it', async ({ p
   await expect(page.getByTestId('done-status')).toContainText('OL-000015');
 });
 
-test('Q8: a director has no Matricules tab and the URL is forbidden', async ({ page }) => {
+test('Q8: a director has no Matricules page in the menu and the URL is forbidden', async ({
+  page,
+}) => {
   await login(page, DIRECTOR_E1, '/fr/settings/establishments');
-  await expect(page.getByTestId('settings-tab-establishments')).toBeVisible();
-  await expect(page.getByTestId('settings-tab-matricules')).toHaveCount(0);
+  await expect(page.getByTestId('nav-settings')).toBeVisible();
+  await expect(page.getByTestId('nav-settings-matricules')).toHaveCount(0);
   await page.goto('/fr/settings/matricules');
   await expect(page).toHaveURL('/fr/forbidden');
 });

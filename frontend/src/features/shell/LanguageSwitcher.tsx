@@ -38,13 +38,13 @@ export function LanguageSwitcher() {
     <div className="flex items-center gap-2">
       <Button
         variant="ghost"
-        size="sm"
+        className="h-11 px-2.5"
         onClick={switchLanguage}
         disabled={pending}
         aria-label={`${t('shell.language')}: ${t(`languages.${target}`)}`}
         data-testid="language-switcher"
       >
-        <LanguagesIcon />
+        <LanguagesIcon className="hidden sm:block" />
         <span lang={target}>{t(`languages.${target}`)}</span>
       </Button>
       {errorCode && (
