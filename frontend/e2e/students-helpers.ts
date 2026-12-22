@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** F-102 stub users and seed (e2e/stub/data.mjs, e2e/stub/students-seed.mjs). */
 export const OWNER = 'owner.a@myschool.local';
@@ -62,10 +62,11 @@ export async function studentIdOf(page: Page): Promise<string> {
 }
 
 /** Opens a dialog with its button; a click that lands before hydration does nothing: retry. */
-export async function openDialog(page: Page, button: string, content: string) {
+export async function openDialog(page: Page, button: string | Locator, content: string) {
   const target = page.getByTestId(content);
+  const opener = typeof button === 'string' ? page.getByTestId(button) : button;
   await expect(async () => {
-    if (!(await target.isVisible())) await page.getByTestId(button).click({ timeout: 1_000 });
+    if (!(await target.isVisible())) await opener.click({ timeout: 1_000 });
     await expect(target).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
 }

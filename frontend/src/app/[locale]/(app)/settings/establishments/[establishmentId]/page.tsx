@@ -29,12 +29,11 @@ export default async function EstablishmentOverviewPage({
     <>
       <EstablishmentsManager
         tenantId={ctx.access.tenantId}
-        mode="settings"
+        view="detail"
         establishments={[ctx.establishment]}
         cycles={catalog.cycles}
         organization={{ legalNameFr: profile.legalNameFr, legalNameAr: profile.legalNameAr }}
         canManage={ctx.access.isOwner}
-        allowCreate={false}
         actions={{
           create: createEstablishments,
           update: updateEstablishment,
@@ -43,9 +42,9 @@ export default async function EstablishmentOverviewPage({
         }}
       />
       <section className="flex flex-col gap-2" data-testid="establishment-checklist">
-        <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">
+        <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
           {t('done.checklist')}
-        </h3>
+        </h2>
         <ul className="flex flex-col gap-1">
           {ESTABLISHMENT_STEPS.map((step) => {
             const done = completedAt(ctx.progress, { step, establishmentId }) !== null;

@@ -4,12 +4,14 @@ import { useTranslations } from 'next-intl';
 export type HeaderData = {
   organizationNameFr: string;
   organizationNameAr?: string | null;
-  nameFr: string;
+  /** The establishment; left out for the organization alone. */
+  nameFr?: string;
   nameAr?: string | null;
   addressFr?: string | null;
   addressAr?: string | null;
   phone?: string | null;
   authorizationNumber?: string | null;
+  taxId?: string | null;
 };
 
 /**
@@ -39,12 +41,13 @@ export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
           className="flex flex-col gap-0.5 text-start text-sm"
         >
           <strong className="text-gray-800 dark:text-white/90">{data.organizationNameFr}</strong>
-          <span>{data.nameFr || '—'}</span>
+          {data.nameFr !== undefined && <span>{data.nameFr || '—'}</span>}
           {data.addressFr && <span className="text-gray-500">{data.addressFr}</span>}
           {data.phone && <span className="text-gray-500 tabular-nums">{data.phone}</span>}
           {data.authorizationNumber && (
             <span className="text-xs text-gray-500">{data.authorizationNumber}</span>
           )}
+          {data.taxId && <span className="text-xs text-gray-500">MF {data.taxId}</span>}
         </div>
         <div
           aria-hidden
@@ -61,7 +64,7 @@ export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
           <strong className="text-gray-800 dark:text-white/90">
             {data.organizationNameAr || missing}
           </strong>
-          <span>{data.nameAr || missing}</span>
+          {data.nameFr !== undefined && <span>{data.nameAr || missing}</span>}
           {data.addressAr && <span className="text-gray-500">{data.addressAr}</span>}
           {data.phone && (
             <span dir="ltr" className="text-gray-500 tabular-nums">

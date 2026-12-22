@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login, stub } from './helpers';
+import { openDialog } from './students-helpers';
 import { DIRECTOR_A1, EST_A1, EST_A2 } from './setup-helpers';
 
 // F-101 Settings (AC-8, AC-9, AC-10) on the stub: Les Oliviers is fully set up (local seed).
@@ -22,16 +23,17 @@ test('AC-9: owner renames a class; a duplicate name is refused (AC-7)', async ({
   await page.getByTestId('est-tab-classes').click();
 
   const row = page.locator('[data-testid="class-row"][data-name="1B1"]');
-  await row.getByTestId('class-name').fill('1B2');
-  await row.getByTestId('class-save').click();
-  await expect(page.getByTestId('class-name-error')).toHaveText('Ce nom est déjà utilisé.');
-  await row.getByTestId('class-name').fill('1B-A');
-  await row.getByTestId('class-save').click();
+  await openDialog(page, row.getByTestId('class-edit'), 'edit-class-dialog');
+  await page.locator('#class-name').fill('1B2');
+  await page.getByTestId('class-save').click();
+  await expect(page.locator('#class-name-error')).toHaveText('Ce nom est déjà utilisé.');
+  await page.locator('#class-name').fill('1B-A');
+  await page.getByTestId('class-save').click();
   await expect(page.getByTestId('class-table-saved')).toBeVisible();
   await expect(page.locator('[data-testid="class-row"][data-name="1B-A"]')).toBeVisible();
 });
 
-test('AC-8: removing a level that has classes offers to deactivate it instead', async ({
+test('AC-8a: unticking a level that has classes deactivates both, ticking it brings it back', async ({
   page,
 }) => {
   await login(page, 'owner.a@myschool.local');
@@ -41,34 +43,66 @@ test('AC-8: removing a level that has classes offers to deactivate it instead', 
   const dialog = page.getByTestId('in-use-dialog');
   await expect(dialog).toContainText('9ème année de base');
   await dialog.getByTestId('in-use-deactivate').click();
-  await expect(dialog).toBeHidden();
-  const row = page.locator('[data-testid="offered-level-row"][data-code="9B"]');
-  await expect(row.getByTestId('badge-inactive')).toBeVisible();
-  // Its classes were deactivated with it.
+  await expect(page.getByTestId('levels-saved')).toBeVisible();
+  const level = page.getByTestId('level-PREPARATORY_9');
+  await expect(level.getByTestId('badge-inactive')).toBeVisible();
+  await expect(page.getByTestId('level-check-PREPARATORY_9')).not.toBeChecked();
+
+  // Its classes were deactivated with it, and cannot be reactivated alone.
   await page.getByTestId('est-tab-classes').click();
-  await expect(
-    page.locator('[data-testid="class-row"][data-name="9B1"]').getByTestId('badge-inactive'),
-  ).toBeVisible();
-  // A class cannot be reactivated while its level is deactivated.
   const class9B1 = page.locator('[data-testid="class-row"][data-name="9B1"]');
-  await class9B1.getByTestId('class-toggle').click();
-  await expect(class9B1.getByTestId('class-active-error')).toHaveText(
+  await expect(class9B1.getByTestId('badge-inactive')).toBeVisible();
+  await openDialog(page, class9B1.getByTestId('class-edit'), 'edit-class-dialog');
+  await page.getByTestId('class-toggle').click();
+  await expect(page.getByTestId('class-active-error')).toHaveText(
     "Ce niveau n'est pas ouvert cette année.",
   );
+  await page.keyboard.press('Escape');
 
-  // Saving the selection keeps the level deactivated; "Réactiver" (PATCH) brings it back.
   await page.getByTestId('est-tab-levels').click();
-  await expect(page.getByTestId('level-check-PREPARATORY_9')).toBeChecked();
+  await page.getByTestId('level-check-PREPARATORY_9').check();
   await page.getByTestId('settings-save').click();
   await expect(page.getByTestId('levels-saved')).toBeVisible();
-  await expect(page.getByTestId('level-PREPARATORY_9').getByTestId('badge-inactive')).toBeVisible();
-  await page.getByTestId('reactivate-9B').click();
-  await expect(page.getByTestId('level-PREPARATORY_9').getByTestId('badge-inactive')).toHaveCount(
-    0,
-  );
-  await expect(
-    page.locator('[data-testid="offered-level-row"][data-code="9B"]').getByTestId('badge-active'),
-  ).toBeVisible();
+  await expect(level.getByTestId('badge-inactive')).toHaveCount(0);
+});
+
+test('AC-7: several classes are created from Settings; the year stays chosen across tabs', async ({
+  page,
+}) => {
+  await login(page, 'owner.a@myschool.local');
+  await page.goto(`/fr/settings/establishments/${EST_A1}/classes`);
+  await openDialog(page, page.getByTestId('classes-create-many'), 'create-classes-dialog');
+  await page.locator('#create-count').fill('2');
+  await expect(page.getByTestId('create-preview')).toContainText('2 classes à créer');
+  await page.getByTestId('create-classes-submit').click();
+  await expect(page.getByTestId('create-classes-dialog')).toBeHidden();
+  await expect(page.getByTestId('class-table-saved')).toBeVisible();
+
+  // A year without a published calendar: 15/09 and 30/06, terms to type.
+  await page.getByTestId('est-tab-academic-years').click();
+  await page.getByTestId('year-new').click();
+  await expect(page.locator('#year-label')).toHaveValue('2027-2028');
+  await expect(page.locator('#year-startDate')).toHaveValue('2027-09-15');
+  await expect(page.locator('#term-0-startDate')).toHaveValue('');
+});
+
+test('an establishment added after the setup shows what is left and is completed on its own', async ({
+  page,
+}) => {
+  await login(page, 'owner.a@myschool.local');
+  await page.goto('/fr/settings/establishments');
+  await expect(page.getByTestId('establishment-ready')).toHaveCount(1); // the Lycée is not set up
+  await openDialog(page, page.getByTestId('establishment-add'), 'establishment-dialog');
+  await page.locator('#est-nameFr').fill('École Nouvelle');
+  await page.getByTestId('cycle-PRIMARY').check();
+  await page.getByTestId('establishment-submit').click();
+  const card = page.getByTestId('establishment-card').filter({ hasText: 'École Nouvelle' });
+  await expect(card.getByTestId('establishment-missing')).toContainText('4 étapes à terminer');
+  await card.getByTestId('establishment-finish').click();
+  await expect(page).toHaveURL(/\/setup\/[0-9a-f-]{36}\/academic-year$/);
+  await expect(page.getByTestId('year-note')).toBeVisible(); // dates of another establishment
+  await page.getByTestId('wizard-next').click();
+  await expect(page).toHaveURL(/\/setup\/[0-9a-f-]{36}\/levels$/);
 });
 
 test('AC-10: a DIRECTOR sees only their establishment, no organization page, no wizard redirect', async ({
@@ -102,11 +136,12 @@ test('AC-10: a DIRECTOR sees only their establishment, no organization page, no 
     'data-state',
     'completed',
   );
-  await expect(page.getByTestId('setup-finish')).toHaveCount(0);
+  await expect(page.getByTestId('wizard-next')).toHaveCount(0);
 
   // Their own establishment's data is editable (steps 3–6).
   await page.goto(`/fr/settings/establishments/${EST_A1}/services`);
-  await page.getByTestId('suggestion-DAYCARE').click();
-  await page.getByTestId('settings-save').click();
+  await openDialog(page, page.getByTestId('service-add'), 'service-dialog');
+  await page.getByTestId('service-type').selectOption('DAYCARE');
+  await page.getByTestId('service-save').click();
   await expect(page.locator('[data-testid="service-item"][data-type="DAYCARE"]')).toBeVisible();
 });

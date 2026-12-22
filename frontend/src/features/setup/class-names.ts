@@ -1,5 +1,7 @@
 /** Class naming (AC-7, design §8.4): pattern tokens `{code}`, `{n}` (1, 2…) and `{letter}` (A, B…). */
 export const DEFAULT_CLASS_PATTERN = '{code}{n}';
+/** Proposed ways of naming: 7B1, 7B2… or 7BA, 7BB… */
+export const CLASS_PATTERNS = [DEFAULT_CLASS_PATTERN, '{code}{letter}'] as const;
 export const MAX_CLASS_NAME_LENGTH = 30;
 export const MAX_CLASSES_PER_LEVEL = 30;
 

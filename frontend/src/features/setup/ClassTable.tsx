@@ -1,9 +1,21 @@
 'use client';
 
+import { PencilIcon, PlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
+import { FieldErrorText, FieldText } from '@/components/FieldText';
+import { FormFeedback } from '@/components/FormFeedback';
+import { InUseDialog } from '@/components/InUseDialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -12,20 +24,24 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { deleteClass, updateClass } from './actions';
+import type { createClasses, deleteClass, updateClass } from './actions';
 import { ActiveBadge } from './ActiveBadge';
 import { label } from './catalog-label';
-import { FieldErrorText } from '@/components/FieldText';
-import { FormFeedback } from '@/components/FormFeedback';
-import { InUseDialog } from '@/components/InUseDialog';
+import {
+  CLASS_PATTERNS,
+  DEFAULT_CLASS_PATTERN,
+  generateClassNames,
+  MAX_CLASSES_PER_LEVEL,
+} from './class-names';
 import type { OfferedLevel, SchoolClass } from './types';
 import { useSetupAction } from './use-setup-action';
 
-type Row = { name: string; capacity: string };
+/** The create dialog: `single` adds one named class to a level, otherwise several at once. */
+type Creating = { levelId: string; single: boolean };
 
 /**
- * Saved classes (AC-7/AC-8, design §8.4): rename, capacity, activate/deactivate and delete in
- * place (`PATCH`/`DELETE` with `version`); a class in use is deactivated instead.
+ * Settings "Classes" (AC-7, AC-8, AC-9): the classes grouped by level. Name, places, status and
+ * deletion are in one dialog per class; a class in use is deactivated instead of deleted.
  */
 export function ClassTable({
   tenantId,
@@ -40,171 +56,435 @@ export function ClassTable({
   academicYearId: string;
   levels: OfferedLevel[];
   classes: SchoolClass[];
-  actions: { update: typeof updateClass; remove: typeof deleteClass };
+  actions: {
+    create: typeof createClasses;
+    update: typeof updateClass;
+    remove: typeof deleteClass;
+  };
 }) {
   const t = useTranslations('setup');
   const locale = useLocale();
-  const [edits, setEdits] = useState<Record<string, Row>>({});
-  const [errorRow, setErrorRow] = useState<string | null>(null);
-  const [inUse, setInUse] = useState<SchoolClass | null>(null);
-  const action = useSetupAction();
+  const [creating, setCreating] = useState<Creating | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const ref = { tenantId, establishmentId, academicYearId };
-
-  const rowOf = (c: SchoolClass): Row =>
-    edits[c.id] ?? { name: c.name, capacity: c.capacity == null ? '' : String(c.capacity) };
-  const dirty = (c: SchoolClass) => {
-    const r = rowOf(c);
-    return r.name !== c.name || r.capacity !== (c.capacity == null ? '' : String(c.capacity));
+  const active = levels.filter((l) => l.active);
+  const groups = levels
+    .map((level) => ({ level, items: classes.filter((c) => c.offeredLevelId === level.id) }))
+    .filter((g) => g.level.active || g.items.length > 0);
+  const editing = classes.find((c) => c.id === editingId) ?? null;
+  const done = () => {
+    setCreating(null);
+    setEditingId(null);
+    setSaved(true);
   };
-  const edit = (c: SchoolClass, field: keyof Row, value: string) =>
-    setEdits((e) => ({ ...e, [c.id]: { ...rowOf(c), [field]: value } }));
-  const levelLabel = (id: string) => {
-    const level = levels.find((l) => l.id === id);
-    return level ? label(level, locale) : '';
-  };
-  const done = (id: string) => () =>
-    setEdits((e) => {
-      const next = { ...e };
-      delete next[id];
-      return next;
-    });
 
-  function save(c: SchoolClass) {
-    const r = rowOf(c);
-    setErrorRow(c.id);
-    action.run(
-      () =>
-        actions.update({
-          ...ref,
-          schoolClassId: c.id,
-          patch: { version: c.version, name: r.name, capacity: r.capacity },
-        }),
-      { onSuccess: done(c.id) },
-    );
-  }
-
-  function setActive(c: SchoolClass, active: boolean) {
-    setInUse(null);
-    setErrorRow(c.id);
-    action.run(() =>
-      actions.update({ ...ref, schoolClassId: c.id, patch: { version: c.version, active } }),
-    );
-  }
-
-  function remove(c: SchoolClass) {
-    setErrorRow(c.id);
-    action.run(() => actions.remove({ ...ref, schoolClassId: c.id, version: c.version }), {
-      onFailure: (f) => {
-        if (f.code === 'class.inUse') setInUse(c);
-      },
-    });
-  }
-
-  const err = (c: SchoolClass, field: string) =>
-    errorRow === c.id ? action.failure?.fieldErrors?.[field] : undefined;
-
-  if (classes.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3" data-testid="class-table">
-      <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-        {t('classes.existingTitle', { count: classes.length })}
-      </h2>
-      <FormFeedback
-        failure={action.failure?.code === 'class.inUse' ? null : action.failure}
-        saved={action.saved}
-        testId="class-table"
-      />
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('classes.level')}</TableHead>
-            <TableHead>{t('classes.name')}</TableHead>
-            <TableHead>{t('classes.capacity')}</TableHead>
-            <TableHead>{t('common.status')}</TableHead>
-            <TableHead>
-              <span className="sr-only">{t('common.actions')}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {classes.map((c) => {
-            const r = rowOf(c);
-            return (
-              <TableRow key={c.id} data-testid="class-row" data-name={c.name}>
-                <TableCell className="text-gray-500">{levelLabel(c.offeredLevelId)}</TableCell>
-                <TableCell className="min-w-36">
-                  <Input
-                    aria-label={t('classes.name')}
-                    value={r.name}
-                    onChange={(e) => edit(c, 'name', e.target.value)}
-                    maxLength={30}
-                    dir="ltr"
-                    data-testid="class-name"
-                  />
-                  <FieldErrorText code={err(c, 'name')} testId="class-name-error" />
-                </TableCell>
-                <TableCell className="w-28">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={200}
-                    aria-label={t('classes.capacity')}
-                    value={r.capacity}
-                    onChange={(e) => edit(c, 'capacity', e.target.value)}
-                    dir="ltr"
-                  />
-                  <FieldErrorText code={err(c, 'capacity')} />
-                </TableCell>
-                <TableCell>
-                  <ActiveBadge active={c.active} />
-                  {/* e.g. class.offeredLevelInvalid: its level is deactivated */}
-                  <FieldErrorText code={err(c, 'active')} testId="class-active-error" />
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1.5">
-                    {dirty(c) && (
+    <div className="flex flex-col gap-5" data-testid="class-table">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="class-count">
+          {t('classes.total', { count: classes.filter((c) => c.active).length })}
+        </p>
+        {active.length > 0 && (
+          <Button
+            className="h-11 w-full sm:w-auto"
+            onClick={() => setCreating({ levelId: active[0].id, single: false })}
+            data-testid="classes-create-many"
+          >
+            <PlusIcon />
+            {t('classes.createMany')}
+          </Button>
+        )}
+      </div>
+      <FormFeedback failure={null} saved={saved} testId="class-table" />
+      {active.length === 0 && (
+        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="classes-no-levels">
+          {t('classes.noLevels')}
+        </p>
+      )}
+      {groups.map(({ level, items }) => (
+        <section
+          key={level.id}
+          data-testid={`class-group-${level.shortCode}`}
+          className="flex flex-col gap-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex flex-wrap items-center gap-2 font-semibold text-gray-800 dark:text-white/90">
+              {label(level, locale)}
+              {!level.active && <ActiveBadge active={false} />}
+            </h2>
+            {level.active && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCreating({ levelId: level.id, single: true })}
+                data-testid="class-add"
+              >
+                <PlusIcon />
+                {t('classes.addOne')}
+              </Button>
+            )}
+          </div>
+          {items.length === 0 ? (
+            <p className="text-sm text-gray-600 dark:text-gray-400">{t('classes.none')}</p>
+          ) : (
+            <Table>
+              <TableHeader className="bg-gray-50 dark:bg-white/3">
+                <TableRow>
+                  <TableHead>{t('classes.class')}</TableHead>
+                  <TableHead>{t('classes.capacity')}</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead>
+                    <span className="sr-only">{t('common.actions')}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((c) => (
+                  <TableRow key={c.id} data-testid="class-row" data-name={c.name}>
+                    <TableCell className="font-medium text-gray-800 dark:text-white/90">
+                      <bdi dir="ltr">{c.name}</bdi>
+                    </TableCell>
+                    <TableCell className="tabular-nums">{c.capacity ?? '—'}</TableCell>
+                    <TableCell>
+                      <ActiveBadge active={c.active} />
+                    </TableCell>
+                    <TableCell className="text-end">
                       <Button
-                        size="xs"
-                        onClick={() => save(c)}
-                        disabled={action.pending}
-                        data-testid="class-save"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditingId(c.id)}
+                        aria-label={`${t('common.edit')} ${c.name}`}
+                        data-testid="class-edit"
                       >
-                        {t('common.save')}
+                        <PencilIcon />
+                        {t('common.edit')}
                       </Button>
-                    )}
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={() => setActive(c, !c.active)}
-                      disabled={action.pending}
-                      data-testid="class-toggle"
-                    >
-                      {c.active ? t('common.deactivate') : t('common.activate')}
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => remove(c)}
-                      disabled={action.pending}
-                      data-testid="class-delete"
-                    >
-                      {t('common.delete')}
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </section>
+      ))}
+
+      {creating && (
+        <CreateClassesDialog
+          key={`${creating.levelId}-${creating.single}`}
+          {...ref}
+          creating={creating}
+          levels={active}
+          classes={classes}
+          action={actions.create}
+          onClose={() => setCreating(null)}
+          onDone={done}
+        />
+      )}
+      {editing && (
+        <EditClassDialog
+          key={editing.id}
+          {...ref}
+          schoolClass={editing}
+          actions={actions}
+          onClose={() => setEditingId(null)}
+          onDone={done}
+        />
+      )}
+    </div>
+  );
+}
+
+type YearRef = { tenantId: string; establishmentId: string; academicYearId: string };
+
+function CreateClassesDialog({
+  creating,
+  levels,
+  classes,
+  action,
+  onClose,
+  onDone,
+  ...ref
+}: YearRef & {
+  creating: Creating;
+  levels: OfferedLevel[];
+  classes: SchoolClass[];
+  action: typeof createClasses;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useTranslations('setup');
+  const locale = useLocale();
+  const { single } = creating;
+  const [levelId, setLevelId] = useState(creating.levelId);
+  const [count, setCount] = useState('1');
+  const [pattern, setPattern] = useState<string>(DEFAULT_CLASS_PATTERN);
+  const [capacity, setCapacity] = useState('');
+  /** `null`: the proposed name. */
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const { pending, failure, run } = useSetupAction();
+  const level = levels.find((l) => l.id === levelId) ?? levels[0];
+  const start = classes.filter((c) => c.offeredLevelId === level.id).length + 1;
+  const result = generateClassNames(
+    pattern,
+    level.shortCode,
+    single ? 1 : Number(count || '0'),
+    start,
+  );
+  const proposed = result.ok ? result.names : [];
+  const names = single ? [typedName ?? proposed[0] ?? ''] : proposed;
+  const sample = (p: string) => {
+    const r = generateClassNames(p, level.shortCode, 2, start);
+    // Isolated left to right: an option takes no markup.
+    return r.ok ? `\u2066${r.names.join(', ')}…\u2069` : p;
+  };
+  const errors = failure?.fieldErrors ?? {};
+  const nameError = Object.entries(errors).find(([k]) => k.endsWith('.name'))?.[1];
+  const capacityError = Object.entries(errors).find(([k]) => k.endsWith('.capacity'))?.[1];
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!result.ok || names.length === 0) return;
+    const rows = names.map((name) => ({ offeredLevelId: level.id, name, capacity }));
+    run(() => action({ ...ref, mode: 'settings', rows }), { onSuccess: onDone });
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent closeLabel={t('common.cancel')} data-testid="create-classes-dialog">
+        <DialogHeader>
+          <DialogTitle>{single ? t('classes.addOne') : t('classes.createMany')}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <FormFeedback failure={failure} testId="create-classes" />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="create-level">{t('classes.level')}</Label>
+            <NativeSelect
+              id="create-level"
+              value={level.id}
+              onChange={(e) => {
+                setLevelId(e.target.value);
+                setTypedName(null);
+              }}
+              data-testid="create-level"
+            >
+              {levels.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {label(l, locale)}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          {single ? (
+            <FieldText
+              id="create-name"
+              label={t('classes.name')}
+              value={names[0]}
+              onValueChange={setTypedName}
+              error={nameError}
+              maxLength={30}
+              dir="ltr"
+              required
+            />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FieldText
+                id="create-count"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_CLASSES_PER_LEVEL}
+                label={t('classes.count')}
+                value={count}
+                onValueChange={setCount}
+                error={result.ok ? undefined : `class.${result.error}`}
+                dir="ltr"
+                required
+              />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="create-pattern">{t('classes.names')}</Label>
+                <NativeSelect
+                  id="create-pattern"
+                  value={pattern}
+                  onChange={(e) => setPattern(e.target.value)}
+                >
+                  {CLASS_PATTERNS.map((p) => (
+                    <option key={p} value={p}>
+                      {sample(p)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            </div>
+          )}
+          <FieldText
+            id="create-capacity"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={200}
+            label={t('classes.places')}
+            value={capacity}
+            onValueChange={setCapacity}
+            error={capacityError}
+            dir="ltr"
+            optional
+          />
+          {!single && names.length > 0 && (
+            <div className="flex flex-col gap-1.5" data-testid="create-preview">
+              <span className="text-sm font-medium text-gray-800 dark:text-white/90">
+                {t('classes.toCreate', { count: names.length })}
+              </span>
+              <ul className="flex flex-wrap gap-1.5">
+                {names.map((name) => (
+                  <li
+                    key={name}
+                    className="rounded-lg bg-brand-50 px-2.5 py-1 text-sm font-medium text-brand-600 dark:bg-brand-500/12 dark:text-brand-400"
+                  >
+                    <bdi dir="ltr">{name}</bdi>
+                  </li>
+                ))}
+              </ul>
+              <FieldErrorText code={nameError} testId="create-name-error" />
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              disabled={pending || !result.ok || names.length === 0}
+              data-testid="create-classes-submit"
+            >
+              {pending ? t('common.saving') : t('classes.createButton', { count: names.length })}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EditClassDialog({
+  schoolClass,
+  actions,
+  onClose,
+  onDone,
+  ...ref
+}: YearRef & {
+  schoolClass: SchoolClass;
+  actions: { update: typeof updateClass; remove: typeof deleteClass };
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useTranslations('setup');
+  const [name, setName] = useState(schoolClass.name);
+  const [capacity, setCapacity] = useState(
+    schoolClass.capacity == null ? '' : String(schoolClass.capacity),
+  );
+  const [inUse, setInUse] = useState(false);
+  const { pending, failure, run } = useSetupAction();
+  const err = failure?.fieldErrors;
+  const target = { ...ref, schoolClassId: schoolClass.id };
+
+  function update(patch: Record<string, unknown>) {
+    setInUse(false);
+    run(() => actions.update({ ...target, patch: { version: schoolClass.version, ...patch } }), {
+      onSuccess: onDone,
+    });
+  }
+
+  function remove() {
+    run(() => actions.remove({ ...target, version: schoolClass.version }), {
+      onSuccess: onDone,
+      onFailure: (f) => setInUse(f.code === 'class.inUse'),
+    });
+  }
+
+  if (inUse) {
+    return (
       <InUseDialog
-        open={inUse !== null}
-        names={inUse ? [inUse.name] : []}
-        pending={action.pending}
-        onDeactivate={() => inUse && setActive(inUse, false)}
-        onCancel={() => setInUse(null)}
+        open
+        names={[schoolClass.name]}
+        pending={pending}
+        onDeactivate={() => update({ active: false })}
+        onCancel={onClose}
       />
-    </section>
+    );
+  }
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent closeLabel={t('common.cancel')} data-testid="edit-class-dialog">
+        <DialogHeader>
+          <DialogTitle>{t('classes.editTitle', { name: schoolClass.name })}</DialogTitle>
+        </DialogHeader>
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            update({ name, capacity });
+          }}
+        >
+          <FormFeedback failure={failure} testId="edit-class" />
+          <FieldText
+            id="class-name"
+            label={t('classes.name')}
+            value={name}
+            onValueChange={setName}
+            error={err?.name}
+            maxLength={30}
+            dir="ltr"
+            required
+          />
+          <FieldText
+            id="class-capacity"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={200}
+            label={t('classes.places')}
+            value={capacity}
+            onValueChange={setCapacity}
+            error={err?.capacity}
+            dir="ltr"
+            optional
+          />
+          {/* e.g. class.offeredLevelInvalid: its level is deactivated */}
+          <FieldErrorText code={err?.active} testId="class-active-error" />
+          <div className="flex flex-wrap gap-2 border-t border-gray-200 pt-4 dark:border-gray-800">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => update({ active: !schoolClass.active })}
+              data-testid="class-toggle"
+            >
+              {schoolClass.active ? t('common.deactivate') : t('common.activate')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={remove}
+              data-testid="class-delete"
+            >
+              {t('common.delete')}
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={pending} data-testid="class-save">
+              {pending ? t('common.saving') : t('common.save')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -81,7 +81,7 @@ class OfferedLevelControllerIT {
         assertThat(content.get(0).get("catalogSectionId").isNull()).isTrue();
         assertThat(content.get(0).get("shortCode").asString()).isEqualTo("1B");
         assertThat(content.get(0).get("labelAr").asString()).isEqualTo("السنة الأولى أساسي");
-        assertThat(content.get(0).get("catalogVersion").asInt()).isEqualTo(1);
+        assertThat(content.get(0).get("catalogVersion").asInt()).isEqualTo(2);
         JsonNode letters = content.get(1);
         assertThat(letters.get("catalogSectionId").asString()).isEqualTo(LETTERS);
         assertThat(letters.get("shortCode").asString()).isEqualTo("4L");

@@ -60,7 +60,8 @@ async function settle<T>(load: () => Promise<T>): Promise<T | null> {
   }
 }
 
-async function getAcademicOverview(session: Session): Promise<AcademicOverview> {
+/** School year, levels and classes of the caller's establishments (home, settings, wizard). */
+export async function getAcademicOverview(session: Session): Promise<AcademicOverview> {
   const { data, error, response } = await apiFor(session).GET('/api/v1/academic-overview', {
     cache: 'no-store',
   });

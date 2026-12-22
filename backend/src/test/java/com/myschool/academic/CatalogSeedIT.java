@@ -43,7 +43,7 @@ class CatalogSeedIT {
     // Design 2.2: 4 cycles, 16 levels, 10 sections, 18 level-section pairs
     @Test
     void seed_release1_counts() {
-        assertThat(count("catalog_release")).isEqualTo(1);
+        assertThat(count("catalog_release")).isEqualTo(2);
         assertThat(count("catalog_cycle")).isEqualTo(4);
         assertThat(count("catalog_level")).isEqualTo(16);
         assertThat(count("catalog_section")).isEqualTo(10);
@@ -81,12 +81,12 @@ class CatalogSeedIT {
         MvcTestResult result = new ApiCalls(mvc, fixture).get(CATALOG, OWNER_A, ORG_A);
 
         assertThat(result).hasStatusOk();
-        assertThat(result.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"1\"");
+        assertThat(result.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"2\"");
         assertThat(result.getResponse().getHeader(HttpHeaders.CACHE_CONTROL))
                 .contains("private")
                 .contains("max-age=3600");
         JsonNode body = Json.body(result);
-        assertThat(body.get("catalogVersion").asInt()).isEqualTo(1);
+        assertThat(body.get("catalogVersion").asInt()).isEqualTo(2);
         assertThat(body.get("cycles")).hasSize(4);
         JsonNode secondary = body.get("cycles").get(3);
         assertThat(secondary.get("code").asString()).isEqualTo("SECONDARY");
@@ -100,13 +100,47 @@ class CatalogSeedIT {
                 .isEmpty();
     }
 
+    // F-101 AC-3a / AC-3b: published calendar of the year, terms inside it and not overlapping
+    @Test
+    void getCatalog_schoolYears_2026() {
+        JsonNode years = Json.body(new ApiCalls(mvc, fixture).get(CATALOG, OWNER_A, ORG_A))
+                .get("schoolYears");
+
+        assertThat(years).hasSize(1);
+        JsonNode year = years.get(0);
+        assertThat(year.get("label").asString()).isEqualTo("2026-2027");
+        assertThat(year.get("startDate").asString()).isEqualTo("2026-09-15");
+        assertThat(year.get("endDate").asString()).isEqualTo("2027-06-30");
+        assertThat(year.get("terms"))
+                .extracting(term -> term.get("ordinal").asInt() + " "
+                        + term.get("startDate").asString() + " "
+                        + term.get("endDate").asString())
+                .containsExactly("1 2026-09-15 2026-12-13", "2 2026-12-28 2027-03-14", "3 2027-03-29 2027-06-30");
+    }
+
+    // every published calendar would be accepted as an academic year (AC-4)
+    @Test
+    void seed_schoolYears_validAcademicYears() {
+        assertThat(fixture.owner()
+                        .sql(
+                                "SELECT count(*) FROM catalog_school_year y WHERE (SELECT count(*) FROM catalog_school_term t"
+                                        + " WHERE t.school_year_label = y.label AND t.start_date >= y.start_date"
+                                        + " AND t.end_date <= y.end_date) <> 3"
+                                        + " OR EXISTS (SELECT 1 FROM catalog_school_term a JOIN catalog_school_term b"
+                                        + " ON b.school_year_label = a.school_year_label AND b.ordinal = a.ordinal + 1"
+                                        + " WHERE a.school_year_label = y.label AND b.start_date <= a.end_date)")
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
     // AC-11: If-None-Match with the current release -> 304
     @Test
     void getCatalog_currentEtag_notModified() {
         MvcTestResult result = mvc.get()
                 .uri(CATALOG)
                 .header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_B, ORG_B))
-                .header(HttpHeaders.IF_NONE_MATCH, "\"1\"")
+                .header(HttpHeaders.IF_NONE_MATCH, "\"2\"")
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.NOT_MODIFIED);

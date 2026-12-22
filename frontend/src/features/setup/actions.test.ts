@@ -229,45 +229,129 @@ describe('setup Server Actions (design §8.5)', () => {
         establishmentId: E1,
         academicYearId: YEAR,
         selection: { levels: [] },
-        unchanged: false,
+        selectionChanged: true,
+        deactivate: [],
+        activate: [],
+        codes: [],
       }),
     ).resolves.toEqual({ ok: false, code: 'offeredLevel.inUse', inUse: [LEVEL] });
   });
 
-  it('offered levels: one PUT (no PATCH round-trip), then the step; unchanged skips the PUT', async () => {
-    const catalogLevelId = '0f101000-0000-7000-8001-000000000004';
+  const levelInput = {
+    tenantId: TENANT,
+    mode: 'wizard' as const,
+    establishmentId: E1,
+    academicYearId: YEAR,
+    deactivate: [] as Array<{ id: string; version: number }>,
+    activate: [] as string[],
+    codes: [] as Array<{
+      catalogLevelId: string;
+      catalogSectionId: string | null;
+      shortCode: string;
+    }>,
+  };
+  const PRIMARY_1 = '0f101000-0000-7000-8001-000000000004';
+
+  it('offered levels: one PUT, then the step; nothing changed skips the PUT', async () => {
+    const pair = {
+      id: LEVEL,
+      catalogLevelId: PRIMARY_1,
+      catalogSectionId: null,
+      shortCode: '1B',
+      active: false,
+      version: 5,
+    };
     fetchMock
-      .mockResolvedValueOnce(
-        Response.json({
-          content: [
-            { id: LEVEL, catalogLevelId, catalogSectionId: null, active: false, version: 5 },
-          ],
-        }),
-      )
+      .mockResolvedValueOnce(Response.json({ content: [pair] }))
       .mockResolvedValueOnce(progress({ step: 'CLASSES', establishmentId: E1 }));
     const { saveOfferedLevels } = await import('./actions');
-    const input = {
-      tenantId: TENANT,
-      mode: 'wizard' as const,
-      establishmentId: E1,
-      academicYearId: YEAR,
-      selection: { levels: [{ catalogLevelId, catalogSectionIds: [] }] },
-      unchanged: false,
-    };
-    await expect(saveOfferedLevels(input)).resolves.toEqual({
-      ok: true,
-      next: `/setup/${E1}/classes`,
-    });
+    const selection = { levels: [{ catalogLevelId: PRIMARY_1, catalogSectionIds: [] }] };
+    await expect(
+      saveOfferedLevels({ ...levelInput, selection, selectionChanged: true }),
+    ).resolves.toEqual({ ok: true, next: `/setup/${E1}/classes` });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(call(0).method).toBe('PUT');
-    expect(await call(0).json()).toEqual({ levels: [{ catalogLevelId, catalogSectionIds: [] }] });
+    expect(await call(0).json()).toEqual(selection);
     expect(call(1).url).toBe('http://backend.test/api/v1/setup-progress/completed-steps');
 
     fetchMock.mockReset();
     fetchMock.mockResolvedValueOnce(progress({ step: 'CLASSES', establishmentId: E1 }));
-    await saveOfferedLevels({ ...input, unchanged: true });
+    await saveOfferedLevels({ ...levelInput, selection, selectionChanged: false });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(call(0).url).toBe('http://backend.test/api/v1/setup-progress/completed-steps');
+  });
+
+  it('offered levels (AC-8a): deactivate first, then the PUT, then reactivate and rename', async () => {
+    const OTHER = '0193b1c2-7a00-7000-8000-0000000007ff';
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ id: OTHER }))
+      .mockResolvedValueOnce(
+        Response.json({
+          content: [
+            {
+              id: LEVEL,
+              catalogLevelId: PRIMARY_1,
+              catalogSectionId: null,
+              shortCode: '1B',
+              active: false,
+              version: 5,
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ id: LEVEL }));
+    const { saveOfferedLevels } = await import('./actions');
+    await expect(
+      saveOfferedLevels({
+        ...levelInput,
+        mode: 'settings',
+        selection: { levels: [{ catalogLevelId: PRIMARY_1, catalogSectionIds: [] }] },
+        selectionChanged: false,
+        deactivate: [{ id: OTHER, version: 2 }],
+        activate: [LEVEL],
+        codes: [{ catalogLevelId: PRIMARY_1, catalogSectionId: null, shortCode: ' CP ' }],
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect([call(0).method, call(1).method, call(2).method]).toEqual(['PATCH', 'PUT', 'PATCH']);
+    expect(await call(0).json()).toEqual({ version: 2, active: false });
+    // the version comes from the PUT's answer
+    expect(await call(2).json()).toEqual({ version: 5, active: true, shortCode: 'CP' });
+  });
+
+  it('offered levels: an empty short code is refused on its field, nothing sent', async () => {
+    const { saveOfferedLevels } = await import('./actions');
+    await expect(
+      saveOfferedLevels({
+        ...levelInput,
+        selection: { levels: [{ catalogLevelId: PRIMARY_1, catalogSectionIds: [] }] },
+        selectionChanged: true,
+        codes: [{ catalogLevelId: PRIMARY_1, catalogSectionId: null, shortCode: ' ' }],
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      fieldErrors: { [`codes.${PRIMARY_1}`]: 'validation.required' },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('services: unticked and reticked ones are saved before the new ones', async () => {
+    const SERVICE = '0193b1c2-7a00-7000-8000-000000000801';
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ id: SERVICE }))
+      .mockResolvedValueOnce(Response.json({ id: 'x' }, { status: 201 }))
+      .mockResolvedValueOnce(progress({ step: 'DONE', establishmentId: null }));
+    const { saveServices } = await import('./actions');
+    await expect(
+      saveServices({
+        tenantId: TENANT,
+        mode: 'wizard',
+        establishmentId: E1,
+        rows: [{ type: 'CLUB', nameFr: 'Club', nameAr: '' }],
+        active: [{ id: SERVICE, version: 3, active: false }],
+      }),
+    ).resolves.toEqual({ ok: true, next: '/setup/done' });
+    expect([call(0).method, call(1).method]).toEqual(['PATCH', 'POST']);
+    expect(await call(0).json()).toEqual({ version: 3, active: false });
   });
 
   it('services: stops at the first failure, reports the row and how many were created', async () => {

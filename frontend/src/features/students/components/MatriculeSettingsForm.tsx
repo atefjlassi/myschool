@@ -45,8 +45,7 @@ export function MatriculeSettingsForm({
   const prefixError = !valid ? 'studentNumbering.prefixFormat' : errors.prefix;
 
   return (
-    <Card title={t('mat.title')} testId="matricule-settings">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('mat.intro')}</p>
+    <Card testId="matricule-settings">
       <form
         noValidate
         className="flex flex-col gap-4"

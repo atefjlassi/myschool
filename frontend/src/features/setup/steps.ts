@@ -103,6 +103,8 @@ export type StepperItem = {
   establishmentId: string | null;
   href: string;
   completed: boolean;
+  /** Position in the wizard, from 1. */
+  number: number;
 };
 
 export type StepperGroup = {
@@ -115,7 +117,9 @@ export type StepperGroup = {
 
 /** Stepper data (design §8.2): steps grouped by organization / establishment / done. */
 export function stepperGroups(progress: SetupProgress): StepperGroup[] {
+  let number = 0;
   const item = (step: SetupStep, establishmentId: string | null): StepperItem => ({
+    number: ++number,
     step,
     establishmentId,
     href: stepHref({ step, establishmentId }),
@@ -146,10 +150,54 @@ export function missingSteps(progress: SetupProgress): Required<StepRef>[] {
   );
 }
 
-/** AC-1 / design §8.3: the home page sends an `OWNER` with unfinished setup to the wizard. */
-export function shouldRedirectToSetup(
-  roles: readonly string[],
-  progress: Pick<SetupProgress, 'completed'> | null,
-): boolean {
-  return roles.includes('OWNER') && progress !== null && !progress.completed;
+export type SetupSummary = { done: number; total: number; percent: number };
+
+/** "4 étapes faites sur 11", over the caller's own steps. */
+export function setupSummary(progress: SetupProgress): SetupSummary {
+  const sequence = stepSequence(progress);
+  const done = sequence.filter((ref) =>
+    ref.step === 'DONE' ? progress.completed : completedAt(progress, ref) !== null,
+  ).length;
+  const total = sequence.length;
+  return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
+}
+
+/** Position of a step among the caller's steps, from 1. */
+export function stepPosition(
+  progress: SetupProgress,
+  ref: StepRef,
+): { number: number; total: number } {
+  const sequence = stepSequence(progress);
+  return { number: sequence.findIndex((r) => same(r, ref)) + 1, total: sequence.length };
+}
+
+/** Steps an establishment still needs (settings cards, F-101 design §5). */
+export function missingEstablishmentSteps(
+  progress: SetupProgress,
+  establishmentId: string,
+): EstablishmentStep[] {
+  return ESTABLISHMENT_STEPS.filter(
+    (step) => completedAt(progress, { step, establishmentId }) === null,
+  );
+}
+
+/**
+ * Where "Enregistrer et continuer" goes: the next step; once the setup is finished, the next step
+ * the same establishment still needs (one added later), then its settings.
+ */
+export function afterStepHref(progress: SetupProgress, establishmentId?: string | null): string {
+  if (!progress.completed) return stepHref(progress.nextStep);
+  if (!establishmentId) return '/';
+  const [step] = missingEstablishmentSteps(progress, establishmentId);
+  return step ? stepHref({ step, establishmentId }) : `/settings/establishments/${establishmentId}`;
+}
+
+/**
+ * AC-1a: the step home proposes to resume, or `null` when nothing is left to do. A DIRECTOR's
+ * progress has no organization steps: `null` once their establishments are ready.
+ */
+export function resumeStep(progress: SetupProgress | null): StepRef | null {
+  if (!progress || progress.completed) return null;
+  if (progress.nextStep) return progress.nextStep;
+  return null;
 }

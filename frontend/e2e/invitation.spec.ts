@@ -92,9 +92,9 @@ test('AC-4: existing user logs in from the preview, accepts, lands in setup in t
 
   // F-101: /setup resumes at the first step of the new (empty) organization.
   await expect(page).toHaveURL('/fr/setup/organization');
-  await expect(page.getByTestId('setup-page')).toContainText('Assistant de configuration');
+  await expect(page.getByTestId('step-title')).toHaveText('Votre organisation');
   await expect(page.getByTestId('header-organization')).toHaveText('École Ennour');
-  await expect(page.getByTestId('setup-organization')).toContainText('École Ennour');
+  await expect(page.getByTestId('legal-name-fr')).toHaveText('École Ennour');
 
   // The invitation is now used.
   await page.goto(`/fr/invitations/${token}`);
@@ -114,7 +114,7 @@ test('the accept page without session starts a login and comes back (Keycloak re
   await signInOnStub(page, 'newcomer@stub.local');
   await expect(page).toHaveURL(`/ar/invitations/${token}/accept`);
   await page.getByTestId('accept-invitation').click();
-  // Home → /setup → first step: two redirects, slow on a loaded machine.
+  // /setup → first step: a redirect, slow on a loaded machine.
   await expect(page).toHaveURL('/ar/setup/organization', { timeout: 15_000 });
   await expect(page.getByTestId('header-organization')).toHaveText('مدرسة النور');
 });

@@ -1,6 +1,6 @@
 import { deleteService, saveServices, updateService } from '@/features/setup/actions';
 import { establishmentContext, listSchoolServices } from '@/features/setup/data';
-import { SchoolServicesForm } from '@/features/setup/SchoolServicesForm';
+import { ServicesTable } from '@/features/setup/ServicesTable';
 
 /** Settings → Services (AC-8/AC-9). */
 export default async function ServicesSettingsPage({
@@ -10,9 +10,8 @@ export default async function ServicesSettingsPage({
   const ctx = await establishmentContext(establishmentId);
   const services = await listSchoolServices(establishmentId);
   return (
-    <SchoolServicesForm
+    <ServicesTable
       tenantId={ctx.access.tenantId}
-      mode="settings"
       establishmentId={establishmentId}
       services={services}
       actions={{ save: saveServices, update: updateService, remove: deleteService }}

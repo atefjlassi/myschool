@@ -81,18 +81,17 @@ test('owner invitation → setup wizard with the real catalog → DONE → home'
 
   // 5. Classes: one per level.
   await expect(page).toHaveURL(/\/classes$/);
-  await page.getByTestId('generate-classes').click();
-  await expect(page.getByTestId('generated-name-0')).toHaveValue('1B1');
+  await expect(page.getByTestId('plan-1B')).toContainText('1B1');
   await page.getByTestId('wizard-next').click();
 
   // 6. Services.
   await expect(page).toHaveURL(/\/services$/);
-  await page.getByTestId('suggestion-CANTEEN').click();
+  await page.getByTestId('service-check-CANTEEN').check();
   await page.getByTestId('wizard-next').click();
 
   // 7. Done → home; a new login lands on home, not the wizard.
   await expect(page).toHaveURL(/\/fr\/setup\/done$/);
-  await page.getByTestId('setup-finish').click();
+  await page.getByTestId('wizard-next').click();
   await expect(page).toHaveURL(/\/fr$/);
   await page.getByTestId('user-menu').click();
   await page.getByTestId('logout').click();

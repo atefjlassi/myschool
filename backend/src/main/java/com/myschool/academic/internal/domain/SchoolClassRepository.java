@@ -19,7 +19,7 @@ public interface SchoolClassRepository extends JpaRepository<SchoolClass, UUID> 
 
     long countByAcademicYearId(UUID academicYearId);
 
-    long countByAcademicYearIdInAndActiveTrue(Collection<UUID> academicYearIds);
+    long countByAcademicYearIdAndActiveTrue(UUID academicYearId);
 
     boolean existsByAcademicYearIdAndActiveTrue(UUID academicYearId);
 

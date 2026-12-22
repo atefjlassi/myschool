@@ -139,6 +139,12 @@ classDiagram
         String nameFr, nameAr
         boolean active
     }
+    class CatalogSchoolYear {
+        «global, read-only»
+        String label
+        LocalDate startDate, endDate
+        Term[3] terms
+    }
     class CatalogCycle {
         «global, read-only»
         String code
@@ -202,6 +208,6 @@ classDiagram
 - `OWNER` memberships and invitations are organization-wide (`establishmentId` null).
 - An account with a staff role has memberships in **one** organization only; family-only accounts may have several (ADR-0013, enforced by the `AccountBinding` triggers).
 - Class names are unique per academic year (case-insensitive); establishment names per organization; offered level per (year, catalog level, section).
-- Offered levels are **copies** of catalog entries (labels can be edited per school); the catalog itself is versioned (`catalog_release`) and never written by the app.
+- Offered levels are **copies** of catalog entries (labels can be edited per school); the catalog itself is versioned (`catalog_release`) and never written by the app. Its national school calendars (`catalog_school_year`, one per school year) only pre-fill a new academic year; nothing references them.
 - An offered level or class that is referenced cannot be deleted: deactivate it instead (F-101 AC-8).
 - Students and families (F-102): a guardian phone is unique per organization; a family has 1–4 guardians with exactly one primary, who has a phone (deferred trigger); a matricule is unique per organization and never reissued (`used_matricule`); archive is the normal end of a file, delete only when nothing references the record. Students are establishment-scoped, families organization-wide (visible through their children, ADR-0014 §1b).

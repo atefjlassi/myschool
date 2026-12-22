@@ -1,5 +1,6 @@
 import { PlusIcon, SearchIcon, UsersIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { pageTitleClass } from '@/components/page-title-class';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,7 @@ const linkClass = 'text-sm font-medium text-brand-600 hover:underline dark:text-
 export function HomeDashboard({
   name,
   data,
+  setup = null,
   canWrite,
   showClasses,
   showEstablishment,
@@ -34,6 +36,8 @@ export function HomeDashboard({
 }: {
   name: string;
   data: HomeData;
+  /** Card shown while the setup is unfinished. */
+  setup?: ReactNode;
   canWrite: boolean;
   /** The caller may open the classes (settings). */
   showClasses: boolean;
@@ -76,6 +80,8 @@ export function HomeDashboard({
         )}
       </div>
 
+      {setup}
+
       {failed && (
         <p
           role="alert"
@@ -94,7 +100,7 @@ export function HomeDashboard({
           <UsersIcon aria-hidden className="size-8 text-gray-400" />
           <h2 className="font-semibold text-gray-800 dark:text-white/90">{t('emptyTitle')}</h2>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {canWrite ? t('emptyBody') : t('emptyReadOnly')}
+            {canWrite ? t('emptyBody') : setup ? t('emptySetup') : t('emptyReadOnly')}
           </p>
         </div>
       ) : (

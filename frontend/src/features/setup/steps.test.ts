@@ -1,13 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
+  afterStepHref,
+  missingEstablishmentSteps,
   missingSteps,
   previousHref,
+  resumeStep,
   settingsHref,
-  shouldRedirectToSetup,
+  setupSummary,
   STEP_ORDER,
   stepHref,
   stepperGroups,
+  stepPosition,
   stepSequence,
 } from './steps';
 import type { SetupProgress } from './types';
@@ -108,10 +112,38 @@ describe('setup steps (design §5, §8.2)', () => {
     expect(missingSteps(owner)[0]).toEqual({ step: 'LEVELS', establishmentId: E1 });
   });
 
-  it('AC-1: only an OWNER with unfinished setup is redirected from home', () => {
-    expect(shouldRedirectToSetup(['OWNER'], { completed: false })).toBe(true);
-    expect(shouldRedirectToSetup(['OWNER'], { completed: true })).toBe(false);
-    expect(shouldRedirectToSetup(['DIRECTOR'], { completed: false })).toBe(false);
-    expect(shouldRedirectToSetup(['OWNER'], null)).toBe(false);
+  it('AC-1a: home proposes the next step while the setup is unfinished', () => {
+    expect(resumeStep(owner)).toEqual({ step: 'LEVELS', establishmentId: E1 });
+    expect(resumeStep(director)).toEqual({ step: 'ACADEMIC_YEAR', establishmentId: E2 });
+    // the director's establishments are ready, the owner has not finished yet
+    expect(resumeStep({ ...director, nextStep: null })).toBeNull();
+    expect(resumeStep({ ...owner, completed: true, nextStep: null })).toBeNull();
+    expect(resumeStep(null)).toBeNull();
+  });
+
+  it('counts the steps done and gives the position of each', () => {
+    expect(setupSummary(owner)).toEqual({ done: 3, total: 11, percent: 27 });
+    expect(setupSummary(director)).toEqual({ done: 0, total: 4, percent: 0 });
+    expect(stepPosition(owner, { step: 'CLASSES', establishmentId: E2 })).toEqual({
+      number: 9,
+      total: 11,
+    });
+    expect(stepPosition(owner, { step: 'DONE' })).toEqual({ number: 11, total: 11 });
+    expect(stepperGroups(owner).flatMap((g) => g.items.map((i) => i.number))).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    ]);
+  });
+
+  it('an establishment added after the end is completed on its own, then opens its settings', () => {
+    const later = { ...owner, completed: true, nextStep: null };
+    expect(missingEstablishmentSteps(later, E1)).toEqual(['LEVELS', 'CLASSES', 'SERVICES']);
+    expect(afterStepHref(later, E1)).toBe(`/setup/${E1}/levels`);
+    const ready = {
+      ...later,
+      establishments: [est(E1, ['ACADEMIC_YEAR', 'LEVELS', 'CLASSES', 'SERVICES'])],
+    };
+    expect(afterStepHref(ready, E1)).toBe(`/settings/establishments/${E1}`);
+    expect(afterStepHref(ready)).toBe('/');
+    expect(afterStepHref(owner, E1)).toBe(`/setup/${E1}/levels`);
   });
 });

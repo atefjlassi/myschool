@@ -6,8 +6,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
 /**
- * Wizard footer (design §8.4/§8.6): "Précédent" link and "Suivant"; in Settings mode a single
- * "Enregistrer". Chevrons flip in RTL.
+ * Form footer: "Précédent" link and "Enregistrer et continuer" in the wizard; in Settings mode a
+ * single "Enregistrer". Chevrons flip in RTL.
  */
 export function WizardNav({
   mode,
@@ -29,7 +29,7 @@ export function WizardNav({
       {mode === 'wizard' && previousHref ? (
         <Link
           href={previousHref}
-          className={buttonVariants({ variant: 'outline' })}
+          className={buttonVariants({ variant: 'outline', className: 'h-11' })}
           data-testid="wizard-previous"
         >
           <ChevronLeftIcon className="rtl:rotate-180" />
@@ -38,7 +38,11 @@ export function WizardNav({
       ) : (
         <span />
       )}
+      {mode === 'wizard' && (
+        <span className="me-auto text-sm text-gray-600 dark:text-gray-400">{t('nav.saved')}</span>
+      )}
       <Button
+        className="h-11 w-full sm:w-auto"
         type={onNext ? 'button' : 'submit'}
         onClick={onNext}
         disabled={pending}

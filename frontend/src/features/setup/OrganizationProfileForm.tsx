@@ -1,10 +1,10 @@
 'use client';
 
-import { ImageIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useMemo } from 'react';
 import type { saveOrganizationProfile } from './actions';
 import { FieldText } from '@/components/FieldText';
+import { DocumentHeaderPreview } from './DocumentHeaderPreview';
 import { FormFeedback } from '@/components/FormFeedback';
 import type { OrganizationProfileValues } from './schemas';
 import type { OrganizationProfile } from './types';
@@ -26,8 +26,8 @@ function valuesOf(p: OrganizationProfile): OrganizationProfileValues {
 
 /**
  * Step 1 / Settings "Organisation" (design §6.1, §8.4): the owner edits the legal AR name, tax id
- * and contacts; `legalNameFr` is read-only (support changes it, Gate 2 Q2); the logo is deferred
- * (Gate 2 Q3). Merge PATCH with the changed fields + `version`.
+ * and contacts; `legalNameFr` is read-only (support changes it, Gate 2 Q2). In Settings the document
+ * header is previewed as it is typed. Merge PATCH with the changed fields + `version`.
  */
 export function OrganizationProfileForm({
   profile,
@@ -111,15 +111,6 @@ export function OrganizationProfileForm({
           dir="ltr"
           optional
         />
-        <div className="flex flex-col gap-1.5" data-testid="logo-slot">
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {t('organization.logo')}
-          </span>
-          <p className="flex h-11 items-center gap-2 rounded-[10px] border border-dashed border-gray-300 px-4 text-sm text-gray-500 dark:border-gray-700">
-            <ImageIcon className="size-4" />
-            {t('common.soon')}
-          </p>
-        </div>
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
@@ -172,6 +163,18 @@ export function OrganizationProfileForm({
         />
       </fieldset>
 
+      {mode === 'settings' && (
+        <DocumentHeaderPreview
+          data={{
+            organizationNameFr: profile.legalNameFr,
+            organizationNameAr: values.legalNameAr,
+            addressFr: values.addressFr,
+            addressAr: values.addressAr,
+            phone: values.phone,
+            taxId: values.taxId,
+          }}
+        />
+      )}
       <WizardNav mode={mode} pending={pending} />
     </form>
   );

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth/get-session';
 import type { Session } from '@/lib/auth/session';
+import { pairKey } from './catalog-label';
 import * as api from './mutations';
 import {
   academicYearSchema,
@@ -20,7 +21,7 @@ import {
   uuid,
   version,
 } from './schemas';
-import { settingsHref, stepHref } from './steps';
+import { afterStepHref, settingsHref } from './steps';
 import type { ActionFailure, ActionResult, SetupStep } from './types';
 
 /**
@@ -61,7 +62,7 @@ async function finish(
   if (mode === 'settings') return { ok: true };
   const progress = await api.completeSetupStep(session, step, establishmentId);
   if (!progress.ok) return progress;
-  return { ok: true, next: progress.data.completed ? '/' : stepHref(progress.data.nextStep) };
+  return { ok: true, next: afterStepHref(progress.data, establishmentId) };
 }
 
 /** Changed fields only (merge PATCH); `initial` is what the form was rendered with. */
@@ -249,61 +250,52 @@ export async function deleteAcademicYear(input: {
 
 const yearRef = z.object({ establishmentId: uuid, academicYearId: uuid });
 
+const levelChangesSchema = yearRef.extend({
+  mode: modeSchema,
+  selection: offeredLevelSelectionSchema,
+  selectionChanged: z.boolean(),
+  deactivate: z.array(z.object({ id: uuid, version })).max(100),
+  activate: z.array(uuid).max(100),
+  codes: z
+    .array(
+      z.object({
+        catalogLevelId: uuid,
+        catalogSectionId: uuid.nullable(),
+        shortCode: z.string(),
+      }),
+    )
+    .max(100),
+});
+
 /**
- * AC-5/AC-6/AC-8. The `PUT` keeps the `active` flag of existing pairs (deactivated levels stay
- * deactivated). `unchanged`: the selection equals what exists, nothing to write.
+ * Saves the level table (AC-5, AC-6, AC-8a), in this order: deactivate the unticked levels that
+ * have classes (their classes follow), set the selection, then reactivate and rename. The `PUT`
+ * keeps the `active` flag and returns the pairs with their current `version`. The API has no single
+ * request for all of it: a failure stops there, what was saved stays and the table is reloaded.
  */
-export async function saveOfferedLevels(input: {
-  tenantId: string;
-  mode: Mode;
-  establishmentId: string;
-  academicYearId: string;
-  selection: unknown;
-  unchanged: boolean;
-}): Promise<ActionResult> {
+export async function saveOfferedLevels(
+  input: { tenantId: string } & z.input<typeof levelChangesSchema>,
+): Promise<ActionResult> {
   const session = await guard(input?.tenantId);
   if (isFailure(session)) return session;
-  const mode = modeSchema.safeParse(input.mode);
-  const ref = yearRef.safeParse(input);
-  const selection = offeredLevelSelectionSchema.safeParse(input.selection);
-  if (!mode.success || !ref.success || !selection.success) return INVALID;
-  const { establishmentId, academicYearId } = ref.data;
-  if (!input.unchanged) {
-    const result = await api.setOfferedLevels(
+  const parsed = levelChangesSchema.safeParse(input);
+  if (!parsed.success) return INVALID;
+  const { mode, establishmentId, academicYearId, selection, activate } = parsed.data;
+  const codeErrors: Record<string, string> = {};
+  const codes = new Map<string, string>();
+  for (const c of parsed.data.codes) {
+    const key = pairKey(c.catalogLevelId, c.catalogSectionId);
+    const code = offeredLevelUpdateSchema.shape.shortCode.safeParse(c.shortCode);
+    if (code.success && code.data) codes.set(key, code.data);
+    else if (!code.success) codeErrors[`codes.${key}`] = code.error.issues[0].message;
+  }
+  if (Object.keys(codeErrors).length > 0) return { ok: false, fieldErrors: codeErrors };
+
+  for (const level of parsed.data.deactivate) {
+    const result = await api.updateOfferedLevel(
       session,
       establishmentId,
       academicYearId,
-      selection.data,
-    );
-    if (!result.ok) {
-      revalidate();
-      return result;
-    }
-  }
-  return finish(session, mode.data, 'LEVELS', establishmentId);
-}
-
-/** "Désactiver" from the in-use dialog (AC-8): deactivates the levels (and their classes). */
-export async function deactivateOfferedLevels(input: {
-  tenantId: string;
-  establishmentId: string;
-  academicYearId: string;
-  levels: Array<{ id: string; version: number }>;
-}): Promise<ActionResult> {
-  const session = await guard(input?.tenantId);
-  if (isFailure(session)) return session;
-  const ref = yearRef.safeParse(input);
-  const levels = z
-    .array(z.object({ id: uuid, version }))
-    .min(1)
-    .max(100)
-    .safeParse(input.levels);
-  if (!ref.success || !levels.success) return INVALID;
-  for (const level of levels.data) {
-    const result = await api.updateOfferedLevel(
-      session,
-      ref.data.establishmentId,
-      ref.data.academicYearId,
       level.id,
       { version: level.version, active: false },
     );
@@ -312,8 +304,35 @@ export async function deactivateOfferedLevels(input: {
       return result;
     }
   }
-  revalidate();
-  return { ok: true };
+  if (parsed.data.selectionChanged || activate.length > 0 || codes.size > 0) {
+    const result = await api.setOfferedLevels(session, establishmentId, academicYearId, selection);
+    if (!result.ok) {
+      revalidate();
+      return result;
+    }
+    for (const level of result.data) {
+      const key = pairKey(level.catalogLevelId, level.catalogSectionId);
+      const shortCode = codes.get(key);
+      const patch = {
+        ...(activate.includes(level.id) && !level.active ? { active: true } : {}),
+        ...(shortCode && shortCode !== level.shortCode ? { shortCode } : {}),
+      };
+      if (Object.keys(patch).length === 0) continue;
+      const updated = await api.updateOfferedLevel(
+        session,
+        establishmentId,
+        academicYearId,
+        level.id,
+        { version: level.version, ...patch },
+      );
+      if (!updated.ok) {
+        revalidate();
+        const error = updated.fieldErrors?.shortCode;
+        return error ? { ...updated, fieldErrors: { [`codes.${key}`]: error } } : updated;
+      }
+    }
+  }
+  return finish(session, mode, 'LEVELS', establishmentId);
 }
 
 /** "Personnaliser": label, short code or active flag of one offered level. */
@@ -448,14 +467,16 @@ export async function deleteClass(input: {
 // ------------------------------------------------------------------ services (step 6)
 
 /**
- * Creates the new service rows in order; a failure stops there with the error on that row
- * (`services[i].nameFr`) and how many were created before it. Zero rows is allowed (§8.4).
+ * (De)activates the `active` services, then creates the new rows in order; a failure stops there
+ * with the error on that row (`services[i].nameFr`) and how many were created before it. Nothing to
+ * save is allowed (§8.4).
  */
 export async function saveServices(input: {
   tenantId: string;
   mode: Mode;
   establishmentId: string;
   rows: unknown[];
+  active?: Array<{ id: string; version: number; active: boolean }>;
 }): Promise<ActionResult & { created?: number }> {
   const session = await guard(input?.tenantId);
   if (isFailure(session)) return session;
@@ -474,6 +495,18 @@ export async function saveServices(input: {
         fieldErrors[`services[${i}].${field}`] = code;
   });
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
+  const active = z
+    .array(z.object({ id: uuid, version, active: z.boolean() }))
+    .max(100)
+    .safeParse(input.active ?? []);
+  if (!active.success) return INVALID;
+  for (const { id: serviceId, ...patch } of active.data) {
+    const result = await api.updateSchoolService(session, id.data, serviceId, patch);
+    if (!result.ok) {
+      revalidate();
+      return result;
+    }
+  }
   let created = 0;
   for (const row of rows) {
     const result = await api.createSchoolService(session, id.data, row);

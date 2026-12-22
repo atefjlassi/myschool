@@ -96,6 +96,7 @@ const serviceView = (s) => omit(s, 'tenantId', 'sortOrder');
 function catalogView() {
   return {
     catalogVersion: catalog.catalogVersion,
+    schoolYears: catalog.schoolYears,
     cycles: catalog.cycles.map((c) => ({
       ...c,
       levels: c.levels.map((l) => ({
@@ -136,16 +137,12 @@ function yearsOf(tenantId, establishmentId) {
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
 }
 
-/** Same rule as `AcademicStructureApi.currentYear` (design §6.2). */
+/** Same rule as `AcademicStructureApi.currentYear` (F-101 AC-13). */
 function currentYear(tenantId, establishmentId) {
   const today = tunisDate(0);
   const years = yearsOf(tenantId, establishmentId);
-  return (
-    years.find((y) => y.startDate <= today && today <= y.endDate) ??
-    years.find((y) => y.startDate <= today) ??
-    [...years].sort((a, b) => a.startDate.localeCompare(b.startDate))[0] ??
-    null
-  );
+  // `years` is most recent first.
+  return years.filter((y) => y.endDate >= today).at(-1) ?? years[0] ?? null;
 }
 
 function levelsOf(tenantId, yearId) {

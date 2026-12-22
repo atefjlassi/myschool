@@ -200,53 +200,60 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 **Result:** ☐ pass ☐ fail —
 
 ### MT-F101-03 — Academic year and terms
-**Covers:** AC-3, AC-4 · **As:** `owner.b@`
+**Covers:** AC-3a, AC-3b, AC-4 · **As:** `owner.b@`
 
 | # | Action | Expected result |
 |---|---|---|
+| 0 | Open the step on the first establishment | 2026-2027 is pre-filled: 15/09/2026 – 30/06/2027; terms 15/09 – 13/12, 28/12 – 14/03, 29/03 – 30/06; a note says these are the usual dates |
 | 1 | Make two terms overlap | Error on the term's date field |
 | 2 | Put a term outside the year | Error on that field |
 | 3 | Valid year 2026-2027 with 3 terms | Saved; next step |
-| 4 | For the second establishment, "Copier depuis…" | Dates copied and editable |
+| 4 | Change a date, then "Revenir aux dates habituelles" | The usual dates are back; nothing saved before "Enregistrer et continuer" |
+| 5 | Second establishment | Starts from the dates of the first one, with a note naming it; editable |
+| 6 | Change the year to 2027-2028 on an untouched form | 15/09/2027 – 30/06/2028, empty terms, note "calendrier national pas encore disponible" |
 
 **Result:** ☐ pass ☐ fail —
 
 ### MT-F101-04 — Levels, classes, services
-**Covers:** AC-5, AC-6, AC-7 · **As:** `owner.b@`
+**Covers:** AC-5, AC-6, AC-7, AC-7a · **As:** `owner.b@`
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Levels step | Levels of the chosen cycles pre-ticked |
+| 1 | Levels step; change a short code | Levels of the chosen cycles pre-ticked, names in both languages; the new code is used for the class names |
 | 2 | (Secondary establishment) save 2ème–4ème without a section | Refused |
-| 3 | Classes: 3 per level | Names 7B1, 7B2, 7B3…; editable list |
-| 4 | Rename one class to an existing name | Refused (duplicate) |
-| 5 | Delete one generated class before saving | Removed |
-| 6 | Services: pick Cantine + add a custom one | Saved |
-| 7 | Done | Checklist with next actions |
+| 3 | Classes: type 3 classes and 30 places for a level | Names 7B1, 7B2, 7B3 appear at once; the total and the button count every level |
+| 4 | "Changer la façon de nommer": letters, then rename one class to an existing name | 7BA, 7BB…; the duplicate is refused and nothing is created |
+| 5 | "Créer … classes et continuer" | Every level's classes are created together |
+| 6 | Services: tick Cantine, "Ajouter un autre service" | Saved; going back and unticking Cantine deactivates it |
+| 7 | "Vérifier et terminer" | One row per establishment (year, levels, classes, services), what is missing in Arabic, next actions |
 
 **Result:** ☐ pass ☐ fail —
 
 ### MT-F101-05 — Resume and language
-**Covers:** AC-1, AC-11 · **As:** an owner with unfinished setup (e.g. a new organization from MT-F004-03)
+**Covers:** AC-1a, AC-11 · **As:** an owner with unfinished setup (e.g. a new organization from MT-F004-03)
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Stop half-way; log out; log back in; open the home page | Redirected to the first unfinished step |
+| 1 | "Terminer plus tard" half-way; log out; log back in | Home, not the wizard: a card with the steps done, the next step and "Reprendre la configuration", which opens that step |
 | 2 | Type in a form without saving, switch to العربية | Input kept; RTL; catalog labels in Arabic |
-| 3 | Finish the wizard; open the home page | No more redirect |
+| 3 | Phone width (375 px) | Steps folded behind "Voir les étapes"; no sideways scroll |
+| 4 | Finish the wizard; open the home page | The card is gone |
 
 **Result:** ☐ pass ☐ fail —
 
 ### MT-F101-06 — Settings after setup
-**Covers:** AC-8, AC-9 · **As:** `owner.a@` (Les Oliviers is fully set up)
+**Covers:** AC-8a, AC-9, AC-13 · **As:** `owner.a@` (Les Oliviers is fully set up)
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Log in | **Not** redirected to the wizard |
+| 1 | Log in | Home, without the setup card |
 | 2 | "Paramètres" → organization, establishments, year, levels, classes, services | Everything editable with the same rules |
-| 3 | Deactivate a level that has classes, then save the level selection | Level stays deactivated |
+| 2b | "Établissements" | Each card: cycle, year, classes, active students, "Configuration terminée" or the steps left |
+| 3 | "Niveaux": untick a level that has classes, save | A confirmation says how many classes are deactivated; then the level is unticked with "Désactivé" |
 | 4 | Reactivate one of its classes | Refused ("Ce niveau n'est pas ouvert cette année.") |
-| 5 | "Réactiver" the level | Active again; the class can now be reactivated |
+| 5 | Tick the level again, save | Active again; the class can now be reactivated ("Modifier" → "Réactiver") |
+| 5b | "Classes": "Ajouter une classe", then "Créer plusieurs classes" | The next name is proposed; the preview lists the names before creating |
+| 5c | Add an establishment | Its card shows the steps left; "Terminer la configuration" opens its first step and ends in its settings |
 | 6 | As `admin@`, open the audit page | Organization / establishment changes and "setup completed" listed |
 
 **Result:** ☐ pass ☐ fail —

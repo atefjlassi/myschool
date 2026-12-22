@@ -57,7 +57,7 @@ describe('Decision 1: one establishment per cycle', () => {
     const actions = { create, update: vi.fn(), remove: vi.fn(), complete: vi.fn() };
     const props = {
       tenantId: TENANT,
-      mode: 'wizard' as const,
+      view: 'wizard' as const,
       cycles: CYCLES,
       organization: { legalNameFr: 'École N', legalNameAr: null },
       canManage: true,

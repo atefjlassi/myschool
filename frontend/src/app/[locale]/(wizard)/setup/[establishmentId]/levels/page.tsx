@@ -1,12 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import {
-  deactivateOfferedLevels,
-  deleteOfferedLevel,
-  saveOfferedLevels,
-  updateOfferedLevel,
-} from '@/features/setup/actions';
-import { nameOf } from '@/features/setup/catalog-label';
+import { saveOfferedLevels } from '@/features/setup/actions';
 import {
   establishmentContext,
   getCatalog,
@@ -14,11 +8,10 @@ import {
   listSchoolClasses,
 } from '@/features/setup/data';
 import { LevelsPicker } from '@/features/setup/LevelsPicker';
-import { OfferedLevelsTable } from '@/features/setup/OfferedLevelsTable';
-import { StepHeader } from '@/features/setup/StepHeader';
+import { StepCard, WizardStepHeader } from '@/features/setup/StepHeader';
 import { previousHref, stepHref } from '@/features/setup/steps';
 
-/** Step 4: levels and sections offered in the current year (AC-5, AC-6, AC-8). */
+/** Step 4: levels and sections offered in the current year (AC-5, AC-6, AC-8a). */
 export default async function LevelsStepPage({
   params,
 }: PageProps<'/[locale]/setup/[establishmentId]/levels'>) {
@@ -38,36 +31,26 @@ export default async function LevelsStepPage({
   for (const c of classes) classCounts[c.offeredLevelId] = (classCounts[c.offeredLevelId] ?? 0) + 1;
   return (
     <>
-      <StepHeader
-        context={`${nameOf(ctx.establishment, locale)} · ${year.label}`}
-        title={t('steps.LEVELS')}
+      <WizardStepHeader
+        progress={ctx.progress}
+        step={{ step: 'LEVELS', establishmentId }}
+        title={t('titles.LEVELS')}
         description={t('levels.description')}
       />
-      <LevelsPicker
-        tenantId={ctx.access.tenantId}
-        mode="wizard"
-        establishmentId={establishmentId}
-        academicYearId={year.id}
-        catalog={catalog}
-        cycles={ctx.establishment.cycles}
-        offered={offered}
-        previousHref={previousHref(ctx.progress, { step: 'LEVELS', establishmentId })}
-        actions={{
-          save: saveOfferedLevels,
-          deactivate: deactivateOfferedLevels,
-          update: updateOfferedLevel,
-        }}
-      />
-      {offered.length > 0 && (
-        <OfferedLevelsTable
+      <StepCard>
+        <LevelsPicker
           tenantId={ctx.access.tenantId}
+          mode="wizard"
           establishmentId={establishmentId}
           academicYearId={year.id}
+          catalog={catalog}
+          cycles={ctx.establishment.cycles}
           offered={offered}
           classCounts={classCounts}
-          actions={{ update: updateOfferedLevel, remove: deleteOfferedLevel }}
+          previousHref={previousHref(ctx.progress, { step: 'LEVELS', establishmentId })}
+          action={saveOfferedLevels}
         />
-      )}
+      </StepCard>
     </>
   );
 }

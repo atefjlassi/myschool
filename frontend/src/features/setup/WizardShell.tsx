@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import type { CurrentUser } from '@/features/me/data';
+import { AppHeader } from '@/features/shell/AppHeader';
+import { setupSummary, stepperGroups } from './steps';
+import type { SetupProgress } from './types';
+import { WizardSidebar } from './WizardSidebar';
+
+/**
+ * Full-page frame of the wizard: the steps in place of the menu, then the usual top bar and the
+ * step. On a phone the steps fold under the top bar.
+ */
+export function WizardShell({
+  me,
+  activeTenantId,
+  progress,
+  banners,
+  children,
+}: {
+  me: CurrentUser;
+  activeTenantId: string;
+  progress: SetupProgress;
+  banners?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      data-testid="setup-page"
+      className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:grid-rows-[4rem_1fr]"
+    >
+      <AppHeader
+        me={me}
+        activeTenantId={activeTenantId}
+        navItems={[]}
+        className="lg:col-start-2 lg:row-start-1"
+      />
+      <WizardSidebar groups={stepperGroups(progress)} summary={setupSummary(progress)} />
+      <main id="main" className="min-w-0 flex-1 p-4 sm:p-6 lg:col-start-2 lg:row-start-2 lg:p-8">
+        <div className="mx-auto flex max-w-4xl flex-col gap-5">
+          {banners}
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}

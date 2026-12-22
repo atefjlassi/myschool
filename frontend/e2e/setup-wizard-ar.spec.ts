@@ -11,9 +11,10 @@ test.beforeEach(async () => {
 test('AC-11: the wizard in Arabic, input kept across a language switch', async ({ page }) => {
   test.setTimeout(90_000);
   await login(page, FRESH_OWNER, '/ar');
+  await page.getByTestId('resume-setup-link').click();
   await expect(page).toHaveURL('/ar/setup/organization');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.getByTestId('step-title')).toHaveText('المؤسسة');
+  await expect(page.getByTestId('step-title')).toHaveText('مؤسستك');
   await expect(page.locator('#legalNameAr')).toHaveAttribute('dir', 'rtl');
 
   // Unsaved input survives FR ⇄ AR (sessionStorage draft).
@@ -53,7 +54,7 @@ test('AC-11: the wizard in Arabic, input kept across a language switch', async (
   // Step 4: Arabic catalog labels, RTL layout.
   await expect(page).toHaveURL(`/ar/setup/${id}/levels`);
   await expect(page.getByTestId('level-PRIMARY_1')).toContainText('السنة الأولى أساسي');
-  await expect(page.getByTestId('step-title')).toHaveText('المستويات والشعب');
+  await expect(page.getByTestId('step-title')).toHaveText('المستويات المفتوحة');
   await expect(page.getByTestId(`step-LEVELS-${id}`)).toHaveAttribute('aria-current', 'step');
   await next(page);
   await expect(page).toHaveURL(`/ar/setup/${id}/classes`);

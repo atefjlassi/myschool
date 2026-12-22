@@ -534,22 +534,28 @@ function listFamilies(who, url, res) {
 /** Home page (AC-37): classes of today's school years in the caller's scope. */
 function academicOverview(who, res) {
   const day = today();
-  const years = establishmentsOf(who.tenantId)
+  const establishments = establishmentsOf(who.tenantId)
     .filter((e) => who.read.has(e.id))
-    .flatMap((e) => {
+    .map((e) => {
       const own = [...state.setup.years.values()]
         .filter((y) => y.establishmentId === e.id)
         .sort((a, b) => a.startDate.localeCompare(b.startDate));
       const year = own.find((y) => y.endDate >= day) ?? own.at(-1);
-      return year ? [year] : [];
+      const ofYear = (items) =>
+        [...items.values()].filter((i) => year && i.academicYearId === year.id && i.active);
+      return {
+        establishmentId: e.id,
+        academicYearLabel: year?.label ?? null,
+        offeredLevelCount: new Set(ofYear(state.setup.offeredLevels).map((l) => l.catalogLevelId))
+          .size,
+        activeClassCount: ofYear(state.setup.classes).length,
+      };
     });
-  const labels = new Set(years.map((y) => y.label));
-  const ids = new Set(years.map((y) => y.id));
+  const labels = new Set(establishments.map((e) => e.academicYearLabel).filter(Boolean));
   return send(res, 200, {
     academicYearLabel: labels.size === 1 ? [...labels][0] : null,
-    activeClassCount: [...state.setup.classes.values()].filter(
-      (c) => ids.has(c.academicYearId) && c.active,
-    ).length,
+    activeClassCount: establishments.reduce((n, e) => n + e.activeClassCount, 0),
+    establishments,
   });
 }
 
