@@ -299,6 +299,7 @@ export function RegistrationForm({
       }[field] ?? field;
     return [
       'phone',
+      'secondPhone',
       'relationship',
       'lastNameFr',
       'firstNameFr',
@@ -515,19 +516,34 @@ export function RegistrationForm({
                         onChange={(field, v) => setGuardian(i, field, v)}
                         errors={ge}
                       />
-                      <FieldText
-                        id={`g${i}-email`}
-                        label={t('f.email')}
-                        type="email"
-                        dir="ltr"
-                        className="text-start"
-                        optional
-                        value={g.email}
-                        onValueChange={(v) => setGuardian(i, 'email', v)}
-                        error={ge.email}
-                        maxLength={254}
-                        data-testid={`g${i}-email`}
-                      />
+                      <div className="grid items-start gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                        <FieldText
+                          id={`g${i}-secondPhone`}
+                          label={t('f.secondPhone')}
+                          type="tel"
+                          inputMode="tel"
+                          dir="ltr"
+                          className="text-start"
+                          optional
+                          value={g.secondPhone ?? ''}
+                          onValueChange={(v) => setGuardian(i, 'secondPhone', v)}
+                          error={ge.secondPhone}
+                          data-testid={`g${i}-secondPhone`}
+                        />
+                        <FieldText
+                          id={`g${i}-email`}
+                          label={t('f.email')}
+                          type="email"
+                          dir="ltr"
+                          className="text-start"
+                          optional
+                          value={g.email}
+                          onValueChange={(v) => setGuardian(i, 'email', v)}
+                          error={ge.email}
+                          maxLength={254}
+                          data-testid={`g${i}-email`}
+                        />
+                      </div>
                       {!isPrimary && (
                         <Button
                           type="button"

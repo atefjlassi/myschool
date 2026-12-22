@@ -44,6 +44,7 @@ flowchart TB
         direction LR
         stu["Family, Guardian, Student<br/>StudentApi (F-104/F-109)"]
         enr["Enrollment, EnrollmentPlacement<br/>(F-103)"]
+        imp["StudentImport (F-109)<br/>reads .xlsx through shared.excel"]
         num["Matricule numbering"]
         cnt["ActiveStudentCounts impl<br/>(plan limit)"]
     end

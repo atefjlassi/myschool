@@ -227,6 +227,7 @@ function documentGaps(p, student) {
   if (!p.lastNameAr || !p.firstNameAr) gaps.push('NAME_AR');
   if (student && !p.birthDate) gaps.push('BIRTH_DATE');
   if (student && !p.gender) gaps.push('GENDER');
+  if (student && !primaryOf(p.familyId)?.phone) gaps.push('PHONE');
   return gaps;
 }
 
@@ -268,9 +269,10 @@ function guardianView(g, withContact = true) {
     ...namesOf(g),
     relationship: g.relationship,
     phone: withContact ? g.phone : null,
+    secondPhone: withContact ? (g.secondPhone ?? null) : null,
     email: withContact ? g.email : null,
     primary: g.primary,
-    documentGaps: documentGaps(g, false),
+    documentGaps: [...documentGaps(g, false), ...(g.primary && !g.phone ? ['PHONE'] : [])],
   };
 }
 
@@ -682,7 +684,7 @@ function createStudent(who, res, input, prefix, confirmDuplicate, beforeInsert) 
   return null;
 }
 
-function insertStudent(who, input, familyId) {
+export function insertStudent(who, input, familyId) {
   const n = numberingOf(who.tenantId);
   let matricule = input.matricule;
   if (!matricule) {
@@ -846,25 +848,33 @@ async function lookup(req, res, who) {
   if (!phone) return problem(res, 400, 'phone.invalid');
   const g = phoneOwner(who.tenantId, phone);
   if (!g) return send(res, 200, { found: false });
+  return send(res, 200, { found: true, family: lookupView(who, g) });
+}
+
+/** Family that has this phone, for the import preview, or `null`. */
+export function lookupFamily(auth, phone) {
+  const g = phone && phoneOwner(auth.tenantId, phone);
+  return g ? lookupView(caller(auth), g) : null;
+}
+
+function lookupView(who, g) {
   const family = S().families.get(g.familyId);
   const visible = familyVisible(who, family);
-  return send(res, 200, {
-    found: true,
-    family: {
-      id: family.id,
-      visible,
-      guardians: guardiansOf(family.id).map((x) => ({
-        ...namesOf(x),
-        relationship: x.relationship,
-        primary: x.primary,
-        phone: visible ? x.phone : null,
-        email: visible ? x.email : null,
-      })),
-      children: childrenOf(family.id)
-        .sort(byName('fr'))
-        .map((c) => related(who, c)),
-    },
-  });
+  return {
+    id: family.id,
+    visible,
+    guardians: guardiansOf(family.id).map((x) => ({
+      ...namesOf(x),
+      relationship: x.relationship,
+      primary: x.primary,
+      phone: visible ? x.phone : null,
+      secondPhone: visible ? (x.secondPhone ?? null) : null,
+      email: visible ? x.email : null,
+    })),
+    children: childrenOf(family.id)
+      .sort(byName('fr'))
+      .map((c) => related(who, c)),
+  };
 }
 
 // ------------------------------------------------------------------ student operations

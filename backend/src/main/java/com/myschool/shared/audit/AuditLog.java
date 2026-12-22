@@ -9,6 +9,7 @@ import com.myschool.shared.web.ProblemCodes;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +17,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -51,12 +54,13 @@ public class AuditLog {
                     :errorCode, :requestId)
             """;
 
-    private final JdbcClient jdbcClient;
+    private final NamedParameterJdbcOperations jdbcOperations;
     private final TransactionTemplate independentTransaction;
     private final Clock clock;
 
-    public AuditLog(JdbcClient jdbcClient, PlatformTransactionManager transactionManager, Clock clock) {
-        this.jdbcClient = jdbcClient;
+    public AuditLog(
+            NamedParameterJdbcOperations jdbcOperations, PlatformTransactionManager transactionManager, Clock clock) {
+        this.jdbcOperations = jdbcOperations;
         this.clock = clock;
         this.independentTransaction = new TransactionTemplate(transactionManager);
         this.independentTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -69,6 +73,15 @@ public class AuditLog {
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(AuditEntry entry) {
         insert(entry);
+    }
+
+    /** {@link #record} for many entries at once (an import): same rows, sent to the database in batches. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordAll(Collection<AuditEntry> entries) {
+        if (!entries.isEmpty()) {
+            jdbcOperations.batchUpdate(
+                    INSERT, entries.stream().map(this::parameters).toArray(SqlParameterSource[]::new));
+        }
     }
 
     /**
@@ -128,27 +141,29 @@ public class AuditLog {
     }
 
     private void insert(AuditEntry entry) {
+        jdbcOperations.update(INSERT, parameters(entry));
+    }
+
+    private SqlParameterSource parameters(AuditEntry entry) {
         TenantScope scope = TenantContextHolder.get();
         UUID userId = scope == null ? null : scope.userId();
         boolean platformScope = PLATFORM_ACCESS.equals(entry.action()) || (scope != null && scope.platformEntry());
-        jdbcClient
-                .sql(INSERT)
-                .param("id", Ids.uuidV7(clock))
-                .param("occurredAt", Timestamp.from(Instant.now(clock)))
-                .param("actorType", actorType(userId).name())
-                .param("actorUserId", userId)
-                .param("platformScope", platformScope)
-                .param("tenantId", entry.tenantId())
-                .param("action", entry.action())
-                .param("targetType", entry.targetType())
-                .param("targetId", entry.targetId())
-                .param("contextType", entry.contextType())
-                .param("contextId", entry.contextId())
-                .param("outcome", entry.outcome().code())
-                .param("reason", entry.reason())
-                .param("errorCode", entry.errorCode())
-                .param("requestId", MDC.get(REQUEST_ID_MDC_KEY))
-                .update();
+        return new MapSqlParameterSource()
+                .addValue("id", Ids.uuidV7(clock))
+                .addValue("occurredAt", Timestamp.from(Instant.now(clock)))
+                .addValue("actorType", actorType(userId).name())
+                .addValue("actorUserId", userId)
+                .addValue("platformScope", platformScope)
+                .addValue("tenantId", entry.tenantId())
+                .addValue("action", entry.action())
+                .addValue("targetType", entry.targetType())
+                .addValue("targetId", entry.targetId())
+                .addValue("contextType", entry.contextType())
+                .addValue("contextId", entry.contextId())
+                .addValue("outcome", entry.outcome().code())
+                .addValue("reason", entry.reason())
+                .addValue("errorCode", entry.errorCode())
+                .addValue("requestId", MDC.get(REQUEST_ID_MDC_KEY));
     }
 
     private static AuditActorType actorType(@Nullable UUID userId) {

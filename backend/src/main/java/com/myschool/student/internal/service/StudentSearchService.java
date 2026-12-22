@@ -69,9 +69,16 @@ public class StudentSearchService {
     private static final Map<String, String> FAMILY_SORTS = Map.of(
             "nameFr", "coalesce(g.sort_key_fr, g.sort_key_ar) COLLATE \"C\"",
             "nameAr", "coalesce(g.sort_key_ar, g.sort_key_fr) COLLATE \"C\"");
-    /** AC-6, as {@link StudentProjection#gaps}: a name script, the birth date or the gender is missing. */
+    /** AC-6, as {@link StudentProjection#gaps}: a name script, the birth date, the gender or
+     * the main guardian's phone (F-109) is missing. */
     private static final String INCOMPLETE_STUDENT =
-            "(s.last_name_fr IS NULL OR s.last_name_ar IS NULL" + " OR s.birth_date IS NULL OR s.gender IS NULL)";
+            "(s.last_name_fr IS NULL OR s.last_name_ar IS NULL OR s.birth_date IS NULL OR s.gender IS NULL"
+                    + " OR EXISTS (SELECT 1 FROM guardian m WHERE m.tenant_id = s.tenant_id"
+                    + " AND m.family_id = s.family_id AND m.is_primary AND m.phone IS NULL))";
+
+    /** F-109: on {@code family f}. */
+    private static final String PRIMARY_WITHOUT_PHONE = "EXISTS (SELECT 1 FROM guardian m WHERE"
+            + " m.tenant_id = f.tenant_id AND m.family_id = f.id AND m.is_primary AND m.phone IS NULL)";
 
     /** Matches no row: an empty {@code IN ()} is not valid SQL. */
     private static final UUID NO_ID = new UUID(0, 0);
@@ -322,7 +329,7 @@ public class StudentSearchService {
             }
             String active = existsStudent(listed + " AND s.status = 'ACTIVE'");
             String incomplete = active + " AND (" + guardianWithout("last_name_fr") + " OR "
-                    + guardianWithout("last_name_ar") + ")";
+                    + guardianWithout("last_name_ar") + " OR " + PRIMARY_WITHOUT_PHONE + ")";
             String tab = switch (filter == null ? FamilyListFilter.ALL : filter) {
                 case ALL -> "TRUE";
                 case WITH_ACTIVE_STUDENTS -> active;
@@ -431,7 +438,8 @@ public class StudentSearchService {
             if (digits.length() >= MIN_PHONE_DIGITS) {
                 params.put("phoneDigits", "%" + escape(digits) + "%");
                 conditions.add("EXISTS (SELECT 1 FROM guardian g WHERE g.tenant_id = s.tenant_id"
-                        + " AND g.family_id = s.family_id AND g.phone LIKE :phoneDigits ESCAPE '\\')");
+                        + " AND g.family_id = s.family_id AND (g.phone LIKE :phoneDigits ESCAPE '\\'"
+                        + " OR g.second_phone LIKE :phoneDigits ESCAPE '\\'))");
             }
         } else {
             String tokens = tokenConditions("s.search_text", q, params);
@@ -447,7 +455,7 @@ public class StudentSearchService {
         String digits = PHONE_SEPARATORS.matcher(q).replaceAll("");
         if (DIGITS.matcher(digits).matches() && digits.length() >= MIN_PHONE_DIGITS) {
             params.put("phoneDigits", "%" + escape(digits) + "%");
-            return "q.phone LIKE :phoneDigits ESCAPE '\\'";
+            return "(q.phone LIKE :phoneDigits ESCAPE '\\' OR q.second_phone LIKE :phoneDigits ESCAPE '\\')";
         }
         String tokens = tokenConditions("q.search_text", q, params);
         return tokens == null ? "FALSE" : tokens;
@@ -494,6 +502,9 @@ public class StudentSearchService {
         if (rs.getString("gender") == null) {
             gaps.add(DocumentGap.GENDER);
         }
+        if (rs.getString("primary_phone") == null) {
+            gaps.add(DocumentGap.PHONE);
+        }
         return new StudentListItem()
                 .id(rs.getObject("id", UUID.class))
                 .matricule(rs.getString("matricule"))
@@ -525,6 +536,9 @@ public class StudentSearchService {
         }
         if (rs.getBoolean("missing_ar")) {
             gaps.add(DocumentGap.NAME_AR);
+        }
+        if (rs.getString("phone") == null) {
+            gaps.add(DocumentGap.PHONE);
         }
         return new FamilyListItem()
                 .id(rs.getObject("id", UUID.class))

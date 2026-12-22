@@ -1,7 +1,6 @@
-import { PlusIcon, UsersIcon } from 'lucide-react';
+import { FileSpreadsheetIcon, PlusIcon, UsersIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -85,14 +84,24 @@ export function StudentList({
           {!canWrite && <ReadOnlyBadge />}
         </div>
         {canWrite && (
-          <Link
-            href="/students/new"
-            className={buttonVariants({ className: 'h-11 w-full sm:w-auto' })}
-            data-testid="students-new"
-          >
-            <PlusIcon />
-            {t('list.new')}
-          </Link>
+          <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
+            <Link
+              href="/students/import"
+              className={buttonVariants({ variant: 'outline', className: 'h-11' })}
+              data-testid="students-import"
+            >
+              <FileSpreadsheetIcon />
+              {t('list.import')}
+            </Link>
+            <Link
+              href="/students/new"
+              className={buttonVariants({ className: 'h-11' })}
+              data-testid="students-new"
+            >
+              <PlusIcon />
+              {t('list.new')}
+            </Link>
+          </div>
         )}
       </div>
       <DoneStatus message={done} />
@@ -123,19 +132,14 @@ export function StudentList({
                   <PlusIcon />
                   {t('list.new')}
                 </Link>
-                <span
-                  aria-disabled="true"
-                  data-testid="students-import"
-                  className={buttonVariants({
-                    variant: 'outline',
-                    className: 'pointer-events-none opacity-60',
-                  })}
+                <Link
+                  href="/students/import"
+                  className={buttonVariants({ variant: 'outline' })}
+                  data-testid="students-empty-import"
                 >
-                  {t('list.emptyImport')}
-                  <Badge color="light" size="sm">
-                    {t('list.soon')}
-                  </Badge>
-                </span>
+                  <FileSpreadsheetIcon />
+                  {t('list.import')}
+                </Link>
               </div>
               {isOwner && (
                 <p className="text-sm text-gray-600 dark:text-gray-400">

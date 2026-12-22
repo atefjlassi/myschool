@@ -6,6 +6,7 @@ import { accountByEmail, bindingAllows, sha256, state } from './data.mjs';
 import { ISSUER, publicKey } from './oidc.mjs';
 import { handleEnrollments } from './enrollments.mjs';
 import { handleSetup } from './setup.mjs';
+import { handleStudentImports } from './student-imports.mjs';
 import { handleStudents, myEstablishments } from './students.mjs';
 
 const APP_URL = process.env.STUB_APP_URL ?? 'http://localhost:3100';
@@ -726,6 +727,7 @@ export async function handleApi(req, res, url) {
 
   // F-101: organization profile, catalog, establishments, academic structure, setup progress.
   if (await handleEnrollments(req, res, url, auth)) return true;
+  if (await handleStudentImports(req, res, url, auth)) return true;
   if (await handleSetup(req, res, url, auth)) return true;
 
   // F-102: students, families, guardians, phone lookup, history, matricule numbering.

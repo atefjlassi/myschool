@@ -108,7 +108,7 @@ class StudentViews {
                                 : com.myschool.api.model.ArchiveReason.fromValue(
                                         student.getArchiveReason().name()))
                 .establishment(StudentProjection.establishment(student.getEstablishmentId(), refs))
-                .documentGaps(StudentProjection.gaps(student))
+                .documentGaps(StudentProjection.gaps(student, primaryPhone(family.getId())))
                 .currentEnrollment(enrollments.get(student.getId()))
                 .family(familyView)
                 .allowedActions(StudentPermissions.forStudent(
@@ -146,6 +146,14 @@ class StudentViews {
                 .toList();
     }
 
+    private @Nullable String primaryPhone(UUID familyId) {
+        return guardianRepository.findByFamilyIdOrderByPrimaryDescCreatedAtAscIdAsc(familyId).stream()
+                .filter(Guardian::isPrimary)
+                .findFirst()
+                .map(Guardian::getPhone)
+                .orElse(null);
+    }
+
     static com.myschool.api.model.Guardian guardian(Guardian guardian) {
         PersonNames names = guardian.getNames();
         return new com.myschool.api.model.Guardian()
@@ -158,6 +166,7 @@ class StudentViews {
                 .relationship(com.myschool.api.model.GuardianRelationship.fromValue(
                         guardian.getRelationship().name()))
                 .phone(guardian.getPhone())
+                .secondPhone(guardian.getSecondPhone())
                 .email(guardian.getEmail())
                 .primary(guardian.isPrimary())
                 .documentGaps(StudentProjection.gaps(guardian));

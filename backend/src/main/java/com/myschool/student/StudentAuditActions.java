@@ -7,6 +7,7 @@ package com.myschool.student;
  */
 public final class StudentAuditActions {
 
+    public static final String TARGET_STUDENT_IMPORT = "STUDENT_IMPORT";
     public static final String TARGET_STUDENT = "STUDENT";
     public static final String TARGET_FAMILY = "FAMILY";
     public static final String TARGET_GUARDIAN = "GUARDIAN";
@@ -27,6 +28,10 @@ public final class StudentAuditActions {
     public static final String ENROLLMENT_CANCELLED = "enrollment.cancelled";
     public static final String ENROLLMENT_ENDED = "enrollment.ended";
     public static final String ENROLLMENT_REOPENED = "enrollment.reopened";
+
+    // F-109, target STUDENT_IMPORT
+    public static final String STUDENT_IMPORT_CREATED = "studentImport.created";
+    public static final String STUDENT_IMPORT_UNDONE = "studentImport.undone";
 
     public static final String FAMILY_CREATED = "family.created";
     public static final String FAMILY_UPDATED = "family.updated";

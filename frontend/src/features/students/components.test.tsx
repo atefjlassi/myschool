@@ -180,7 +180,7 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
     expect(screen.getByTestId('g0-phone')).toBeEnabled();
   });
 
-  it('tab order: phone → relationship → FR names → AR names → e-mail → add a guardian', async () => {
+  it('tab order: phone → relationship → FR names → AR names → second phone → e-mail → add a guardian', async () => {
     render();
     const user = userEvent.setup();
     screen.getByTestId('g0-phone').focus();
@@ -190,6 +190,7 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
       'g0-firstNameFr',
       'g0-lastNameAr',
       'g0-firstNameAr',
+      'g0-secondPhone',
       'g0-email',
       'guardian-add',
     ];

@@ -43,6 +43,7 @@ const registration = {
   guardians: [
     {
       phone: '98 123 456',
+      secondPhone: '',
       relationship: 'FATHER' as const,
       lastNameFr: 'Ben Salah',
       firstNameFr: 'Mohamed',

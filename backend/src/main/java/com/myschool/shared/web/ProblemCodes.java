@@ -127,6 +127,17 @@ public final class ProblemCodes {
     public static final String ENROLLMENT_DATE_INVALID = "enrollment.dateInvalid";
     public static final String ENROLLMENT_NOT_CANDIDATE = "enrollment.notCandidate";
 
+    // F-109 import: field codes of `file`, then conflicts
+    public static final String IMPORT_NOT_XLSX = "import.notXlsx";
+    public static final String IMPORT_EMPTY = "import.empty";
+    public static final String IMPORT_NO_NAME_COLUMN = "import.noNameColumn";
+    public static final String IMPORT_TOO_MANY_ROWS = "import.tooManyRows";
+    public static final String IMPORT_TOO_LARGE = "import.tooLarge";
+    public static final String IMPORT_NOT_FOUND = "import.notFound";
+    public static final String IMPORT_CHANGED = "import.changed";
+    public static final String IMPORT_CHANGED_SINCE = "import.changedSince";
+    public static final String IMPORT_ALREADY_UNDONE = "import.alreadyUndone";
+
     /** Audit-only code (never an HTTP response): the invitation email could not be handed to the provider. */
     public static final String MAIL_DELIVERY_FAILED = "mail.deliveryFailed";
 

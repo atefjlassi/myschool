@@ -32,6 +32,14 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
 
     long countByStatus(StudentStatus status);
 
+    /** Possible duplicates of imported students (F-109 AC-8), any status. */
+    List<Student> findByNameKeyArIn(Collection<String> nameKeysAr);
+
+    /** Students created by an import, locked for its undo (F-109). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Student s where s.importId = :importId order by s.id")
+    List<Student> lockByImportId(@Param("importId") UUID importId);
+
     /** For an organization-wide scope only (the caller is {@code StudentAccess}). */
     @Query("select s from Student s where s.id = :id")
     Optional<Student> findInTenant(@Param("id") UUID id);

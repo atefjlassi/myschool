@@ -148,6 +148,11 @@ export function GuardiansCard({
                       {t('fam.nameArMissing')}
                     </Badge>
                   )}
+                  {g.documentGaps.includes('PHONE') && (
+                    <Badge color="warning" size="sm">
+                      {t('gap.PHONE')}
+                    </Badge>
+                  )}
                   {g.documentGaps.includes('NAME_FR') && (
                     <Badge color="warning" size="sm">
                       {t('fam.nameFrMissing')}
@@ -165,6 +170,11 @@ export function GuardiansCard({
                     </>
                   )}
                 </span>
+                {g.secondPhone && (
+                  <span className="text-gray-600 dark:text-gray-400">
+                    {t('f.secondPhone')} : <PhoneText phone={g.secondPhone} link />
+                  </span>
+                )}
                 {g.email && (
                   <span className="text-start break-all text-gray-600 dark:text-gray-400">
                     <bdi dir="ltr">{g.email}</bdi>

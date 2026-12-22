@@ -107,18 +107,25 @@ class StudentSchemaIT {
                 "uq_guardian_family_primary");
     }
 
-    // AC-3 / AC-14: the primary guardian must have a phone (row CHECK)
+    // F-109 decision 2: the database accepts a primary guardian without a phone; the service requires one
+    // everywhere except in an import (GuardianIT, StudentImportIT). A second phone is E.164 too.
     @Test
-    void guardian_primaryWithoutPhone_rejected() {
+    void guardian_primaryWithoutPhone_accepted_secondPhoneChecked() {
         UUID family = UUID.randomUUID();
+        inTenantA(() -> {
+            insertFamily(family);
+            insertGuardian(family, true, null);
+        });
 
+        assertThat(countAsOwner("SELECT count(*) FROM guardian WHERE family_id = ? AND phone IS NULL", family))
+                .isEqualTo(1);
         assertSqlState(
-                () -> inTenantA(() -> {
-                    insertFamily(family);
-                    insertGuardian(family, true, null);
-                }),
+                () -> inTenantA(() -> jdbcClient
+                        .sql("UPDATE guardian SET second_phone = '29118603' WHERE family_id = :family")
+                        .param("family", family)
+                        .update()),
                 CHECK_VIOLATION,
-                "ck_guardian_primary_phone");
+                "ck_guardian_second_phone");
     }
 
     // AC-14: swapping the primary (clear, then set) in one transaction commits; AC-15: removing the only

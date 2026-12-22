@@ -98,6 +98,9 @@ tags:
     description: |
       Enrollment of students in a school year, a level and a class (F-103): enroll, change class,
       cancel, class overview, several students at once.
+  - name: student-imports
+    description: |
+      Import of students and families from an Excel file in Arabic (F-109): read, save, list, undo.
   - name: families
     description: |
       Families and guardians (F-102): registration (family + guardians + first student), phone
@@ -1161,6 +1164,144 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   # ---------------------------------------------------------------- F-101 classes
+  /api/v1/establishments/{establishmentId}/student-import-previews:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    post:
+      operationId: previewStudentImport
+      summary: Read an Excel file of students, without storing anything (F-109 AC-1..AC-8)
+      description: |
+        Reads four columns by their Arabic header and splits the full names. The file and its rows are
+        neither stored nor logged; the client keeps and corrects them, then sends them to
+        `createStudentImport`. `400` with field `file`: `import.notXlsx`, `import.empty`,
+        `import.noNameColumn`, `import.tooManyRows` (3000), `import.tooLarge` (5 MB, 50 MB unzipped).
+      tags: [student-imports]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The rows found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentImportPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/student-imports:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listStudentImports
+      summary: Imports of an establishment, most recent first (F-109 AC-11)
+      tags: [student-imports]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+      responses:
+        '200':
+          description: A page of imports
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentImportPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createStudentImport
+      summary: Save the checked students and families, all or nothing (F-109 AC-7..AC-10)
+      description: |
+        Everything is checked again. `400` names the fields (`families[i].students[j].lastNameAr`…).
+        `409 import.changed`: since the preview a phone became known (`errors[]` on
+        `families[i].guardian.phone`, `guardian.phoneInUse`) or a student now exists
+        (`families[i].students[j]`, `student.possibleDuplicate`): preview or confirm again.
+        `409 class.overCapacity` as in F-103. Matricules follow the numbering, in the given order.
+      tags: [student-imports]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentImportRequest'
+      responses:
+        '201':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentImport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EnrollmentConflict'
+
+  /api/v1/establishments/{establishmentId}/student-imports/{studentImportId}/undo:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - name: studentImportId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: undoStudentImport
+      summary: Delete what an import created, if nothing changed since (F-109 AC-12)
+      description: |
+        `409 import.changedSince` when one of its students, families or guardians was modified, placed in
+        a class or used since; `409 import.alreadyUndone`. Matricules are never given again.
+      tags: [student-imports]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: Undone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentImport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/class-overview:
     parameters:
       - $ref: '#/components/parameters/EstablishmentId'
@@ -2757,7 +2898,7 @@ components:
         `setup.incomplete`, `collection.limitExceeded`. F-102: `guardian.phoneInUse`,
         `guardian.cannotRemovePrimary`, `family.guardianLimit`, `family.inUse`,
         `student.matriculeInUse`, `student.inUse`, `student.invalidStatus` (archive an archived
-        student, restore an active one). F-103: `class.hasStudents`; `errors` may list the items concerned.
+        student, restore an active one). F-103: `class.hasStudents`. F-109: `import.changedSince`, `import.alreadyUndone`; `errors` may list the items concerned.
       content:
         application/problem+json:
           schema:
@@ -2771,7 +2912,7 @@ components:
       description: |
         `resource.conflict`, `student.invalidStatus`, `academicYear.closed`, `enrollment.alreadyEnrolled`,
         `enrollment.ended`, `enrollment.inUse`, `class.overCapacity` (with `capacity` and
-        `studentsAfter`).
+        `studentsAfter`), `import.changed` (F-109).
       content:
         application/problem+json:
           schema:
@@ -4541,6 +4682,210 @@ components:
       type: string
       enum: [ARCHIVED, ESTABLISHMENT_CHANGED]
 
+    StudentImportPreview:
+      type: object
+      required: [fileName, rows, ignoredRows]
+      properties:
+        fileName:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentImportRow'
+        ignoredRows:
+          type: array
+          description: Rows that are not students (titles, totals); the user may take one back.
+          items:
+            type: object
+            required: [rowNumber, text]
+            properties:
+              rowNumber:
+                type: integer
+                format: int32
+              text:
+                type: string
+                description: Text of the name cell.
+
+    StudentImportRow:
+      type: object
+      required: [rowNumber, originalName, phones, nameUncertain]
+      properties:
+        rowNumber:
+          type: integer
+          format: int32
+          description: Row of the sheet, from 1.
+        originalName:
+          type: string
+        firstNameAr:
+          type: string
+          nullable: true
+        fatherNameAr:
+          type: string
+          nullable: true
+          description: First name of the father; null with two words.
+        lastNameAr:
+          type: string
+          nullable: true
+        nameUncertain:
+          type: boolean
+          description: The split must be checked (AC-5).
+        gender:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Gender'
+        phones:
+          type: array
+          description: E.164 when readable, else as typed in the file; at most the first two are used.
+          items:
+            type: string
+        addressText:
+          type: string
+          nullable: true
+        knownFamily:
+          type: object
+          nullable: true
+          description: Family that already has the first phone (AC-8).
+          allOf:
+            - $ref: '#/components/schemas/FamilyLookupFamily'
+        possibleDuplicate:
+          type: boolean
+          description: Same Arabic name already in that family, or in the establishment without a phone.
+
+    StudentImportRequest:
+      type: object
+      required: [fileName, families]
+      properties:
+        fileName:
+          type: string
+          maxLength: 200
+        placement:
+          type: object
+          nullable: true
+          description: One level and class for all of them, in the current year (AC-9).
+          allOf:
+            - $ref: '#/components/schemas/PlacementInput'
+        confirmOverCapacity:
+          type: boolean
+          default: false
+        families:
+          type: array
+          minItems: 1
+          maxItems: 3000
+          items:
+            $ref: '#/components/schemas/StudentImportFamily'
+
+    StudentImportFamily:
+      type: object
+      description: A new family with its father, or `existingFamilyId` to join (its data does not change).
+      required: [students]
+      properties:
+        existingFamilyId:
+          type: string
+          format: uuid
+          nullable: true
+        guardian:
+          type: object
+          nullable: true
+          description: Required without `existingFamilyId`. The only place where a main guardian may have no phone.
+          allOf:
+            - $ref: '#/components/schemas/StudentImportGuardian'
+        addressText:
+          type: string
+          maxLength: 300
+          nullable: true
+        students:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/StudentImportStudent'
+
+    StudentImportGuardian:
+      type: object
+      required: [firstNameAr, lastNameAr]
+      properties:
+        firstNameAr:
+          type: string
+          maxLength: 100
+        lastNameAr:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        secondPhone:
+          type: string
+          maxLength: 30
+          nullable: true
+
+    StudentImportStudent:
+      type: object
+      required: [firstNameAr, lastNameAr]
+      properties:
+        firstNameAr:
+          type: string
+          maxLength: 100
+        lastNameAr:
+          type: string
+          maxLength: 100
+        gender:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Gender'
+        confirmDuplicate:
+          type: boolean
+          default: false
+
+    StudentImport:
+      type: object
+      required: [id, fileName, createdAt, studentCount, newFamilyCount, joinedFamilyCount, withoutPhoneCount, canUndo]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          nullable: true
+          description: Current display name of the author; null for a former staff member.
+        studentCount:
+          type: integer
+          format: int32
+        newFamilyCount:
+          type: integer
+          format: int32
+        joinedFamilyCount:
+          type: integer
+          format: int32
+        withoutPhoneCount:
+          type: integer
+          format: int32
+        undoneAt:
+          type: string
+          format: date-time
+          nullable: true
+        canUndo:
+          type: boolean
+          description: Role and state only; a change made since is found by `undoStudentImport`.
+
+    StudentImportPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentImport'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
     Enrollment:
       type: object
       required: [id, version, academicYearId, academicYearLabel, yearEndDate, establishment, placements, allowedActions]
@@ -4761,8 +5106,10 @@ components:
 
     DocumentGap:
       type: string
-      description: What a record lacks for official documents (AC-6); computed, never blocking.
-      enum: [NAME_FR, NAME_AR, BIRTH_DATE, GENDER]
+      description: |
+        What a record lacks (AC-6); computed, never blocking. `PHONE` (F-109): a main guardian imported
+        without a phone; on a student, that of the family.
+      enum: [NAME_FR, NAME_AR, BIRTH_DATE, GENDER, PHONE]
 
     StudentAction:
       type: string
@@ -5001,6 +5348,11 @@ components:
               nullable: true
               description: E.164.
               example: '+21698123456'
+            secondPhone:
+              type: string
+              maxLength: 30
+              nullable: true
+              description: Another number of the same person (F-109). Not unique; found by the search and the phone lookup.
             email:
               type: string
               nullable: true
@@ -5230,6 +5582,11 @@ components:
               nullable: true
               description: Raw input; normalized to E.164 by the server (`phone.invalid`).
               example: 98 123 456
+            secondPhone:
+              type: string
+              maxLength: 30
+              nullable: true
+              description: Another number of the same person (F-109). Not unique; found by the search and the phone lookup.
             email:
               type: string
               maxLength: 254
@@ -5459,6 +5816,11 @@ components:
               type: string
               maxLength: 30
               nullable: true
+            secondPhone:
+              type: string
+              maxLength: 30
+              nullable: true
+              description: Another number of the same person (F-109). Not unique; found by the search and the phone lookup.
             email:
               type: string
               maxLength: 254
@@ -5494,6 +5856,11 @@ components:
           type: string
           maxLength: 30
           nullable: true
+        secondPhone:
+          type: string
+          maxLength: 30
+          nullable: true
+          description: Another number of the same person (F-109). Not unique; found by the search and the phone lookup.
         email:
           type: string
           maxLength: 254
@@ -5523,6 +5890,11 @@ components:
               type: string
               nullable: true
               description: Null when the family is not visible to the caller.
+            secondPhone:
+              type: string
+              maxLength: 30
+              nullable: true
+              description: Another number of the same person (F-109). Not unique; found by the search and the phone lookup.
             email:
               type: string
               nullable: true

@@ -170,7 +170,7 @@ export function SetupSummary({
             icon={<FileSpreadsheetIcon aria-hidden className="size-5" />}
             title={t('done.importStudents')}
             text={t('done.importStudentsHelp')}
-            soon={t('common.soon')}
+            href="/students/import"
             testId="next-import-students"
           />
           <NextAction

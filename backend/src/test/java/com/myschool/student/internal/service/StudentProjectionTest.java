@@ -78,6 +78,7 @@ class StudentProjectionTest {
 
     @Test
     void gaps_missingArabicAndGender() {
-        assertThat(StudentProjection.gaps(student(E1))).containsExactly(DocumentGap.NAME_AR, DocumentGap.GENDER);
+        assertThat(StudentProjection.gaps(student(E1), "+21620000001"))
+                .containsExactly(DocumentGap.NAME_AR, DocumentGap.GENDER);
     }
 }

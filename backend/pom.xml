@@ -25,6 +25,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
+        <fastexcel.version>0.20.4</fastexcel.version>
         <spotless.version>3.12.0</spotless.version>
         <testcontainers-keycloak.version>4.4.1</testcontainers-keycloak.version>
         <openapi.spec>${project.basedir}/../docs/api/openapi.yaml</openapi.spec>
@@ -109,6 +110,19 @@
         </dependency>
 
         <!-- Code generation helpers -->
+        <!-- Reads .xlsx files (ADR-0016) -->
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel-reader</artifactId>
+            <version>${fastexcel.version}</version>
+        </dependency>
+        <!-- Writes the generated workbooks of the import tests -->
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel</artifactId>
+            <version>${fastexcel.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

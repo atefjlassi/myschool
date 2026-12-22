@@ -83,6 +83,14 @@ class StudentRules {
         return address;
     }
 
+    /** As {@link #phone}; the same number as the first one is dropped (F-109). */
+    @Nullable
+    String secondPhone(
+            @Nullable String raw, @Nullable String phone, String prefix, List<ApiProblem.FieldError> errors) {
+        String second = phone(raw, prefix + "secondPhone", errors);
+        return second != null && second.equals(phone) ? null : second;
+    }
+
     /** E.164 or null (blank); {@code phone.invalid} otherwise. */
     @Nullable
     String phone(@Nullable String raw, String path, List<ApiProblem.FieldError> errors) {
