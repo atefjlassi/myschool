@@ -8,6 +8,7 @@ import {
   isPlainDate,
   todayInTunis,
   tunisDayStart,
+  ageOn,
 } from './dates';
 
 describe('dates', () => {
@@ -33,6 +34,15 @@ describe('dates', () => {
   it("todayInTunis uses Tunis's calendar day (UTC+1)", () => {
     expect(todayInTunis(new Date('2026-12-15T22:59:59Z'))).toBe('2026-12-15');
     expect(todayInTunis(new Date('2026-12-15T23:00:00Z'))).toBe('2026-12-16');
+  });
+
+  it('ageOn: completed years, the birthday included; never negative', () => {
+    expect(ageOn('2014-12-22', '2026-12-22')).toBe(12);
+    expect(ageOn('2014-12-23', '2026-12-22')).toBe(11);
+    expect(ageOn('2016-02-29', '2027-02-28')).toBe(10);
+    expect(ageOn('2016-02-29', '2027-03-01')).toBe(11);
+    expect(ageOn('2026-12-01', '2026-12-22')).toBe(0);
+    expect(ageOn('2027-01-01', '2026-12-22')).toBe(0);
   });
 
   it('day arithmetic on plain dates', () => {

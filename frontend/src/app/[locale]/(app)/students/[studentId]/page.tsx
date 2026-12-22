@@ -14,6 +14,7 @@ import { StudentDetailView } from '@/features/students/components/StudentDetailV
 import { getStudent, listStudentHistory, requireStudentsAccess } from '@/features/students/data';
 import { establishmentName, familyLastName } from '@/features/students/names';
 import type { HistoryEventPage, StudentDetail } from '@/features/students/types';
+import { todayInTunis } from '@/lib/dates';
 
 /**
  * Fiche élève (design §3.4): one `getStudent` per render, which writes `student.viewed` (AC-32).
@@ -49,6 +50,7 @@ export default async function StudentPage({
     <StudentDetailView
       tenantId={access.tenantId}
       student={student}
+      today={todayInTunis()}
       showEstablishment={access.establishments.length >= 2}
       otherEstablishments={access.ownedEstablishments
         .filter((e) => e.id !== student.establishment.id)

@@ -407,12 +407,25 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Open Adam Mansouri (`00006`) → "Compléter" in the amber callout | Edit dialog; type the Arabic names; save → "Modifications enregistrées.", the callout lists only what is still missing |
+| 1 | Open Adam Mansouri (`00006`) → "Compléter" in the amber callout | Edit dialog; type the Arabic names; save → "Modifications enregistrées.", the callout names only what is still missing |
 | 2 | Open the same file in a second tab, edit and save there; in the first tab edit and save | Red "Ces données ont été modifiées entre-temps…" and "Recharger" |
 | 3 | "Autres actions" → Archiver; set a date in the future | "La date ne peut pas être dans le futur." |
-| 4 | Today's date, motif "Départ" | Gray banner "Élève archivé le … Motif : Départ." with "Restaurer"; not in the default list any more |
+| 4 | Today's date, motif "Départ" | Gray banner "Élève archivé le … Motif : Départ."; "Restaurer" is the main button and "Modifier" moved into "Autres actions"; not in the default list any more |
 | 5 | "Restaurer" → confirm | "Élève restauré : il est de nouveau actif." |
 | 6 | Register a throw-away student, then "Supprimer" → confirm | Back on the list with "Fiche supprimée."; its matricule is never given again (next registration gets the following number) |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F102-04b — Student page layout
+**Covers:** AC-21, UI redesign (`docs/design/ui-redesign/`) · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open Yassine Ben Salah (`00001`) | Name in both scripts, then age, matricule and establishment; the family comes before the identity |
+| 2 | Look at "Tuteurs" | Each guardian with a phone has a blue button with the number (a call link); no button without a phone |
+| 3 | Look at "Identité" | Last and first names in one table, French and Arabic side by side; birth date, gender and remarks below |
+| 4 | Open a student without a birth date | Age and birth date say "Non renseigné"; the amber callout says "Date de naissance manquante." |
+| 5 | Same page in العربية, then at 375 px | Right-to-left; on the narrow screen one column, buttons across the width, nothing cut off |
 
 **Result:** ☐ pass ☐ fail —
 

@@ -555,6 +555,7 @@
   },
   "students": {
     "common": {
+      "call": "اتصال",
       "readOnly": "الاطلاع فقط",
       "optional": "اختياري",
       "choose": "اختر…",
@@ -724,6 +725,7 @@
     },
     "warn": {
       "title": "ملف غير مكتمل للوثائق الرسمية",
+      "needed": "ضروري للوثائق الرسمية.",
       "student": "التلميذ: {msg}",
       "guardian": "الولي {n}: {msg}",
       "nameAr": "لم يُدخَل الاسم بالعربية.",
@@ -740,6 +742,11 @@
     },
     "detail": {
       "back": "التلاميذ",
+      "age": "العمر",
+      "ageYears": "{n, plural, =0 {أقل من سنة} one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}}",
+      "lastName": "اللقب",
+      "firstName": "الاسم",
+      "noNotes": "لا توجد ملاحظات",
       "tabFile": "الملف",
       "tabHistory": "السجل",
       "identity": "الهوية",

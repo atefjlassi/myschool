@@ -555,6 +555,7 @@
   },
   "students": {
     "common": {
+      "call": "Appeler",
       "readOnly": "Consultation seule",
       "optional": "facultatif",
       "choose": "Choisir…",
@@ -724,6 +725,7 @@
     },
     "warn": {
       "title": "Fiche incomplète pour les documents officiels",
+      "needed": "Nécessaire pour les documents officiels.",
       "student": "Élève : {msg}",
       "guardian": "Tuteur {n} : {msg}",
       "nameAr": "Nom arabe manquant.",
@@ -740,6 +742,11 @@
     },
     "detail": {
       "back": "Élèves",
+      "age": "Âge",
+      "ageYears": "{n, plural, =0 {Moins d’un an} one {# an} other {# ans}}",
+      "lastName": "Nom",
+      "firstName": "Prénom",
+      "noNotes": "Aucune remarque",
       "tabFile": "Fiche",
       "tabHistory": "Historique",
       "identity": "Identité",

@@ -168,6 +168,12 @@ describe.each(['fr', 'ar'] as const)('RegistrationForm (%s, design §3.3)', (loc
       locale,
     );
 
+  it('the fields are usable once hydrated (they are disabled in the server HTML)', () => {
+    render();
+    expect(screen.getByTestId('registration-fields')).toBeEnabled();
+    expect(screen.getByTestId('g0-phone')).toBeEnabled();
+  });
+
   it('tab order: phone → relationship → FR names → AR names → e-mail → primary radio', async () => {
     render();
     const user = userEvent.setup();
@@ -305,11 +311,27 @@ describe.each(['fr', 'ar'] as const)('KnownPhoneCallout / DuplicateDialog (%s)',
   });
 });
 
+function renderDetail(detail: StudentDetail, locale: 'fr' | 'ar') {
+  return renderWithIntl(
+    <StudentDetailView
+      tenantId={TENANT}
+      today="2026-12-22"
+      student={detail}
+      showEstablishment={false}
+      otherEstablishments={[]}
+      tab="file"
+      actions={studentActions as never}
+    />,
+    locale,
+  );
+}
+
 describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (locale) => {
   it('buttons come from allowedActions; incomplete callout offers "Compléter"', async () => {
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student()}
         showEstablishment={false}
         otherEstablishments={[]}
@@ -351,6 +373,7 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
           </button>
           <StudentDetailView
             tenantId={TENANT}
+            today="2026-12-22"
             student={student({ version })}
             showEstablishment={false}
             otherEstablishments={[]}
@@ -377,6 +400,7 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student({ allowedActions: [] })}
         showEstablishment={false}
         otherEstablishments={[]}
@@ -392,10 +416,11 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
     expect(screen.queryByTestId('incomplete-complete')).not.toBeInTheDocument();
   });
 
-  it('archived banner with restore for OWNER/DIRECTOR (AC-22)', () => {
+  it('archived banner, restore for OWNER/DIRECTOR (AC-22)', async () => {
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student({
           status: 'ARCHIVED',
           archivedOn: '2026-11-15',
@@ -411,8 +436,72 @@ describe.each(['fr', 'ar'] as const)('StudentDetailView (%s, design §3.4)', (lo
     );
     const banner = screen.getByTestId('archived-banner');
     expect(banner).toHaveTextContent(locale === 'fr' ? '15 novembre 2026' : '2026');
-    expect(within(banner).getByTestId('banner-restore')).toBeInTheDocument();
     expect(screen.getByTestId('tab-history')).toBeInTheDocument();
+    // Restore is the main action; editing stays possible from the menu.
+    expect(screen.getByTestId('student-restore')).toBeInTheDocument();
+    expect(screen.queryByTestId('student-edit')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('student-more'));
+    expect(await screen.findByTestId('action-edit')).toBeInTheDocument();
+    expect(screen.queryByTestId('action-restore')).not.toBeInTheDocument();
+  });
+
+  it('key facts under the name: age (12th birthday is tomorrow), matricule, establishment', () => {
+    renderDetail(student({ birthDate: '2014-12-23' }), locale);
+    const facts = screen.getByTestId('student-facts');
+    expect(within(facts).getByTestId('fact-age')).toHaveTextContent(
+      locale === 'fr' ? /^11 ans$/ : /^11 سنة$/,
+    );
+    expect(within(facts).getByTestId('fact-matricule')).toHaveTextContent('00001');
+    expect(within(facts).getByTestId('fact-establishment')).toHaveTextContent(
+      locale === 'fr' ? E1.nameFr : E1.nameAr,
+    );
+  });
+
+  it('no birth date: the age is flagged as not provided', () => {
+    renderDetail(student({ birthDate: null, documentGaps: ['BIRTH_DATE'] }), locale);
+    expect(within(screen.getByTestId('fact-age')).getByTestId('not-provided')).toBeInTheDocument();
+  });
+
+  it('the warning says what is missing', () => {
+    renderDetail(student({ documentGaps: ['NAME_AR', 'BIRTH_DATE'] }), locale);
+    const callout = screen.getByTestId('incomplete-callout');
+    expect(callout).toHaveTextContent(
+      locale === 'fr'
+        ? 'Nom arabe manquant. Date de naissance manquante.'
+        : 'لم يُدخَل الاسم بالعربية. لم يُدخَل تاريخ الولادة.',
+    );
+  });
+
+  it('family first: each guardian with a phone has a call link; without a phone, none', () => {
+    const base = student();
+    const [father] = base.family.guardians;
+    const mother = {
+      ...father,
+      id: '0193b1c2-7a00-7000-8000-000000000b02',
+      firstNameFr: 'Leïla',
+      relationship: 'MOTHER' as const,
+      phone: null,
+      primary: false,
+    };
+    renderDetail(student({ family: { ...base.family, guardians: [father, mother] } }), locale);
+    const calls = within(screen.getByTestId('family-guardians')).getAllByRole('link');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toHaveAttribute('href', 'tel:+21620000101');
+    expect(calls[0]).toHaveAccessibleName(/\+216 20 000 101/);
+    const family = screen.getByTestId('family-card');
+    const identity = screen.getByTestId('identity-card');
+    expect(family.compareDocumentPosition(identity)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('identity: French and Arabic names side by side in one table', () => {
+    renderDetail(student(), locale);
+    const table = within(screen.getByTestId('identity-card')).getByRole('table');
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(2);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('Ben Salah');
+    expect(within(rows[0]).getByText('Ben Salah')).toHaveAttribute('lang', 'fr');
+    expect(within(rows[1]).getByTestId('not-provided')).toBeInTheDocument(); // no Arabic name
   });
 });
 

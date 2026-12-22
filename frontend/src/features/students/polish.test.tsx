@@ -225,6 +225,7 @@ describe.each(['fr', 'ar'] as const)('record header and tabs (%s)', (locale) => 
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student({ ...AR_STUDENT, allowedActions: ['VIEW_HISTORY'] })}
         showEstablishment={false}
         otherEstablishments={[]}
@@ -248,6 +249,7 @@ describe.each(['fr', 'ar'] as const)('record header and tabs (%s)', (locale) => 
     renderWithIntl(
       <StudentDetailView
         tenantId={TENANT}
+        today="2026-12-22"
         student={student({ allowedActions: ['VIEW_HISTORY'] })}
         showEstablishment={false}
         otherEstablishments={[]}

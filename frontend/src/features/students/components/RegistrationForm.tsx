@@ -295,258 +295,257 @@ export function RegistrationForm({
         submit();
       }}
     >
-      <div className="flex flex-col gap-1">
-        <PageTitle testId="registration-title">
-          {sibling ? t('reg.titleSibling', { family: siblingName }) : t('reg.title')}
-        </PageTitle>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          {sibling ? t('reg.subtitleSibling') : t('reg.subtitle')}
-        </p>
-        {(!sibling ||
-          establishments.length > 1 ||
-          (canSetMatricule && values.student.matriculeMode === 'manual')) && <RequiredLegend />}
-      </div>
-
-      <ErrorSummary errors={errors} who={who} fieldLabel={fieldLabel} focusKey={attempt} />
-      {failureCode === 'server.error' && (
-        <p
-          role="alert"
-          data-testid="registration-server-error"
-          className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-        >
-          {t('reg.serverError')}
-        </p>
-      )}
-      {showCode && <ActionErrorMessage code={failureCode} testId="registration-error" />}
-
-      {sibling ? (
-        <Card title={t('reg.sectionFamily')} testId="sibling-family">
-          <p className="text-sm text-gray-700 dark:text-gray-300">
-            {t('sib.banner', { family: siblingName })}
+      {/* Disabled until hydrated: a value typed earlier (slow computer) would be wiped. */}
+      <fieldset disabled={!hydrated} className="contents" data-testid="registration-fields">
+        <div className="flex flex-col gap-1">
+          <PageTitle testId="registration-title">
+            {sibling ? t('reg.titleSibling', { family: siblingName }) : t('reg.title')}
+          </PageTitle>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            {sibling ? t('reg.subtitleSibling') : t('reg.subtitle')}
           </p>
-          <ul className="flex flex-col gap-2">
-            {sibling.guardians.map((g, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
-                <PersonName names={g} withOther className="font-medium" />
-                <span className="text-gray-500">· {t(`rel.${g.relationship}`)}</span>
-                {g.phone && (
-                  <span className="text-gray-500">
-                    · <PhoneText phone={g.phone} />
-                  </span>
-                )}
-                {g.primary && <PrimaryBadge />}
-              </li>
-            ))}
-          </ul>
-          {sibling.children.length > 0 && (
-            <div className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">{t('known.children')}</span>
-              <RelatedChildren items={sibling.children} />
-            </div>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={leaveFamily}
-            data-testid="sibling-leave"
+          {(!sibling ||
+            establishments.length > 1 ||
+            (canSetMatricule && values.student.matriculeMode === 'manual')) && <RequiredLegend />}
+        </div>
+
+        <ErrorSummary errors={errors} who={who} fieldLabel={fieldLabel} focusKey={attempt} />
+        {failureCode === 'server.error' && (
+          <p
+            role="alert"
+            data-testid="registration-server-error"
+            className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
           >
-            {t('sib.leave')}
-          </Button>
-        </Card>
-      ) : (
-        <>
-          <Card title={t('reg.sectionGuardians')} testId="guardians-section">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {t('reg.sectionGuardiansHelp')}
+            {t('reg.serverError')}
+          </p>
+        )}
+        {showCode && <ActionErrorMessage code={failureCode} testId="registration-error" />}
+
+        {sibling ? (
+          <Card title={t('reg.sectionFamily')} testId="sibling-family">
+            <p className="text-sm text-gray-700 dark:text-gray-300">
+              {t('sib.banner', { family: siblingName })}
             </p>
-            {values.guardians.map((g, i) => {
-              const ge = errorsUnder(errors, `guardians[${i}].`);
-              const l = lookups[i];
-              const isPrimary = values.primaryIndex === i;
-              const known = l?.status === 'known' ? l.family : null;
-              const othersTyped = values.guardians.some(
-                (o, j) =>
-                  (j !== i && Object.values(o).some((v) => v.trim() !== '')) ||
-                  (j === i &&
-                    (o.lastNameFr || o.firstNameFr || o.lastNameAr || o.firstNameAr || o.email)),
-              );
-              return (
-                <fieldset
-                  key={i}
-                  data-testid={`guardian-card-${i}`}
-                  className="flex flex-col gap-3 rounded-xl border border-gray-200 p-3 sm:p-4 dark:border-gray-800"
-                >
-                  <legend className="px-1 text-sm font-semibold text-gray-800 dark:text-white/90">
-                    {t('reg.guardianN', { n: i + 1 })}
-                  </legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="flex flex-col gap-1.5">
-                      <FieldText
-                        id={`g${i}-phone`}
-                        label={t('f.phone')}
-                        type="tel"
-                        inputMode="tel"
-                        dir="ltr"
-                        autoComplete="off"
-                        className="text-start"
-                        optional={!isPrimary}
-                        required={isPrimary}
-                        value={g.phone}
-                        onValueChange={(v) => setGuardian(i, 'phone', v)}
-                        error={ge.phone}
-                        hint={t('f.phoneHint', { tn: '98 123 456', intl: '+33 6 12 34 56 78' })}
-                        data-testid={`g${i}-phone`}
-                      />
-                      <p
-                        role="status"
-                        className="text-xs text-gray-500"
-                        data-testid={`g${i}-lookup-status`}
-                      >
-                        {l?.status === 'checking' ? t('f.phoneChecking') : ''}
-                        {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
-                        {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
-                      </p>
-                    </div>
-                    <FieldSelect
-                      id={`g${i}-relationship`}
-                      label={t('f.relationship')}
-                      required
-                      value={g.relationship}
-                      onValueChange={(v) => setGuardian(i, 'relationship', v)}
-                      placeholder={t('common.choose')}
-                      options={RELATIONSHIPS.map((r) => ({ value: r, label: t(`rel.${r}`) }))}
-                      error={ge.relationship}
-                      errorMessage={
-                        ge.relationship ? message('relationship', ge.relationship) : undefined
-                      }
-                      data-testid={`g${i}-relationship`}
-                    />
-                  </div>
-                  {known && offered?.index === i && (
-                    <KnownPhoneCallout
-                      family={known}
-                      dismissed={dismissed.includes(known.id)}
-                      otherGuardiansTyped={!!othersTyped}
-                      onAdd={() => joinFamily(known)}
-                      onDismiss={() => dismiss(known.id, i)}
-                    />
+            <ul className="flex flex-col gap-2">
+              {sibling.guardians.map((g, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                  <PersonName names={g} withOther className="font-medium" />
+                  <span className="text-gray-500">· {t(`rel.${g.relationship}`)}</span>
+                  {g.phone && (
+                    <span className="text-gray-500">
+                      · <PhoneText phone={g.phone} />
+                    </span>
                   )}
-                  <NamePairs
-                    idPrefix={`g${i}`}
-                    values={g}
-                    onChange={(field, v) => setGuardian(i, field, v)}
-                    errors={ge}
-                  />
-                  <FieldText
-                    id={`g${i}-email`}
-                    label={t('f.email')}
-                    type="email"
-                    dir="ltr"
-                    className="text-start"
-                    optional
-                    value={g.email}
-                    onValueChange={(v) => setGuardian(i, 'email', v)}
-                    error={ge.email}
-                    maxLength={254}
-                    data-testid={`g${i}-email`}
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <label className="flex min-h-11 items-start gap-2 text-sm">
-                      <input
-                        type="radio"
-                        name="primary-guardian"
-                        checked={isPrimary}
-                        onChange={() => update((v) => ({ ...v, primaryIndex: i }))}
-                        className="mt-1"
-                        data-testid={`g${i}-primary`}
-                      />
-                      <span className="flex flex-col">
-                        <span className="font-medium">{t('reg.primary')}</span>
-                        <span className="text-xs text-gray-500">{t('reg.primaryHelp')}</span>
-                      </span>
-                    </label>
-                    {i > 0 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeGuardian(i)}
-                        data-testid={`g${i}-remove`}
-                      >
-                        <Trash2Icon />
-                        {t('reg.removeGuardian')}
-                      </Button>
-                    )}
-                  </div>
-                </fieldset>
-              );
-            })}
-            {values.guardians.length < MAX_GUARDIANS ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="self-start"
-                onClick={addGuardian}
-                data-testid="guardian-add"
-              >
-                <PlusIcon />
-                {t('reg.addGuardian')}
-              </Button>
-            ) : (
-              <p className="text-sm text-gray-600" data-testid="guardian-limit">
-                {t('reg.limit')}
-              </p>
+                  {g.primary && <PrimaryBadge />}
+                </li>
+              ))}
+            </ul>
+            {sibling.children.length > 0 && (
+              <div className="flex flex-col gap-1 text-sm">
+                <span className="font-medium">{t('known.children')}</span>
+                <RelatedChildren items={sibling.children} />
+              </div>
             )}
+            <Button
+              type="button"
+              variant="outline"
+              className="self-start"
+              onClick={leaveFamily}
+              data-testid="sibling-leave"
+            >
+              {t('sib.leave')}
+            </Button>
           </Card>
+        ) : (
+          <>
+            <Card title={t('reg.sectionGuardians')} testId="guardians-section">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {t('reg.sectionGuardiansHelp')}
+              </p>
+              {values.guardians.map((g, i) => {
+                const ge = errorsUnder(errors, `guardians[${i}].`);
+                const l = lookups[i];
+                const isPrimary = values.primaryIndex === i;
+                const known = l?.status === 'known' ? l.family : null;
+                const othersTyped = values.guardians.some(
+                  (o, j) =>
+                    (j !== i && Object.values(o).some((v) => v.trim() !== '')) ||
+                    (j === i &&
+                      (o.lastNameFr || o.firstNameFr || o.lastNameAr || o.firstNameAr || o.email)),
+                );
+                return (
+                  <fieldset
+                    key={i}
+                    data-testid={`guardian-card-${i}`}
+                    className="flex flex-col gap-3 rounded-xl border border-gray-200 p-3 sm:p-4 dark:border-gray-800"
+                  >
+                    <legend className="px-1 text-sm font-semibold text-gray-800 dark:text-white/90">
+                      {t('reg.guardianN', { n: i + 1 })}
+                    </legend>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-1.5">
+                        <FieldText
+                          id={`g${i}-phone`}
+                          label={t('f.phone')}
+                          type="tel"
+                          inputMode="tel"
+                          dir="ltr"
+                          autoComplete="off"
+                          className="text-start"
+                          optional={!isPrimary}
+                          required={isPrimary}
+                          value={g.phone}
+                          onValueChange={(v) => setGuardian(i, 'phone', v)}
+                          error={ge.phone}
+                          hint={t('f.phoneHint', { tn: '98 123 456', intl: '+33 6 12 34 56 78' })}
+                          data-testid={`g${i}-phone`}
+                        />
+                        <p
+                          role="status"
+                          className="text-xs text-gray-500"
+                          data-testid={`g${i}-lookup-status`}
+                        >
+                          {l?.status === 'checking' ? t('f.phoneChecking') : ''}
+                          {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
+                          {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
+                        </p>
+                      </div>
+                      <FieldSelect
+                        id={`g${i}-relationship`}
+                        label={t('f.relationship')}
+                        required
+                        value={g.relationship}
+                        onValueChange={(v) => setGuardian(i, 'relationship', v)}
+                        placeholder={t('common.choose')}
+                        options={RELATIONSHIPS.map((r) => ({ value: r, label: t(`rel.${r}`) }))}
+                        error={ge.relationship}
+                        errorMessage={
+                          ge.relationship ? message('relationship', ge.relationship) : undefined
+                        }
+                        data-testid={`g${i}-relationship`}
+                      />
+                    </div>
+                    {known && offered?.index === i && (
+                      <KnownPhoneCallout
+                        family={known}
+                        dismissed={dismissed.includes(known.id)}
+                        otherGuardiansTyped={!!othersTyped}
+                        onAdd={() => joinFamily(known)}
+                        onDismiss={() => dismiss(known.id, i)}
+                      />
+                    )}
+                    <NamePairs
+                      idPrefix={`g${i}`}
+                      values={g}
+                      onChange={(field, v) => setGuardian(i, field, v)}
+                      errors={ge}
+                    />
+                    <FieldText
+                      id={`g${i}-email`}
+                      label={t('f.email')}
+                      type="email"
+                      dir="ltr"
+                      className="text-start"
+                      optional
+                      value={g.email}
+                      onValueChange={(v) => setGuardian(i, 'email', v)}
+                      error={ge.email}
+                      maxLength={254}
+                      data-testid={`g${i}-email`}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="flex min-h-11 items-start gap-2 text-sm">
+                        <input
+                          type="radio"
+                          name="primary-guardian"
+                          checked={isPrimary}
+                          onChange={() => update((v) => ({ ...v, primaryIndex: i }))}
+                          className="mt-1"
+                          data-testid={`g${i}-primary`}
+                        />
+                        <span className="flex flex-col">
+                          <span className="font-medium">{t('reg.primary')}</span>
+                          <span className="text-xs text-gray-500">{t('reg.primaryHelp')}</span>
+                        </span>
+                      </label>
+                      {i > 0 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeGuardian(i)}
+                          data-testid={`g${i}-remove`}
+                        >
+                          <Trash2Icon />
+                          {t('reg.removeGuardian')}
+                        </Button>
+                      )}
+                    </div>
+                  </fieldset>
+                );
+              })}
+              {values.guardians.length < MAX_GUARDIANS ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="self-start"
+                  onClick={addGuardian}
+                  data-testid="guardian-add"
+                >
+                  <PlusIcon />
+                  {t('reg.addGuardian')}
+                </Button>
+              ) : (
+                <p className="text-sm text-gray-600" data-testid="guardian-limit">
+                  {t('reg.limit')}
+                </p>
+              )}
+            </Card>
 
-          <Card title={t('f.address')}>
-            <FieldTextarea
-              id="addressText"
-              label={t('f.address')}
-              optional
-              value={values.addressText}
-              onValueChange={(v) => update((x) => ({ ...x, addressText: v }))}
-              hint={t('f.addressHelp')}
-              maxLength={ADDRESS_MAX}
-              error={errors.addressText}
-              data-testid="addressText"
-            />
-          </Card>
-        </>
-      )}
+            <Card title={t('f.address')}>
+              <FieldTextarea
+                id="addressText"
+                label={t('f.address')}
+                optional
+                value={values.addressText}
+                onValueChange={(v) => update((x) => ({ ...x, addressText: v }))}
+                hint={t('f.addressHelp')}
+                maxLength={ADDRESS_MAX}
+                error={errors.addressText}
+                data-testid="addressText"
+              />
+            </Card>
+          </>
+        )}
 
-      <Card title={t('reg.sectionStudent')} testId="student-section">
-        <StudentFields
-          values={values.student}
-          onChange={setStudent}
-          errors={errorsUnder(errors, 'student.')}
-          establishments={establishments}
-          canSetMatricule={canSetMatricule}
-          nextMatricule={nextMatricule}
+        <Card title={t('reg.sectionStudent')} testId="student-section">
+          <StudentFields
+            values={values.student}
+            onChange={setStudent}
+            errors={errorsUnder(errors, 'student.')}
+            establishments={establishments}
+            canSetMatricule={canSetMatricule}
+            nextMatricule={nextMatricule}
+          />
+          <IncompleteCallout groups={gapGroups} showCanSave />
+        </Card>
+
+        <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end dark:border-gray-800 dark:bg-gray-900/95">
+          <Link href="/students" className={buttonVariants({ variant: 'outline' })}>
+            {t('common.cancel')}
+          </Link>
+          <Button type="submit" disabled={action.pending} data-testid="registration-save">
+            {action.pending ? t('common.saving') : sibling ? t('reg.saveSibling') : t('reg.save')}
+          </Button>
+        </div>
+
+        <DuplicateDialog
+          duplicates={duplicates}
+          pending={action.pending}
+          onBack={() => setDuplicates(null)}
+          onConfirm={() => submit(true)}
         />
-        <IncompleteCallout groups={gapGroups} showCanSave />
-      </Card>
-
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end dark:border-gray-800 dark:bg-gray-900/95">
-        <Link href="/students" className={buttonVariants({ variant: 'outline' })}>
-          {t('common.cancel')}
-        </Link>
-        <Button
-          type="submit"
-          disabled={!hydrated || action.pending}
-          data-testid="registration-save"
-        >
-          {action.pending ? t('common.saving') : sibling ? t('reg.saveSibling') : t('reg.save')}
-        </Button>
-      </div>
-
-      <DuplicateDialog
-        duplicates={duplicates}
-        pending={action.pending}
-        onBack={() => setDuplicates(null)}
-        onConfirm={() => submit(true)}
-      />
+      </fieldset>
     </form>
   );
 }

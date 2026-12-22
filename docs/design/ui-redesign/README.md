@@ -1,6 +1,6 @@
 # UI redesign of the existing screens
 
-- **Status:** design approved screen by screen by the product owner, 2026-12-22. Step 1 (shell) built on branch `chore/ui-shell-redesign`; the rest is not built.
+- **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell, branch `chore/ui-shell-redesign`) and the student page of step 2 (branch `chore/ui-student-page`). The rest is not built.
 - **Screens:** open [`index.html`](index.html) in a browser (62 screens: desktop, Arabic, phone, other states). They load Outfit and Noto Sans Arabic from Google Fonts; everything else is self-contained.
 - **Editable canvas (private to the owner):** https://claude.ai/artifact/GesGowdW8BeZ5rQ4XRo8Nw. If the two differ, export again; the canvas also holds "today" versions and the rejected sidebars A and B.
 - **Related:** F-109 (Excel import) has its own design in [`../F-109-excel-import/`](../F-109-excel-import/README.md) and uses the same shell.
@@ -58,7 +58,7 @@ Arabic to confirm by a native speaker **[VERIFY]**: the sidebar labels (لوحة
 Each step is one branch and one PR.
 
 1. **Shell:** sidebar C and top bar. Everything else sits inside them. Frontend only. **Built.** The Settings tabs moved into the sidebar submenu with it; a director has one Settings page, so a plain link.
-2. **Student page, family page, registration** without the class. Mostly frontend.
+2. **Student page, family page, registration** without the class. Mostly frontend. **Student page built**, with two differences from the mockup: the class is left out until F-103, and an archived student keeps "Autres actions" (edit, move, delete) next to "Restaurer", pending question 7.
 3. **Student and family lists, home:** need the new API filters and counts.
 4. **Settings and wizard**, with leaving the wizard and default dates.
 5. **F-103** (spec first), then add the class everywhere listed in §2.

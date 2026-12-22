@@ -7,15 +7,12 @@ import {
   BuildingIcon,
   ChevronDownIcon,
   PencilIcon,
-  PlusIcon,
   RotateCcwIcon,
   Trash2Icon,
-  TriangleAlertIcon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,24 +33,12 @@ import type {
   restoreStudent,
   updateStudent,
 } from '../actions';
-import { displayName, establishmentName, familyLastName, otherName, scriptAttrs } from '../names';
+import { displayName, familyLastName, otherName, scriptAttrs } from '../names';
 import type { StudentDetail } from '../types';
 import { useStudentAction } from '../use-student-action';
-import {
-  Card,
-  DoneStatus,
-  IncompleteBadge,
-  MatriculeText,
-  OtherEstablishmentBadge,
-  PersonName,
-  RecordTabs,
-  PhoneText,
-  PrimaryBadge,
-  ReadOnlyBadge,
-  StatusBadge,
-} from './bits';
+import { DoneStatus, ReadOnlyBadge, RecordTabs, StatusBadge } from './bits';
 import { ConfirmDialog } from './ConfirmDialog';
-import { IncompleteCallout } from './IncompleteCallout';
+import { MissingInfo, StudentFacts, StudentFamilyCard, StudentIdentityCard } from './StudentFile';
 import {
   ArchiveDialog,
   ChangeEstablishmentDialog,
@@ -73,14 +58,15 @@ export type StudentDetailActions = {
 };
 
 /**
- * Fiche élève (design §3.4/§3.5, AC-21…AC-24, AC-28): identity, family block, life-cycle
- * actions. Every button comes from `allowedActions` (absent, not disabled, when not allowed);
+ * Fiche élève (docs/design/ui-redesign, AC-21…AC-24, AC-28): name and key facts, family, identity,
+ * life-cycle actions. Every button comes from `allowedActions` (absent, not disabled, when not allowed);
  * the read-only badge shows when the caller cannot edit. The Historique tab content is rendered
  * on the server and passed in.
  */
 export function StudentDetailView({
   tenantId,
   student,
+  today,
   showEstablishment,
   otherEstablishments,
   done,
@@ -91,6 +77,8 @@ export function StudentDetailView({
 }: {
   tenantId: string;
   student: StudentDetail;
+  /** Today in Tunis (`YYYY-MM-DD`), from the server, for the age. */
+  today: string;
   showEstablishment: boolean;
   /** Targets of "Changer d'établissement" (labelled). */
   otherEstablishments: Array<{ id: string; label: string }>;
@@ -108,6 +96,7 @@ export function StudentDetailView({
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const can = (a: StudentDetail['allowedActions'][number]) => student.allowedActions.includes(a);
   const readOnly = !can('EDIT');
+  const archived = student.status === 'ARCHIVED';
   const title = displayName(student, locale, 'natural');
   const subtitle = otherName(student, locale, 'natural');
   const plainName = title.text;
@@ -123,17 +112,18 @@ export function StudentDetailView({
   const close = () => setDialog(null);
   const done_ = { onSuccess: close };
 
+  // An archived student: restoring is the main action, editing moves to the menu.
   const moreItems = [
+    can('EDIT') && archived && (
+      <DropdownMenuItem key="edit" onClick={() => open('edit')} data-testid="action-edit">
+        <PencilIcon />
+        {t('common.edit')}
+      </DropdownMenuItem>
+    ),
     can('ARCHIVE') && (
       <DropdownMenuItem key="archive" onClick={() => open('archive')} data-testid="action-archive">
         <ArchiveIcon />
         {t('action.archive')}
-      </DropdownMenuItem>
-    ),
-    can('RESTORE') && (
-      <DropdownMenuItem key="restore" onClick={() => open('restore')} data-testid="action-restore">
-        <RotateCcwIcon />
-        {t('action.restore')}
       </DropdownMenuItem>
     ),
     can('MOVE_FAMILY') && (
@@ -167,86 +157,90 @@ export function StudentDetailView({
         {t('detail.back')}
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <PageTitle focusKey={focusKey} testId="student-title">
-            <bdi {...scriptAttrs(title.script)}>{title.text}</bdi>
-          </PageTitle>
-          {subtitle && (
-            // Isolated inline run in a start-aligned line: an Arabic name on an FR page sits under
-            // the French one instead of floating as a full-width RTL block (and vice versa).
-            <p
-              className="text-start text-base text-gray-600 dark:text-gray-400"
-              data-testid="student-subtitle"
-            >
-              <bdi {...scriptAttrs(subtitle.script)}>{subtitle.text}</bdi>
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={student.status} />
-            <Badge color="gray" size="sm" data-testid="badge-matricule">
-              {t('badge.matricule', { mat: '' })}
-              <MatriculeText value={student.matricule} />
-            </Badge>
-            {showEstablishment && (
-              <Badge color="info" size="sm">
-                {establishmentName(student.establishment, locale)}
-              </Badge>
+      <section className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs sm:p-5.5 dark:border-gray-800 dark:bg-white/3">
+        <div className="flex flex-wrap items-start justify-between gap-3.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <PageTitle focusKey={focusKey} testId="student-title">
+                <bdi {...scriptAttrs(title.script)}>{title.text}</bdi>
+              </PageTitle>
+              <StatusBadge status={student.status} />
+              {readOnly && <ReadOnlyBadge />}
+            </div>
+            {subtitle && (
+              // Isolated inline run in a start-aligned line: an Arabic name on an FR page sits
+              // under the French one instead of floating as a full-width RTL block (and vice versa).
+              <p
+                className="text-start text-base text-gray-600 dark:text-gray-400"
+                data-testid="student-subtitle"
+              >
+                <bdi {...scriptAttrs(subtitle.script)}>{subtitle.text}</bdi>
+              </p>
             )}
-            {gaps.length > 0 && <IncompleteBadge />}
-            {readOnly && <ReadOnlyBadge />}
+          </div>
+          <div className="flex w-full gap-2.5 *:flex-1 sm:w-auto sm:*:flex-none">
+            {can('RESTORE') && (
+              <Button
+                className="h-11"
+                onClick={() => open('restore')}
+                data-testid="student-restore"
+              >
+                <RotateCcwIcon />
+                {t('action.restore')}
+              </Button>
+            )}
+            {can('EDIT') && !archived && (
+              <Button className="h-11" onClick={() => open('edit')} data-testid="student-edit">
+                <PencilIcon />
+                {t('common.edit')}
+              </Button>
+            )}
+            {(moreItems.length > 0 || can('DELETE')) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="outline" className="h-11" data-testid="student-more">
+                      {t('detail.more')}
+                      <ChevronDownIcon />
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end">
+                  {moreItems}
+                  {can('DELETE') && (
+                    <>
+                      {moreItems.length > 0 && <DropdownMenuSeparator />}
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => open('delete')}
+                        data-testid="action-delete"
+                      >
+                        <Trash2Icon />
+                        {t('action.delete')}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {can('EDIT') && (
-            <Button variant="outline" onClick={() => open('edit')} data-testid="student-edit">
-              <PencilIcon />
-              {t('common.edit')}
-            </Button>
-          )}
-          {(moreItems.length > 0 || can('DELETE')) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="outline" data-testid="student-more">
-                    {t('detail.more')}
-                    <ChevronDownIcon />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end">
-                {moreItems}
-                {can('DELETE') && (
-                  <>
-                    {moreItems.length > 0 && <DropdownMenuSeparator />}
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => open('delete')}
-                      data-testid="action-delete"
-                    >
-                      <Trash2Icon />
-                      {t('action.delete')}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      </div>
+        <StudentFacts student={student} today={today} />
+      </section>
 
       <DoneStatus message={done} />
       {action.failure?.code && !dialog && (
         <ActionErrorMessage code={action.failure.code} testId="student-action-error" />
       )}
 
-      {student.status === 'ARCHIVED' && (
+      {archived && (
         <div
           data-testid="archived-banner"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700 dark:border-gray-800 dark:bg-white/3 dark:text-gray-300"
+          className="flex items-start gap-3 rounded-xl bg-gray-100 px-4 py-3.5 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300"
         >
-          <div className="flex flex-col gap-1">
-            <strong className="font-medium">
+          <ArchiveIcon aria-hidden className="size-5 shrink-0" />
+          <div className="flex flex-col gap-0.5">
+            <strong className="font-semibold">
               {t('detail.archivedBanner', {
                 date: student.archivedOn ? formatPlainDate(student.archivedOn, locale) : '—',
                 reason: student.archiveReason ? t(`reason.${student.archiveReason}`) : '—',
@@ -254,35 +248,24 @@ export function StudentDetailView({
             </strong>
             <span>{t('detail.archivedHelp')}</span>
           </div>
-          {can('RESTORE') && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => open('restore')}
-              data-testid="banner-restore"
-            >
-              <RotateCcwIcon />
-              {t('action.restore')}
-            </Button>
-          )}
         </div>
       )}
 
       {tab === 'file' && gaps.length > 0 && (
-        <IncompleteCallout
-          groups={[{ who: 'student', gaps }]}
+        <MissingInfo
+          gaps={gaps}
           action={
-            can('EDIT') ? (
+            can('EDIT') && (
               <Button
                 variant="outline"
-                size="sm"
-                className="self-start"
+                className="h-11"
                 onClick={() => open('edit')}
                 data-testid="incomplete-complete"
               >
+                <PencilIcon />
                 {t('warn.complete')}
               </Button>
-            ) : undefined
+            )
           }
         />
       )}
@@ -300,133 +283,14 @@ export function StudentDetailView({
       {tab === 'history' ? (
         history
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Card title={t('detail.identity')} testId="identity-card">
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              {(
-                [
-                  ['lastNameFr', student.lastNameFr, 'fr'],
-                  ['firstNameFr', student.firstNameFr, 'fr'],
-                  ['lastNameAr', student.lastNameAr, 'ar'],
-                  ['firstNameAr', student.firstNameAr, 'ar'],
-                ] as const
-              ).map(([field, value, script]) => (
-                <Field key={field} label={t(`f.${field}`)}>
-                  {value ? <span {...scriptAttrs(script)}>{value}</span> : <Missing />}
-                </Field>
-              ))}
-              <Field label={t('f.birthDate')}>
-                {student.birthDate ? formatPlainDate(student.birthDate, locale) : <Missing />}
-              </Field>
-              <Field label={t('f.gender')}>
-                {student.gender ? t(`gender.${student.gender}`) : <Missing />}
-              </Field>
-              <Field label={t('f.matricule')}>
-                <MatriculeText value={student.matricule} testId="identity-matricule" />
-              </Field>
-              <Field label={t('f.establishment')}>
-                {establishmentName(student.establishment, locale)}
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label={t('f.notes')}>
-                  {student.notes ? (
-                    <span dir="auto" className="whitespace-pre-line">
-                      {student.notes}
-                    </span>
-                  ) : (
-                    t('common.none')
-                  )}
-                </Field>
-              </div>
-            </dl>
-          </Card>
-
-          <Card
-            title={familyName}
-            testId="family-card"
-            actions={
-              <Link
-                href={`/families/${family.id}`}
-                prefetch={false}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                data-testid="open-family"
-              >
-                {t('detail.openFamily')}
-              </Link>
-            }
-          >
-            <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold">{t('detail.guardians')}</h3>
-              <ul className="flex flex-col gap-2" data-testid="family-guardians">
-                {family.guardians.map((g) => (
-                  <li key={g.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <PersonName names={g} withOther className="font-medium" />
-                    <span className="text-gray-500">· {t(`rel.${g.relationship}`)}</span>
-                    {g.phone && <PhoneText phone={g.phone} link />}
-                    {g.primary && <PrimaryBadge />}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold">{t('detail.siblings')}</h3>
-              {family.siblings.length === 0 ? (
-                <p className="text-sm text-gray-500">{t('detail.noSiblings')}</p>
-              ) : (
-                <ul className="flex flex-col gap-2" data-testid="siblings">
-                  {family.siblings.map((c, i) => (
-                    <li
-                      key={c.id ?? `out-${i}`}
-                      data-testid={c.inScope ? 'sibling-in-scope' : 'sibling-out-of-scope'}
-                      className="flex flex-wrap items-center gap-2 text-sm"
-                    >
-                      {c.inScope && c.id ? (
-                        <Link
-                          href={`/students/${c.id}`}
-                          prefetch={false}
-                          className="text-brand-600 hover:underline"
-                        >
-                          <PersonName names={c} />
-                        </Link>
-                      ) : (
-                        <PersonName names={c} />
-                      )}
-                      {c.inScope ? (
-                        <>
-                          <span className="text-gray-500">
-                            · <MatriculeText value={c.matricule} />
-                          </span>
-                          {showEstablishment && (
-                            <span className="text-gray-500">
-                              · {establishmentName(c.establishment, locale)}
-                            </span>
-                          )}
-                          {c.status === 'ARCHIVED' && <StatusBadge status="ARCHIVED" />}
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-gray-500">
-                            · {establishmentName(c.establishment, locale)}
-                          </span>
-                          <OtherEstablishmentBadge />
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            {can('ADD_SIBLING') && (
-              <Link
-                href={`/students/new?familyId=${family.id}`}
-                className={buttonVariants({ variant: 'outline', className: 'self-start' })}
-                data-testid="add-sibling"
-              >
-                <PlusIcon />
-                {t('action.addSibling')}
-              </Link>
-            )}
-          </Card>
+        <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+          <StudentFamilyCard
+            student={student}
+            familyName={familyName}
+            showEstablishment={showEstablishment}
+            canAddSibling={can('ADD_SIBLING')}
+          />
+          <StudentIdentityCard student={student} />
         </div>
       )}
 
@@ -554,27 +418,5 @@ export function StudentDetailView({
         onDeactivate={() => (can('ARCHIVE') ? open('archive') : close())}
       />
     </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
-      <dd className="text-gray-800 dark:text-white/90">{children}</dd>
-    </div>
-  );
-}
-
-function Missing() {
-  const t = useTranslations('students');
-  return (
-    <span
-      className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"
-      data-testid="not-provided"
-    >
-      <TriangleAlertIcon className="size-3.5" aria-hidden />
-      {t('common.notProvided')}
-    </span>
   );
 }

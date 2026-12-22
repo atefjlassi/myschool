@@ -49,7 +49,7 @@ test('AC-1/AC-2: a secretary registers a family with 2 guardians and lands on th
   await expect(page.getByTestId('done-status')).toContainText('00015');
   await expect(page.getByTestId('student-title')).toHaveText('Ilyes Jaziri');
   const guardians = page.getByTestId('family-guardians');
-  await expect(guardians).toContainText('Jaziri Sonia');
+  await expect(guardians).toContainText('Sonia Jaziri');
   await expect(guardians).toContainText('+216 55 111 222');
   await expect(guardians.getByTestId('badge-primary')).toHaveCount(1);
 });
@@ -186,4 +186,22 @@ test('AR: registration in Arabic (RTL), Arabic names right-to-left, known family
   await studentIdOf(page);
   await expect(page.getByTestId('done-status')).toContainText('00015');
   await expect(page.getByTestId('student-title')).toHaveText('إلياس الجزيري');
+});
+
+test('before the page is ready the fields are disabled, so nothing typed is lost', async ({
+  page,
+  browser,
+}) => {
+  await login(page, SECRETARY_E1, '/fr/students/new');
+  await expect(page.getByTestId('g0-phone')).toBeEnabled();
+
+  // Same page without JavaScript = the HTML as it is before hydration.
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: await page.context().storageState(),
+  });
+  const raw = await context.newPage();
+  await raw.goto(page.url());
+  await expect(raw.getByTestId('g0-phone')).toBeDisabled();
+  await context.close();
 });

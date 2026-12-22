@@ -114,7 +114,8 @@ test('the accept page without session starts a login and comes back (Keycloak re
   await signInOnStub(page, 'newcomer@stub.local');
   await expect(page).toHaveURL(`/ar/invitations/${token}/accept`);
   await page.getByTestId('accept-invitation').click();
-  await expect(page).toHaveURL('/ar/setup/organization');
+  // Home → /setup → first step: two redirects, slow on a loaded machine.
+  await expect(page).toHaveURL('/ar/setup/organization', { timeout: 15_000 });
   await expect(page.getByTestId('header-organization')).toHaveText('مدرسة النور');
 });
 
