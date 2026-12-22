@@ -33,6 +33,23 @@ export function formatPlainDate(value: string, locale: string): string {
   }).format(plainDateUtc(value));
 }
 
+/** `2026-12-22` → "mardi 22 décembre 2026" / "الثلاثاء، 22 ديسمبر 2026". */
+export function formatWeekday(value: string, locale: string): string {
+  if (!isPlainDate(value)) return value;
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    dateStyle: 'full',
+    timeZone: 'UTC',
+    numberingSystem: 'latn',
+  }).format(plainDateUtc(value));
+}
+
+/** Day of an instant in Tunis, the same in both languages (shown LTR): "22/12/2026". */
+export function formatDay(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return todayInTunis(date).split('-').reverse().join('/');
+}
+
 /** Instant (ISO date-time) in Tunis time, e.g. "15/12/2026 14:03". */
 export function formatDateTime(value: string, locale: string): string {
   const date = new Date(value);

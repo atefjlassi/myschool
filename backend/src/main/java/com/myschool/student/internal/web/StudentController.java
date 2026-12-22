@@ -1,6 +1,7 @@
 package com.myschool.student.internal.web;
 
 import com.myschool.api.StudentsApi;
+import com.myschool.api.model.Gender;
 import com.myschool.api.model.HistoryEventPage;
 import com.myschool.api.model.StudentArchiveRequest;
 import com.myschool.api.model.StudentDeletion;
@@ -39,9 +40,27 @@ class StudentController implements StudentsApi {
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')")
     public ResponseEntity<StudentPage> listStudents(
-            String q, StudentStatusFilter status, UUID establishment, Integer page, Integer size, String sort) {
+            String q,
+            StudentStatusFilter status,
+            UUID establishment,
+            Gender gender,
+            Integer ageMin,
+            Integer ageMax,
+            Boolean incomplete,
+            Integer page,
+            Integer size,
+            String sort) {
         return ResponseEntity.ok(searchService.listStudents(
-                q, status, establishment, page == null ? 0 : page, size == null ? DEFAULT_PAGE_SIZE : size, sort));
+                q,
+                status,
+                establishment,
+                gender,
+                ageMin,
+                ageMax,
+                Boolean.TRUE.equals(incomplete),
+                page == null ? 0 : page,
+                size == null ? DEFAULT_PAGE_SIZE : size,
+                sort));
     }
 
     @Override

@@ -14,12 +14,12 @@ import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { displayName, otherName, scriptAttrs } from '../names';
 import { formatPhone } from '../phone';
-import type { PersonNames } from '../types';
+import type { DocumentGap, PersonNames } from '../types';
 
 /**
  * Small display pieces of F-102 (design §3 conventions), usable from server and client
  * components: names with their own `lang`/`dir` and the fallback tag (AC-19, AC-35), phones and
- * matricules LTR, status / incomplete / read-only badges (icon + word, ADR-0012).
+ * matricules LTR, status / missing-information / read-only badges (icon + word, ADR-0012).
  */
 export function PersonName({
   names,
@@ -129,14 +129,19 @@ export function StatusBadge({ status }: { status: 'ACTIVE' | 'ARCHIVED' }) {
   );
 }
 
-export function IncompleteBadge() {
+/** What a record lacks for official documents (AC-6), one badge per missing item. */
+export function GapBadges({ gaps }: { gaps: readonly DocumentGap[] }) {
   const t = useTranslations('students');
+  if (gaps.length === 0) return null;
   return (
-    <Badge color="warning" size="sm" data-testid="badge-incomplete">
-      <TriangleAlertIcon className="size-3.5" aria-hidden />
-      <span aria-hidden>{t('badge.incomplete')}</span>
-      <span className="sr-only">{t('badge.incompleteSr')}</span>
-    </Badge>
+    <span className="mt-1 flex flex-wrap gap-1.5" data-testid="badge-incomplete">
+      {gaps.map((gap) => (
+        <Badge key={gap} color="warning" size="sm">
+          <TriangleAlertIcon className="size-3.5" aria-hidden />
+          {t(`gap.${gap}`)}
+        </Badge>
+      ))}
+    </span>
   );
 }
 

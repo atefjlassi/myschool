@@ -19,6 +19,8 @@ public interface SchoolClassRepository extends JpaRepository<SchoolClass, UUID> 
 
     long countByAcademicYearId(UUID academicYearId);
 
+    long countByAcademicYearIdInAndActiveTrue(Collection<UUID> academicYearIds);
+
     boolean existsByAcademicYearIdAndActiveTrue(UUID academicYearId);
 
     @Query("select distinct c.offeredLevelId from SchoolClass c where c.offeredLevelId in :ids")

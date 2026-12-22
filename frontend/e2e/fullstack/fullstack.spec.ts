@@ -21,7 +21,7 @@ test('owner A: login → org A; Arabic → RTL; logout → Keycloak login (+ Ara
   await keycloakLogin(page, 'owner.a@myschool.local');
 
   await expect(page.getByTestId('header-organization')).toHaveText('École Les Oliviers');
-  await expect(page.getByTestId('home-roles')).toHaveText('Promoteur');
+  await expect(page.getByTestId('home-dashboard')).toBeVisible();
   await expect(page.getByTestId('system-name')).toHaveText(/myschool/);
 
   await page.getByTestId('language-switcher').click();

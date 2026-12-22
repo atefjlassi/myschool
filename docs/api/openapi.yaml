@@ -1131,6 +1131,30 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  # ---------------------------------------------------------------- Home page (UI redesign, step 3)
+  /api/v1/academic-overview:
+    get:
+      operationId: getAcademicOverview
+      summary: School year and number of classes, for the home page
+      description: |
+        Over the establishments in the caller's scope. The current year of an establishment is the one
+        that contains today (Africa/Tunis), otherwise the next one to start, otherwise the most recent.
+        `activeClassCount` adds up the active classes of those years. `academicYearLabel` is null when
+        the establishments have no year or do not share the same label. Writes no audit event.
+      tags: [academic-years]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      responses:
+        '200':
+          description: The overview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   # ---------------------------------------------------------------- F-101 classes
   /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-classes:
     parameters:
@@ -1447,6 +1471,12 @@ paths:
         removed, any guardian phone of the student's family (digits anywhere). Sort fields:
         `lastNameFr`, `lastNameAr` (each falls back to the other script), `matricule`, `createdAt`;
         ties by id. `planUsage` is present for an `OWNER` only. Writes no audit event (AC-32).
+
+        Filters combine with AND. `ageMin` / `ageMax` are whole years, both inclusive, on today's date
+        in Africa/Tunis; a student without a birth date never matches an age filter. `ageMin` greater
+        than `ageMax` answers `400 request.invalid` (`ageMin` / `validation.invalid`).
+        `incomplete = true` keeps students with at least one `documentGaps` entry. `counts` follows
+        `q` and every filter except `status` and `incomplete`, so each tab shows its own total.
       tags: [students]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       parameters:
@@ -1461,6 +1491,33 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: gender
+          in: query
+          description: Filter on the gender; students without one never match.
+          schema:
+            $ref: '#/components/schemas/Gender'
+        - name: ageMin
+          in: query
+          description: Youngest age in whole years, inclusive.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 99
+        - name: ageMax
+          in: query
+          description: Oldest age in whole years, inclusive.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 99
+        - name: incomplete
+          in: query
+          description: True keeps only students missing information for official documents.
+          schema:
+            type: boolean
+            default: false
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/ListSize'
         - name: sort
@@ -1766,10 +1823,25 @@ paths:
         guardian's names FR/AR (normalized word prefixes) or, with at least 4 digits, any guardian
         phone. Sort fields `nameFr`, `nameAr` = the primary guardian's sort key in that script
         (falls back to the other script). Writes no audit event.
+
+        `q` also matches the names FR/AR of the family's students in the caller's scope (archived
+        included). `filter` and `establishment` look only at students in the caller's scope;
+        `establishment` keeps families with a student there, and with it `filter` looks only at the
+        students of that establishment. `counts` follows `q` and `establishment`, not `filter`.
       tags: [families]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       parameters:
         - $ref: '#/components/parameters/SearchQuery'
+        - name: filter
+          in: query
+          schema:
+            $ref: '#/components/schemas/FamilyListFilter'
+        - name: establishment
+          in: query
+          description: Filter on one establishment (intersected with the caller's scope).
+          schema:
+            type: string
+            format: uuid
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/ListSize'
         - name: sort
@@ -3636,6 +3708,19 @@ components:
           format: int64
           description: Required by `PUT`, ignored by `POST`.
 
+    AcademicOverview:
+      type: object
+      required: [activeClassCount]
+      properties:
+        academicYearLabel:
+          type: string
+          nullable: true
+          example: 2026-2027
+        activeClassCount:
+          type: integer
+          format: int64
+          example: 14
+
     AcademicYearList:
       type: object
       required: [content]
@@ -4020,6 +4105,15 @@ components:
       enum: [ACTIVE, ARCHIVED, ALL]
       default: ACTIVE
 
+    FamilyListFilter:
+      type: string
+      description: |
+        `WITH_ACTIVE_STUDENTS`: at least one active student. `INCOMPLETE`: at least one active student
+        and a guardian whose name is missing in one script. `WITHOUT_ACTIVE_STUDENT`: every student
+        archived, or no student at all.
+      enum: [ALL, WITH_ACTIVE_STUDENTS, INCOMPLETE, WITHOUT_ACTIVE_STUDENT]
+      default: ALL
+
     Gender:
       type: string
       enum: [MALE, FEMALE]
@@ -4133,7 +4227,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/PersonNames'
         - type: object
-          required: [id, matricule, status, establishment, documentGaps]
+          required: [id, matricule, status, establishment, documentGaps, createdAt]
           properties:
             id:
               type: string
@@ -4145,6 +4239,24 @@ components:
               $ref: '#/components/schemas/StudentStatus'
             establishment:
               $ref: '#/components/schemas/EstablishmentRef'
+            age:
+              type: integer
+              format: int32
+              nullable: true
+              description: |
+                Whole years today in Africa/Tunis; null without a birth date. The birth date itself is
+                not returned in lists (minimal personal data).
+              example: 12
+            createdAt:
+              type: string
+              format: date-time
+              description: When the student was registered.
+            primaryGuardian:
+              description: Names of the primary guardian.
+              type: object
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/PersonNames'
             primaryGuardianPhone:
               type: string
               nullable: true
@@ -4155,10 +4267,35 @@ components:
               items:
                 $ref: '#/components/schemas/DocumentGap'
 
+    StudentListCounts:
+      type: object
+      description: Totals of the list's tabs, for the current search and filters.
+      required: [active, incomplete, archived, all]
+      properties:
+        active:
+          type: integer
+          format: int64
+          example: 132
+        incomplete:
+          type: integer
+          format: int64
+          description: Active students with at least one document gap.
+          example: 7
+        archived:
+          type: integer
+          format: int64
+          example: 8
+        all:
+          type: integer
+          format: int64
+          example: 140
+
     StudentPage:
       type: object
-      required: [content, page]
+      required: [content, page, counts]
       properties:
+        counts:
+          $ref: '#/components/schemas/StudentListCounts'
         content:
           type: array
           items:
@@ -4326,10 +4463,53 @@ components:
               type: string
               nullable: true
 
+    FamilyListStudent:
+      description: An active student of a listed family, in the caller's scope.
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [id, establishment]
+          properties:
+            id:
+              type: string
+              format: uuid
+            establishment:
+              $ref: '#/components/schemas/EstablishmentRef'
+
+    FamilyListCounts:
+      type: object
+      description: Totals of the list's tabs, for the current search and establishment.
+      required: [withActiveStudents, incomplete, withoutActiveStudent]
+      properties:
+        withActiveStudents:
+          type: integer
+          format: int64
+          example: 96
+        incomplete:
+          type: integer
+          format: int64
+          example: 4
+        withoutActiveStudent:
+          type: integer
+          format: int64
+          example: 5
+
     FamilyListItem:
       type: object
-      required: [id, primaryGuardian, activeStudentCount, studentCount]
+      required: [id, primaryGuardian, activeStudentCount, studentCount, activeStudents, guardianGaps]
       properties:
+        activeStudents:
+          type: array
+          description: |
+            Active students in the caller's scope, oldest registration first. Shorter than
+            `activeStudentCount` when the family has active students in another establishment.
+          items:
+            $ref: '#/components/schemas/FamilyListStudent'
+        guardianGaps:
+          type: array
+          description: Name scripts missing on at least one guardian (`NAME_FR`, `NAME_AR`).
+          items:
+            $ref: '#/components/schemas/DocumentGap'
         id:
           type: string
           format: uuid
@@ -4344,8 +4524,10 @@ components:
 
     FamilyPage:
       type: object
-      required: [content, page]
+      required: [content, page, counts]
       properties:
+        counts:
+          $ref: '#/components/schemas/FamilyListCounts'
         content:
           type: array
           items:

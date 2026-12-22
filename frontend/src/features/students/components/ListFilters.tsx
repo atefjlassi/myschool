@@ -1,7 +1,6 @@
 'use client';
 
-import { useHydrated } from '@/components/use-hydrated';
-import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -9,18 +8,28 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { useHydrated } from '@/components/use-hydrated';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
-import type { StudentStatusFilter } from '../types';
+import { AGE_GROUP_KEYS } from '../list-params';
+import { GENDERS } from '../types';
 
 const DEBOUNCE_MS = 300;
 
+type Filter = {
+  /** URL parameter. */
+  name: 'establishment' | 'age' | 'gender';
+  label: string;
+  all: string;
+  options: Array<{ value: string; label: string }>;
+};
+
 /**
- * Search + filters of the student and family lists (design §3.1, AC-18): search from 2
- * characters (hint at 1), debounced ~300 ms; the URL keeps `q`, `status`, `establishment` so Back
- * returns to the same result; any change goes back to page 1. Search terms are never logged.
- * Below md (767px and less) the search stays visible and the filters fold behind a "Filtres" toggle
- * showing how many are active; from md they are always shown.
+ * Search + filters of the student and family lists (AC-18, AC-19b, AC-20a): search from 2 characters
+ * (hint at 1), debounced ~300 ms; the URL keeps every choice so Back returns to the same result; any
+ * change goes back to page 1 and keeps the tab. Search terms are never logged. Below md the search
+ * stays visible and the filters fold behind a "Filtres" toggle showing how many are active. Active
+ * filters are listed as chips that remove them.
  */
 export function ListFilters({
   kind,
@@ -34,14 +43,24 @@ export function ListFilters({
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [q, setQ] = useState(params.get('q') ?? '');
+  const urlQ = params.get('q') ?? '';
+  const [q, setQ] = useState(urlQ);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Searches this box sent to the URL and not seen back yet. */
+  const sent = useRef(new Set<string>());
+  const form = useRef<HTMLFormElement>(null);
   const hydrated = useHydrated();
   useEffect(() => () => (timer.current ? clearTimeout(timer.current) : undefined), []);
+  // "Effacer la recherche" or Back changes the URL from outside: the box follows it. A search typed
+  // here comes back later than the next keystroke and must not overwrite it.
+  useEffect(() => {
+    if (!sent.current.delete(urlQ)) setQ(urlQ);
+  }, [urlQ]);
 
   function navigate(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params.toString());
+    if (typeof changes.q === 'string' && changes.q !== urlQ) sent.current.add(changes.q);
     for (const [k, v] of Object.entries(changes)) {
       if (v === null || v === '') next.delete(k);
       else next.set(k, v);
@@ -60,25 +79,58 @@ export function ListFilters({
     timer.current = setTimeout(() => navigate({ q: trimmed }), DEBOUNCE_MS);
   }
 
+  /** The chip disappears with its filter: keep the keyboard position in the form. */
+  function removeFilters(names: Array<Filter['name']>) {
+    navigate(Object.fromEntries(names.map((name) => [name, null])));
+    form.current?.focus();
+  }
+
+  const filters: Filter[] = [];
+  if (establishments.length >= 2) {
+    filters.push({
+      name: 'establishment',
+      label: t('list.filterEstablishment'),
+      all: t('list.allEstablishments'),
+      options: establishments.map((e) => ({ value: e.id, label: e.label })),
+    });
+  }
+  if (kind === 'students') {
+    filters.push(
+      {
+        name: 'age',
+        label: t('list.filterAge'),
+        all: t('list.allAges'),
+        options: AGE_GROUP_KEYS.map((key) => ({ value: key, label: t(`ageGroup.${key}`) })),
+      },
+      {
+        name: 'gender',
+        label: t('list.filterGender'),
+        all: t('list.allGenders'),
+        options: GENDERS.map((g) => ({ value: g, label: t(`gender.${g}`) })),
+      },
+    );
+  }
+  const active = filters.flatMap((f) => {
+    const option = f.options.find((o) => o.value === params.get(f.name));
+    return option ? [{ filter: f, option }] : [];
+  });
+
   const searchId = `${kind}-search`;
   const filtersId = `${kind}-filters`;
   const tooShort = q.trim().length === 1;
-  const status = (params.get('status') as StudentStatusFilter | null) ?? 'ACTIVE';
-  const establishment = params.get('establishment') ?? '';
-  const hasEstablishmentFilter = establishments.length >= 2;
-  const hasFilters = kind === 'students';
-  const activeFilters =
-    (status !== 'ACTIVE' ? 1 : 0) + (hasEstablishmentFilter && establishment ? 1 : 0);
   return (
     <form
+      ref={form}
       role="search"
-      className="flex flex-col gap-3 md:flex-row md:items-end"
+      tabIndex={-1}
+      className="flex flex-col gap-3.5 p-4 outline-none sm:p-5"
       onSubmit={(e) => {
         e.preventDefault();
+        if (timer.current) clearTimeout(timer.current);
         if (!tooShort) navigate({ q: q.trim() });
       }}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <Label htmlFor={searchId}>
           {kind === 'students' ? t('list.searchLabel') : t('families.searchLabel')}
         </Label>
@@ -104,7 +156,7 @@ export function ListFilters({
               data-testid={`${kind}-search`}
             />
           </div>
-          {hasFilters && (
+          {filters.length > 0 && (
             <Button
               type="button"
               variant="outline"
@@ -117,17 +169,17 @@ export function ListFilters({
             >
               <SlidersHorizontalIcon aria-hidden />
               {t('list.filtersToggle')}
-              {activeFilters > 0 && (
+              {active.length > 0 && (
                 <>
                   <span
                     aria-hidden
                     className="rounded-full bg-brand-50 px-1.5 text-xs font-semibold text-brand-600 tabular-nums dark:bg-brand-500/15 dark:text-brand-400"
                     data-testid="filters-count"
                   >
-                    {activeFilters}
+                    {active.length}
                   </span>
                   <span className="sr-only">
-                    {t('list.filtersActive', { count: activeFilters })}
+                    {t('list.filtersActive', { count: active.length })}
                   </span>
                 </>
               )}
@@ -140,50 +192,61 @@ export function ListFilters({
           </p>
         )}
       </div>
-      {hasFilters && (
+      {filters.length > 0 && (
         <div
           id={filtersId}
           data-testid="filters-panel"
           className={cn(
-            'flex-col gap-3 md:flex md:flex-row md:items-end',
+            'flex-col gap-3 md:flex md:flex-row md:flex-wrap',
             filtersOpen ? 'flex' : 'hidden',
           )}
         >
-          <div className="flex flex-col gap-1.5 md:w-44">
-            <Label htmlFor="students-status">{t('list.filterStatus')}</Label>
-            <NativeSelect
-              id="students-status"
-              value={status}
-              disabled={!hydrated}
-              onChange={(e) =>
-                navigate({ status: e.target.value === 'ACTIVE' ? null : e.target.value })
-              }
-              data-testid="students-status"
-            >
-              <option value="ACTIVE">{t('list.filterActive')}</option>
-              <option value="ARCHIVED">{t('list.filterArchived')}</option>
-              <option value="ALL">{t('list.filterAll')}</option>
-            </NativeSelect>
-          </div>
-          {hasEstablishmentFilter && (
-            <div className="flex flex-col gap-1.5 md:w-64">
-              <Label htmlFor="students-establishment">{t('list.filterEstablishment')}</Label>
+          {filters.map((f) => (
+            <div key={f.name} className="flex flex-col gap-1.5 md:min-w-44 md:flex-1">
+              <Label htmlFor={`${kind}-${f.name}`}>{f.label}</Label>
               <NativeSelect
-                id="students-establishment"
-                value={establishment}
+                id={`${kind}-${f.name}`}
+                value={active.find((a) => a.filter.name === f.name)?.option.value ?? ''}
                 disabled={!hydrated}
-                onChange={(e) => navigate({ establishment: e.target.value })}
-                data-testid="students-establishment"
+                onChange={(e) => navigate({ [f.name]: e.target.value })}
+                data-testid={`${kind}-${f.name}`}
               >
-                <option value="">{t('list.allEstablishments')}</option>
-                {establishments.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.label}
+                <option value="">{f.all}</option>
+                {f.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
                   </option>
                 ))}
               </NativeSelect>
             </div>
-          )}
+          ))}
+        </div>
+      )}
+      {active.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" data-testid="filter-chips">
+          {active.map(({ filter, option }) => (
+            <button
+              key={filter.name}
+              type="button"
+              disabled={!hydrated}
+              aria-label={t('list.removeFilter', { filter: filter.label, value: option.label })}
+              onClick={() => removeFilters([filter.name])}
+              data-testid={`chip-${filter.name}`}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-brand-50 px-3 text-sm font-medium text-brand-600 outline-none hover:bg-brand-100 focus-visible:shadow-focus-ring dark:bg-brand-500/12 dark:text-brand-400"
+            >
+              {t('list.chip', { filter: filter.label, value: option.label })}
+              <XIcon aria-hidden className="size-4 shrink-0" />
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={!hydrated}
+            onClick={() => removeFilters(active.map((a) => a.filter.name))}
+            data-testid="chips-clear"
+            className="min-h-9 rounded-lg px-2 text-sm font-medium text-brand-600 underline outline-none focus-visible:shadow-focus-ring dark:text-brand-400"
+          >
+            {t('list.clearFilters')}
+          </button>
         </div>
       )}
     </form>

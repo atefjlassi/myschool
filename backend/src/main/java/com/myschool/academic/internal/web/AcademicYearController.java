@@ -1,7 +1,9 @@
 package com.myschool.academic.internal.web;
 
+import com.myschool.academic.internal.service.AcademicOverviewService;
 import com.myschool.academic.internal.service.AcademicYearService;
 import com.myschool.api.AcademicYearsApi;
+import com.myschool.api.model.AcademicOverview;
 import com.myschool.api.model.AcademicYear;
 import com.myschool.api.model.AcademicYearList;
 import com.myschool.api.model.AcademicYearRequest;
@@ -18,6 +20,17 @@ import org.springframework.web.bind.annotation.RestController;
 class AcademicYearController implements AcademicYearsApi {
 
     private final AcademicYearService academicYearService;
+    private final AcademicOverviewService academicOverviewService;
+
+    /** Home page (F-102 AC-37); the service narrows it to the caller's establishments. */
+    @Override
+    @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')")
+    public ResponseEntity<AcademicOverview> getAcademicOverview() {
+        var overview = academicOverviewService.overview();
+        return ResponseEntity.ok(new AcademicOverview()
+                .academicYearLabel(overview.yearLabel())
+                .activeClassCount(overview.activeClassCount()));
+    }
 
     @Override
     @PreAuthorize("@establishmentAccess.can(#establishmentId, 'OWNER', 'DIRECTOR')")

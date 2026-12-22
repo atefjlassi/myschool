@@ -68,7 +68,7 @@ test('AC-17: short access tokens are refreshed transparently; a revoked refresh 
   const before = (await stats()).refreshGrants;
 
   await page.reload();
-  await expect(page.getByTestId('home-welcome')).toHaveText('Bienvenue Sami Trabelsi');
+  await expect(page.getByTestId('home-welcome')).toHaveText('Bonjour Sami Trabelsi');
   expect((await stats()).refreshGrants).toBeGreaterThan(before);
 
   await stub('/__stub/revoke-refresh', {});

@@ -3,10 +3,11 @@ import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
 import { FamilyList } from '@/features/students/components/FamilyList';
 import { ListFilters } from '@/features/students/components/ListFilters';
 import { familyListParams, listFamilies, requireStudentsAccess } from '@/features/students/data';
+import { establishmentName } from '@/features/students/names';
 import { searchQuery } from '@/features/students/phone';
 import type { FamilyPage } from '@/features/students/types';
 
-/** Familles (design §3.2, AC-20): families visible to the caller (scope rule of ADR-0014 §1b). */
+/** Familles (docs/design/ui-redesign, AC-20…AC-20b): families visible to the caller (scope rule of ADR-0014 §1b). */
 export default async function FamiliesPage({
   params,
   searchParams,
@@ -15,11 +16,16 @@ export default async function FamiliesPage({
   setRequestLocale(locale);
   const access = await requireStudentsAccess();
   const sp = await searchParams;
-  const { q, page } = familyListParams(sp);
+  const listParams = familyListParams(sp);
   const t = await getTranslations('students');
+  const uiLocale = await getLocale();
   let data: FamilyPage | null;
   try {
-    data = await listFamilies(access.session, { q: q && searchQuery(q), page }, await getLocale());
+    data = await listFamilies(
+      access.session,
+      { ...listParams, q: listParams.q && searchQuery(listParams.q) },
+      uiLocale,
+    );
   } catch (e) {
     unstable_rethrow(e);
     data = null;
@@ -27,11 +33,19 @@ export default async function FamiliesPage({
   return (
     <FamilyList
       data={data}
-      q={q}
+      params={listParams}
       canWrite={access.canWrite}
       done={sp.done === 'deleted' ? t('families.deleted') : null}
       focusKey={sp.done === 'deleted' ? 'deleted' : null}
-      filters={<ListFilters kind="families" />}
+      filters={
+        <ListFilters
+          kind="families"
+          establishments={access.establishments.map((e) => ({
+            id: e.id,
+            label: establishmentName(e, uiLocale),
+          }))}
+        />
+      }
     />
   );
 }

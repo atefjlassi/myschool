@@ -2,6 +2,7 @@ package com.myschool.student.internal.web;
 
 import com.myschool.api.FamiliesApi;
 import com.myschool.api.model.FamilyDetail;
+import com.myschool.api.model.FamilyListFilter;
 import com.myschool.api.model.FamilyLookupRequest;
 import com.myschool.api.model.FamilyLookupResult;
 import com.myschool.api.model.FamilyPage;
@@ -42,9 +43,15 @@ class FamilyController implements FamiliesApi {
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')")
-    public ResponseEntity<FamilyPage> listFamilies(String q, Integer page, Integer size, String sort) {
+    public ResponseEntity<FamilyPage> listFamilies(
+            String q, FamilyListFilter filter, UUID establishment, Integer page, Integer size, String sort) {
         return ResponseEntity.ok(searchService.listFamilies(
-                q, page == null ? 0 : page, size == null ? StudentController.DEFAULT_PAGE_SIZE : size, sort));
+                q,
+                filter,
+                establishment,
+                page == null ? 0 : page,
+                size == null ? StudentController.DEFAULT_PAGE_SIZE : size,
+                sort));
     }
 
     @Override

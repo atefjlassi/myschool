@@ -25,7 +25,13 @@ export function ListPager({
       className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-400"
     >
       <span data-testid="pager-range">
-        <bdi dir="ltr">{t('common.range', { from, to, total: page.totalElements })}</bdi>
+        {t.rich('common.range', {
+          from,
+          to,
+          total: page.totalElements,
+          // "1–25" keeps its order inside an Arabic sentence.
+          ltr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+        })}
       </span>
       {(hasPrev || hasNext) && (
         <span className="flex gap-2">

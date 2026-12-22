@@ -390,18 +390,37 @@ function familyPhones(familyId) {
     .filter(Boolean);
 }
 
+/** Whole years today; the list never returns the birth date (AC-19c). */
+function ageOf(s) {
+  if (!s.birthDate) return null;
+  const now = today();
+  const years = Number(now.slice(0, 4)) - Number(s.birthDate.slice(0, 4));
+  return now.slice(5) < s.birthDate.slice(5) ? years - 1 : years;
+}
+
 function listStudents(who, url, res) {
   const q = url.searchParams.get('q');
   if (q !== null && (q.trim().length < 2 || q.length > 100))
     return invalid(res, [{ field: 'q', code: 'validation.invalid' }]);
   const status = url.searchParams.get('status') ?? 'ACTIVE';
   const est = url.searchParams.get('establishment');
+  const gender = url.searchParams.get('gender');
+  const ageMin = url.searchParams.get('ageMin');
+  const ageMax = url.searchParams.get('ageMax');
+  const incomplete = url.searchParams.get('incomplete') === 'true';
+  const [sortField] = (url.searchParams.get('sort') ?? 'lastNameFr,asc').split(',');
   const lang = (url.searchParams.get('sort') ?? 'lastNameFr').startsWith('lastNameAr')
     ? 'ar'
     : 'fr';
   let items = studentsOf(who.tenantId).filter((s) => who.read.has(s.establishmentId));
   if (est) items = items.filter((s) => s.establishmentId === est);
-  if (status !== 'ALL') items = items.filter((s) => s.status === status);
+  if (gender) items = items.filter((s) => s.gender === gender);
+  if (ageMin !== null || ageMax !== null) {
+    items = items.filter((s) => {
+      const age = ageOf(s);
+      return age !== null && age >= Number(ageMin ?? 0) && age <= Number(ageMax ?? 99);
+    });
+  }
   if (q) {
     const digits = digitsQuery(q);
     items = items.filter(
@@ -411,7 +430,21 @@ function listStudents(who, url, res) {
         matchesPerson(s, q),
     );
   }
-  items.sort(byName(lang));
+  // Totals of the tabs: search and filters, not the tab itself (AC-19a).
+  const active = items.filter((s) => s.status === 'ACTIVE');
+  const hasGap = (s) => documentGaps(s, true).length > 0;
+  const counts = {
+    active: active.length,
+    incomplete: active.filter(hasGap).length,
+    archived: items.length - active.length,
+    all: items.length,
+  };
+  if (status !== 'ALL') items = items.filter((s) => s.status === status);
+  if (incomplete) items = items.filter(hasGap);
+  if (sortField === 'createdAt') {
+    // Only used newest first (home page).
+    items.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+  } else items.sort(byName(lang));
   const body = page(
     items.map((s) => ({
       id: s.id,
@@ -419,11 +452,15 @@ function listStudents(who, url, res) {
       ...namesOf(s),
       status: s.status,
       establishment: establishmentRef(s.establishmentId),
+      age: ageOf(s),
+      createdAt: s.createdAt,
+      primaryGuardian: namesOf(primaryOf(s.familyId)),
       primaryGuardianPhone: primaryOf(s.familyId)?.phone ?? null,
       documentGaps: documentGaps(s, true),
     })),
     url,
   );
+  body.counts = counts;
   if (who.owner) {
     const org = state.organizations.get(who.tenantId);
     const active = studentsOf(who.tenantId).filter((s) => s.status === 'ACTIVE').length;
@@ -437,16 +474,41 @@ function listFamilies(who, url, res) {
   const q = url.searchParams.get('q');
   if (q !== null && (q.trim().length < 2 || q.length > 100))
     return invalid(res, [{ field: 'q', code: 'validation.invalid' }]);
+  const est = url.searchParams.get('establishment');
   const lang = (url.searchParams.get('sort') ?? 'nameFr').startsWith('nameAr') ? 'ar' : 'fr';
   let items = [...S().families.values()].filter(
     (f) => f.tenantId === who.tenantId && familyVisible(who, f),
   );
+  // Only the students in the caller's scope decide what is listed (AC-20b, AC-28).
+  const scoped = (f) => childrenOf(f.id).filter((s) => who.read.has(s.establishmentId));
+  const listed = (f) => scoped(f).filter((s) => !est || s.establishmentId === est);
+  if (est) items = items.filter((f) => listed(f).length > 0);
   if (q) {
     const digits = digitsQuery(q);
-    items = items.filter((f) =>
-      guardiansOf(f.id).some((g) => (digits && g.phone?.includes(digits)) || matchesPerson(g, q)),
+    items = items.filter(
+      (f) =>
+        guardiansOf(f.id).some(
+          (g) => (digits && g.phone?.includes(digits)) || matchesPerson(g, q),
+        ) || scoped(f).some((s) => matchesPerson(s, q)),
     );
   }
+  const guardianGaps = (f) =>
+    ['NAME_FR', 'NAME_AR'].filter((gap) =>
+      guardiansOf(f.id).some((g) => documentGaps(g, false).includes(gap)),
+    );
+  const isActive = (f) => listed(f).some((s) => s.status === 'ACTIVE');
+  const tabs = {
+    ALL: () => true,
+    WITH_ACTIVE_STUDENTS: isActive,
+    INCOMPLETE: (f) => isActive(f) && guardianGaps(f).length > 0,
+    WITHOUT_ACTIVE_STUDENT: (f) => !isActive(f),
+  };
+  const counts = {
+    withActiveStudents: items.filter(tabs.WITH_ACTIVE_STUDENTS).length,
+    incomplete: items.filter(tabs.INCOMPLETE).length,
+    withoutActiveStudent: items.filter(tabs.WITHOUT_ACTIVE_STUDENT).length,
+  };
+  items = items.filter(tabs[url.searchParams.get('filter') ?? 'ALL']);
   const view = items.map((f) => {
     const p = primaryOf(f.id);
     const children = childrenOf(f.id);
@@ -455,10 +517,40 @@ function listFamilies(who, url, res) {
       primaryGuardian: { ...namesOf(p), relationship: p.relationship, phone: p.phone },
       activeStudentCount: children.filter((c) => c.status === 'ACTIVE').length,
       studentCount: children.length,
+      activeStudents: scoped(f)
+        .filter((c) => c.status === 'ACTIVE')
+        .map((c) => ({
+          id: c.id,
+          ...namesOf(c),
+          establishment: establishmentRef(c.establishmentId),
+        })),
+      guardianGaps: guardianGaps(f),
     };
   });
   view.sort((a, b) => byName(lang)(a.primaryGuardian, b.primaryGuardian));
-  return send(res, 200, page(view, url));
+  return send(res, 200, { ...page(view, url), counts });
+}
+
+/** Home page (AC-37): classes of today's school years in the caller's scope. */
+function academicOverview(who, res) {
+  const day = today();
+  const years = establishmentsOf(who.tenantId)
+    .filter((e) => who.read.has(e.id))
+    .flatMap((e) => {
+      const own = [...state.setup.years.values()]
+        .filter((y) => y.establishmentId === e.id)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const year = own.find((y) => y.endDate >= day) ?? own.at(-1);
+      return year ? [year] : [];
+    });
+  const labels = new Set(years.map((y) => y.label));
+  const ids = new Set(years.map((y) => y.id));
+  return send(res, 200, {
+    academicYearLabel: labels.size === 1 ? [...labels][0] : null,
+    activeClassCount: [...state.setup.classes.values()].filter(
+      (c) => ids.has(c.academicYearId) && c.active,
+    ).length,
+  });
 }
 
 // ------------------------------------------------------------------ matricules
@@ -1096,6 +1188,7 @@ export async function handleStudents(req, res, url, auth) {
     path === '/api/v1/families' ||
     path === '/api/v1/family-lookups' ||
     path === '/api/v1/student-numbering' ||
+    path === '/api/v1/academic-overview' ||
     STUDENT_PATH.test(path) ||
     FAMILY_PATH.test(path);
   if (!isOurs) return false;
@@ -1104,6 +1197,7 @@ export async function handleStudents(req, res, url, auth) {
     return problem(res, 403, 'auth.forbidden');
 
   if (path === '/api/v1/student-numbering') return numbering(req, res, who);
+  if (path === '/api/v1/academic-overview') return academicOverview(who, res);
   if (path === '/api/v1/students' && req.method === 'GET') return listStudents(who, url, res);
   if (path === '/api/v1/families' && req.method === 'GET') return listFamilies(who, url, res);
 

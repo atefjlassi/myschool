@@ -9,7 +9,7 @@ describe('HomeContent (AC-22)', () => {
     renderWithIntl(
       <HomeContent me={meFixture({ roles: ['OWNER', 'TEACHER'] })} tenantChanged={false} />,
     );
-    expect(screen.getByTestId('home-welcome')).toHaveTextContent('Bienvenue Sami Trabelsi');
+    expect(screen.getByTestId('home-welcome')).toHaveTextContent('Bonjour Sami Trabelsi');
     expect(screen.getByTestId('home-organization')).toHaveTextContent('École Les Oliviers');
     expect(screen.getByTestId('home-roles')).toHaveTextContent('Promoteur');
     expect(screen.getByTestId('home-roles')).toHaveTextContent('Enseignant');
@@ -32,6 +32,13 @@ describe('HomeContent (AC-22)', () => {
   it('shows the tenant-changed notice (§6) with the new organization', () => {
     renderWithIntl(<HomeContent me={meFixture()} tenantChanged />);
     expect(screen.getByRole('status')).toHaveTextContent('École Les Oliviers');
+  });
+
+  it('staff: the dashboard replaces the welcome card, the notice stays', () => {
+    renderWithIntl(<HomeContent me={meFixture()} tenantChanged dashboard={<p>dashboard</p>} />);
+    expect(screen.getByText('dashboard')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('École Les Oliviers');
+    expect(screen.queryByTestId('home-roles')).not.toBeInTheDocument();
   });
 
   it('explains when there is no active organization', () => {

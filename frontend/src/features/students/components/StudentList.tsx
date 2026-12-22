@@ -13,12 +13,12 @@ import {
 import { WarningCallout } from '@/components/WarningCallout';
 import { PageTitle } from '@/components/PageTitle';
 import { Link } from '@/i18n/navigation';
-import type { StudentListParams } from '../data';
+import { STUDENT_TABS, type StudentListParams, studentUrlParams } from '../list-params';
 import { establishmentName } from '../names';
 import type { StudentPage } from '../types';
 import {
   DoneStatus,
-  IncompleteBadge,
+  GapBadges,
   InfoNote,
   MatriculeText,
   PersonName,
@@ -28,13 +28,22 @@ import {
 } from './bits';
 import { ClickableRow } from './ClickableRow';
 import { ListPager, pageHref } from './ListPager';
+import { ListCard, ListTabs } from './ListTabs';
 
 export type StudentListState =
   { kind: 'filled'; data: StudentPage } | { kind: 'firstUse' } | { kind: 'error' };
 
+const COUNT_OF = {
+  ACTIVE: 'active',
+  INCOMPLETE: 'incomplete',
+  ARCHIVED: 'archived',
+  ALL: 'all',
+} as const;
+
 /**
- * Student list (design §3.1): title, plan-limit notice (OWNER), filters, table, pager, and the
- * first-use / no-result / archived / error / read-only states. Presentational: the page loads.
+ * Student list (docs/design/ui-redesign, AC-19a…AC-19c): title, plan-limit notice (OWNER), one card
+ * with the tabs and their totals, the search and filters, the rows and the pager; first-use,
+ * no-result, archived, error and read-only states. Presentational: the page loads.
  */
 export function StudentList({
   state,
@@ -58,12 +67,10 @@ export function StudentList({
 }) {
   const t = useTranslations('students');
   const locale = useLocale();
-  const listParams = {
-    q: params.q,
-    status: params.status === 'ACTIVE' ? undefined : params.status,
-    establishment: params.establishment,
-  };
+  const urlParams = studentUrlParams(params);
   const plan = state.kind === 'filled' ? state.data.planUsage : null;
+  const counts = state.kind === 'filled' ? state.data.counts : null;
+  const filtered = Boolean(params.establishment || params.age || params.gender);
 
   return (
     <div className="flex flex-col gap-5" data-testid="students-page">
@@ -75,7 +82,11 @@ export function StudentList({
           {!canWrite && <ReadOnlyBadge />}
         </div>
         {canWrite && (
-          <Link href="/students/new" className={buttonVariants()} data-testid="students-new">
+          <Link
+            href="/students/new"
+            className={buttonVariants({ className: 'h-11 w-full sm:w-auto' })}
+            data-testid="students-new"
+          >
             <PlusIcon />
             {t('list.new')}
           </Link>
@@ -139,53 +150,70 @@ export function StudentList({
           )}
         </div>
       ) : (
-        <>
+        <ListCard testId="students-card">
+          <ListTabs
+            label={t('list.tabsLabel')}
+            current={params.tab}
+            tabs={STUDENT_TABS.map((tab) => ({
+              key: tab,
+              label: t(`list.tab.${tab}`),
+              count: counts?.[COUNT_OF[tab]],
+              href: pageHref('/students', studentUrlParams({ ...params, tab }), 0),
+              attention: tab === 'INCOMPLETE',
+            }))}
+          />
           {filters}
           {state.kind === 'error' ? (
             <div
               role="alert"
               data-testid="students-error"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+              className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 sm:mx-5 sm:mb-5 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
             >
               {t('list.loadError')}
               <Link
-                href={pageHref('/students', listParams, params.page)}
+                href={pageHref('/students', urlParams, params.page)}
                 className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
                 {t('common.retry')}
               </Link>
             </div>
           ) : (
-            <div aria-live="polite" className="flex flex-col gap-4">
-              {params.status === 'ARCHIVED' && (
-                <InfoNote testId="archived-info">{t('list.archivedInfo')}</InfoNote>
+            <div aria-live="polite" className="border-t border-gray-200 dark:border-gray-800">
+              {params.tab === 'ARCHIVED' && state.data.content.length > 0 && (
+                <div className="p-4 sm:px-5">
+                  <InfoNote testId="archived-info">{t('list.archivedInfo')}</InfoNote>
+                </div>
               )}
               {state.data.content.length === 0 ? (
                 <div
                   data-testid="students-no-result"
-                  className="flex flex-col items-center gap-2 rounded-2xl border border-gray-200 p-6 text-center dark:border-gray-800"
+                  className="flex flex-col items-center gap-2 p-8 text-center"
                 >
                   <h2 className="font-semibold text-gray-800 dark:text-white/90">
-                    {t('list.noResultTitle')}
+                    {params.tab === 'INCOMPLETE' && !params.q && !filtered
+                      ? t('list.allCompleteTitle')
+                      : t('list.noResultTitle')}
                   </h2>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
                     {params.q
                       ? t('list.noResultBody', { q: params.q })
-                      : t('list.noResultFiltered')}
+                      : params.tab === 'INCOMPLETE' && !filtered
+                        ? t('list.allCompleteBody')
+                        : t('list.noResultFiltered')}
                   </p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {params.q && (
                       <Link
-                        href={pageHref('/students', { ...listParams, q: undefined }, 0)}
+                        href={pageHref('/students', { ...urlParams, q: undefined }, 0)}
                         className={buttonVariants({ variant: 'outline', size: 'sm' })}
                         data-testid="clear-search"
                       >
                         {t('list.noResultClear')}
                       </Link>
                     )}
-                    {params.status === 'ACTIVE' && (
+                    {params.tab === 'ACTIVE' && (counts?.archived ?? 0) > 0 && (
                       <Link
-                        href={pageHref('/students', { ...listParams, status: 'ALL' }, 0)}
+                        href={pageHref('/students', { ...urlParams, status: 'ALL' }, 0)}
                         className={buttonVariants({ variant: 'outline', size: 'sm' })}
                         data-testid="search-archived"
                       >
@@ -197,70 +225,101 @@ export function StudentList({
               ) : (
                 <>
                   <Table data-testid="students-table">
-                    <TableHeader>
+                    <TableHeader className="bg-gray-50 dark:bg-white/3">
                       <TableRow>
-                        <TableHead>{t('list.colMatricule')}</TableHead>
                         <TableHead>{t('list.colName')}</TableHead>
+                        <TableHead className="hidden md:table-cell">{t('list.colAge')}</TableHead>
+                        <TableHead className="hidden sm:table-cell">
+                          {t('list.colMatricule')}
+                        </TableHead>
                         {showEstablishment && (
-                          <TableHead className="hidden md:table-cell">
+                          <TableHead className="hidden lg:table-cell">
                             {t('list.colEstablishment')}
                           </TableHead>
                         )}
                         <TableHead className="hidden md:table-cell">
-                          {t('list.colGuardianPhone')}
+                          {t('list.colGuardian')}
                         </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {state.data.content.map((s) => (
-                        <ClickableRow key={s.id} href={`/students/${s.id}`} testId="student-row">
-                          <TableCell className="align-top">
-                            <MatriculeText value={s.matricule} testId="student-matricule" />
-                          </TableCell>
-                          <TableCell className="align-top">
-                            <div className="flex flex-wrap items-start gap-2">
-                              <Link
-                                href={`/students/${s.id}`}
-                                prefetch={false}
-                                className="font-medium text-gray-800 hover:text-brand-600 dark:text-white/90"
-                              >
-                                <PersonName
-                                  names={s}
-                                  withOther
-                                  context="table"
-                                  testId="student-name"
-                                />
-                              </Link>
-                              {params.status !== 'ACTIVE' && s.status === 'ARCHIVED' && (
-                                <StatusBadge status="ARCHIVED" />
-                              )}
-                              {s.documentGaps.length > 0 && <IncompleteBadge />}
-                            </div>
-                            <span className="mt-1 block text-xs text-gray-500 md:hidden">
-                              <PhoneText phone={s.primaryGuardianPhone} />
-                            </span>
-                          </TableCell>
-                          {showEstablishment && (
-                            <TableCell className="hidden align-top md:table-cell">
-                              {establishmentName(s.establishment, locale)}
+                      {state.data.content.map((s) => {
+                        const age =
+                          typeof s.age === 'number' ? t('detail.ageYears', { n: s.age }) : null;
+                        return (
+                          <ClickableRow key={s.id} href={`/students/${s.id}`} testId="student-row">
+                            <TableCell className="align-top">
+                              <div className="flex flex-wrap items-start gap-2">
+                                <Link
+                                  href={`/students/${s.id}`}
+                                  prefetch={false}
+                                  className="font-medium text-gray-800 hover:text-brand-600 dark:text-white/90"
+                                >
+                                  <PersonName
+                                    names={s}
+                                    withOther
+                                    context="table"
+                                    testId="student-name"
+                                  />
+                                </Link>
+                                {params.tab === 'ALL' && s.status === 'ARCHIVED' && (
+                                  <StatusBadge status="ARCHIVED" />
+                                )}
+                              </div>
+                              <GapBadges gaps={s.documentGaps} />
+                              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-gray-600 md:hidden dark:text-gray-400">
+                                <span className="sm:hidden">
+                                  <MatriculeText value={s.matricule} />
+                                </span>
+                                {age && <span>{age}</span>}
+                                <PhoneText phone={s.primaryGuardianPhone} link />
+                              </div>
                             </TableCell>
-                          )}
-                          <TableCell className="hidden align-top md:table-cell">
-                            <PhoneText phone={s.primaryGuardianPhone} />
-                          </TableCell>
-                        </ClickableRow>
-                      ))}
+                            <TableCell
+                              className="hidden align-top whitespace-nowrap md:table-cell"
+                              data-testid="student-age"
+                            >
+                              {age ?? t('common.none')}
+                            </TableCell>
+                            <TableCell className="hidden align-top sm:table-cell">
+                              <MatriculeText value={s.matricule} testId="student-matricule" />
+                            </TableCell>
+                            {showEstablishment && (
+                              <TableCell className="hidden align-top lg:table-cell">
+                                {establishmentName(s.establishment, locale)}
+                              </TableCell>
+                            )}
+                            <TableCell
+                              className="hidden align-top md:table-cell"
+                              data-testid="student-guardian"
+                            >
+                              {s.primaryGuardian && (
+                                <span className="block">
+                                  <PersonName
+                                    names={s.primaryGuardian}
+                                    order="natural"
+                                    context="table"
+                                  />
+                                </span>
+                              )}
+                              <PhoneText phone={s.primaryGuardianPhone} link />
+                            </TableCell>
+                          </ClickableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
-                  <ListPager
-                    page={state.data.page}
-                    hrefFor={(n) => pageHref('/students', listParams, n)}
-                  />
+                  <div className="border-t border-gray-200 px-4 py-3 sm:px-5 dark:border-gray-800">
+                    <ListPager
+                      page={state.data.page}
+                      hrefFor={(n) => pageHref('/students', urlParams, n)}
+                    />
+                  </div>
                 </>
               )}
             </div>
           )}
-        </>
+        </ListCard>
       )}
     </div>
   );

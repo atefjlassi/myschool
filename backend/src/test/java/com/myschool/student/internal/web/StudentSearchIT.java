@@ -21,6 +21,7 @@ import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantFixture.TestUser;
 import com.myschool.testsupport.TenantIsolationTest;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -246,5 +247,209 @@ class StudentSearchIT {
         assertThat(families("testeur par", OWNER_A).get("content")).hasSize(4);
         assertThat(families("nobody", OWNER_A).get("content")).isEmpty();
         assertThat(calls.get(FAMILIES, OWNER_B, ORG_B).get("content")).isEmpty();
+    }
+
+    // AC-19a: tab totals follow the scope, the search and the filters, not the tab itself
+    @Test
+    void list_counts() {
+        setGender("00001", "MALE");
+
+        assertThat(counts(list("", OWNER_A, ORG_A))).containsExactly(4L, 3L, 1L, 5L);
+        assertThat(counts(list("?status=ARCHIVED", OWNER_A, ORG_A))).containsExactly(4L, 3L, 1L, 5L);
+        assertThat(counts(list("?incomplete=true", OWNER_A, ORG_A))).containsExactly(4L, 3L, 1L, 5L);
+        assertThat(counts(list("", SECRETARY_A1, ORG_A))).containsExactly(3L, 2L, 1L, 4L);
+        assertThat(counts(search("trabelsi", "", OWNER_A))).containsExactly(0L, 0L, 1L, 1L);
+        assertThat(counts(list("?establishment=" + ESTABLISHMENT_A2, DIRECTOR_A1, ORG_A)))
+                .containsExactly(0L, 0L, 0L, 0L);
+        assertThat(counts(list("?status=ALL", OWNER_B, ORG_B))).containsExactly(0L, 0L, 0L, 0L);
+    }
+
+    // AC-19a: "À compléter" = active with a document gap; it combines with status=ALL
+    @Test
+    void list_incomplete() {
+        setGender("00001", "MALE");
+
+        JsonNode page = list("?incomplete=true", OWNER_A, ORG_A);
+        assertThat(matricules(page)).containsExactlyInAnyOrder("00002", "00004", "Z-9");
+        assertThat(page.get("page").get("totalElements").asLong()).isEqualTo(3);
+        assertThat(page.get("content"))
+                .allSatisfy(item -> assertThat(item.get("documentGaps")).isNotEmpty());
+        assertThat(matricules(list("?incomplete=true&status=ALL", OWNER_A, ORG_A)))
+                .containsExactlyInAnyOrder("00002", "00004", "Z-9", "OL-100");
+    }
+
+    // AC-19b: gender filter; a student without a gender never matches
+    @Test
+    void list_genderFilter() {
+        setGender("00001", "MALE");
+        setGender("00002", "FEMALE");
+
+        assertThat(matricules(list("?gender=MALE", OWNER_A, ORG_A))).containsExactly("00001");
+        JsonNode girls = list("?gender=FEMALE", OWNER_A, ORG_A);
+        assertThat(matricules(girls)).containsExactly("00002");
+        assertThat(counts(girls)).containsExactly(1L, 0L, 0L, 1L);
+    }
+
+    // AC-19b: whole years on today's date in Tunis, both bounds inclusive; no birth date never matches
+    @Test
+    void list_ageFilter_boundaries() {
+        LocalDate today = LocalDate.now(ZoneId.of("Africa/Tunis"));
+        setBirthDate("00001", today.minusYears(12)); // 12 today
+        setBirthDate("00002", today.minusYears(12).plusDays(1)); // still 11
+        setBirthDate("00004", today.minusYears(15).plusDays(1)); // still 14
+        setBirthDate("Z-9", null);
+
+        assertThat(matricules(list("?ageMin=12&ageMax=14", OWNER_A, ORG_A)))
+                .containsExactlyInAnyOrder("00001", "00004");
+        assertThat(matricules(list("?ageMax=11", OWNER_A, ORG_A))).containsExactly("00002");
+        assertThat(matricules(list("?ageMin=15", OWNER_A, ORG_A))).isEmpty();
+        assertThat(list("?ageMin=12&ageMax=12", OWNER_A, ORG_A)
+                        .get("content")
+                        .get(0)
+                        .get("age")
+                        .asInt())
+                .isEqualTo(12);
+        JsonNode unknown = search("zed", "", OWNER_A).get("content").get(0);
+        assertThat(unknown.get("age").isNull()).isTrue();
+    }
+
+    @Test
+    void list_ageMinAboveAgeMax_400() {
+        var result = calls.api().get(STUDENTS + "?ageMin=12&ageMax=6", OWNER_A, ORG_A);
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(400);
+        assertThat(StudentCalls.errors(result)).containsExactly("ageMin:validation.invalid");
+    }
+
+    // AC-19c: the row has the age, the registration date and the guardian's names, never the birth date
+    @Test
+    void list_itemHasAgeAndGuardian_noBirthDate() {
+        JsonNode item = search("00001", "", OWNER_A).get("content").get(0);
+
+        assertThat(item.has("birthDate")).isFalse();
+        assertThat(item.toString()).doesNotContain(BIRTH.toString());
+        assertThat(item.get("createdAt").isNull()).isFalse();
+        assertThat(item.get("primaryGuardian").get("lastNameFr").asString()).isEqualTo("Testeur");
+        assertThat(item.get("primaryGuardian").get("firstNameFr").asString()).isEqualTo("Parent");
+    }
+
+    // AC-20a: tabs and their counts (test guardians have no Arabic name: incomplete unless completed)
+    @Test
+    void families_filterAndCounts() {
+        UUID archivedOnly = data.family(ORG_A);
+        data.student(ORG_A, archivedOnly, ESTABLISHMENT_A1, "00020", "ARCHIVED");
+        UUID empty = data.family(ORG_A);
+        completeGuardian(familyBenSalah);
+
+        JsonNode owner = calls.get(FAMILIES, OWNER_A, ORG_A);
+        assertThat(familyCounts(owner)).containsExactly(2L, 1L, 2L);
+        assertThat(owner.get("page").get("totalElements").asLong()).isEqualTo(4);
+        JsonNode without = calls.get(FAMILIES + "?filter=WITHOUT_ACTIVE_STUDENT", OWNER_A, ORG_A);
+        assertThat(ids(without)).containsExactlyInAnyOrder(archivedOnly.toString(), empty.toString());
+        assertThat(familyCounts(without)).containsExactly(2L, 1L, 2L);
+        assertThat(ids(calls.get(FAMILIES + "?filter=WITH_ACTIVE_STUDENTS", OWNER_A, ORG_A)))
+                .hasSize(2)
+                .contains(familyBenSalah.toString());
+        JsonNode incomplete = calls.get(FAMILIES + "?filter=INCOMPLETE", OWNER_A, ORG_A);
+        assertThat(ids(incomplete)).hasSize(1).doesNotContain(familyBenSalah.toString());
+        assertThat(incomplete.get("content").get(0).get("guardianGaps"))
+                .extracting(JsonNode::asString)
+                .containsExactly("NAME_AR");
+        // a family with no student is visible to organization-wide grants only
+        assertThat(familyCounts(calls.get(FAMILIES, SECRETARY_A1, ORG_A))).containsExactly(2L, 1L, 1L);
+        assertThat(familyCounts(calls.get(FAMILIES, OWNER_B, ORG_B))).containsExactly(0L, 0L, 0L);
+    }
+
+    // AC-20a: establishment filter = scope ∩ {establishment}; the tab then looks at that establishment only
+    @Test
+    void families_establishmentFilter() {
+        UUID mixed = data.family(ORG_A);
+        data.student(ORG_A, mixed, ESTABLISHMENT_A1, "00030");
+        data.student(ORG_A, mixed, ESTABLISHMENT_A2, "00031", "ARCHIVED");
+
+        JsonNode inA2 = calls.get(FAMILIES + "?establishment=" + ESTABLISHMENT_A2, OWNER_A, ORG_A);
+        assertThat(ids(inA2)).containsExactlyInAnyOrder(familyBenSalah.toString(), mixed.toString());
+        assertThat(familyCounts(inA2)).containsExactly(1L, 1L, 1L);
+        assertThat(ids(calls.get(
+                        FAMILIES + "?filter=WITHOUT_ACTIVE_STUDENT&establishment=" + ESTABLISHMENT_A2, OWNER_A, ORG_A)))
+                .containsExactly(mixed.toString());
+        assertThat(ids(calls.get(FAMILIES + "?establishment=" + ESTABLISHMENT_A2, DIRECTOR_A1, ORG_A)))
+                .isEmpty();
+    }
+
+    // AC-20b, AC-28: children named and searched in the caller's scope only
+    @Test
+    void families_children_scopeOnly() {
+        JsonNode owner = families("yassine", OWNER_A).get("content");
+        assertThat(owner).hasSize(1);
+        assertThat(owner.get(0).get("activeStudents"))
+                .extracting(child -> child.get("firstNameFr").asString())
+                .containsExactlyInAnyOrder("Yassine", "Amira");
+
+        JsonNode secretary = families("yassine", SECRETARY_A1).get("content");
+        assertThat(secretary).hasSize(1);
+        assertThat(secretary.get(0).get("activeStudents"))
+                .extracting(child -> child.get("firstNameFr").asString())
+                .containsExactly("Yassine");
+        assertThat(secretary.get(0).get("activeStudentCount").asInt()).isEqualTo(2);
+        // Amira is in E2: her name finds nothing for E1's secretary, and is not in the answer above
+        assertThat(families("amira", SECRETARY_A1).get("content")).isEmpty();
+        assertThat(secretary.toString()).doesNotContain("Amira");
+        // an archived child is searchable but not listed
+        JsonNode archived = families("rania", OWNER_A).get("content");
+        assertThat(archived).hasSize(1);
+        assertThat(archived.get(0).get("activeStudents").toString()).doesNotContain("Rania");
+        // AC-29: tenant B finds none of A's children
+        assertThat(calls.get(FAMILIES + "?q=yassine", OWNER_B, ORG_B).get("content"))
+                .isEmpty();
+    }
+
+    private static List<String> ids(JsonNode page) {
+        List<String> values = new ArrayList<>();
+        page.get("content").forEach(item -> values.add(item.get("id").asString()));
+        return values;
+    }
+
+    /** active, incomplete, archived, all. */
+    private static List<Long> counts(JsonNode page) {
+        JsonNode counts = page.get("counts");
+        return List.of(
+                counts.get("active").asLong(),
+                counts.get("incomplete").asLong(),
+                counts.get("archived").asLong(),
+                counts.get("all").asLong());
+    }
+
+    /** withActiveStudents, incomplete, withoutActiveStudent. */
+    private static List<Long> familyCounts(JsonNode page) {
+        JsonNode counts = page.get("counts");
+        return List.of(
+                counts.get("withActiveStudents").asLong(),
+                counts.get("incomplete").asLong(),
+                counts.get("withoutActiveStudent").asLong());
+    }
+
+    private void setGender(String matricule, String gender) {
+        fixture.asOwner(() -> fixture.owner()
+                .sql("UPDATE student SET gender = ? WHERE tenant_id = ? AND matricule = ?")
+                .params(gender, ORG_A, matricule)
+                .update());
+    }
+
+    private void setBirthDate(String matricule, LocalDate birthDate) {
+        fixture.asOwner(() -> fixture.owner()
+                .sql("UPDATE student SET birth_date = CAST(:birthDate AS date)"
+                        + " WHERE tenant_id = :tenant AND matricule = :matricule")
+                .param("birthDate", birthDate)
+                .param("tenant", ORG_A)
+                .param("matricule", matricule)
+                .update());
+    }
+
+    private void completeGuardian(UUID familyId) {
+        fixture.asOwner(() -> fixture.owner()
+                .sql("UPDATE guardian SET last_name_ar = 'المختبر', first_name_ar = 'ولي' WHERE family_id = ?")
+                .param(familyId)
+                .update());
     }
 }
