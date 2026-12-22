@@ -121,6 +121,14 @@ describe('HomeDashboard (AC-37)', () => {
     expect(screen.queryByTestId('home-count-students')).not.toBeInTheDocument();
   });
 
+  it('secretary of a school not set up yet: told to wait for the setup', () => {
+    const counts = { active: 0, incomplete: 0, archived: 0, all: 0, withoutClass: 0 };
+    renderHome({ counts }, { canWrite: false, awaitingSetup: true });
+    expect(screen.getByTestId('home-empty')).toHaveTextContent(
+      'Vous pourrez inscrire vos élèves dès que votre école sera configurée.',
+    );
+  });
+
   it('a missing part shows a dash and a notice, the rest stays', () => {
     renderHome({ familyCount: null });
     expect(screen.getByTestId('home-count-families')).toHaveTextContent('—');

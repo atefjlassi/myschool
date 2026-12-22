@@ -36,6 +36,7 @@ export function FamilyList({
   params,
   filters,
   canWrite,
+  awaitingSetup = false,
   done,
   focusKey,
 }: {
@@ -44,6 +45,8 @@ export function FamilyList({
   params: FamilyListParams;
   filters: ReactNode;
   canWrite: boolean;
+  /** No establishment yet: not a read-only account. */
+  awaitingSetup?: boolean;
   done?: string | null;
   /** Set after an action whose result is announced: the `<h1>` takes focus (design §6). */
   focusKey?: string | null;
@@ -62,7 +65,7 @@ export function FamilyList({
             <PageTitle focusKey={focusKey} testId="families-title">
               {t('families.title')}
             </PageTitle>
-            {!canWrite && <ReadOnlyBadge />}
+            {!canWrite && !awaitingSetup && <ReadOnlyBadge />}
           </div>
           <p className="text-sm text-gray-600 dark:text-gray-400">{t('families.subtitle')}</p>
         </div>

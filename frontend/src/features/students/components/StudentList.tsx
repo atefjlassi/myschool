@@ -51,6 +51,7 @@ export function StudentList({
   filters,
   showEstablishment,
   canWrite,
+  awaitingSetup = false,
   isOwner,
   done,
   focusKey,
@@ -60,6 +61,8 @@ export function StudentList({
   filters: React.ReactNode;
   showEstablishment: boolean;
   canWrite: boolean;
+  /** No establishment yet: the user will register students once the school is set up. */
+  awaitingSetup?: boolean;
   isOwner: boolean;
   done?: string | null;
   /** Set after an action whose result is announced: the `<h1>` takes focus (design §6). */
@@ -81,7 +84,7 @@ export function StudentList({
           <PageTitle focusKey={focusKey} testId="students-title">
             {t('list.title')}
           </PageTitle>
-          {!canWrite && <ReadOnlyBadge />}
+          {!canWrite && !awaitingSetup && <ReadOnlyBadge />}
         </div>
         {canWrite && (
           <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
@@ -152,7 +155,7 @@ export function StudentList({
             </>
           ) : (
             <p className="max-w-md text-sm text-gray-600 dark:text-gray-400">
-              {t('list.emptyReadOnly')}
+              {awaitingSetup ? t('list.emptySetup') : t('list.emptyReadOnly')}
             </p>
           )}
         </div>

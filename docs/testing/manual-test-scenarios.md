@@ -374,8 +374,8 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 | 1 | Sidebar "Élèves" (then "Familles" just below it exists) | Tabs Actifs 10, À compléter, Archivés 2, Tous 12; 10 active students sorted by last name, 25 per page; columns Élève, Âge, Matricule, Tuteur principal (name and phone); no establishment column (one establishment); "Élèves" is highlighted in the sidebar, and stays so on a student's file |
 | 2 | Look at `00007` and `00006` | `00007` shows the Arabic name with the tag "en arabe" and the badges "Nom français manquant" and "Date de naissance manquante", age "—"; `00006` shows "Nom arabe manquant" |
 | 3 | Search `ياسين`, then `00009`, then `20 000 109` (with spaces), then `y` | 1 row (Yassine); 1 row (Aziz); 2 rows (Sassi children); the hint "Saisissez au moins 2 caractères." |
-| 4 | Search `Zzzz` | "Aucun élève trouvé" with "Effacer la recherche" and "Chercher aussi parmi les archivés" |
-| 5 | Tab "Archivés" | Gray note about archived students; Nour and Malek with the "Archivé" badge; the URL keeps `status=ARCHIVED`; Back restores the previous result |
+| 4 | Search `Zzzz` | "Aucun élève trouvé" with "Effacer la recherche"; with `Dridi` (archived) there is also "Chercher aussi parmi les archivés" |
+| 5 | Tab "Archivés" | Gray note about archived students; Nour and Malek (the "Archivé" badge shows only on the tab "Tous"); the URL keeps `status=ARCHIVED`; Back restores the previous result |
 | 6 | Switch to العربية | RTL; Arabic names first, sorted by Arabic last name; Adam Mansouri shows his French name with the tag "بالفرنسية"; phones and matricules stay left-to-right |
 | 7 | Phone width (375 px, or DevTools) | Tabs and search visible at the top; Âge and Sexe are behind a "Filtres" button; open it, pick "Fille": the button shows `1`; no horizontal scroll |
 | 8 | Tab "À compléter", then Sexe "Fille", then Âge "6 à 11 ans" | The tab stays selected and every total follows the filters; each filter shows as a chip; a student without a birth date is in no age group |
@@ -524,9 +524,9 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | `secretary.b@` → Élèves | Empty card "Aucun élève pour le moment" with "Nouvelle inscription" and "Importer depuis Excel" (disabled, "Bientôt") |
+| 1 | `secretary.b@` → Élèves | Empty card "Aucun élève pour le moment". Before El Amal is set up (MT-F101-01): "Vous pourrez inscrire vos élèves dès que votre école sera configurée.", no button, no "Consultation seule". After: "Nouvelle inscription" and "Importer depuis Excel" |
 | 2 | Open Yassine's URL (Les Oliviers) | "Élève introuvable" (same page as an unknown id) |
-| 3 | Nouvelle inscription, phone `20 000 101` | No "Ce numéro appartient…" callout (another organization's phone is unknown here) |
+| 3 | After the setup of El Amal: Nouvelle inscription, phone `20 000 101` | No "Ce numéro appartient…" callout (another organization's phone is unknown here) |
 | 4 | `teacher.a@` | No "Élèves"/"Familles" in the sidebar; `/fr/students` → "Accès refusé" |
 
 **Result:** ☐ pass ☐ fail —
@@ -574,7 +574,7 @@ Before: the school year 2026-2027 has levels and classes (Paramètres → Classe
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Student page → "Changer de classe"; choose another class and a date last week; save | "Classe modifiée."; two lines in "Scolarité", the old class ends the day before |
+| 1 | In 5B1, add Yassine (`00001`) with a start date two weeks ago; his page → "Changer de classe"; choose another class and a date last week; save (a student added today can only change class today, and then keeps one line) | "Classe modifiée."; two lines in "Scolarité", the old class ends the day before |
 | 2 | Same, with a date before the current class started | The date is refused |
 | 3 | "Autres actions" → "Supprimer" | Refused: the student is linked to other data |
 | 4 | "Changer de classe" → "Annuler l'inscription en classe" → confirm | "Inscription en classe annulée."; Classe = "Non inscrit"; the history shows who did what |
