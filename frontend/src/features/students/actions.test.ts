@@ -64,6 +64,8 @@ const registration = {
     establishmentId: E1,
     matriculeMode: 'manual' as const,
     matricule: 'X-1',
+    levelId: '',
+    classId: '',
   },
 };
 

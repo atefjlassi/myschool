@@ -1,12 +1,14 @@
 package com.myschool.student.internal.domain;
 
 import com.myschool.student.StudentStatus;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,6 +24,11 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
     List<Student> findByFamilyIdIn(Collection<UUID> familyIds);
 
     long countByFamilyId(UUID familyId);
+
+    /** Locked in id order (F-103); the caller checks establishment and status of each. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Student s where s.id in :ids order by s.id")
+    List<Student> lockAllByIdIn(@Param("ids") Collection<UUID> ids);
 
     long countByStatus(StudentStatus status);
 

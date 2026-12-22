@@ -112,6 +112,21 @@ public final class ProblemCodes {
     public static final String STUDENT_ARCHIVE_DATE_IN_FUTURE = "student.archiveDateInFuture";
     public static final String STUDENT_NUMBERING_PREFIX_FORMAT = "studentNumbering.prefixFormat";
 
+    // F-103 enrollment
+    public static final String ACADEMIC_YEAR_CLOSED = "academicYear.closed";
+    public static final String ENROLLMENT_NOT_FOUND = "enrollment.notFound";
+    public static final String ENROLLMENT_ALREADY_ENROLLED = "enrollment.alreadyEnrolled";
+    public static final String ENROLLMENT_ENDED = "enrollment.ended";
+    public static final String ENROLLMENT_IN_USE = "enrollment.inUse";
+    public static final String CLASS_OVER_CAPACITY = "class.overCapacity";
+    public static final String CLASS_HAS_STUDENTS = "class.hasStudents";
+
+    // F-103 field codes (errors[].code)
+    public static final String ENROLLMENT_LEVEL_INVALID = "enrollment.levelInvalid";
+    public static final String ENROLLMENT_CLASS_INVALID = "enrollment.classInvalid";
+    public static final String ENROLLMENT_DATE_INVALID = "enrollment.dateInvalid";
+    public static final String ENROLLMENT_NOT_CANDIDATE = "enrollment.notCandidate";
+
     /** Audit-only code (never an HTTP response): the invitation email could not be handed to the provider. */
     public static final String MAIL_DELIVERY_FAILED = "mail.deliveryFailed";
 

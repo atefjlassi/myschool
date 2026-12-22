@@ -42,7 +42,6 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
         setup={progress && next ? <ResumeSetupCard progress={progress} next={next} /> : null}
         data={await getHomeData(access.session, locale)}
         canWrite={access.canWrite}
-        showClasses={access.isLead}
         showEstablishment={access.establishments.length >= 2}
       />
     );

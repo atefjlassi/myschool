@@ -1,5 +1,6 @@
 package com.myschool.student.internal.service;
 
+import com.myschool.api.model.CurrentEnrollment;
 import com.myschool.api.model.DocumentGap;
 import com.myschool.api.model.DuplicateStudent;
 import com.myschool.api.model.EstablishmentRef;
@@ -23,7 +24,11 @@ final class StudentProjection {
     private StudentProjection() {}
 
     /** Sibling, family child or lookup child. */
-    static RelatedStudent related(Student student, EstablishmentScope readScope, Map<UUID, EstablishmentRef> refs) {
+    static RelatedStudent related(
+            Student student,
+            EstablishmentScope readScope,
+            Map<UUID, EstablishmentRef> refs,
+            Map<UUID, CurrentEnrollment> enrollments) {
         PersonNames names = student.getNames();
         RelatedStudent related = new RelatedStudent()
                 .lastNameFr(names.lastNameFr())
@@ -36,7 +41,8 @@ final class StudentProjection {
                     .id(student.getId())
                     .matricule(student.getMatricule())
                     .status(com.myschool.api.model.StudentStatus.fromValue(
-                            student.getStatus().name()));
+                            student.getStatus().name()))
+                    .currentEnrollment(enrollments.get(student.getId()));
         }
         return related.inScope(false);
     }

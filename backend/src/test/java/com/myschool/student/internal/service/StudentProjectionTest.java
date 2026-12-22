@@ -41,7 +41,7 @@ class StudentProjectionTest {
 
     @Test
     void related_outOfScope_namesAndEstablishmentOnly() {
-        RelatedStudent related = StudentProjection.related(student(E2), SCOPE_E1, REFS);
+        RelatedStudent related = StudentProjection.related(student(E2), SCOPE_E1, REFS, Map.of());
 
         assertThat(related.getInScope()).isFalse();
         assertThat(related.getId()).isNull();
@@ -55,7 +55,7 @@ class StudentProjectionTest {
     void related_inScope_full() {
         Student student = student(E1);
 
-        RelatedStudent related = StudentProjection.related(student, SCOPE_E1, REFS);
+        RelatedStudent related = StudentProjection.related(student, SCOPE_E1, REFS, Map.of());
 
         assertThat(related.getInScope()).isTrue();
         assertThat(related.getId()).isEqualTo(student.getId());

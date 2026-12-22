@@ -1,6 +1,7 @@
 package com.myschool.student.internal.web;
 
 import com.myschool.api.StudentsApi;
+import com.myschool.api.model.EnrollmentFilter;
 import com.myschool.api.model.Gender;
 import com.myschool.api.model.HistoryEventPage;
 import com.myschool.api.model.StudentArchiveRequest;
@@ -15,6 +16,7 @@ import com.myschool.api.model.VersionRequest;
 import com.myschool.shared.web.PresentFieldsAdvice;
 import com.myschool.student.internal.service.HistoryService;
 import com.myschool.student.internal.service.StudentSearchService;
+import com.myschool.student.internal.service.StudentSearchService.EnrollmentCriteria;
 import com.myschool.student.internal.service.StudentService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,11 @@ class StudentController implements StudentsApi {
             Integer ageMin,
             Integer ageMax,
             Boolean incomplete,
+            UUID academicYear,
+            UUID catalogLevel,
+            UUID offeredLevel,
+            UUID schoolClass,
+            EnrollmentFilter enrollment,
             Integer page,
             Integer size,
             String sort) {
@@ -58,6 +65,7 @@ class StudentController implements StudentsApi {
                 ageMin,
                 ageMax,
                 Boolean.TRUE.equals(incomplete),
+                new EnrollmentCriteria(academicYear, catalogLevel, offeredLevel, schoolClass, enrollment),
                 page == null ? 0 : page,
                 size == null ? DEFAULT_PAGE_SIZE : size,
                 sort));

@@ -46,7 +46,8 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Nav: Families | Familles | العائلات | Sidebar item or tab (F-102) |
 | OpeningBalance | Solde d'ouverture | الرصيد الافتتاحي | Paid/owed amounts before onboarding mid-year |
 | TaxId | Matricule fiscal | المعرف الجبائي | Organization's tax identifier |
-| Enrollment | Inscription | الترسيم | Student × class × academic year |
+| Enrollment | Inscription en classe | الترسيم | Student × academic year × level, with a class once it is known (F-103) |
+| Without a class | Sans classe | دون قسم | Enrolled at a level, class not chosen yet (F-103) — AR wording **[VERIFY]** |
 | Evaluation | Devoir | فرض | Types below |
 | ContinuousAssessment | Devoir de contrôle | فرض مراقبة | |
 | SummativeExam | Devoir de synthèse | فرض تأليفي | |

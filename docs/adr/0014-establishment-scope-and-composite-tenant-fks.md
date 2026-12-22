@@ -38,3 +38,7 @@ Every foreign key from a tenant-owned table to another tenant-owned table includ
 - (d) An establishment in a request body is checked in the service (`403` out of scope).
 - (e) These operations are marked `x-record-scope: STUDENT|FAMILY` in the contract and covered by a contract-driven IT, like `x-establishment-scoped`.
 - (f) Establishment-bound references to students use the wide key `(tenant_id, establishment_id, student_id)`, so moving a referenced student to another establishment fails at the database.
+
+## Amendment 2026-12-22 (F-103 Gate 2): §1b (g) Facts of a school year
+- (g) An enrollment is a fact of its school year, not of where the student's file is today. It references the student by `(tenant_id, student_id)` and carries its own establishment through its academic year, so a student can move to another establishment while past years stay where they took place. The wide key of (f) stays for records bound to the student's **current** establishment.
+- An enrollment is read with its student (read scope on the student). A write also needs the write role in the enrollment's establishment.

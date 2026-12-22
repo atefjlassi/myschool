@@ -47,6 +47,7 @@ public class OfferedLevelService {
     private final OfferedLevelRepository repository;
     private final SchoolClassRepository schoolClassRepository;
     private final YearLookup yearLookup;
+    private final ClassOccupancy occupancy;
     private final CatalogService catalogService;
 
     /** One selected catalog level with its sections (empty for levels without sections). */
@@ -126,7 +127,10 @@ public class OfferedLevelService {
         return repository.findByAcademicYearIdOrderBySortOrderAscIdAsc(academicYearId);
     }
 
-    /** Deactivating cascades to the level's classes; reactivating does not. */
+    /**
+     * Deactivating cascades to the level's classes and is refused while it has active students (F-103
+     * AC-17); reactivating does not cascade.
+     */
     @Transactional
     public OfferedLevel update(
             UUID establishmentId, UUID academicYearId, UUID offeredLevelId, OfferedLevelPatch patch) {
@@ -148,9 +152,12 @@ public class OfferedLevelService {
             boolean deactivating = Boolean.TRUE.equals(level.getActive()) && !patch.getActive();
             level.setActive(patch.getActive());
             if (deactivating) {
+                // the level first: same lock order as an enrollment
+                repository.saveAndFlush(level);
                 for (SchoolClass schoolClass : schoolClassRepository.findByOfferedLevelId(offeredLevelId)) {
                     schoolClass.setActive(false);
                 }
+                occupancy.requireEmptyLevel(offeredLevelId);
             }
         }
         return repository.saveAndFlush(level);

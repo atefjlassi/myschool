@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PageTitle } from '@/components/PageTitle';
+import { ClassName } from '@/features/enrollment/components/bits';
 import { Link } from '@/i18n/navigation';
 import { FAMILY_TABS, type FamilyListParams, familyUrlParams } from '../list-params';
 import { familyLastName, scriptAttrs } from '../names';
@@ -262,6 +263,11 @@ function FamilyChildren({ family }: { family: FamilyListItem }) {
             <bdi {...scriptAttrs(inArabic ? 'ar' : 'fr')}>
               {inArabic ? child.firstNameAr : child.firstNameFr}
             </bdi>
+            {child.currentEnrollment?.schoolClass && (
+              <span className="ms-1.5 text-gray-600 dark:text-gray-400">
+                <ClassName name={child.currentEnrollment.schoolClass.name} />
+              </span>
+            )}
           </Link>
         );
       })}

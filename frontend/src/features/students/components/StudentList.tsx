@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/table';
 import { WarningCallout } from '@/components/WarningCallout';
 import { PageTitle } from '@/components/PageTitle';
+import { EnrollmentText } from '@/features/enrollment/components/bits';
 import { Link } from '@/i18n/navigation';
 import { STUDENT_TABS, type StudentListParams, studentUrlParams } from '../list-params';
 import { establishmentName } from '../names';
@@ -70,7 +71,9 @@ export function StudentList({
   const urlParams = studentUrlParams(params);
   const plan = state.kind === 'filled' ? state.data.planUsage : null;
   const counts = state.kind === 'filled' ? state.data.counts : null;
-  const filtered = Boolean(params.establishment || params.age || params.gender);
+  const filtered = Boolean(
+    params.establishment || params.level || params.schoolClass || params.age || params.gender,
+  );
 
   return (
     <div className="flex flex-col gap-5" data-testid="students-page">
@@ -228,6 +231,7 @@ export function StudentList({
                     <TableHeader className="bg-gray-50 dark:bg-white/3">
                       <TableRow>
                         <TableHead>{t('list.colName')}</TableHead>
+                        <TableHead className="hidden md:table-cell">{t('list.colClass')}</TableHead>
                         <TableHead className="hidden md:table-cell">{t('list.colAge')}</TableHead>
                         <TableHead className="hidden sm:table-cell">
                           {t('list.colMatricule')}
@@ -271,9 +275,20 @@ export function StudentList({
                                 <span className="sm:hidden">
                                   <MatriculeText value={s.matricule} />
                                 </span>
+                                <EnrollmentText enrollment={s.currentEnrollment} quiet />
                                 {age && <span>{age}</span>}
                                 <PhoneText phone={s.primaryGuardianPhone} link />
                               </div>
+                            </TableCell>
+                            <TableCell
+                              className="hidden align-top md:table-cell"
+                              data-testid="student-class"
+                            >
+                              {s.status === 'ARCHIVED' && !s.currentEnrollment ? (
+                                t('common.none')
+                              ) : (
+                                <EnrollmentText enrollment={s.currentEnrollment} />
+                              )}
                             </TableCell>
                             <TableCell
                               className="hidden align-top whitespace-nowrap md:table-cell"

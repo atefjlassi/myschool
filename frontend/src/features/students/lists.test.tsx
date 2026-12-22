@@ -44,7 +44,7 @@ const student = (over: Partial<StudentListItem> = {}): StudentListItem => ({
 const studentPage = (content: StudentListItem[], over: Partial<StudentPage> = {}): StudentPage => ({
   content,
   page: { number: 0, size: 25, totalElements: content.length, totalPages: content.length ? 1 : 0 },
-  counts: { active: 132, incomplete: 7, archived: 8, all: 140 },
+  counts: { active: 132, incomplete: 7, archived: 8, all: 140, withoutClass: 3 },
   ...over,
 });
 
@@ -121,7 +121,7 @@ describe('StudentList (AC-19a…AC-19c)', () => {
   });
 
   it('no result: proposes the archived students only when some match', () => {
-    const counts = { active: 0, incomplete: 0, archived: 1, all: 1 };
+    const counts = { active: 0, incomplete: 0, archived: 1, all: 1, withoutClass: 0 };
     const { unmount } = renderStudents(studentPage([], { counts }), { q: 'Slimane' });
     expect(screen.getByTestId('search-archived')).toHaveAttribute(
       'href',

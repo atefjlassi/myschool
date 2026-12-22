@@ -1,6 +1,6 @@
 # UI redesign of the existing screens
 
-- **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell), step 2 (student page, family page, registration form) step 3 (student list, family list, home) and step 4 (settings, setup wizard; branch `feature/settings-and-wizard`). The rest is not built.
+- **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell), step 2 (student page, family page, registration form) step 3 (student list, family list, home) step 4 (settings, setup wizard) and step 5 (classes, F-103; branch `feature/f-103-enrollment`). The rest is not built.
 - **Screens:** open [`index.html`](index.html) in a browser (62 screens: desktop, Arabic, phone, other states). They load Outfit and Noto Sans Arabic from Google Fonts; everything else is self-contained.
 - **Editable canvas (private to the owner):** https://claude.ai/artifact/GesGowdW8BeZ5rQ4XRo8Nw. If the two differ, export again; the canvas also holds "today" versions and the rejected sidebars A and B.
 - **Related:** F-109 (Excel import) has its own design in [`../F-109-excel-import/`](../F-109-excel-import/README.md) and uses the same shell.
@@ -28,7 +28,7 @@
 
 | Need | For |
 |---|---|
-| **F-103 (enrollment)**, still `idea` | Every class shown for a student: list columns and filters (Niveau, Classe), student page, siblings, family children, registration field, students per class in settings |
+| **F-103 (enrollment)**: done, step 5 | Every class shown for a student: list columns and filters (Niveau, Classe), student page, siblings, family children, registration field, students per class in settings |
 | API: counts by status, filters by age and gender, filter on missing information | Student list, home |
 | API: home figures, latest registrations, incomplete files | Home |
 | API: children in the family list, search by child, counts by tab, filter on missing names | Family list |
@@ -65,5 +65,8 @@ Each step is one branch and one PR.
    - the school year label stays an editable field;
    - in Settings, the labels of a level are still editable, folded under the table; the matricule width stays 4 to 8 digits;
    - an establishment is edited and deleted from its overview page, not from its card.
-5. **F-103** (spec first), then add the class everywhere listed in §2.
+5. **F-103** (spec first), then add the class everywhere listed in §2. **Built** ([screens](../F-103-enrollment/README.md)), with these differences:
+   - the class page searches with a button, as on the home page, so that it works on a slow computer;
+   - with next year already prepared, the student page has one "Changer de classe" per year;
+   - "Changer d'établissement" also asks for the level and class of the new establishment (AC-12).
 6. **F-109** Excel import, which depends on F-103.

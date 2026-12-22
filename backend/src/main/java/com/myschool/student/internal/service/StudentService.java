@@ -75,6 +75,7 @@ public class StudentService {
     private final StudentAccess access;
     private final StudentRules rules;
     private final StudentViews views;
+    private final EnrollmentService enrollments;
     private final StudentRepository studentRepository;
     private final FamilyRepository familyRepository;
     private final GuardianRepository guardianRepository;
@@ -181,6 +182,7 @@ public class StudentService {
                     request.getArchivedOn(),
                     ArchiveReason.valueOf(request.getReason().name()));
             studentRepository.saveAndFlush(student);
+            enrollments.onArchive(student, request.getArchivedOn());
             auditLog.record(entry(STUDENT_ARCHIVED, studentId));
             return views.studentDetail(student);
         });
@@ -194,8 +196,10 @@ public class StudentService {
             if (student.getStatus() != StudentStatus.ARCHIVED) {
                 throw ApiProblemException.conflict(ProblemCodes.STUDENT_INVALID_STATUS);
             }
+            enrollments.lockForRestore(studentId);
             student.restore();
             studentRepository.saveAndFlush(student);
+            enrollments.onRestore(student);
             auditLog.record(entry(STUDENT_RESTORED, studentId));
             return views.studentDetail(student);
         });
@@ -218,7 +222,10 @@ public class StudentService {
         });
     }
 
-    /** AC-24 (OWNER): an establishment-bound reference to the wide key makes it {@code 409 student.inUse}. */
+    /**
+     * AC-24 (OWNER): an establishment-bound reference to the wide key makes it {@code 409 student.inUse}. The
+     * running enrollment ends, past years stay (F-103 AC-12).
+     */
     public StudentDetail changeEstablishment(UUID studentId, StudentEstablishmentChangeRequest request) {
         return write(STUDENT_ESTABLISHMENT_CHANGED, studentId, () -> {
             Student student = access.loadWritable(studentId, StudentRoles.OWNER);
@@ -228,6 +235,16 @@ public class StudentService {
                 throw new FieldValidationException("establishmentId", ProblemCodes.VALIDATION_INVALID);
             }
             access.requireEstablishment(target, "establishmentId", StudentRoles.OWNER);
+            // level and class first (lock order), then the student
+            EnrollmentService.Target place = enrollments.resolveCurrent(
+                    target,
+                    request.getEnrollment(),
+                    "enrollment.",
+                    Boolean.TRUE.equals(request.getConfirmOverCapacity()));
+            if (student.getStatus() != StudentStatus.ACTIVE && place != null) {
+                throw ApiProblemException.conflict(ProblemCodes.STUDENT_INVALID_STATUS);
+            }
+            enrollments.onEstablishmentChange(student);
             student.setEstablishmentId(target);
             try {
                 studentRepository.saveAndFlush(student);
@@ -235,6 +252,7 @@ public class StudentService {
                 throw DataIntegrity.inUseOr(e, ProblemCodes.STUDENT_IN_USE);
             }
             auditLog.record(entry(STUDENT_ESTABLISHMENT_CHANGED, studentId));
+            enrollments.enrollNow(student, place);
             return views.studentDetail(student);
         });
     }

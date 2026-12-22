@@ -73,6 +73,7 @@ export function StudentDetailView({
   focusKey,
   tab,
   history,
+  enrollments,
   actions,
 }: {
   tenantId: string;
@@ -87,6 +88,8 @@ export function StudentDetailView({
   focusKey?: string | null;
   tab: 'file' | 'history';
   history?: ReactNode;
+  /** "Scolarité" (F-103), rendered by the page. */
+  enrollments?: ReactNode;
   actions: StudentDetailActions;
 }) {
   const t = useTranslations('students');
@@ -283,15 +286,18 @@ export function StudentDetailView({
       {tab === 'history' ? (
         history
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
-          <StudentFamilyCard
-            student={student}
-            familyName={familyName}
-            showEstablishment={showEstablishment}
-            canAddSibling={can('ADD_SIBLING')}
-          />
-          <StudentIdentityCard student={student} />
-        </div>
+        <>
+          {enrollments}
+          <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+            <StudentFamilyCard
+              student={student}
+              familyName={familyName}
+              showEstablishment={showEstablishment}
+              canAddSibling={can('ADD_SIBLING')}
+            />
+            <StudentIdentityCard student={student} />
+          </div>
+        </>
       )}
 
       {dialog === 'edit' && (
@@ -374,8 +380,8 @@ export function StudentDetailView({
           pending={action.pending}
           failure={action.failure}
           onClose={close}
-          onSubmit={(establishmentId) =>
-            action.run(() => actions.changeEstablishment({ ...ref, establishmentId }), done_)
+          onSubmit={(values) =>
+            action.run(() => actions.changeEstablishment({ ...ref, ...values }), done_)
           }
         />
       )}

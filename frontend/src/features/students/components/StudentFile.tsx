@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { WarningCallout } from '@/components/WarningCallout';
+import { EnrollmentText } from '@/features/enrollment/components/bits';
 import { Link } from '@/i18n/navigation';
 import { ageOn, formatPlainDate } from '@/lib/dates';
 import { establishmentName, otherName, scriptAttrs, type Script } from '../names';
@@ -19,11 +20,20 @@ import {
   StatusBadge,
 } from './bits';
 
-/** Age, matricule and establishment under the student's name. The class arrives with F-103. */
+/** Class, age, matricule and establishment under the student's name. */
 export function StudentFacts({ student, today }: { student: StudentDetail; today: string }) {
   const t = useTranslations('students');
   const locale = useLocale();
   const facts: Array<[string, string, ReactNode]> = [
+    [
+      'class',
+      t('f.class'),
+      student.status === 'ARCHIVED' && !student.currentEnrollment ? (
+        t('common.none')
+      ) : (
+        <EnrollmentText key="class" enrollment={student.currentEnrollment} />
+      ),
+    ],
     [
       'age',
       t('detail.age'),
@@ -39,7 +49,7 @@ export function StudentFacts({ student, today }: { student: StudentDetail; today
   return (
     <dl
       data-testid="student-facts"
-      className="grid grid-cols-2 gap-x-5 gap-y-3 border-t border-gray-200 pt-4 sm:grid-cols-3 dark:border-gray-800"
+      className="grid grid-cols-2 gap-x-5 gap-y-3 border-t border-gray-200 pt-4 sm:grid-cols-4 dark:border-gray-800"
     >
       {facts.map(([key, label, value]) => (
         <div key={key} className="min-w-0">
@@ -164,6 +174,11 @@ export function StudentFamilyCard({
               {c.inScope && (
                 <span>
                   · <MatriculeText value={c.matricule} />
+                </span>
+              )}
+              {c.currentEnrollment && (
+                <span>
+                  · <EnrollmentText enrollment={c.currentEnrollment} />
                 </span>
               )}
               {(showEstablishment || !c.inScope) && (

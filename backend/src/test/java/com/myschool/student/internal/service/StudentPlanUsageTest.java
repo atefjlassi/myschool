@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.myschool.academic.AcademicStructureApi;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationPlan;
 import com.myschool.shared.persistence.Transactions;
@@ -34,6 +35,8 @@ class StudentPlanUsageTest {
                 mock(StudentAccess.class),
                 mock(StudentViews.class),
                 mock(StudentRules.class),
+                mock(EnrollmentViews.class),
+                mock(AcademicStructureApi.class),
                 studentRepository,
                 organizationApi,
                 mock(TenantContext.class),

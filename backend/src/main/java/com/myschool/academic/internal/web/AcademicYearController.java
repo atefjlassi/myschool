@@ -30,7 +30,7 @@ class AcademicYearController implements AcademicYearsApi {
     }
 
     @Override
-    @PreAuthorize("@establishmentAccess.can(#establishmentId, 'OWNER', 'DIRECTOR')")
+    @PreAuthorize("@establishmentAccess.can(#establishmentId, 'OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')")
     public ResponseEntity<AcademicYearList> listAcademicYears(UUID establishmentId) {
         return ResponseEntity.ok(AcademicWebMapper.toYearList(academicYearService.list(establishmentId)));
     }

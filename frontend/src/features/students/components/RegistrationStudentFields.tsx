@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
 import { FieldTextarea } from '@/components/FieldTextarea';
+import { PlacementFields } from '@/features/enrollment/components/PlacementFields';
+import type { PlacementData } from '@/features/enrollment/types';
 import { NOTES_MAX, type StudentValues } from '../schemas';
 import { GENDERS } from '../types';
 import { NamePairs } from './form-bits';
@@ -16,6 +18,8 @@ export function RegistrationStudentFields({
   establishments,
   canSetMatricule,
   nextMatricule,
+  placement,
+  onPlace,
 }: {
   values: StudentValues;
   onChange: (field: keyof StudentValues, value: string) => void;
@@ -23,6 +27,9 @@ export function RegistrationStudentFields({
   establishments: Array<{ id: string; label: string }>;
   canSetMatricule: boolean;
   nextMatricule: string | null;
+  /** Levels and classes of the establishment, once loaded; `null` hides the choice. */
+  placement: PlacementData | null;
+  onPlace: (levelId: string, classId: string) => void;
 }) {
   const t = useTranslations('students');
   const single = establishments.length === 1 ? establishments[0] : null;
@@ -84,6 +91,19 @@ export function RegistrationStudentFields({
           next={nextMatricule}
         />
       </div>
+      {placement && placement.levels.length > 0 && (
+        <PlacementFields
+          idPrefix="s"
+          data={placement}
+          levelId={values.levelId ?? ''}
+          classId={values.classId ?? ''}
+          onChange={onPlace}
+          errors={{
+            offeredLevelId: errors['enrollment.offeredLevelId'],
+            schoolClassId: errors['enrollment.schoolClassId'],
+          }}
+        />
+      )}
       <FieldTextarea
         id="s-notes"
         label={t('f.notes')}

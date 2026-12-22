@@ -128,6 +128,10 @@ export type StudentValues = {
   establishmentId: string;
   matriculeMode: 'auto' | 'manual';
   matricule: string;
+  /** Offered level of the establishment's current year; empty = enrolled later (F-103 AC-5). */
+  levelId: string;
+  /** Empty = without a class. */
+  classId: string;
 };
 
 export type RegistrationValues = {
@@ -159,6 +163,8 @@ export function emptyStudent(establishmentId = ''): StudentValues {
     establishmentId,
     matriculeMode: 'auto',
     matricule: '',
+    levelId: '',
+    classId: '',
   };
 }
 
@@ -285,6 +291,8 @@ const studentShape = {
   establishmentId: text,
   matriculeMode: text,
   matricule: text,
+  levelId: text,
+  classId: text,
 };
 type StudentRaw = z.output<z.ZodObject<typeof studentShape>>;
 
@@ -303,6 +311,15 @@ function studentFieldsOut(s: StudentRaw) {
     birthDate: valueOf(checkBirthDate(s.birthDate), null),
     gender: isGender(s.gender) ? s.gender : null,
     notes: valueOf(checkNotes(s.notes), null),
+  };
+}
+
+/** Level and class typed in a form, `null` without a level. An unknown id is refused by the API. */
+export function placementOf(s: { levelId: string; classId: string }) {
+  if (!uuid.safeParse(s.levelId).success) return null;
+  return {
+    offeredLevelId: s.levelId,
+    schoolClassId: uuid.safeParse(s.classId).success ? s.classId : null,
   };
 }
 
@@ -332,6 +349,7 @@ function studentOut(s: StudentRaw, canSetMatricule: boolean) {
   return {
     ...studentFieldsOut(s),
     establishmentId: s.establishmentId,
+    enrollment: placementOf(s),
     ...(manual(s, canSetMatricule) ? { matricule: s.matricule.trim() } : {}),
   };
 }

@@ -48,6 +48,8 @@ class StudentApiTenantIsolationIT {
 
     private UUID familyA;
     private UUID studentA;
+    private UUID enrollmentA;
+    private TenantFixture.StructureIds structureA;
     private UUID guardianA;
     private String phoneA;
     private String snapshotBefore;
@@ -62,6 +64,8 @@ class StudentApiTenantIsolationIT {
         phoneA = StudentTestData.nextPhone();
         guardianA = data.guardian(ORG_A, familyA, phoneA);
         studentA = data.student(ORG_A, familyA, ESTABLISHMENT_A1, "A-0001");
+        structureA = fixture.insertStructure(ORG_A, ESTABLISHMENT_A1);
+        enrollmentA = data.enrollment(ORG_A, studentA, structureA, true);
         // tenant B has a family of its own, as a move target
         UUID familyB = data.family(ORG_B);
         studentB = data.student(ORG_B, familyB, ESTABLISHMENT_B1, "B-0001");
@@ -83,10 +87,40 @@ class StudentApiTenantIsolationIT {
                         + " WHERE s.tenant_id = :t) || '|' || (SELECT string_agg(g.id::text || ':' || g.version, ','"
                         + " ORDER BY g.id) FROM guardian g WHERE g.tenant_id = :t) || '|' || (SELECT"
                         + " string_agg(f.id::text || ':' || f.version, ',' ORDER BY f.id) FROM family f"
-                        + " WHERE f.tenant_id = :t)")
+                        + " WHERE f.tenant_id = :t) || '|' || (SELECT string_agg(e.id::text || ':' || e.version ||"
+                        + " ':' || p.id::text || ':' || p.version, ',') FROM enrollment e JOIN enrollment_placement p"
+                        + " ON p.enrollment_id = e.id WHERE e.tenant_id = :t)")
                 .param("t", ORG_A)
                 .query(String.class)
                 .single());
+    }
+
+    // F-103: B enrolls its own student with A's year, level and class -> 400; adds A's student to B's class -> 400
+    @Test
+    void enrollOwnStudent_withTenantAStructure_400() {
+        TenantFixture.StructureIds structureB = fixture.insertStructure(ORG_B, ESTABLISHMENT_B1);
+        String uri = "/api/v1/students/" + studentB + "/enrollments";
+
+        assertThat(StudentCalls.errors(send(
+                        uri,
+                        Map.of("academicYearId", structureA.yearId(), "offeredLevelId", structureA.offeredLevelId()))))
+                .containsExactly("academicYearId:validation.invalid");
+        assertThat(StudentCalls.errors(send(
+                        uri,
+                        Map.of("academicYearId", structureB.yearId(), "offeredLevelId", structureA.offeredLevelId()))))
+                .containsExactly("offeredLevelId:enrollment.levelInvalid");
+        assertThat(StudentCalls.errors(send(
+                        uri,
+                        Map.of(
+                                "academicYearId", structureB.yearId(),
+                                "offeredLevelId", structureB.offeredLevelId(),
+                                "schoolClassId", structureA.classId()))))
+                .containsExactly("schoolClassId:enrollment.classInvalid");
+        assertThat(StudentCalls.errors(send(
+                        "/api/v1/establishments/" + ESTABLISHMENT_B1 + "/academic-years/" + structureB.yearId()
+                                + "/school-classes/" + structureB.classId() + "/students",
+                        Map.of("studentIds", java.util.List.of(studentA)))))
+                .containsExactly("studentIds[0]:enrollment.notCandidate");
     }
 
     // review #8: B moves its own student into A's family -> 404 family.notFound; B's student unchanged
@@ -186,11 +220,12 @@ class StudentApiTenantIsolationIT {
                 .path()
                 .replace("{studentId}", studentA.toString())
                 .replace("{familyId}", familyA.toString())
-                .replace("{guardianId}", guardianA.toString());
+                .replace("{guardianId}", guardianA.toString())
+                .replace("{enrollmentId}", enrollmentA.toString());
         String uri = switch (operation.operationId()) {
-            case "listStudents" -> path + "?status=ALL&q=A-0001";
+            case "listStudents" -> path + "?status=ALL&schoolClass=" + structureA.classId();
             case "listFamilies" -> path + "?q=" + phoneA.substring(1);
-            case "deleteStudent", "deleteFamily", "removeGuardian" -> path + "?version=0";
+            case "deleteStudent", "deleteFamily", "removeGuardian", "cancelEnrollment" -> path + "?version=0";
             default -> path;
         };
         var request = mvc.method(HttpMethod.valueOf(operation.method().toUpperCase()))
@@ -212,6 +247,9 @@ class StudentApiTenantIsolationIT {
             case "moveStudentToFamily" -> Map.of("version", 0, "targetFamilyId", familyA);
             case "changeStudentEstablishment" -> Map.of("version", 0, "establishmentId", ESTABLISHMENT_B1);
             case "setPrimaryGuardian" -> Map.of("version", 0, "guardianId", guardianA);
+            case "enrollStudent" ->
+                Map.of("academicYearId", structureA.yearId(), "offeredLevelId", structureA.offeredLevelId());
+            case "changePlacement" -> Map.of("version", 0, "offeredLevelId", structureA.offeredLevelId());
             case "addGuardian" -> Map.of("lastNameFr", "Testeur", "firstNameFr", "Oncle", "relationship", "OTHER");
             case "registerFamily" ->
                 Map.of(

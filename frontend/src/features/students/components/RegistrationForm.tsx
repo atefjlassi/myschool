@@ -11,6 +11,7 @@ import { PageTitle } from '@/components/PageTitle';
 import { RequiredLegend } from '@/components/RequiredLegend';
 import { Button } from '@/components/ui/button';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
+import { isOverCapacity, usePlacementData } from '@/features/enrollment/components/PlacementFields';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { Link, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
@@ -25,7 +26,7 @@ import {
   type RegistrationValues,
   type StudentValues,
 } from '../schemas';
-import type { DocumentGap, DuplicateStudent, FamilyLookupFamily } from '../types';
+import type { ActionFailure, DocumentGap, DuplicateStudent, FamilyLookupFamily } from '../types';
 import { MAX_GUARDIANS, RELATIONSHIPS } from '../types';
 import { useStudentAction } from '../use-student-action';
 import { Card, PersonName, PhoneText, PrimaryBadge } from './bits';
@@ -103,6 +104,12 @@ export function RegistrationForm({
   const [lookups, setLookups] = useState<Record<number, Lookup>>({});
   const [dismissed, setDismissed] = useState<string[]>([]);
   const hydrated = useHydrated();
+  const [placementKey, setPlacementKey] = useState(0);
+  const placement = usePlacementData(
+    hydrated ? values.student.establishmentId : null,
+    undefined,
+    placementKey,
+  ).data;
   const errors = action.failure?.fieldErrors ?? {};
 
   // ------------------------------------------------------------ live phone lookup (AC-8, Q18)
@@ -156,7 +163,17 @@ export function RegistrationForm({
       guardians: v.guardians.map((g, j) => (j === i ? { ...g, [field]: value } : g)),
     }));
   const setStudent = (field: keyof StudentValues, value: string) =>
-    update((v) => ({ ...v, student: { ...v.student, [field]: value } }));
+    update((v) => ({
+      ...v,
+      student: {
+        ...v.student,
+        // Levels and classes belong to an establishment.
+        ...(field === 'establishmentId' && NO_PLACE),
+        [field]: value,
+      },
+    }));
+  const setPlace = (levelId: string, classId: string) =>
+    update((v) => ({ ...v, student: { ...v.student, levelId, classId } }));
 
   function addGuardian() {
     update((v) => ({ ...v, guardians: [...v.guardians, EMPTY_GUARDIAN] }));
@@ -175,14 +192,10 @@ export function RegistrationForm({
       sibling: { id: family.id, guardians: family.guardians, children: family.children },
       values: {
         ...d.values,
-        student: {
-          ...d.values.student,
-          establishmentId: defaultEstablishment(
-            family,
-            establishments,
-            d.values.student.establishmentId,
-          ),
-        },
+        student: joined(
+          d.values.student,
+          defaultEstablishment(family, establishments, d.values.student.establishmentId),
+        ),
       },
     }));
     action.setFailure(null);
@@ -208,10 +221,17 @@ export function RegistrationForm({
   function submit(confirmDuplicate = false) {
     setAttempt((a) => a + 1);
     setDuplicates(null);
+    const confirmOverCapacity = isOverCapacity(
+      placement?.levels ?? [],
+      values.student.levelId ?? '',
+      values.student.classId ?? '',
+    );
     const options = {
       onSuccess: () => clearDraft(),
-      onFailure: (f: { duplicates?: DuplicateStudent[] }) => {
+      onFailure: (f: ActionFailure) => {
         if (f.duplicates?.length) setDuplicates(f.duplicates);
+        // The last place was just taken: show the class as it is now, with its warning.
+        if (f.code === 'class.overCapacity') setPlacementKey((k) => k + 1);
       },
     };
     if (sibling) {
@@ -222,6 +242,7 @@ export function RegistrationForm({
             familyId: sibling.id,
             student: values.student,
             confirmDuplicate,
+            confirmOverCapacity,
           }),
         options,
       );
@@ -229,7 +250,13 @@ export function RegistrationForm({
       // A draft saved before the main guardian became the first one may say otherwise.
       const registration = { ...values, primaryIndex: 0 };
       action.run(
-        () => actions.register({ tenantId, values: registration, confirmDuplicate }),
+        () =>
+          actions.register({
+            tenantId,
+            values: registration,
+            confirmDuplicate,
+            confirmOverCapacity,
+          }),
         options,
       );
     }
@@ -264,7 +291,12 @@ export function RegistrationForm({
   const fieldLabel = (path: string) => {
     const field = path.split('.').pop() ?? '';
     const key =
-      field === 'establishmentId' ? 'establishment' : field === 'addressText' ? 'address' : field;
+      {
+        establishmentId: 'establishment',
+        addressText: 'address',
+        offeredLevelId: 'level',
+        schoolClassId: 'class',
+      }[field] ?? field;
     return [
       'phone',
       'relationship',
@@ -276,6 +308,8 @@ export function RegistrationForm({
       'birthDate',
       'gender',
       'establishment',
+      'level',
+      'class',
       'matricule',
       'notes',
       'address',
@@ -539,6 +573,8 @@ export function RegistrationForm({
                 establishments={establishments}
                 canSetMatricule={canSetMatricule}
                 nextMatricule={nextMatricule}
+                placement={placement}
+                onPlace={setPlace}
               />
             </Card>
 
@@ -580,6 +616,17 @@ export function RegistrationForm({
       </fieldset>
     </form>
   );
+}
+
+const NO_PLACE = { levelId: '', classId: '' };
+
+/** The student in the family's establishment; a level chosen elsewhere is dropped. */
+function joined(student: StudentValues, establishmentId: string): StudentValues {
+  return {
+    ...student,
+    ...(establishmentId !== student.establishmentId && NO_PLACE),
+    establishmentId,
+  };
 }
 
 /** The sibling's establishment when it is the caller's (AC-11), else the only/previous one. */

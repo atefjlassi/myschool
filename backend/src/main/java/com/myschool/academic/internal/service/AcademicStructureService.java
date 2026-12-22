@@ -10,13 +10,17 @@ import com.myschool.academic.internal.domain.OfferedLevel;
 import com.myschool.academic.internal.domain.OfferedLevelRepository;
 import com.myschool.academic.internal.domain.SchoolClass;
 import com.myschool.academic.internal.domain.SchoolClassRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** {@link AcademicStructureApi} over the current tenant (F-101 design 1). */
@@ -28,6 +32,7 @@ class AcademicStructureService implements AcademicStructureApi {
     private final AcademicYearRepository academicYearRepository;
     private final OfferedLevelRepository offeredLevelRepository;
     private final SchoolClassRepository schoolClassRepository;
+    private final EntityManager entityManager;
 
     @Override
     public Optional<AcademicYearRef> currentYear(UUID establishmentId, LocalDate date) {
@@ -53,6 +58,55 @@ class AcademicStructureService implements AcademicStructureApi {
     @Override
     public Optional<ClassRef> findClass(UUID classId) {
         return schoolClassRepository.findById(classId).map(AcademicStructureService::ref);
+    }
+
+    @Override
+    public Optional<AcademicYearRef> findYear(UUID academicYearId) {
+        return academicYearRepository.findById(academicYearId).map(AcademicStructureService::ref);
+    }
+
+    @Override
+    public List<AcademicYearRef> years(UUID establishmentId) {
+        return academicYearRepository.findByEstablishmentIdOrderByStartDateDesc(establishmentId).stream()
+                .map(AcademicStructureService::ref)
+                .toList();
+    }
+
+    @Override
+    public List<OfferedLevelRef> findOfferedLevels(Collection<UUID> offeredLevelIds) {
+        return offeredLevelRepository.findAllById(offeredLevelIds).stream()
+                .map(AcademicStructureService::ref)
+                .toList();
+    }
+
+    @Override
+    public List<ClassRef> findClasses(Collection<UUID> classIds) {
+        return schoolClassRepository.findAllById(classIds).stream()
+                .map(AcademicStructureService::ref)
+                .toList();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<OfferedLevelRef> lockOfferedLevel(UUID offeredLevelId) {
+        return locked(OfferedLevel.class, offeredLevelId, LockModeType.PESSIMISTIC_READ)
+                .map(AcademicStructureService::ref);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<ClassRef> lockClass(UUID classId) {
+        return locked(SchoolClass.class, classId, LockModeType.PESSIMISTIC_WRITE)
+                .map(AcademicStructureService::ref);
+    }
+
+    /** Locks, then re-reads: the row may already be in the persistence context with an older state. */
+    private <T> Optional<T> locked(Class<T> type, UUID id, LockModeType mode) {
+        T entity = entityManager.find(type, id);
+        if (entity != null) {
+            entityManager.refresh(entity, mode);
+        }
+        return Optional.ofNullable(entity);
     }
 
     /**

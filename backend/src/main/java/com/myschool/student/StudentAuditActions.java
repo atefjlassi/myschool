@@ -21,6 +21,13 @@ public final class StudentAuditActions {
     public static final String STUDENT_ESTABLISHMENT_CHANGED = "student.establishmentChanged";
     public static final String STUDENT_VIEWED = "student.viewed";
 
+    // F-103, target STUDENT
+    public static final String ENROLLMENT_CREATED = "enrollment.created";
+    public static final String ENROLLMENT_PLACEMENT_CHANGED = "enrollment.placementChanged";
+    public static final String ENROLLMENT_CANCELLED = "enrollment.cancelled";
+    public static final String ENROLLMENT_ENDED = "enrollment.ended";
+    public static final String ENROLLMENT_REOPENED = "enrollment.reopened";
+
     public static final String FAMILY_CREATED = "family.created";
     public static final String FAMILY_UPDATED = "family.updated";
     public static final String FAMILY_DELETED = "family.deleted";

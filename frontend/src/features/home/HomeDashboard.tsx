@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { EnrollmentText } from '@/features/enrollment/components/bits';
 import { Card, GapBadges, MatriculeText, PersonName } from '@/features/students/components/bits';
 import { ClickableRow } from '@/features/students/components/ClickableRow';
 import { establishmentName } from '@/features/students/names';
@@ -23,14 +24,13 @@ const linkClass = 'text-sm font-medium text-brand-600 hover:underline dark:text-
 
 /**
  * Home of the school staff (docs/design/ui-redesign, F-102 AC-37): new registration, student search,
- * four figures, latest registrations and files to complete. Presentational: the page loads.
+ * five figures, latest registrations and files to complete. Presentational: the page loads.
  */
 export function HomeDashboard({
   name,
   data,
   setup = null,
   canWrite,
-  showClasses,
   showEstablishment,
   today = todayInTunis(),
 }: {
@@ -39,8 +39,6 @@ export function HomeDashboard({
   /** Card shown while the setup is unfinished. */
   setup?: ReactNode;
   canWrite: boolean;
-  /** The caller may open the classes (settings). */
-  showClasses: boolean;
   showEstablishment: boolean;
   today?: string;
 }) {
@@ -145,7 +143,7 @@ export function HomeDashboard({
             </div>
           </form>
 
-          <ul className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-5">
             <Figure
               testId="students"
               value={counts?.active}
@@ -164,7 +162,7 @@ export function HomeDashboard({
               testId="classes"
               value={data.classCount}
               label={t('classes')}
-              href={showClasses ? '/settings/establishments' : undefined}
+              href="/classes"
               link={t('classesLink')}
             />
             <Figure
@@ -173,6 +171,14 @@ export function HomeDashboard({
               label={t('incomplete')}
               href={counts?.incomplete ? '/students?status=INCOMPLETE' : undefined}
               link={t('incompleteLink')}
+              attention
+            />
+            <Figure
+              testId="without-class"
+              value={counts?.withoutClass}
+              label={t('withoutClass')}
+              href={counts?.withoutClass ? '/classes' : undefined}
+              link={canWrite ? t('withoutClassLink') : t('withoutClassSee')}
               attention
             />
           </ul>
@@ -192,6 +198,7 @@ export function HomeDashboard({
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('colStudent')}</TableHead>
+                      <TableHead className="hidden sm:table-cell">{t('colClass')}</TableHead>
                       <TableHead className="hidden sm:table-cell">{t('colMatricule')}</TableHead>
                       {showEstablishment && (
                         <TableHead className="hidden md:table-cell">
@@ -212,6 +219,9 @@ export function HomeDashboard({
                           >
                             <PersonName names={s} context="table" />
                           </Link>
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                          <EnrollmentText enrollment={s.currentEnrollment} />
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">
                           <MatriculeText value={s.matricule} />

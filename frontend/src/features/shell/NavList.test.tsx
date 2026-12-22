@@ -31,6 +31,7 @@ describe.each(['fr', 'ar'] as const)('NavList (%s)', (locale) => {
     ['/students/0193b1c2-7a00-7000-8000-000000000c01', 'nav-students'],
     ['/students/new', 'nav-students'],
     ['/families/0193b1c2-7a00-7000-8000-000000000a01', 'nav-families'],
+    ['/classes/e1/y1/c1', 'nav-classes'],
     ['/settings/organization', 'nav-settings-organization'],
     ['/settings/establishments/x/levels', 'nav-settings-establishments'],
   ])('%s → only "%s" is the current page, with the active style', (pathname, testId) => {

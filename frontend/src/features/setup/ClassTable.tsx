@@ -49,6 +49,7 @@ export function ClassTable({
   academicYearId,
   levels,
   classes,
+  studentCounts = {},
   actions,
 }: {
   tenantId: string;
@@ -56,6 +57,8 @@ export function ClassTable({
   academicYearId: string;
   levels: OfferedLevel[];
   classes: SchoolClass[];
+  /** Active students by class id (F-103 AC-14). */
+  studentCounts?: Record<string, number>;
   actions: {
     create: typeof createClasses;
     update: typeof updateClass;
@@ -132,6 +135,7 @@ export function ClassTable({
               <TableHeader className="bg-gray-50 dark:bg-white/3">
                 <TableRow>
                   <TableHead>{t('classes.class')}</TableHead>
+                  <TableHead>{t('classes.students')}</TableHead>
                   <TableHead>{t('classes.capacity')}</TableHead>
                   <TableHead>{t('common.status')}</TableHead>
                   <TableHead>
@@ -144,6 +148,9 @@ export function ClassTable({
                   <TableRow key={c.id} data-testid="class-row" data-name={c.name}>
                     <TableCell className="font-medium text-gray-800 dark:text-white/90">
                       <bdi dir="ltr">{c.name}</bdi>
+                    </TableCell>
+                    <TableCell className="tabular-nums" data-testid="class-students">
+                      {studentCounts[c.id] ?? 0}
                     </TableCell>
                     <TableCell className="tabular-nums">{c.capacity ?? '—'}</TableCell>
                     <TableCell>

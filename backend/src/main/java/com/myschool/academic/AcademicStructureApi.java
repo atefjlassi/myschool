@@ -1,6 +1,7 @@
 package com.myschool.academic;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,4 +25,25 @@ public interface AcademicStructureApi {
     List<ClassRef> classes(UUID academicYearId);
 
     Optional<ClassRef> findClass(UUID classId);
+
+    Optional<AcademicYearRef> findYear(UUID academicYearId);
+
+    /** Years of an establishment, most recent first. */
+    List<AcademicYearRef> years(UUID establishmentId);
+
+    List<OfferedLevelRef> findOfferedLevels(Collection<UUID> offeredLevelIds);
+
+    List<ClassRef> findClasses(Collection<UUID> classIds);
+
+    /**
+     * The level, share-locked until the end of the caller's transaction (required): it cannot be deactivated
+     * while a student is being enrolled at it (F-103). Lock levels before classes.
+     */
+    Optional<OfferedLevelRef> lockOfferedLevel(UUID offeredLevelId);
+
+    /**
+     * The class, locked until the end of the caller's transaction (required): one enrollment at a time in a
+     * class, so that its number of students is exact (F-103).
+     */
+    Optional<ClassRef> lockClass(UUID classId);
 }
