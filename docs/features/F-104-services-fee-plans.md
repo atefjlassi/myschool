@@ -1,7 +1,7 @@
 # F-104 — Services & fee plans, sibling and staff discounts
 
 - **Release:** R1
-- **Status:** in progress on `feature/f-104-services-fee-plans` · approved (Gate 1, 2026-12-23), with every recommendation · design approved (Gate 2, 2026-12-23) · screens approved (Gate 1b, 2026-12-23, version 2 in [`docs/design/F-104-services-fee-plans/`](../design/F-104-services-fee-plans/README.md))
+- **Status:** done, merged 2026-12-23 ([#29](https://github.com/atefjlassi/myschool/pull/29)) · approved (Gate 1, 2026-12-23), with every recommendation · design approved (Gate 2, 2026-12-23) · screens approved (Gate 1b, 2026-12-23, version 2 in [`docs/design/F-104-services-fee-plans/`](../design/F-104-services-fee-plans/README.md))
 - **Modules:** `finance` (prices, discounts, subscriptions, installments); `student` and `academic` (they tell `finance` when an enrollment changes)
 - **Roles:** OWNER, DIRECTOR (write); SECRETARY (subscriptions, read); ACCOUNTANT (read); TEACHER, PARENT, STUDENT none in R1
 - **Depends on:** F-101 (school years, terms, levels, services), F-102 (families), F-103 (enrollment)

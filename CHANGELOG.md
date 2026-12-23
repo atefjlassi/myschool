@@ -24,6 +24,15 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Reads a school's own Arabic `.xlsx` (5 MB, 3000 rows at most): splits full names, groups children by phone, recognizes known families and possible duplicates; everything is checked and corrected on the page before saving, all or nothing.
   - Report after saving, list of earlier imports, undo while nothing was changed or used since; second phone number for a guardian.
   - **FR :** Import des élèves et des familles depuis Excel, avec vérification avant l'enregistrement et annulation possible.
+- **F-104 Services, fee plans and discounts** ([#29](https://github.com/atefjlassi/myschool/pull/29); ADR-0017)
+  - One fee plan per establishment and school year: prices per level, monthly, per term or once; sibling and staff discounts; draft, check, activation. A new price or discount starts from a chosen month, with its effect shown first.
+  - Fees of each student by month, created and changed in the same transaction as the enrollment (change of level, archive, restore, change of establishment); canteen and transport subscriptions, up to 100 students at once; individual discounts, corrected amounts with a reason.
+  - Totals per child and per family, "À vérifier" list for owners and directors, effect on the fees in the existing windows; every change is audited, without amounts or reasons. Payments come with F-105.
+  - **FR :** Tarifs par niveau, remises fratrie et personnel, abonnements, frais de chaque élève et de chaque famille, liste « À vérifier ».
+
+### Changed
+- A service that still has subscribers can no longer be deactivated ([#29](https://github.com/atefjlassi/myschool/pull/29)).
+- Red buttons are a little darker, for readable text ([#29](https://github.com/atefjlassi/myschool/pull/29)).
 
 ### Fixed
 - A school that is not set up yet is no longer shown as read-only to staff who can register students, and "Annuler l'import" is fully visible on a phone ([#27](https://github.com/atefjlassi/myschool/pull/27)).
