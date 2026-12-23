@@ -12,10 +12,40 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
   });
 
   it('lists only what is built: no placeholder for payments, classes, marks or absences', () => {
-    expect(keys(['OWNER'])).toEqual(['home', 'students', 'families', 'classes', 'settings']);
-    expect(keys(['DIRECTOR'])).toEqual(['home', 'students', 'families', 'classes', 'settings']);
-    expect(keys(['SECRETARY'])).toEqual(['home', 'students', 'families', 'classes']);
-    expect(keys(['ACCOUNTANT'])).toEqual(['home', 'students', 'families', 'classes']);
+    expect(keys(['OWNER'])).toEqual([
+      'home',
+      'students',
+      'families',
+      'classes',
+      'services',
+      'feePlan',
+      'settings',
+    ]);
+    expect(keys(['DIRECTOR'])).toEqual([
+      'home',
+      'students',
+      'families',
+      'classes',
+      'services',
+      'feePlan',
+      'settings',
+    ]);
+    expect(keys(['SECRETARY'])).toEqual([
+      'home',
+      'students',
+      'families',
+      'classes',
+      'services',
+      'feePlan',
+    ]);
+    expect(keys(['ACCOUNTANT'])).toEqual([
+      'home',
+      'students',
+      'families',
+      'classes',
+      'services',
+      'feePlan',
+    ]);
     for (const role of ['TEACHER', 'PARENT', 'STUDENT'] as const) {
       expect(keys([role])).toEqual(['home']);
     }
@@ -27,6 +57,8 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
       'students',
       'families',
       'classes',
+      'services',
+      'feePlan',
     ]);
   });
 

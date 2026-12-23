@@ -1,5 +1,8 @@
 import { notFound, unstable_rethrow } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
+import { FamilyFeesCard } from '@/features/fees/components/FamilyFeesCard';
+import { markStaff, unmarkStaff } from '@/features/fees/student-actions';
+import { loadFamilyFees } from '@/features/fees/student-data';
 import {
   addGuardian,
   deleteFamily,
@@ -51,6 +54,16 @@ export default async function FamilyPage({
           <HistoryTable
             data={history}
             hrefFor={(n) => pageHref(`/families/${family.id}`, { tab: 'history' }, n)}
+          />
+        ) : undefined
+      }
+      fees={
+        tab === 'file' && family.studentCount > 0 ? (
+          <FamilyFeesCard
+            tenantId={access.tenantId}
+            familyId={family.id}
+            data={await loadFamilyFees(access, family.id, await getLocale())}
+            actions={{ mark: markStaff, unmark: unmarkStaff }}
           />
         ) : undefined
       }

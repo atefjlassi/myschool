@@ -196,6 +196,8 @@ export async function changeStudentEstablishment(
     levelId?: string;
     classId?: string;
     confirmOverCapacity?: boolean;
+    /** Second registration fee, only when the owner ticks it (F-104 AC-35). */
+    chargeRegistrationFee?: boolean;
   },
 ): Promise<ActionResult> {
   const ref = await studentGuard(input);
@@ -208,6 +210,7 @@ export async function changeStudentEstablishment(
       body: {
         version: ref.version,
         establishmentId: est.data,
+        chargeRegistrationFee: input.chargeRegistrationFee === true,
         enrollment: placementOf({ levelId: input.levelId ?? '', classId: input.classId ?? '' }),
         confirmOverCapacity: input.confirmOverCapacity === true,
       },

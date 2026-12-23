@@ -8,17 +8,19 @@ import { useRouter } from '@/i18n/navigation';
 
 type Option = { id: string; label: string };
 
-/** Establishment (from two) and school year of the classes page, kept in the URL. */
+/** Establishment (from two) and school year of a page (classes, fee plan), kept in the URL. */
 export function ClassesFilters({
   establishments,
   establishmentId,
   years,
   yearId,
+  path = '/classes',
 }: {
   establishments: Option[];
   establishmentId: string;
   years: Option[];
   yearId?: string;
+  path?: string;
 }) {
   const t = useTranslations('enrollment');
   const router = useRouter();
@@ -33,7 +35,7 @@ export function ClassesFilters({
             id="classes-establishment"
             value={establishmentId}
             disabled={!hydrated}
-            onChange={(e) => router.replace(`/classes?establishment=${e.target.value}`)}
+            onChange={(e) => router.replace(`${path}?establishment=${e.target.value}`)}
             data-testid="classes-establishment"
           >
             {establishments.map((o) => (
@@ -52,7 +54,7 @@ export function ClassesFilters({
             value={yearId}
             disabled={!hydrated}
             onChange={(e) =>
-              router.replace(`/classes?establishment=${establishmentId}&year=${e.target.value}`)
+              router.replace(`${path}?establishment=${establishmentId}&year=${e.target.value}`)
             }
             data-testid="classes-year"
           >

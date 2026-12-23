@@ -14,6 +14,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  CancelEffect,
+  LevelEffect,
+  NO_LEVEL_FEES,
+  useFeePlan,
+} from '@/features/fees/components/DialogEffects';
+import { useStudentEffect } from '@/features/fees/components/effect';
+import { monthsOf } from '@/features/fees/plan';
+import type { StudentFeeRef } from '@/features/fees/types';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { label } from '@/features/setup/catalog-label';
 import { ConfirmDialog } from '@/features/students/components/ConfirmDialog';
@@ -59,6 +68,7 @@ export function ChangeClassDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('enrollment');
+  const tFees = useTranslations('fees');
   const locale = useLocale();
   const current = enrollment?.placements[0] ?? null;
   const [yearId, setYearId] = useState(enrollment?.academicYearId);
@@ -70,6 +80,8 @@ export function ChangeClassDialog({
   const [fromDate, setFromDate] = useState(todayInTunis);
   const [missing, setMissing] = useState<'level' | 'class' | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  /** Choices about the fees (F-104), for the level and date they were made with. */
+  const [levelFees, setLevelFees] = useState(NO_LEVEL_FEES);
   const action = useStudentAction();
 
   const data = load.data;
@@ -90,6 +102,17 @@ export function ChangeClassDialog({
   const over = !!classId && isOverCapacity(data?.levels ?? [], levelId, classId);
   const fieldErrors = action.failure?.fieldErrors ?? {};
   const ref = { tenantId, studentId: student.id, stay };
+  const feeRef: StudentFeeRef | null = enrollment && {
+    establishmentId,
+    academicYearId: enrollment.academicYearId,
+    studentId: student.id,
+  };
+  const { plan, status: planStatus } = useFeePlan(feeRef);
+  const activePlan = plan?.status === 'ACTIVE' ? plan : null;
+  const cancelEffect = useStudentEffect(
+    cancelling ? feeRef : null,
+    cancelling ? { action: 'CANCEL_ENROLLMENT' } : null,
+  );
   const lastDay =
     current && enrollment && fromDate > current.fromDate && !notStarted
       ? addDays(fromDate, -1)
@@ -119,6 +142,9 @@ export function ChangeClassDialog({
             ...form,
             enrollmentId: enrollment.id,
             version: enrollment.version,
+            ...(activePlan && !sameLevel
+              ? { feesFromMonth: levelFees.fromMonth, onceFeeIds: levelFees.onceFeeIds }
+              : {}),
           }),
         options,
       );
@@ -149,7 +175,10 @@ export function ChangeClassDialog({
           )
         }
         testId="cancel-enrollment-dialog"
-      />
+        refused={!!cancelEffect.effect?.blockedBy}
+      >
+        <CancelEffect state={cancelEffect} />
+      </ConfirmDialog>
     );
   }
 
@@ -207,6 +236,7 @@ export function ChangeClassDialog({
               value={level ? levelId : ''}
               onValueChange={(v) => {
                 setPickedLevel(v);
+                setLevelFees(NO_LEVEL_FEES);
                 setClassId(enrollment ? null : '');
                 setMissing(null);
               }}
@@ -276,7 +306,10 @@ export function ChangeClassDialog({
                 }
                 max={todayInTunis()}
                 value={fromDate}
-                onValueChange={setFromDate}
+                onValueChange={(v) => {
+                  setFromDate(v);
+                  setLevelFees(NO_LEVEL_FEES);
+                }}
                 error={fieldErrors.fromDate}
                 data-testid="cc-date"
               />
@@ -289,6 +322,31 @@ export function ChangeClassDialog({
                   to: formatPlainDate(lastDay, locale),
                 })}
               </p>
+            )}
+            {feeRef && activePlan && level && current && (
+              <LevelEffect
+                key={levelId}
+                feeRef={feeRef}
+                plan={activePlan}
+                sameLevel={sameLevel}
+                levelId={levelId}
+                date={notStarted ? undefined : fromDate}
+                fromStart={
+                  notStarted ||
+                  (enrollment!.placements.length === 1 && fromDate <= current.fromDate)
+                }
+                months={monthsOf(year)}
+                value={levelFees}
+                onChange={setLevelFees}
+              />
+            )}
+            {planStatus === 'error' && !sameLevel && (
+              <p role="status" className="text-sm text-gray-600 dark:text-gray-400">
+                {tFees('effect.planFailed')}
+              </p>
+            )}
+            {fieldErrors.feesFromMonth && (
+              <ActionErrorMessage code="request.invalid" testId="cc-fees-error" />
             )}
             <DialogFooter className={SHEET_FOOTER}>
               {enrollment?.allowedActions.includes('CANCEL') && (

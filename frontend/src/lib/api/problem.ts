@@ -79,6 +79,28 @@ export const KNOWN_CODES = [
   'student.inUse',
   'student.invalidStatus',
   'phone.invalid',
+  // F-104 fee plan, subscriptions, discounts, installments
+  'feePlan.notFound',
+  'feePlan.alreadyExists',
+  'feePlan.active',
+  'feePlan.notActive',
+  'feePlan.incomplete',
+  'fee.notFound',
+  'fee.duplicateService',
+  'fee.inUse',
+  'service.hasSubscribers',
+  'service.notPriced',
+  'subscription.notFound',
+  'subscription.overlap',
+  'studentDiscount.notFound',
+  'studentDiscount.overlap',
+  'family.alreadyStaff',
+  'feeReview.notFound',
+  'feeReview.decided',
+  'installment.notFound',
+  'installment.cancelled',
+  'installment.paid',
+  'installment.alreadyDue',
   'server.error',
 ] as const;
 
@@ -134,6 +156,17 @@ export const FIELD_CODES = [
   'import.tooLarge',
   'student.possibleDuplicate',
   'family.notFound',
+  // F-104
+  'fee.monthInvalid',
+  'fee.periodInvalid',
+  'fee.priceMissing',
+  'fee.serviceRequired',
+  'discount.rateOrAmount',
+  'subscription.notEnrolled',
+  // the next three come in 409s
+  'subscription.overlap',
+  'service.notPriced',
+  'studentDiscount.overlap',
 ] as const;
 
 export type FieldCode = (typeof FIELD_CODES)[number];

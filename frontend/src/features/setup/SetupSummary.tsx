@@ -1,6 +1,12 @@
 'use client';
 
-import { FileSpreadsheetIcon, TriangleAlertIcon, UserPlusIcon, UsersIcon } from 'lucide-react';
+import {
+  FileSpreadsheetIcon,
+  TriangleAlertIcon,
+  UserPlusIcon,
+  UsersIcon,
+  WalletIcon,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { FormFeedback } from '@/components/FormFeedback';
 import { Badge } from '@/components/ui/badge';
@@ -165,7 +171,7 @@ export function SetupSummary({
         <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
           {t('done.nextActions')}
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2">
           <NextAction
             icon={<FileSpreadsheetIcon aria-hidden className="size-5" />}
             title={t('done.importStudents')}
@@ -179,6 +185,13 @@ export function SetupSummary({
             text={t('done.registerStudentHelp')}
             href="/students/new"
             testId="next-register-student"
+          />
+          <NextAction
+            icon={<WalletIcon aria-hidden className="size-5" />}
+            title={t('done.feePlan')}
+            text={t('done.feePlanHelp')}
+            href="/fee-plan"
+            testId="next-fee-plan"
           />
           <NextAction
             icon={<UserPlusIcon aria-hidden className="size-5" />}

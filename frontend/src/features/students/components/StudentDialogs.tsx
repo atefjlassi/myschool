@@ -24,12 +24,23 @@ import {
   PlacementFields,
   usePlacementData,
 } from '@/features/enrollment/components/PlacementFields';
+import {
+  ArchiveEffect,
+  MoveEffect,
+  type MoveTarget,
+} from '@/features/fees/components/DialogEffects';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { todayInTunis } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { familyLastName, nameGaps } from '../names';
 import { NOTES_MAX } from '../schemas';
-import type { ActionFailure, DocumentGap, FamilyListItem, StudentDetail } from '../types';
+import type {
+  ActionFailure,
+  DocumentGap,
+  FamilyListItem,
+  RunningFees,
+  StudentDetail,
+} from '../types';
 import { ARCHIVE_REASONS, GENDERS } from '../types';
 import { MatriculeText, PersonName, PhoneText } from './bits';
 import { NamePairs, useFieldMessage } from './form-bits';
@@ -213,6 +224,7 @@ export function EditStudentDialog({
 export function ArchiveDialog({
   open,
   name,
+  runningFees = null,
   pending,
   failure,
   onSubmit,
@@ -220,6 +232,8 @@ export function ArchiveDialog({
 }: {
   open: boolean;
   name: string;
+  /** Whose fees stop (F-104 AC-37). */
+  runningFees?: (RunningFees & { studentId: string }) | null;
   pending: boolean;
   failure: ActionFailure | null;
   onSubmit: (values: { archivedOn: string; reason: string }) => void;
@@ -310,11 +324,17 @@ export function ArchiveDialog({
               </p>
             )}
           </fieldset>
+          {runningFees && <ArchiveEffect running={runningFees} date={archivedOn} />}
           <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={pending} data-testid="archive-confirm">
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={pending}
+              data-testid="archive-confirm"
+            >
               {pending ? t('common.saving') : t('action.archive')}
             </Button>
           </DialogFooter>
@@ -511,6 +531,7 @@ export function ChangeEstablishmentDialog({
   open,
   name,
   options,
+  runningFees = null,
   pending,
   failure,
   onSubmit,
@@ -519,6 +540,8 @@ export function ChangeEstablishmentDialog({
   open: boolean;
   name: string;
   options: Array<{ id: string; label: string }>;
+  /** The fees that stop in the old establishment (F-104 AC-35). */
+  runningFees?: (RunningFees & { studentId: string }) | null;
   pending: boolean;
   failure: ActionFailure | null;
   onSubmit: (values: {
@@ -526,12 +549,17 @@ export function ChangeEstablishmentDialog({
     levelId: string;
     classId: string;
     confirmOverCapacity: boolean;
+    chargeRegistrationFee: boolean;
   }) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('students');
   const [value, setValue] = useState('');
   const [place, setPlace] = useState({ levelId: '', classId: '' });
+  const [charge, setCharge] = useState(false);
+  const target: MoveTarget | null = value
+    ? { establishmentId: value, levelId: place.levelId }
+    : null;
   const [reloadKey, setReloadKey] = useState(0);
   const placement = usePlacementData(value, undefined, reloadKey).data;
   const full = failure?.code === 'class.overCapacity';
@@ -565,6 +593,7 @@ export function ChangeEstablishmentDialog({
                 place.levelId,
                 place.classId,
               ),
+              chargeRegistrationFee: charge,
             });
           }}
         >
@@ -586,6 +615,7 @@ export function ChangeEstablishmentDialog({
             onValueChange={(v) => {
               setValue(v);
               setPlace({ levelId: '', classId: '' });
+              setCharge(false);
             }}
             placeholder={t('common.choose')}
             options={options.map((o) => ({ value: o.id, label: o.label }))}
@@ -597,11 +627,22 @@ export function ChangeEstablishmentDialog({
               idPrefix="est"
               data={placement}
               {...place}
-              onChange={(levelId, classId) => setPlace({ levelId, classId })}
+              onChange={(levelId, classId) => {
+                if (levelId !== place.levelId) setCharge(false);
+                setPlace({ levelId, classId });
+              }}
               errors={{
                 offeredLevelId: failure?.fieldErrors?.['enrollment.offeredLevelId'],
                 schoolClassId: failure?.fieldErrors?.['enrollment.schoolClassId'],
               }}
+            />
+          )}
+          {runningFees && target && (
+            <MoveEffect
+              running={runningFees}
+              target={target}
+              chargeRegistration={charge}
+              onChargeRegistration={setCharge}
             />
           )}
           <DialogFooter className={SHEET_FOOTER}>

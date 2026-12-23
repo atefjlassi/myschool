@@ -7,12 +7,12 @@ export type BffState<T> =
 
 /**
  * Reads a `/bff/*` route when `body` changes (`null` = nothing to load). A late answer to an older
- * question is dropped. `reloadKey` asks again with the same body.
+ * question is dropped. Another `reloadKey` (without `:`) asks again with the same body.
  */
 export function useBff<T>(
   path: string,
   body: Record<string, unknown> | null,
-  { delay = 0, reloadKey = 0 }: { delay?: number; reloadKey?: number } = {},
+  { delay = 0, reloadKey = 0 }: { delay?: number; reloadKey?: number | string } = {},
 ): BffState<T> {
   const key = body && `${reloadKey}:${JSON.stringify(body)}`;
   const [answer, setAnswer] = useState<{ key: string; state: BffState<T> } | null>(null);

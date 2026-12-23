@@ -76,8 +76,9 @@ test('AC-22: a secretary archives; only a director restores', async ({ page, bro
   await login(director, DIRECTOR_E1, `/fr/students/${YASSINE}`);
   await openDialog(director, 'student-restore', 'restore-dialog');
   await director.getByTestId('restore-dialog-confirm').click();
+  // F-104 AC-38: the subscriptions do not come back with the student.
   await expect(director.getByTestId('done-status')).toHaveText(
-    'Élève restauré : il est de nouveau actif.',
+    'Élève restauré : il est de nouveau actif. Pensez à ses abonnements (cantine, transport…), dans l’onglet Frais.',
   );
   await expect(director.getByTestId('student-title')).toBeFocused();
   await expect(director.getByTestId('badge-active')).toBeVisible();

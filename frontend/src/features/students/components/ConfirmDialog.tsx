@@ -25,6 +25,7 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   destructive = false,
+  refused = false,
   pending,
   errorCode,
   onConfirm,
@@ -37,6 +38,8 @@ export function ConfirmDialog({
   children?: ReactNode;
   confirmLabel: string;
   destructive?: boolean;
+  /** Not possible: `children` say why and there is nothing to confirm. */
+  refused?: boolean;
   pending: boolean;
   errorCode?: string | null;
   onConfirm: () => void;
@@ -63,16 +66,18 @@ export function ConfirmDialog({
         <ActionErrorMessage code={errorCode ?? undefined} testId={`${testId}-error`} />
         <DialogFooter className={SHEET_FOOTER}>
           <Button variant="outline" onClick={onCancel}>
-            {t('common.cancel')}
+            {refused ? t('common.close') : t('common.cancel')}
           </Button>
-          <Button
-            variant={destructive ? 'destructive' : 'default'}
-            onClick={onConfirm}
-            disabled={pending}
-            data-testid={`${testId}-confirm`}
-          >
-            {pending ? t('common.saving') : confirmLabel}
-          </Button>
+          {!refused && (
+            <Button
+              variant={destructive ? 'destructive' : 'default'}
+              onClick={onConfirm}
+              disabled={pending}
+              data-testid={`${testId}-confirm`}
+            >
+              {pending ? t('common.saving') : confirmLabel}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

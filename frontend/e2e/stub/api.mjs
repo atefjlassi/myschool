@@ -5,7 +5,9 @@ import { jwtVerify } from 'jose';
 import { accountByEmail, bindingAllows, sha256, state } from './data.mjs';
 import { ISSUER, publicKey } from './oidc.mjs';
 import { handleEnrollments } from './enrollments.mjs';
+import { handleFeePlans } from './fee-plans.mjs';
 import { handleSetup } from './setup.mjs';
+import { handleStudentFees } from './student-fees.mjs';
 import { handleStudentImports } from './student-imports.mjs';
 import { handleStudents, myEstablishments } from './students.mjs';
 
@@ -727,6 +729,8 @@ export async function handleApi(req, res, url) {
 
   // F-101: organization profile, catalog, establishments, academic structure, setup progress.
   if (await handleEnrollments(req, res, url, auth)) return true;
+  if (await handleFeePlans(req, res, url, auth)) return true;
+  if (await handleStudentFees(req, res, url, auth)) return true;
   if (await handleStudentImports(req, res, url, auth)) return true;
   if (await handleSetup(req, res, url, auth)) return true;
 

@@ -232,7 +232,7 @@ export function Card({
 }
 
 /**
- * "Fiche / Historique" of a student or family record: links as tabs. The current one has
+ * "Fiche / Frais / Historique" of a student or family record: links as tabs. The current one has
  * `aria-current="page"` and is marked by a 2px underline and weight, not by colour alone.
  */
 export function RecordTabs({
@@ -240,35 +240,47 @@ export function RecordTabs({
   current,
   fileHref,
   fileLabel,
+  feesLabel,
   historyLabel,
 }: {
   label: string;
-  current: 'file' | 'history';
+  current: 'file' | 'fees' | 'history';
   fileHref: string;
   fileLabel: string;
-  historyLabel: string;
+  /** "Frais" (F-104), students only. */
+  feesLabel?: string;
+  /** Without it, the user may not read the history. */
+  historyLabel?: string;
 }) {
+  const tabs = [
+    ['file', fileLabel],
+    ['fees', feesLabel],
+    ['history', historyLabel],
+  ] as const;
   return (
     <nav aria-label={label} className="border-b border-gray-200 dark:border-gray-800">
       <ul className="flex gap-1">
-        {(['file', 'history'] as const).map((k) => (
-          <li key={k}>
-            <Link
-              href={k === 'file' ? fileHref : `${fileHref}?tab=history`}
-              prefetch={false}
-              aria-current={current === k ? 'page' : undefined}
-              data-testid={`tab-${k}`}
-              className={cn(
-                '-mb-px block border-b-2 px-3 py-2 text-sm',
-                current === k
-                  ? 'border-brand-500 font-semibold text-brand-600 dark:text-brand-400'
-                  : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
-              )}
-            >
-              {k === 'file' ? fileLabel : historyLabel}
-            </Link>
-          </li>
-        ))}
+        {tabs.map(
+          ([k, text]) =>
+            text && (
+              <li key={k}>
+                <Link
+                  href={k === 'file' ? fileHref : `${fileHref}?tab=${k}`}
+                  prefetch={false}
+                  aria-current={current === k ? 'page' : undefined}
+                  data-testid={`tab-${k}`}
+                  className={cn(
+                    '-mb-px flex items-center border-b-2 px-3 py-2 text-sm max-md:min-h-11',
+                    current === k
+                      ? 'border-brand-500 font-semibold text-brand-600 dark:text-brand-400'
+                      : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
+                  )}
+                >
+                  {text}
+                </Link>
+              </li>
+            ),
+        )}
       </ul>
     </nav>
   );

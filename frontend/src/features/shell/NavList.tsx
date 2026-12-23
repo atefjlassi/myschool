@@ -8,6 +8,8 @@ import {
   SchoolIcon,
   Settings2Icon,
   UsersIcon,
+  UtensilsIcon,
+  WalletIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
@@ -21,6 +23,8 @@ const ICONS: Record<NavKey, LucideIcon> = {
   students: GraduationCapIcon,
   families: UsersIcon,
   classes: SchoolIcon,
+  services: UtensilsIcon,
+  feePlan: WalletIcon,
   settings: Settings2Icon,
 };
 

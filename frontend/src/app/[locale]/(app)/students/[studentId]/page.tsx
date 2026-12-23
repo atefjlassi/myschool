@@ -4,6 +4,17 @@ import { cancelEnrollment, changeClass, enrollStudent } from '@/features/enrollm
 import { EnrollmentsCard } from '@/features/enrollment/components/EnrollmentsCard';
 import { listEnrollments } from '@/features/enrollment/data';
 import type { EnrollmentList } from '@/features/enrollment/types';
+import { StudentFeesView } from '@/features/fees/components/StudentFeesView';
+import {
+  cancelSubscription,
+  correctInstallment,
+  endDiscount,
+  endSubscription,
+  giveDiscount,
+  setFirstMonth,
+  subscribe,
+} from '@/features/fees/student-actions';
+import { loadStudentFees, runningFees } from '@/features/fees/student-data';
 import {
   archiveStudent,
   changeStudentEstablishment,
@@ -23,7 +34,8 @@ import { todayInTunis } from '@/lib/dates';
 /**
  * Fiche élève (design §3.4): one `getStudent` per render, which writes `student.viewed` (AC-32).
  * Unknown, other-establishment and other-tenant ids all give the same 404 page (AC-28).
- * `?tab=history` shows the Historique when `VIEW_HISTORY` is allowed, else the Fiche.
+ * `?tab=history` shows the Historique when `VIEW_HISTORY` is allowed, `?tab=fees` the Frais (F-104;
+ * `&enrollment=` for another school year), else the Fiche.
  */
 export default async function StudentPage({
   params,
@@ -38,7 +50,11 @@ export default async function StudentPage({
   const uiLocale = await getLocale();
   const t = await getTranslations('students');
   const tab =
-    sp.tab === 'history' && student.allowedActions.includes('VIEW_HISTORY') ? 'history' : 'file';
+    sp.tab === 'history' && student.allowedActions.includes('VIEW_HISTORY')
+      ? 'history'
+      : sp.tab === 'fees'
+        ? 'fees'
+        : 'file';
   const page = Math.max(0, Number(sp.page ?? 0) || 0);
 
   let history: HistoryEventPage | null = null;
@@ -51,13 +67,12 @@ export default async function StudentPage({
   }
 
   let enrollments: EnrollmentList | null = null;
-  if (tab === 'file') {
-    try {
-      enrollments = await listEnrollments(access.session, student.id);
-    } catch (e) {
-      unstable_rethrow(e);
-    }
+  try {
+    enrollments = await listEnrollments(access.session, student.id);
+  } catch (e) {
+    unstable_rethrow(e);
   }
+  const name = displayName(student, uiLocale, 'natural').text;
 
   return (
     <StudentDetailView
@@ -83,11 +98,31 @@ export default async function StudentPage({
           />
         ) : undefined
       }
+      runningFees={runningFees(student, enrollments)}
+      fees={
+        tab === 'fees' ? (
+          <StudentFeesView
+            tenantId={access.tenantId}
+            student={{ id: student.id, name, familyId: student.family.id }}
+            data={await loadStudentFees(access, student, enrollments, sp.enrollment, uiLocale)}
+            today={todayInTunis()}
+            actions={{
+              subscribe,
+              endSubscription,
+              cancelSubscription,
+              giveDiscount,
+              endDiscount,
+              correct: correctInstallment,
+              setFirstMonth,
+            }}
+          />
+        ) : undefined
+      }
       enrollments={
         tab === 'file' ? (
           <EnrollmentsCard
             tenantId={access.tenantId}
-            student={{ id: student.id, name: displayName(student, uiLocale, 'natural').text }}
+            student={{ id: student.id, name }}
             establishmentId={student.establishment.id}
             today={todayInTunis()}
             enrollments={enrollments}

@@ -6,6 +6,7 @@ import { FieldText } from '@/components/FieldText';
 import { FieldTextarea } from '@/components/FieldTextarea';
 import { PlacementFields } from '@/features/enrollment/components/PlacementFields';
 import type { PlacementData } from '@/features/enrollment/types';
+import { LevelPrices } from '@/features/fees/components/LevelPrices';
 import { NOTES_MAX, type StudentValues } from '../schemas';
 import { GENDERS } from '../types';
 import { NamePairs } from './form-bits';
@@ -102,6 +103,17 @@ export function RegistrationStudentFields({
             offeredLevelId: errors['enrollment.offeredLevelId'],
             schoolClassId: errors['enrollment.schoolClassId'],
           }}
+        />
+      )}
+      {placement?.year && (single?.id ?? values.establishmentId) && (
+        <LevelPrices
+          establishmentId={single?.id ?? values.establishmentId}
+          year={placement.year}
+          levelId={
+            placement.levels.some((l) => l.level.id === values.levelId)
+              ? (values.levelId ?? '')
+              : ''
+          }
         />
       )}
       <FieldTextarea

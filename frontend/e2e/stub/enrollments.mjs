@@ -167,7 +167,7 @@ export function resolvePlacement(res, year, input, { prefix = '', confirmed = fa
 export const resolveCurrent = (res, establishmentId, input, options) =>
   resolvePlacement(res, currentYearOf(establishmentId), input, options);
 
-function event(who, studentId, action) {
+export function event(who, studentId, action) {
   state.students.events.push({
     tenantId: who.tenantId,
     targetType: 'STUDENT',
@@ -448,6 +448,10 @@ async function studentRoute(req, res, url, who, [, studentId, enrollmentId, plac
     return send(res, 201, enrollmentView(who, enrollNow(who, s, target, body.fromDate), s));
   if (!place(e, target, body.fromDate ?? today()))
     return invalid(res, 'fromDate', 'enrollment.dateInvalid');
+  // F-104 AC-34: first month at the prices of the new level
+  e.placements[0].feesFrom = body.feesFromMonth ? `${body.feesFromMonth}-01` : null;
+  e.placements[0].onceFeeIds = body.onceFeeIds ?? [];
+  state.lastPlacement = body;
   e.version++;
   event(who, s.id, 'enrollment.placementChanged');
   return send(res, 200, enrollmentView(who, e, s));

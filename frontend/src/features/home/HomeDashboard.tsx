@@ -18,7 +18,9 @@ import { ClickableRow } from '@/features/students/components/ClickableRow';
 import { establishmentName } from '@/features/students/names';
 import { Link } from '@/i18n/navigation';
 import { formatDay, formatWeekday, todayInTunis } from '@/lib/dates';
+import type { FeeTodo } from '@/features/fees/types';
 import type { HomeData } from './data';
+import { FeeTodoCards } from './FeeTodoCards';
 
 const linkClass = 'text-sm font-medium text-brand-600 hover:underline dark:text-brand-400';
 
@@ -30,6 +32,7 @@ export function HomeDashboard({
   name,
   data,
   setup = null,
+  fees = null,
   canWrite,
   awaitingSetup = false,
   showEstablishment,
@@ -39,6 +42,8 @@ export function HomeDashboard({
   data: HomeData;
   /** Card shown while the setup is unfinished. */
   setup?: ReactNode;
+  /** Fee plans to activate and fees to verify, for OWNER and DIRECTOR (F-104). */
+  fees?: FeeTodo | null;
   canWrite: boolean;
   /** No establishment yet: a secretary has no `setup` card, but is told the same. */
   awaitingSetup?: boolean;
@@ -82,6 +87,7 @@ export function HomeDashboard({
       </div>
 
       {setup}
+      {fees && <FeeTodoCards todo={fees} showEstablishment={showEstablishment} />}
 
       {failed && (
         <p

@@ -69,14 +69,37 @@ export async function enrollStudent(
 }
 
 export async function changeClass(
-  input: StudentRef & PlacementForm & { enrollmentId: string; version: number },
+  input: StudentRef &
+    PlacementForm & {
+      enrollmentId: string;
+      version: number;
+      /** First month at the price of the new level (F-104 AC-34), OWNER and DIRECTOR. */
+      feesFromMonth?: string | null;
+      /** Fees charged once to add or correct (F-104 AC-33), OWNER and DIRECTOR. */
+      onceFeeIds?: string[];
+    },
 ): Promise<ActionResult> {
   const session = await guard(input?.tenantId);
   if (isFailure(session)) return session;
   const studentId = uuid.safeParse(input.studentId);
   const enrollmentId = uuid.safeParse(input.enrollmentId);
   if (!studentId.success || !enrollmentId.success) return INVALID;
-  const parsed = z.object({ version, ...placement }).safeParse(input);
+  const parsed = z
+    .object({
+      version,
+      ...placement,
+      feesFromMonth: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: 'fee.monthInvalid' })
+        .nullish()
+        .transform((v) => v || undefined),
+      onceFeeIds: z
+        .array(uuid)
+        .max(40)
+        .optional()
+        .transform((v) => (v?.length ? v : undefined)),
+    })
+    .safeParse(input);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrorsOf(parsed.error) };
   const result = await call('Change class', () =>
     apiFor(session, HANDLED).POST(

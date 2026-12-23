@@ -34,7 +34,7 @@ import type {
   updateStudent,
 } from '../actions';
 import { displayName, familyLastName, otherName, scriptAttrs } from '../names';
-import type { StudentDetail } from '../types';
+import type { RunningFees, StudentDetail } from '../types';
 import { useStudentAction } from '../use-student-action';
 import { DoneStatus, ReadOnlyBadge, RecordTabs, StatusBadge } from './bits';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -73,6 +73,8 @@ export function StudentDetailView({
   focusKey,
   tab,
   history,
+  fees,
+  runningFees = null,
   enrollments,
   actions,
 }: {
@@ -86,8 +88,12 @@ export function StudentDetailView({
   done?: string | null;
   /** Set after an action whose result is announced: the `<h1>` takes focus (design §6). */
   focusKey?: string | null;
-  tab: 'file' | 'history';
+  tab: 'file' | 'fees' | 'history';
   history?: ReactNode;
+  /** Tab "Frais" (F-104), rendered by the page. */
+  fees?: ReactNode;
+  /** The running school year and what an archive removes (F-104 AC-35, AC-37); `null`: no fees. */
+  runningFees?: RunningFees | null;
   /** "Scolarité" (F-103), rendered by the page. */
   enrollments?: ReactNode;
   actions: StudentDetailActions;
@@ -107,6 +113,7 @@ export function StudentDetailView({
   const primary = family.guardians.find((g) => g.primary) ?? family.guardians[0];
   const familyName = t('familyName', { name: familyLastName(primary, locale) });
   const ref = { tenantId, studentId: student.id, version: student.version };
+  const running = runningFees && { ...runningFees, studentId: student.id };
 
   function open(kind: DialogKind) {
     action.setFailure(null);
@@ -273,18 +280,19 @@ export function StudentDetailView({
         />
       )}
 
-      {can('VIEW_HISTORY') && (
-        <RecordTabs
-          label={t('detail.tabFile')}
-          current={tab}
-          fileHref={detailHref}
-          fileLabel={t('detail.tabFile')}
-          historyLabel={t('detail.tabHistory')}
-        />
-      )}
+      <RecordTabs
+        label={t('detail.tabs')}
+        current={tab}
+        fileHref={detailHref}
+        fileLabel={t('detail.tabFile')}
+        feesLabel={t('detail.tabFees')}
+        historyLabel={can('VIEW_HISTORY') ? t('detail.tabHistory') : undefined}
+      />
 
       {tab === 'history' ? (
         history
+      ) : tab === 'fees' ? (
+        fees
       ) : (
         <>
           {enrollments}
@@ -340,6 +348,7 @@ export function StudentDetailView({
         <ArchiveDialog
           open
           name={plainName}
+          runningFees={running}
           pending={action.pending}
           failure={action.failure}
           onClose={close}
@@ -356,7 +365,11 @@ export function StudentDetailView({
         onCancel={close}
         onConfirm={() => action.run(() => actions.restore(ref), done_)}
         testId="restore-dialog"
-      />
+      >
+        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="restore-subscriptions">
+          {t('restore.subscriptions')}
+        </p>
+      </ConfirmDialog>
       {dialog === 'move' && (
         <MoveFamilyDialog
           open
@@ -377,6 +390,7 @@ export function StudentDetailView({
           open
           name={plainName}
           options={otherEstablishments}
+          runningFees={running}
           pending={action.pending}
           failure={action.failure}
           onClose={close}

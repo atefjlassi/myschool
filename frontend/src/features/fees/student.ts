@@ -1,0 +1,77 @@
+import { sumAmounts } from '@/lib/money';
+import type { Fee, FeePlan, Installment, StudentDiscount } from './types';
+
+/** Pure helpers of the student fee screens (F-104 part E). Months are `YYYY-MM`. */
+
+/** `addMonths('2026-12', 1)` → `2027-01`. */
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const total = y * 12 + m - 1 + n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
+/** Where an installment is shown: its own month, or the month it is due (term, once). */
+export const monthOf = (i: Pick<Installment, 'periodKey' | 'dueDate'>) =>
+  /^\d{4}-\d{2}$/.test(i.periodKey) ? i.periodKey : i.dueDate.slice(0, 7);
+
+export type MonthGroup = {
+  month: string;
+  total: string;
+  /** `null`: the amounts of the month have different due dates, shown on each line. */
+  dueDate: string | null;
+  items: Installment[];
+};
+
+export function groupByMonth(installments: readonly Installment[]): MonthGroup[] {
+  const months = new Map<string, Installment[]>();
+  for (const i of installments) months.set(monthOf(i), [...(months.get(monthOf(i)) ?? []), i]);
+  return [...months]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, items]) => ({
+      month,
+      items,
+      total: sumAmounts(items.map((i) => i.amount)),
+      dueDate: new Set(items.map((i) => i.dueDate)).size === 1 ? items[0].dueDate : null,
+    }));
+}
+
+/** Price of a level in a month: the last one that has started, else the first one. */
+export function priceAt(fee: Fee, levelId: string, month: string): string | null {
+  const prices = fee.prices
+    .filter((p) => p.offeredLevelId === levelId)
+    .sort((a, b) => a.fromMonth.localeCompare(b.fromMonth));
+  return (prices.filter((p) => p.fromMonth <= month).at(-1) ?? prices[0])?.amount ?? null;
+}
+
+/** The same, or `null` once the fee is stopped. */
+export const chargedPrice = (fee: Fee, levelId: string, month: string) =>
+  fee.stoppedFrom && month >= fee.stoppedFrom ? null : priceAt(fee, levelId, month);
+
+/** The fees a discount lowers. */
+export function discountedFees(
+  discount: Pick<StudentDiscount, 'type' | 'feeId'>,
+  plan: FeePlan,
+): Fee[] {
+  const { siblingFeeIds, staffFeeIds } = plan.discountRules;
+  const ids =
+    discount.type === 'INDIVIDUAL'
+      ? [discount.feeId]
+      : discount.type === 'SIBLING'
+        ? siblingFeeIds
+        : staffFeeIds;
+  return plan.fees.filter((f) => ids.includes(f.id));
+}
+
+/** Months from `first` to `last` included; both optional. */
+export const between = (months: readonly string[], first?: string | null, last?: string | null) =>
+  months.filter((m) => (!first || m >= first) && (!last || m <= last));
+
+/** The wanted month when it is offered, else the closest later one, else the last. */
+export const pickMonth = (options: readonly string[], wanted: string) =>
+  options.find((m) => m >= wanted) ?? options.at(-1) ?? wanted;
+
+/** Do two ranges of months touch? `null` = until the end of the year. */
+export const overlaps = (
+  a: { from: string; to?: string | null },
+  b: { from: string; to?: string | null },
+) => (!a.to || a.to >= b.from) && (!b.to || b.to >= a.from);

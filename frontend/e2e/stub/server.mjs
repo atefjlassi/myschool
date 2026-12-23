@@ -6,7 +6,9 @@
 import { createServer } from 'node:http';
 import { handleApi, seedInvitation } from './api.mjs';
 import { reset, state } from './data.mjs';
+import { seedPlan } from './fee-plans.mjs';
 import { handleOidc } from './oidc.mjs';
+import { addReview } from './student-fees.mjs';
 
 const port = Number(process.env.STUB_PORT ?? 4010);
 
@@ -64,6 +66,20 @@ async function handleControl(req, res, url) {
       if (org && typeof body.maxStudents === 'number') org.planMaxStudents = body.maxStudents;
       return send();
     }
+    case 'GET /__stub/activation':
+      // F-104: the body of the last fee plan activation.
+      return send({ request: state.lastActivation });
+    case 'POST /__stub/fee-plan':
+      // F-104: a plan with prices, active unless `status` says otherwise.
+      seedPlan(await readJson(req));
+      return send();
+    case 'POST /__stub/fee-review':
+      // F-104: { type, studentId, months?, eventDate? }
+      addReview(await readJson(req));
+      return send();
+    case 'GET /__stub/moves':
+      // F-104: bodies of the last change of class and of establishment.
+      return send({ placement: state.lastPlacement, move: state.lastMove });
     case 'GET /__stub/platform':
       // F-004: audit rows and request ids seen on platform calls.
       return send({ audit: state.audit, requestIds: state.requestIds });

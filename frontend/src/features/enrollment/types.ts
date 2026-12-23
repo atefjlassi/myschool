@@ -27,6 +27,8 @@ export type Candidate = PersonNames & {
   matricule: string;
   age?: number | null;
   gender?: Schemas['Gender'] | null;
+  /** Given for the subscribers of a service (F-104). */
+  className?: string | null;
 };
 export type CandidateKind = 'WITHOUT_CLASS' | 'NOT_ENROLLED';
 export type CandidatePage = { total: number; students: Candidate[] };
