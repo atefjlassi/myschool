@@ -13,6 +13,20 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Families (billing account), 1–4 guardians with one primary, students with FR/AR names and a matricule never reissued; phone lookup to link siblings, duplicate warning, archive / restore / move / delete-if-unreferenced.
   - Students scoped by establishment, families visible through their children; every change and detail view of minors' data audited (ids only), per-record history for owners and directors.
   - **FR :** Élèves, familles et tuteurs, avec historique des consultations et des modifications.
+- **UI redesign of the existing screens** ([#21](https://github.com/atefjlassi/myschool/pull/21), [#22](https://github.com/atefjlassi/myschool/pull/22), [#23](https://github.com/atefjlassi/myschool/pull/23), [#24](https://github.com/atefjlassi/myschool/pull/24))
+  - New sidebar and top bar, student page, family page and registration form; student and family lists with tabs, totals and filters; staff home page with figures, search and files to complete; setup wizard and settings with pre-filled school dates.
+  - **FR :** Nouvelle présentation : menu, tableau de bord, listes avec onglets et filtres, fiches élève et famille, assistant de démarrage.
+- **F-103 Enrollment into classes** ([#25](https://github.com/atefjlassi/myschool/pull/25))
+  - Level and class at registration or later; "Classes" page with pupils and places left per class, bulk placement of up to 100 students, warning (never a refusal) when a class is full.
+  - Change of class with a date and the earlier classes kept, cancellation, end on archive and return on restore; every change is audited.
+  - **FR :** Inscription des élèves en classe, places libres, changement de classe avec historique.
+- **F-109 Excel import: students and families** ([#26](https://github.com/atefjlassi/myschool/pull/26); ADR-0016)
+  - Reads a school's own Arabic `.xlsx` (5 MB, 3000 rows at most): splits full names, groups children by phone, recognizes known families and possible duplicates; everything is checked and corrected on the page before saving, all or nothing.
+  - Report after saving, list of earlier imports, undo while nothing was changed or used since; second phone number for a guardian.
+  - **FR :** Import des élèves et des familles depuis Excel, avec vérification avant l'enregistrement et annulation possible.
+
+### Fixed
+- A school that is not set up yet is no longer shown as read-only to staff who can register students, and "Annuler l'import" is fully visible on a phone ([#27](https://github.com/atefjlassi/myschool/pull/27)).
 
 ### Documentation
 - UML-style architecture diagrams (Mermaid) in `docs/architecture/`: system context, backend modules, use cases, domain model, sequences, state machines.
