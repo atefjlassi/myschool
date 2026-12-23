@@ -38,6 +38,9 @@ flowchart TB
 
     subgraph finance["finance"]
         svc["SchoolService<br/>SchoolServiceApi"]
+        plan["FeePlan, Fee, FeePeriod, FeePrice,<br/>DiscountRule (F-104)"]
+        fees["StudentFeeFile, installment, Subscription,<br/>StudentDiscount, StaffFamily, FeeReview<br/>InstallmentPlanner (F-104)"]
+        efees["EnrollmentLifecycle impl"]
     end
 
     subgraph student["student"]
@@ -61,7 +64,10 @@ flowchart TB
     identity --> shared
     academic --> platform
     academic --> shared
+    finance --> academic
     finance --> platform
+    finance --> student
+    finance --> identity
     finance --> shared
     student --> platform
     student --> identity
@@ -75,6 +81,7 @@ flowchart TB
 - `platform` depends on nothing but `shared`, so every module may depend on it (establishments live there for that reason, ADR-0014 §3).
 - `platform` asks `academic` whether a setup step is satisfied through the `SetupStepRequirement` SPI, so there is no dependency cycle.
 - `academic` asks how many active students a class or level has through the `ClassStudents` SPI, implemented by `student` (F-103 AC-17): no `academic → student` edge.
+- `student` tells `finance` about every change of an enrollment through the `EnrollmentLifecycle` SPI, in the same transaction (F-104, ADR-0017): no `student → finance` edge.
 - Cross-tenant work goes through `TenantContext` only (`runAsPlatform*` for platform admins, `runInTenant` for invitation acceptance; callers restricted by ArchUnit, ADR-0011).
 - Every endpoint with `{establishmentId}` is guarded by `@establishmentAccess.can(...)` (ADR-0014 §1; ArchUnit + contract-driven IT).
 
@@ -83,6 +90,7 @@ flowchart TB
 | Provider | API | Used by |
 |---|---|---|
 | `platform` | `EstablishmentApi` (`findSummary`, `findAll`, `exists`, `lock`), `Cycle`, `SetupStep`, `SetupStepRequirement` | `academic`, `finance`, `identity` |
-| `academic` | `AcademicStructureApi` (years, offered levels, classes, `lockOfferedLevel`, `lockClass`), `ClassStudents` SPI | `student` (F-103 enrollment), F-109 import (later) |
-| `finance` | `SchoolServiceApi.findActive` | F-104 fee plans (later) |
+| `academic` | `AcademicStructureApi` (years, terms, offered levels, classes, `lockOfferedLevel`, `lockClass`), `ClassStudents` SPI | `student` (F-103 enrollment, F-109 import), `finance` (F-104 fee plan) |
+| `student` | `StudentApi` (students, enrollments of a year, family members, family visible to the caller), `EnrollmentLifecycle` SPI | `finance` (F-104) |
+| `finance` | `SchoolServiceApi.findActive` | nobody yet |
 | `shared` | `TenantContext`, `AuditLog`, `EstablishmentAccess`, `Role` | everyone |

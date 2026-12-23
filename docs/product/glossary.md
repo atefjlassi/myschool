@@ -32,7 +32,7 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Nav: Absences | Absences | الغيابات | Sidebar placeholder (R2) |
 | OfferedLevel | Niveau ouvert | المستوى المفتوح | A catalog level the establishment offers this year |
 | Service (`SchoolService`) | Service / Prestation | خدمة | Cantine, transport, garderie, étude, club; code name `SchoolService` (module `finance`, F-101) because `Service` clashes with Spring |
-| Subscription | Abonnement | اشتراك | Student × service × period |
+| Subscription | Abonnement | اشتراك | Student × service, from one month to another (F-104) |
 | Matricule | Matricule | المعرف | Student number, unique per organization |
 | StudentNumbering | Numérotation des matricules | ترقيم المعرفات | Organization setting: prefix + width; one sequence per organization (F-102) |
 | PrimaryGuardian | Tuteur principal | الولي الرئيسي | Exactly one per family; payer on receipts, SMS target (F-102) — AR wording **[VERIFY]** |
@@ -55,8 +55,11 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | TermAverage | Moyenne trimestrielle | المعدل الثلاثي | |
 | AnnualAverage | Moyenne annuelle | المعدل السنوي | Secondaire commonly (T1 + 2·T2 + 2·T3)/5 — **verify, keep configurable** |
 | ReportCard | Bulletin | بطاقة الأعداد | |
-| FeePlan | Grille tarifaire | تعريفة | |
-| Invoice | Facture / Échéance | فاتورة / قسط | |
+| FeePlan | Grille tarifaire | تعريفة | All prices of one establishment for one school year (F-104) |
+| Fee | Frais | معلوم | One line of the fee plan: tuition (Scolarité / معلوم الدراسة), registration (Frais d'inscription / معلوم الترسيم), service, other (F-104) — AR wording **[VERIFY]** |
+| Installment | Échéance | قسط | One amount to pay: student × fee × period, with a due date (F-104) |
+| Discount | Remise | تخفيض | `SIBLING` Fratrie, `STAFF` Enfant du personnel, `INDIVIDUAL` Individuelle (F-104) — AR wording **[VERIFY]** |
+| Invoice | Facture | فاتورة | A legal invoice, if one is ever needed; the amount to pay is `Installment` |
 | Payment | Paiement / Règlement | دفع / خلاص | |
 | Cheque | Chèque | صك | Often post-dated: track bank, number, due date, status |
 | Receipt | Reçu | وصل خلاص | |

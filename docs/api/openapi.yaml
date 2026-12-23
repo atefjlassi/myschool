@@ -51,6 +51,8 @@ info:
     `addStudentToFamily` requires the family to exist in the organization, not to be visible; its
     scope gate is the target establishment in the body.
 
+    **Not built yet**: an operation marked `x-planned: true` is designed but not served.
+
     **Errors**: RFC 9457 `application/problem+json` with a machine-readable `code`; the frontend
     translates codes, the API never returns FR/AR text.
   license:
@@ -106,6 +108,22 @@ tags:
       Families and guardians (F-102): registration (family + guardians + first student), phone
       lookup, family detail, address, guardians, siblings, delete, history. Record-scoped
       (`x-record-scope: FAMILY`).
+  - name: fee-plans
+    description: |
+      Prices and automatic discounts of an establishment for a school year (F-104): draft, activation,
+      changes during the year.
+  - name: fee-plan-activation
+    description: Activation of a fee plan, and changes of an active one with their effect (F-104).
+  - name: subscriptions
+    description: Students who use a service (canteen, transport…), from one month to another (F-104).
+  - name: student-fees
+    description: |
+      What each student and family has to pay (F-104): installments, individual and staff discounts,
+      corrections. No payments (F-105).
+  - name: fee-adjustments
+    description: Individual and staff discounts, corrections of one installment (F-104).
+  - name: fee-reviews
+    description: Discounts and past amounts waiting for a decision of the OWNER or DIRECTOR (F-104).
   - name: student-numbering
     description: Matricule settings of the organization (F-102 AC-25..AC-27).
 paths:
@@ -1504,7 +1522,7 @@ paths:
       operationId: listSchoolServices
       summary: Services of an establishment (bounded, not paged)
       tags: [school-services]
-      x-roles: [OWNER, DIRECTOR]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
       responses:
         '200':
@@ -1561,7 +1579,8 @@ paths:
       summary: Update a service (partial update)
       description: |
         Merge semantics; `nameAr: null` clears it; an explicit `null` on `type`, `nameFr` or `active`
-        is `400 validation.required`. `version` is required.
+        is `400 validation.required`. `version` is required. Deactivating a service with current or future
+        subscribers answers `409 service.hasSubscribers` with `studentCount` (F-104 AC-23).
       tags: [school-services]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -1591,7 +1610,7 @@ paths:
     delete:
       operationId: deleteSchoolService
       summary: Delete a service that nothing references
-      description: Refused with `409 service.inUse` once subscriptions reference it (F-104).
+      description: Refused with `409 service.inUse` once it has a price or a subscription (F-104 AC-23).
       tags: [school-services]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -1889,6 +1908,7 @@ paths:
       description: |
         The student must be `ACTIVE` (`409 student.invalidStatus` otherwise). `archivedOn` is today
         or earlier (`student.archiveDateInFuture`); `reason` is required. The matricule is kept.
+        Later fees are cancelled and subscriptions end (F-104 AC-37).
         Audited as `student.archived`.
       tags: [students]
       x-roles: [OWNER, DIRECTOR, SECRETARY]
@@ -1925,7 +1945,7 @@ paths:
       summary: Restore an archived student to active (AC-22)
       description: |
         The student must be `ARCHIVED` (`409 student.invalidStatus` otherwise); archive date and
-        reason are cleared. Audited as `student.restored`.
+        reason are cleared. Fees start again with the current period (F-104 AC-38). Audited as `student.restored`.
       tags: [students]
       x-roles: [OWNER, DIRECTOR]
       x-record-scope: STUDENT
@@ -2102,8 +2122,9 @@ paths:
       operationId: cancelEnrollment
       summary: Cancel an enrollment made by mistake (F-103 AC-9)
       description: |
-        Removes the enrollment and its placements. Refused once a record depends on it
-        (`409 enrollment.inUse`) and for a year that has ended (`409 academicYear.closed`). Audited as
+        Removes the enrollment, its placements and the fees created automatically (F-104 AC-39). Refused
+        once a record depends on it (`409 enrollment.inUse`: payment, subscription, individual discount,
+        corrected installment), for a SECRETARY once a fee is due (`409 installment.alreadyDue`), and for a year that has ended (`409 academicYear.closed`). Audited as
         `enrollment.cancelled`.
       tags: [enrollments]
       x-roles: [OWNER, DIRECTOR, SECRETARY]
@@ -2136,7 +2157,8 @@ paths:
         today, inside the year, not in the future, not before the current placement
         (`enrollment.dateInvalid`); on the same day the current placement is replaced. Same rules as
         `enrollStudent` for the level, the class and `409 class.overCapacity`. An ended enrollment
-        answers `409 enrollment.ended`. Audited as `enrollment.placementChanged`.
+        answers `409 enrollment.ended`. A new level changes the fees of the periods that start on or after
+        `fromDate`, or from `feesFromMonth` (F-104 AC-32..AC-34). Audited as `enrollment.placementChanged`.
       tags: [enrollments]
       x-roles: [OWNER, DIRECTOR, SECRETARY]
       x-record-scope: STUDENT
@@ -2670,6 +2692,900 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  # ---------------------------------------------------------------- F-104 fee plan
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/fee-plan:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: getFeePlan
+      summary: Fee plan of a school year (F-104 AC-1..AC-5)
+      description: |
+        All fees with their periods and prices (past prices included), and the discount rules. `404
+        feePlan.notFound` when the school has not started one.
+      tags: [fee-plans]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The fee plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createFeePlan
+      summary: Start a fee plan, empty or copied (F-104 AC-1, AC-8)
+      description: |
+        The plan is a `DRAFT`. Without `copyFrom`: one tuition fee, one registration fee and one fee
+        per active service, without prices. With `copyFrom`: fees, prices and rules of another plan
+        that the caller may change (`403 auth.forbidden` otherwise); levels are matched by catalog
+        level and section, services by type and name; what does not match is in `notCopied`. `409
+        feePlan.alreadyExists`, `409 academicYear.closed`. Audited as `feePlan.created`.
+      tags: [fee-plans]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeePlanCreateRequest'
+      responses:
+        '201':
+          description: The draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlanCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+    patch:
+      operationId: updateFeePlan
+      summary: Change the billing start month or the due day (F-104 AC-3, AC-5)
+      description: |
+        Merge semantics. `billingStartMonth` is inside the school year and changes only in a draft
+        (`409 feePlan.active`). A new `dueDay` applies to the periods not yet due. Audited as
+        `feePlan.updated`.
+      tags: [fee-plans]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeePlanUpdateRequest'
+      responses:
+        '200':
+          description: The fee plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/fee-plan/fees:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    post:
+      operationId: addFee
+      summary: Add a fee (F-104 AC-1..AC-3, AC-11)
+      description: |
+        In an active plan `fromMonth` is required and the installments of the students concerned are
+        created in the same transaction. One fee per service (`409 fee.duplicateService`), at most
+        40 fees (`409 collection.limitExceeded`). Audited as `fee.created`.
+      tags: [fee-plans]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeeCreateRequest'
+      responses:
+        '201':
+          description: The fee plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/fee-plan/fees/{feeId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/FeeId'
+    put:
+      operationId: replaceFee
+      summary: Change a fee and its prices (F-104 AC-2, AC-3, AC-10)
+      description: |
+        Draft: everything can change. Active plan: names and prices only (`409 feePlan.active` when
+        the kind, rhythm or periods differ), and `fromMonth` is required when a price changes. Paid
+        and corrected installments, and earlier periods, do not change. `version` is the version of
+        the plan. Audited as `fee.updated`.
+      tags: [fee-plans]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeeReplaceRequest'
+      responses:
+        '200':
+          description: The fee plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+    delete:
+      operationId: deleteFee
+      summary: Delete a fee without installments (F-104 AC-11)
+      description: |
+        `version` is the version of the plan. `409 fee.inUse` once it has installments or its
+        service has subscriptions: stop it instead. Audited as `fee.deleted`.
+      tags: [fee-plans]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/fee-plan/fees/{feeId}/stop:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/FeeId'
+    post:
+      operationId: stopFee
+      summary: Stop a fee from a month (F-104 AC-11)
+      description: |
+        Cancels its unpaid installments from that month. Active plan only (`409 feePlan.notActive`).
+        Audited as `fee.stopped`.
+      tags: [fee-plan-activation]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeePlanMonthRequest'
+      responses:
+        '200':
+          description: The fee plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/fee-plan/discount-rules:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    put:
+      operationId: replaceDiscountRules
+      summary: Change the sibling and staff discounts (F-104 AC-10, AC-24, AC-27)
+      description: |
+        Replaces the rules. `fromMonth` is required in an active plan. Each rule has a rate or an
+        amount, never both. Audited as `discountRule.updated`.
+      tags: [fee-plans]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscountRulesRequest'
+      responses:
+        '200':
+          description: The fee plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/fee-plan/change-previews:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    post:
+      operationId: previewFeePlanChange
+      summary: Effect of a change of price or discount before confirming (F-104 AC-10)
+      description: |
+        Changes nothing. Send exactly one of `fee` (with `feeId` for an existing one),
+        `discountRules` or `stopFeeId`. Active plan only (`409 feePlan.notActive`).
+      tags: [fee-plan-activation]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeePlanChangePreviewRequest'
+      responses:
+        '200':
+          description: The effect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlanChangeEffect'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/fee-plan/activation-preview:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: previewFeePlanActivation
+      summary: Totals and missing prices before activation (F-104 AC-6, AC-13)
+      description: |
+        Changes nothing. `lateStudents` are the students enrolled after the billing start month.
+      tags: [fee-plan-activation]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlanActivationPreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/fee-plan/activate:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    post:
+      operationId: activateFeePlan
+      summary: Activate the plan and create the installments (F-104 AC-6, AC-7, AC-13)
+      description: |
+        All or none. `409 feePlan.incomplete` with `errors` (`levels[<id>]` or `services[<id>]`,
+        code `fee.priceMissing`) while a level with students has no tuition price or a subscribed
+        service has no price. `409 feePlan.active` when it is already active. Audited as
+        `feePlan.activated`.
+      tags: [fee-plan-activation]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeePlanActivateRequest'
+      responses:
+        '200':
+          description: The active plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  # ---------------------------------------------------------------- F-104 subscriptions
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-services/{schoolServiceId}/subscriptions:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/SchoolServiceId'
+    get:
+      operationId: listSubscriptions
+      summary: Students subscribed to a service this school year (F-104 AC-22)
+      description: |
+        Bounded by the students of the school, not paged; ended ones included, sorted by name.
+      tags: [subscriptions]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The subscriptions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: addSubscriptions
+      summary: Subscribe one or several students (F-104 AC-18..AC-20, AC-22)
+      description: |
+        All or none, at most 100. Each student has an enrollment in the year in this establishment
+        (`studentIds[i]` / `subscription.notEnrolled`). `409 subscription.overlap` when one is
+        already subscribed in these months, `409 service.notPriced` when the active plan has no
+        price for a level (both list `studentIds[i]`). `fromMonth` before the current month: OWNER
+        and DIRECTOR only (`403 auth.forbidden`). Audited as `subscription.created`, one event per
+        student.
+      tags: [subscriptions]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionCreateRequest'
+      responses:
+        '201':
+          description: The new subscriptions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/subscriptions/{subscriptionId}/end:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/SubscriptionId'
+    post:
+      operationId: endSubscription
+      summary: End a subscription after a month (F-104 AC-21)
+      description: |
+        Later periods are cancelled. For a SECRETARY, installments already due stay and are added to
+        the fee reviews. Audited as `subscription.ended`.
+      tags: [subscriptions]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionEndRequest'
+      responses:
+        '200':
+          description: The subscription
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/subscriptions/{subscriptionId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/SubscriptionId'
+    delete:
+      operationId: cancelSubscription
+      summary: Remove a subscription made by mistake (F-104 AC-21)
+      description: |
+        Removes it with its installments. `409 installment.paid` when one is paid, `409
+        installment.alreadyDue` for a SECRETARY when one is already due. Audited as
+        `subscription.cancelled`.
+      tags: [subscriptions]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  # ---------------------------------------------------------------- F-104 fees of a student and a family
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/student-fees/{studentId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/StudentId'
+    get:
+      operationId: getStudentFees
+      summary: Fees of a student in a school year of this establishment (F-104 AC-16)
+      description: |
+        Installments (cancelled ones excluded), subscriptions, discounts and totals. The scope is
+        the establishment where the fees were charged, so it still answers after the student moved
+        (AC-35). `404 student.notFound` when the student has no enrollment and no fees there. Writes
+        no audit event.
+      tags: [student-fees]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The fees
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentFees'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/student-fees/{studentId}/effects:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/StudentId'
+    post:
+      operationId: previewStudentFeeEffect
+      summary: Effect of an action on the fees before confirming (F-104 AC-32, AC-37, AC-39)
+      description: |
+        Changes nothing. Only the fields of the chosen `action` are read. The roles of the action
+        itself apply (`403 auth.forbidden`).
+      tags: [student-fees]
+      x-roles: [OWNER, DIRECTOR, SECRETARY]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentFeeEffectRequest'
+      responses:
+        '200':
+          description: The effect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentFeeEffect'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/student-fees/{studentId}/first-month:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/StudentId'
+    put:
+      operationId: setFirstMonth
+      summary: Change the first month charged (F-104 AC-14)
+      description: |
+        Not before the billing start month and inside the enrollment (`month` / `fee.monthInvalid`).
+        `409 installment.paid` when a period to cancel is paid. Audited as
+        `studentFees.firstMonthChanged`.
+      tags: [student-fees]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentFirstMonthRequest'
+      responses:
+        '200':
+          description: The fees
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentFees'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/installments/{installmentId}/corrections:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/InstallmentId'
+    post:
+      operationId: correctInstallment
+      summary: Correct the amount of one installment (F-104 AC-40)
+      description: |
+        `amount` from `0.000`; `reason` is required. The earlier amounts stay visible. `409
+        installment.paid`, `409 installment.cancelled`. Possible after the year has ended. Audited
+        as `installment.corrected`.
+      tags: [fee-adjustments]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstallmentCorrectionRequest'
+      responses:
+        '200':
+          description: The installment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Installment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/establishments/{establishmentId}/student-discounts/{studentDiscountId}/end:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/StudentDiscountId'
+    post:
+      operationId: endStudentDiscount
+      summary: End a discount after a month (F-104 AC-28)
+      description: |
+        The other discounts of the student apply again from the next month. Audited as
+        `studentDiscount.ended`.
+      tags: [fee-adjustments]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentDiscountEndRequest'
+      responses:
+        '200':
+          description: The discount
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDiscount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/families/{familyId}/fees:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+    get:
+      operationId: getFamilyFees
+      summary: Fees of the children of a family this school year (F-104 AC-16, AC-42)
+      description: |
+        The current school year of each child. Children outside the caller's scope have no amount,
+        and `complete` is false. Writes no audit event.
+      tags: [student-fees]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-record-scope: FAMILY
+      responses:
+        '200':
+          description: The totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyFees'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/families/{familyId}/individual-discounts:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+    post:
+      operationId: giveIndividualDiscounts
+      summary: Give an individual discount to one or several children (F-104 AC-28, AC-29)
+      description: |
+        All or none. Each child belongs to the family and each fee to a plan of an establishment the
+        caller may write (`403 auth.forbidden`). It replaces the automatic discounts during its
+        months. `409 studentDiscount.overlap` when another individual discount covers one of them.
+        Audited as `studentDiscount.created`, one event per student.
+      tags: [fee-adjustments]
+      x-roles: [OWNER, DIRECTOR]
+      x-record-scope: FAMILY
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IndividualDiscountRequest'
+      responses:
+        '201':
+          description: The discounts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDiscountList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  /api/v1/families/{familyId}/staff-mark:
+    parameters:
+      - $ref: '#/components/parameters/FamilyId'
+    put:
+      operationId: markStaffFamily
+      summary: Mark the family of a staff member (F-104 AC-27)
+      description: |
+        The staff discount starts for the children in the caller's establishments; for the others a
+        fee review is created in their establishment. `409 family.alreadyStaff`. Audited as
+        `staffFamily.marked`.
+      tags: [fee-adjustments]
+      x-roles: [OWNER, DIRECTOR]
+      x-record-scope: FAMILY
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffMarkRequest'
+      responses:
+        '200':
+          description: The family fees
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyFees'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+    delete:
+      operationId: unmarkStaffFamily
+      summary: Remove the staff mark (F-104 AC-30)
+      description: |
+        The discounts stay and become fee reviews. Audited as `staffFamily.unmarked`.
+      tags: [fee-adjustments]
+      x-roles: [OWNER, DIRECTOR]
+      x-record-scope: FAMILY
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: The family fees
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyFees'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
+  # ---------------------------------------------------------------- F-104 fee reviews
+  /api/v1/fee-reviews:
+    get:
+      operationId: listFeeReviews
+      summary: Discounts and past amounts waiting for a decision (F-104 AC-30)
+      description: |
+        Open items of the establishments where the caller is OWNER or DIRECTOR, oldest first.
+      tags: [fee-reviews]
+      x-roles: [OWNER, DIRECTOR]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+        - name: establishment
+          in: query
+          description: Limit to one establishment (intersected with the caller's scope).
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: A page of open items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeeReviewPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/fee-reviews/{feeReviewId}/decision:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/FeeReviewId'
+    put:
+      operationId: decideFeeReview
+      summary: Keep, end, or reopen (F-104 AC-30, rule 4)
+      description: |
+        `KEEP` changes no amount. `END` ends the discount from `fromMonth` (required for a
+        discount), or cancels the unpaid installments of the item; after a change of level it gives
+        them the price of the new level. `APPLY` is for `STAFF_MARK_ADDED` only: the staff discount
+        starts from `fromMonth` (required). `REOPEN` puts a kept item back in the list. `409
+        feeReview.decided` when an ended or applied item is decided again. Audited as
+        `feeReview.decided`.
+      tags: [fee-reviews]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeeReviewDecisionRequest'
+      responses:
+        '200':
+          description: The item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeeReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FeeConflict'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2784,6 +3700,41 @@ components:
       schema:
         type: string
         format: uuid
+    FeeId:
+      name: feeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SubscriptionId:
+      name: subscriptionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InstallmentId:
+      name: installmentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    StudentDiscountId:
+      name: studentDiscountId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FeeReviewId:
+      name: feeReviewId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     SearchQuery:
       name: q
       in: query
@@ -2827,6 +3778,8 @@ components:
         `guardian.phoneRequiredForPrimary`, `family.primaryGuardianRequired`,
         `family.addressTooLong`, `student.birthDateOutOfRange`, `student.matriculeFormat`,
         `student.notesTooLong`, `student.archiveDateInFuture`, `studentNumbering.prefixFormat`;
+        F-104 field codes `fee.monthInvalid`, `fee.priceMissing`, `fee.periodInvalid`,
+        `fee.serviceRequired`, `discount.rateOrAmount`, `subscription.notEnrolled`;
         F-102 field paths are indexed, e.g. `guardians[0].phone`, `student.lastNameFr`),
         `request.malformed`, `phone.invalid` (top-level code of `lookupFamilyByPhone`).
       content:
@@ -2873,7 +3826,9 @@ components:
       description: |
         Resource not found. Codes: `organization.notFound`, `invitation.notFound` (also for a
         malformed invitation token), `establishment.notFound`, `academicYear.notFound`,
-        `offeredLevel.notFound`, `class.notFound`, `service.notFound`; F-102 `student.notFound`,
+        `offeredLevel.notFound`, `class.notFound`, `service.notFound`; F-104 `feePlan.notFound`,
+        `fee.notFound`, `subscription.notFound`, `installment.notFound`, `studentDiscount.notFound`,
+        `feeReview.notFound`; F-102 `student.notFound`,
         `family.notFound`, `guardian.notFound` (also for a record outside the caller's
         establishment scope, ADR-0014 §1b).
       content:
@@ -2898,7 +3853,7 @@ components:
         `setup.incomplete`, `collection.limitExceeded`. F-102: `guardian.phoneInUse`,
         `guardian.cannotRemovePrimary`, `family.guardianLimit`, `family.inUse`,
         `student.matriculeInUse`, `student.inUse`, `student.invalidStatus` (archive an archived
-        student, restore an active one). F-103: `class.hasStudents`. F-109: `import.changedSince`, `import.alreadyUndone`; `errors` may list the items concerned.
+        student, restore an active one). F-103: `class.hasStudents`. F-104: `service.hasSubscribers`. F-109: `import.changedSince`, `import.alreadyUndone`; `errors` may list the items concerned.
       content:
         application/problem+json:
           schema:
@@ -2911,12 +3866,31 @@ components:
     EnrollmentConflict:
       description: |
         `resource.conflict`, `student.invalidStatus`, `academicYear.closed`, `enrollment.alreadyEnrolled`,
-        `enrollment.ended`, `enrollment.inUse`, `class.overCapacity` (with `capacity` and
+        `enrollment.ended`, `enrollment.inUse`, `installment.alreadyDue` (F-104), `class.overCapacity` (with `capacity` and
         `studentsAfter`), `import.changed` (F-109).
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/ClassCapacityProblem'
+    FeeConflict:
+      description: |
+        F-104: `resource.conflict`, `academicYear.closed`, `feePlan.alreadyExists`, `feePlan.active`,
+        `feePlan.notActive`, `feePlan.incomplete`, `fee.duplicateService`, `fee.inUse`,
+        `service.notPriced`, `subscription.overlap`, `studentDiscount.overlap`, `installment.paid`,
+        `installment.alreadyDue`, `installment.cancelled`, `family.alreadyStaff`,
+        `feeReview.decided`, `collection.limitExceeded`; `errors` may list the items concerned.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            code: feePlan.incomplete
+            errors:
+              - field: levels[0193b1c2-7a00-7000-8000-000000000701]
+                code: fee.priceMissing
     StudentConflict:
       description: |
         Conflict when creating a student (F-102): the codes of `Conflict` (notably
@@ -4975,6 +5949,23 @@ components:
         - type: object
           required: [version]
           properties:
+            feesFromMonth:
+              type: string
+              nullable: true
+              description: |
+                F-104 AC-34: first month at the new prices. Absent = the periods that start on or after
+                `fromDate`. OWNER and DIRECTOR only (`403 auth.forbidden`).
+              allOf:
+                - $ref: '#/components/schemas/Month'
+            onceFeeIds:
+              type: array
+              description: |
+                F-104 AC-33: fees charged once to add or correct for the new level. OWNER and DIRECTOR
+                only.
+              maxItems: 40
+              items:
+                type: string
+                format: uuid
             version:
               type: integer
               format: int64
@@ -5756,6 +6747,10 @@ components:
       type: object
       required: [version, establishmentId]
       properties:
+        chargeRegistrationFee:
+          type: boolean
+          default: false
+          description: Also charge the registration fee of the new establishment (F-104 AC-35).
         enrollment:
           type: object
           nullable: true
@@ -6056,3 +7051,1270 @@ components:
         version:
           type: integer
           format: int64
+
+    # ---------------------------------------------------------------- F-104 fees
+    Money:
+      type: string
+      description: Amount in TND with 3 decimals (millimes), never negative.
+      pattern: '^\d{1,9}\.\d{3}$'
+      example: '280.000'
+
+    SignedMoney:
+      type: string
+      description: Difference in TND with 3 decimals.
+      pattern: '^-?\d{1,12}\.\d{3}$'
+      example: '-28.000'
+
+    TotalMoney:
+      type: string
+      description: Sum in TND with 3 decimals.
+      pattern: '^\d{1,12}\.\d{3}$'
+      example: '674936.000'
+
+    DiscountRate:
+      type: string
+      description: Percentage from 0 to 100, at most 2 decimals.
+      pattern: '^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$'
+      example: '10'
+
+    Month:
+      type: string
+      pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      example: 2027-01
+
+    FeePlanStatus:
+      type: string
+      enum: [DRAFT, ACTIVE]
+
+    FeeKind:
+      type: string
+      enum: [TUITION, REGISTRATION, SERVICE, OTHER]
+
+    FeeRhythm:
+      type: string
+      enum: [ONCE, TERM, MONTH]
+
+    DiscountType:
+      type: string
+      enum: [SIBLING, STAFF, INDIVIDUAL]
+
+    InstallmentAction:
+      type: string
+      description: Actions the caller may take on an installment.
+      enum: [CORRECT]
+
+    FeePlan:
+      type: object
+      required: [id, version, establishmentId, academicYearId, status, billingStartMonth, dueDay, closed, canEdit, fees, discountRules]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        establishmentId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/FeePlanStatus'
+        billingStartMonth:
+          $ref: '#/components/schemas/Month'
+        dueDay:
+          type: integer
+          format: int32
+          description: Day of the month for monthly fees.
+          minimum: 1
+          maximum: 28
+        activatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        closed:
+          type: boolean
+          description: The school year has ended; read-only (AC-9).
+        canEdit:
+          type: boolean
+          description: The caller may change this plan now.
+        fees:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fee'
+        discountRules:
+          $ref: '#/components/schemas/DiscountRules'
+
+    Fee:
+      type: object
+      required: [id, kind, nameFr, rhythm, periods, prices, deletable]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/FeeKind'
+        schoolServiceId:
+          type: string
+          format: uuid
+          nullable: true
+        nameFr:
+          type: string
+        nameAr:
+          type: string
+          nullable: true
+        rhythm:
+          $ref: '#/components/schemas/FeeRhythm'
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeePeriod'
+        prices:
+          type: array
+          description: All prices, past ones included. No price for a level = the fee is not for it.
+          items:
+            $ref: '#/components/schemas/FeePrice'
+        stoppedFrom:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        deletable:
+          type: boolean
+          description: No installment and no subscription.
+
+    FeePeriod:
+      type: object
+      required: [key, startDate, endDate]
+      properties:
+        key:
+          type: string
+          description: '`2026-09` for a month, `T1` to `T3` for a term, `ONCE`.'
+          example: 2026-09
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          description: Null for a fee due on arrival.
+
+    FeePrice:
+      type: object
+      required: [offeredLevelId, amount, fromMonth, current]
+      properties:
+        offeredLevelId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/Money'
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+        current:
+          type: boolean
+          description: Applies today, or is the first price of a level.
+
+    DiscountRules:
+      type: object
+      required: [sibling, siblingFeeIds, staffFeeIds, upcoming]
+      properties:
+        sibling:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiblingDiscountRule'
+        staff:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DiscountValue'
+        siblingFeeIds:
+          type: array
+          description: Fees with the sibling discount.
+          items:
+            type: string
+            format: uuid
+        staffFeeIds:
+          type: array
+          description: Fees with the staff discount.
+          items:
+            type: string
+            format: uuid
+        upcoming:
+          type: array
+          description: Rules that start in a later month.
+          items:
+            $ref: '#/components/schemas/UpcomingDiscountRules'
+
+    UpcomingDiscountRules:
+      type: object
+      required: [fromMonth, sibling, siblingFeeIds, staffFeeIds]
+      properties:
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+        siblingFeeIds:
+          type: array
+          description: Fees with the sibling discount from this month.
+          items:
+            type: string
+            format: uuid
+        staffFeeIds:
+          type: array
+          description: Fees with the staff discount from this month.
+          items:
+            type: string
+            format: uuid
+        sibling:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiblingDiscountRule'
+        staff:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DiscountValue'
+
+    DiscountValue:
+      type: object
+      description: A rate or an amount per period, never both (`discount.rateOrAmount`).
+      properties:
+        rate:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DiscountRate'
+        amount:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+
+    SiblingDiscountRule:
+      allOf:
+        - $ref: '#/components/schemas/DiscountValue'
+        - type: object
+          required: [childRank]
+          properties:
+            childRank:
+              type: integer
+              format: int32
+              description: 2, 3, or 4 for the fourth child and more.
+              minimum: 2
+              maximum: 4
+
+    FeePlanCreateRequest:
+      type: object
+      properties:
+        copyFrom:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/FeePlanRef'
+
+    FeePlanRef:
+      type: object
+      required: [establishmentId, academicYearId]
+      properties:
+        establishmentId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+
+    FeePlanCreated:
+      type: object
+      required: [plan, notCopied]
+      properties:
+        plan:
+          $ref: '#/components/schemas/FeePlan'
+        notCopied:
+          type: array
+          description: French names of the levels and services that were not found here.
+          items:
+            type: string
+
+    FeePlanUpdateRequest:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+        billingStartMonth:
+          $ref: '#/components/schemas/Month'
+        dueDay:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 28
+
+    FeePriceInput:
+      type: object
+      required: [offeredLevelId, amount]
+      properties:
+        offeredLevelId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/Money'
+
+    FeePeriodInput:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          maxLength: 7
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          description: Terms and `ONCE` only; months use the due day of the plan.
+
+    FeeInput:
+      type: object
+      required: [kind, nameFr, rhythm, periods, prices]
+      properties:
+        kind:
+          $ref: '#/components/schemas/FeeKind'
+        schoolServiceId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Required for `SERVICE`, absent otherwise (`fee.serviceRequired`).
+        nameFr:
+          type: string
+          minLength: 1
+          maxLength: 100
+        nameAr:
+          type: string
+          nullable: true
+          maxLength: 100
+        rhythm:
+          $ref: '#/components/schemas/FeeRhythm'
+        periods:
+          type: array
+          description: Months billed, terms, or `ONCE`; each inside the school year (`fee.periodInvalid`).
+          minItems: 1
+          maxItems: 14
+          items:
+            $ref: '#/components/schemas/FeePeriodInput'
+        prices:
+          type: array
+          description: One per level at most.
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/FeePriceInput'
+
+    FeeCreateRequest:
+      type: object
+      required: [version, fee]
+      properties:
+        version:
+          type: integer
+          format: int64
+        fee:
+          $ref: '#/components/schemas/FeeInput'
+        fromMonth:
+          type: string
+          nullable: true
+          description: First month concerned; required in an active plan.
+          allOf:
+            - $ref: '#/components/schemas/Month'
+
+    FeeReplaceRequest:
+      type: object
+      required: [version, fee]
+      properties:
+        version:
+          type: integer
+          format: int64
+        fee:
+          $ref: '#/components/schemas/FeeInput'
+        fromMonth:
+          type: string
+          nullable: true
+          description: First month concerned; required in an active plan.
+          allOf:
+            - $ref: '#/components/schemas/Month'
+
+    FeePlanMonthRequest:
+      type: object
+      required: [version, fromMonth]
+      properties:
+        version:
+          type: integer
+          format: int64
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+
+    DiscountRulesInput:
+      type: object
+      required: [sibling, siblingFeeIds, staffFeeIds]
+      properties:
+        sibling:
+          type: array
+          description: At most one per rank; empty = no sibling discount.
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/SiblingDiscountRule'
+        staff:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DiscountValue'
+        siblingFeeIds:
+          type: array
+          maxItems: 40
+          items:
+            type: string
+            format: uuid
+        staffFeeIds:
+          type: array
+          maxItems: 40
+          items:
+            type: string
+            format: uuid
+
+    DiscountRulesRequest:
+      type: object
+      required: [version, rules]
+      properties:
+        version:
+          type: integer
+          format: int64
+        rules:
+          $ref: '#/components/schemas/DiscountRulesInput'
+        fromMonth:
+          type: string
+          nullable: true
+          description: First month concerned; required in an active plan.
+          allOf:
+            - $ref: '#/components/schemas/Month'
+
+    FeePlanChangePreviewRequest:
+      type: object
+      description: Exactly one of `fee`, `discountRules` and `stopFeeId`.
+      required: [fromMonth]
+      properties:
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+        feeId:
+          type: string
+          format: uuid
+          nullable: true
+        fee:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/FeeInput'
+        discountRules:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DiscountRulesInput'
+        stopFeeId:
+          type: string
+          format: uuid
+          nullable: true
+
+    FeePlanChangeEffect:
+      type: object
+      required: [students, difference, correctedKept, paidKept]
+      properties:
+        students:
+          type: integer
+          format: int32
+          description: Students whose fees change.
+        difference:
+          $ref: '#/components/schemas/SignedMoney'
+        correctedKept:
+          type: integer
+          format: int32
+          description: Corrected installments that keep their amount.
+        paidKept:
+          type: integer
+          format: int32
+          description: Paid installments that keep their amount (F-105).
+
+    FeePlanActivationPreview:
+      type: object
+      required: [students, total, discounts, toPay, canActivate, missingPrices, lateStudents, registrationFeeSkipped]
+      properties:
+        students:
+          type: integer
+          format: int32
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+        discounts:
+          $ref: '#/components/schemas/TotalMoney'
+        toPay:
+          $ref: '#/components/schemas/TotalMoney'
+        canActivate:
+          type: boolean
+          description: False while a price is missing.
+        missingPrices:
+          type: array
+          items:
+            $ref: '#/components/schemas/MissingPrice'
+        lateStudents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LateStudent'
+        registrationFeeSkipped:
+          type: boolean
+          description: Billing starts after the first month; fees charged once are not created for the students already enrolled.
+
+    MissingPrice:
+      type: object
+      description: A level with students and no tuition price, or a subscribed service without a price.
+      required: [students]
+      properties:
+        offeredLevelId:
+          type: string
+          format: uuid
+          nullable: true
+        schoolServiceId:
+          type: string
+          format: uuid
+          nullable: true
+        students:
+          type: integer
+          format: int32
+
+    LateStudent:
+      type: object
+      required: [student, enrolledOn]
+      properties:
+        student:
+          $ref: '#/components/schemas/FeeStudentRef'
+        enrolledOn:
+          type: string
+          format: date
+
+    FeeStudentRef:
+      description: A student as shown next to fees.
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [id, matricule]
+          properties:
+            id:
+              type: string
+              format: uuid
+            matricule:
+              type: string
+              example: '00132'
+            className:
+              type: string
+              nullable: true
+              description: Current class in this establishment and year.
+              example: 7B2
+
+    LateEnrollmentStart:
+      type: string
+      enum: [BILLING_START, ENROLLMENT_MONTH]
+
+    FeePlanActivateRequest:
+      type: object
+      required: [version, lateStudents]
+      properties:
+        version:
+          type: integer
+          format: int64
+        lateStudents:
+          $ref: '#/components/schemas/LateEnrollmentStart'
+        firstMonths:
+          type: array
+          description: Exceptions, student by student.
+          maxItems: 3000
+          items:
+            $ref: '#/components/schemas/StudentMonth'
+
+    StudentMonth:
+      type: object
+      required: [studentId, month]
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        month:
+          $ref: '#/components/schemas/Month'
+
+    Subscription:
+      type: object
+      required: [id, version, student, schoolServiceId, fromMonth, current, priceMissing, canEnd]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        student:
+          $ref: '#/components/schemas/FeeStudentRef'
+        schoolServiceId:
+          type: string
+          format: uuid
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+        toMonth:
+          type: string
+          nullable: true
+          description: Last month; null = until the end of the year.
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        current:
+          type: boolean
+          description: Covers the current month.
+        priceMissing:
+          type: boolean
+          description: No price for the level of the student (AC-32).
+        canEnd:
+          type: boolean
+          description: The caller may end it.
+
+    SubscriptionList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscription'
+
+    SubscriptionCreateRequest:
+      type: object
+      required: [studentIds, fromMonth]
+      properties:
+        studentIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+        toMonth:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Month'
+
+    SubscriptionEndRequest:
+      type: object
+      required: [version, lastMonth]
+      properties:
+        version:
+          type: integer
+          format: int64
+        lastMonth:
+          description: Last month charged.
+          allOf:
+            - $ref: '#/components/schemas/Month'
+
+    StudentFees:
+      type: object
+      required: [student, academicYearId, academicYearLabel, establishment, state, total, installments, subscriptions, discounts, canManage]
+      properties:
+        version:
+          type: integer
+          format: int64
+          nullable: true
+          description: Version of the fee file; null when it does not exist.
+        student:
+          $ref: '#/components/schemas/FeeStudentRef'
+        academicYearId:
+          type: string
+          format: uuid
+        academicYearLabel:
+          type: string
+        establishment:
+          $ref: '#/components/schemas/EstablishmentRef'
+        state:
+          $ref: '#/components/schemas/StudentFeesState'
+        firstMonth:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Installment'
+        subscriptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscription'
+        discounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentDiscount'
+        canManage:
+          type: boolean
+          description: The caller may give discounts, correct amounts and change the first month.
+
+    StudentFeesState:
+      type: string
+      description: Why there are no installments, or whether the student has left.
+      enum: [PLAN_NOT_ACTIVE, PRICE_MISSING, CHARGED, ENDED]
+
+    Installment:
+      type: object
+      required: [id, version, feeId, feeNameFr, kind, periodKey, startDate, dueDate, alreadyDue, listAmount, amount, corrections, allowedActions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        feeId:
+          type: string
+          format: uuid
+        feeNameFr:
+          type: string
+        feeNameAr:
+          type: string
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/FeeKind'
+        periodKey:
+          type: string
+        startDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        alreadyDue:
+          type: boolean
+          description: The due date has come. Says nothing about payments (AC-17).
+        listAmount:
+          $ref: '#/components/schemas/Money'
+        discount:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/AppliedDiscount'
+        amount:
+          $ref: '#/components/schemas/Money'
+        corrections:
+          type: array
+          description: Most recent first.
+          items:
+            $ref: '#/components/schemas/InstallmentCorrection'
+        allowedActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstallmentAction'
+
+    AppliedDiscount:
+      type: object
+      required: [type, amount]
+      properties:
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        childRank:
+          type: integer
+          format: int32
+          nullable: true
+        rate:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DiscountRate'
+        amount:
+          $ref: '#/components/schemas/Money'
+
+    InstallmentCorrection:
+      type: object
+      required: [before, after, reason, correctedAt]
+      properties:
+        before:
+          $ref: '#/components/schemas/Money'
+        after:
+          $ref: '#/components/schemas/Money'
+        reason:
+          type: string
+        correctedAt:
+          type: string
+          format: date-time
+        correctedBy:
+          type: string
+          nullable: true
+          description: Display name of the staff member.
+
+    StudentDiscount:
+      type: object
+      required: [id, version, type, fromMonth]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        feeId:
+          type: string
+          format: uuid
+          nullable: true
+        childRank:
+          type: integer
+          format: int32
+          nullable: true
+        rate:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DiscountRate'
+        amount:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+        toMonth:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        reason:
+          type: string
+          nullable: true
+
+    StudentDiscountList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentDiscount'
+
+    StudentDiscountEndRequest:
+      type: object
+      required: [version, lastMonth]
+      properties:
+        version:
+          type: integer
+          format: int64
+        lastMonth:
+          description: Last month with the discount.
+          allOf:
+            - $ref: '#/components/schemas/Month'
+
+    StudentFirstMonthRequest:
+      type: object
+      required: [version, month]
+      properties:
+        version:
+          type: integer
+          format: int64
+        month:
+          $ref: '#/components/schemas/Month'
+
+    InstallmentCorrectionRequest:
+      type: object
+      required: [version, amount, reason]
+      properties:
+        version:
+          type: integer
+          format: int64
+        amount:
+          $ref: '#/components/schemas/Money'
+        reason:
+          type: string
+          description: No medical or private information. Never logged.
+          minLength: 1
+          maxLength: 200
+
+    IndividualDiscountRequest:
+      type: object
+      required: [children, value, fromMonth, reason]
+      properties:
+        children:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/IndividualDiscountChild'
+        value:
+          $ref: '#/components/schemas/DiscountValue'
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+        toMonth:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        reason:
+          type: string
+          description: No medical or private information. Never logged.
+          minLength: 1
+          maxLength: 200
+
+    IndividualDiscountChild:
+      type: object
+      required: [studentId, academicYearId, feeId]
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        feeId:
+          type: string
+          format: uuid
+
+    StaffMarkRequest:
+      type: object
+      required: [fromMonth]
+      properties:
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+
+    FamilyFees:
+      type: object
+      required: [children, total, complete, canManage]
+      properties:
+        staffMark:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/StaffMark'
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyFeeChild'
+        total:
+          description: Of the children in the caller's scope.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        complete:
+          type: boolean
+          description: False when a child is outside the scope.
+        canManage:
+          type: boolean
+          description: The caller may mark the family and give discounts.
+
+    StaffMark:
+      type: object
+      required: [version, fromMonth]
+      properties:
+        version:
+          type: integer
+          format: int64
+        fromMonth:
+          $ref: '#/components/schemas/Month'
+
+    FamilyFeeChild:
+      description: Outside the caller's scope, only names and establishment are given.
+      allOf:
+        - $ref: '#/components/schemas/RelatedStudent'
+        - type: object
+          properties:
+            academicYearId:
+              type: string
+              format: uuid
+              nullable: true
+            state:
+              type: string
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/StudentFeesState'
+            total:
+              type: string
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/TotalMoney'
+            discount:
+              type: object
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/AppliedDiscount'
+            formerSchools:
+              type: array
+              description: |
+                Still due to an establishment the student left this year (AC-35), when the caller reads its
+                fees. Counted in the total of the family, not in `total`.
+              items:
+                $ref: '#/components/schemas/FormerSchoolFees'
+
+    FormerSchoolFees:
+      type: object
+      required: [establishment, academicYearId, total]
+      properties:
+        establishment:
+          $ref: '#/components/schemas/EstablishmentRef'
+        academicYearId:
+          type: string
+          format: uuid
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+
+    StudentFeeAction:
+      type: string
+      enum: [CHANGE_LEVEL, ARCHIVE, CHANGE_ESTABLISHMENT, CANCEL_ENROLLMENT, SUBSCRIBE, END_SUBSCRIPTION, INDIVIDUAL_DISCOUNT, CORRECT, FIRST_MONTH, END_DISCOUNT]
+
+    StudentFeeEffectRequest:
+      type: object
+      description: |
+        `action` and the fields it needs. `SUBSCRIBE`: schoolServiceId, fromMonth, toMonth.
+        `END_SUBSCRIPTION`: subscriptionId, toMonth (last month charged). `INDIVIDUAL_DISCOUNT`:
+        feeId, value, fromMonth, toMonth. `END_DISCOUNT`: studentDiscountId, toMonth (last month with
+        the discount). `CORRECT`: installmentId, amount. `FIRST_MONTH`: fromMonth. A refusal of the
+        action itself is `blockedBy`.
+      required: [action]
+      properties:
+        action:
+          $ref: '#/components/schemas/StudentFeeAction'
+        date:
+          type: string
+          format: date
+          nullable: true
+          description: Effective, archive or move date.
+        offeredLevelId:
+          type: string
+          format: uuid
+          nullable: true
+          description: New level.
+        onceFeeIds:
+          type: array
+          description: |
+            `CHANGE_LEVEL`: fees charged once the caller wants to add or correct (AC-33), counted in the
+            totals. OWNER and DIRECTOR only (`403 auth.forbidden`).
+          maxItems: 40
+          items:
+            type: string
+            format: uuid
+        fromMonth:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        toMonth:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        establishmentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Target of a move.
+        schoolServiceId:
+          type: string
+          format: uuid
+          nullable: true
+        subscriptionId:
+          type: string
+          format: uuid
+          nullable: true
+        feeId:
+          type: string
+          format: uuid
+          nullable: true
+        installmentId:
+          type: string
+          format: uuid
+          nullable: true
+        studentDiscountId:
+          type: string
+          format: uuid
+          nullable: true
+        value:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/DiscountValue'
+        amount:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+
+    StudentFeeEffect:
+      type: object
+      required: [totalBefore, totalAfter, difference, staysDue, cancelled, onceFees, subscriptionsEnded, priceMissing, correctedKept, dueKept]
+      properties:
+        totalBefore:
+          $ref: '#/components/schemas/TotalMoney'
+        totalAfter:
+          $ref: '#/components/schemas/TotalMoney'
+        difference:
+          $ref: '#/components/schemas/SignedMoney'
+        staysDue:
+          description: Installments kept up to the date.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        cancelled:
+          description: Installments that will be cancelled.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        periodAmountBefore:
+          type: string
+          nullable: true
+          description: First period that changes, before (null = not charged yet).
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        periodAmountAfter:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        firstPeriodStart:
+          type: string
+          format: date
+          nullable: true
+        onceFees:
+          type: array
+          description: Fees charged once that differ at the new level (AC-33).
+          items:
+            $ref: '#/components/schemas/OnceFeeChange'
+        subscriptionsEnded:
+          type: integer
+          format: int32
+          description: Subscriptions that will end.
+        priceMissing:
+          type: boolean
+          description: The new level has no tuition price (AC-32).
+        correctedKept:
+          type: integer
+          format: int32
+          description: Corrected installments that keep their amount.
+        dueKept:
+          type: integer
+          format: int32
+          description: Already due, kept because of the role of the caller (rule 4).
+        blockedBy:
+          type: string
+          nullable: true
+          description: Code of the refusal, for example `enrollment.inUse`.
+        newEstablishmentPeriodAmount:
+          type: string
+          nullable: true
+          description: Move only; amount of one period there.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        newEstablishmentRegistrationFee:
+          type: string
+          nullable: true
+          description: Move only.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+
+    OnceFeeChange:
+      type: object
+      required: [feeId, nameFr]
+      properties:
+        feeId:
+          type: string
+          format: uuid
+        nameFr:
+          type: string
+        nameAr:
+          type: string
+          nullable: true
+        before:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        after:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+
+    FeeReviewType:
+      type: string
+      enum: [SIBLING_LEFT, FAMILY_CHANGED, STAFF_MARK_ADDED, STAFF_MARK_REMOVED, DUE_AFTER_DEPARTURE, DUE_AFTER_SUBSCRIPTION_END, DUE_AFTER_LEVEL_CHANGE]
+
+    FeeReviewStatus:
+      type: string
+      enum: [OPEN, KEPT, ENDED]
+
+    FeeReviewDecision:
+      type: string
+      enum: [KEEP, END, APPLY, REOPEN]
+
+    FeeReview:
+      type: object
+      required: [id, version, type, status, student, establishment, academicYearId, createdAt, installments]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/FeeReviewType'
+        status:
+          $ref: '#/components/schemas/FeeReviewStatus'
+        student:
+          $ref: '#/components/schemas/FeeStudentRef'
+        establishment:
+          $ref: '#/components/schemas/EstablishmentRef'
+        academicYearId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        discount:
+          type: object
+          nullable: true
+          description: The discount to decide.
+          allOf:
+            - $ref: '#/components/schemas/StudentDiscount'
+        installments:
+          type: array
+          description: The past amounts to decide.
+          items:
+            $ref: '#/components/schemas/Installment'
+        eventDate:
+          type: string
+          format: date
+          nullable: true
+          description: Departure, end or change date.
+
+    FeeReviewPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeeReview'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    FeeReviewDecisionRequest:
+      type: object
+      required: [version, decision]
+      properties:
+        version:
+          type: integer
+          format: int64
+        decision:
+          $ref: '#/components/schemas/FeeReviewDecision'
+        fromMonth:
+          type: string
+          nullable: true
+          description: First month without the discount, or with it (`APPLY`).
+          allOf:
+            - $ref: '#/components/schemas/Month'
