@@ -44,6 +44,14 @@ export const ARCHIVE_REASONS: readonly ArchiveReason[] = ['LEFT', 'TRANSFERRED',
 /** Design §3.7, AC-13. */
 export const MAX_GUARDIANS = 4;
 
+/** The running school year of a student, whose fees an archive or a move changes (F-104). */
+export type RunningFees = {
+  establishmentId: string;
+  academicYearId: string;
+  /** Labels of the later years the student is enrolled in. */
+  laterYears: string[];
+};
+
 /**
  * Failure of a students Server Action: the translated `code`, field errors keyed by API path
  * (`guardians[0].phone`, `student.lastNameFr`) and, for `student.possibleDuplicate`, the matches

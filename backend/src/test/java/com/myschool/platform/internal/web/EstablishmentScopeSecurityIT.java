@@ -45,6 +45,18 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @RequiredArgsConstructor
 class EstablishmentScopeSecurityIT {
 
+    private static final Map<String, Object> FEE = Map.of(
+            "kind",
+            "TUITION",
+            "nameFr",
+            "Scolarité",
+            "rhythm",
+            "ONCE",
+            "periods",
+            List.of(Map.of("key", "ONCE")),
+            "prices",
+            List.of());
+
     /** A body that passes bean validation, per operation. */
     private static final Map<String, Object> BODIES = Map.ofEntries(
             Map.entry("createEstablishment", Map.of("nameFr", "École Z", "cycles", List.of("PRIMARY"))),
@@ -74,6 +86,28 @@ class EstablishmentScopeSecurityIT {
                                     List.of(Map.of("firstNameAr", "لينا", "lastNameAr", "الزواري")))))),
             Map.entry("createSchoolService", Map.of("type", "CLUB", "nameFr", "Club Z")),
             Map.entry("updateSchoolService", Map.of("version", 0)),
+            // F-104
+            Map.entry("createFeePlan", Map.of()),
+            Map.entry("updateFeePlan", Map.of("version", 0)),
+            Map.entry("addFee", Map.of("version", 0, "fee", FEE)),
+            Map.entry("stopFee", Map.of("version", 0, "fromMonth", "2026-10")),
+            Map.entry("previewFeePlanChange", Map.of("fromMonth", "2026-10", "fee", FEE)),
+            Map.entry("activateFeePlan", Map.of("version", 0, "lateStudents", "BILLING_START")),
+            Map.entry("previewStudentFeeEffect", Map.of("action", "ARCHIVE", "date", "2026-10-01")),
+            Map.entry("addSubscriptions", Map.of("studentIds", List.of(UUID.randomUUID()), "fromMonth", "2026-10")),
+            Map.entry("endSubscription", Map.of("version", 0, "lastMonth", "2026-10")),
+            Map.entry("correctInstallment", Map.of("version", 0, "amount", "1.000", "reason", "Test")),
+            Map.entry("endStudentDiscount", Map.of("version", 0, "lastMonth", "2026-10")),
+            Map.entry("decideFeeReview", Map.of("version", 0, "decision", "KEEP")),
+            Map.entry("setFirstMonth", Map.of("version", 0, "month", "2026-10")),
+            Map.entry("replaceFee", Map.of("version", 0, "fee", FEE)),
+            Map.entry(
+                    "replaceDiscountRules",
+                    Map.of(
+                            "version",
+                            0,
+                            "rules",
+                            Map.of("sibling", List.of(), "siblingFeeIds", List.of(), "staffFeeIds", List.of()))),
             // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
             Map.entry(
                     "changeStudentEstablishment",
@@ -98,11 +132,11 @@ class EstablishmentScopeSecurityIT {
                 .filter(operation -> operation.roles().equals(List.of("OWNER")));
     }
 
-    // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7, the 2 of F-103 and the 4 of
-    // F-109
+    // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7, the 2 of F-103, the 4 of
+    // F-109 and the 21 of F-104
     @Test
-    void contract_flaggedOperations_twentySix() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(26);
+    void contract_flaggedOperations_fortySeven() {
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(47);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",

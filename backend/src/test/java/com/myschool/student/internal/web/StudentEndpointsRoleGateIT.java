@@ -69,6 +69,18 @@ class StudentEndpointsRoleGateIT {
             Map.entry("setPrimaryGuardian", Map.of("version", 0, "guardianId", ID)),
             Map.entry("addGuardian", Map.of("lastNameFr", "Testeur", "firstNameFr", "Parent", "relationship", "OTHER")),
             Map.entry("updateGuardian", Map.of("version", 0)),
+            Map.entry("markStaffFamily", Map.of("fromMonth", "2026-10")),
+            Map.entry(
+                    "giveIndividualDiscounts",
+                    Map.of(
+                            "children",
+                            List.of(Map.of("studentId", ID, "academicYearId", ID, "feeId", ID)),
+                            "value",
+                            Map.of("rate", "10"),
+                            "fromMonth",
+                            "2026-10",
+                            "reason",
+                            "Test")),
             Map.entry("enrollStudent", Map.of("academicYearId", ID, "offeredLevelId", ID)),
             Map.entry("changePlacement", Map.of("version", 0, "offeredLevelId", ID)),
             Map.entry("updateStudentNumbering", Map.of("prefix", "", "width", 5, "version", 0)));

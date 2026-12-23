@@ -5,7 +5,8 @@ export type MembershipRole = components['schemas']['MembershipRole'];
 /** Platform console entry (F-004): French-only internal tool, hence a fixed `/fr` path. */
 export const PLATFORM_CONSOLE_PATH = '/fr/platform/organizations';
 
-export type NavKey = 'home' | 'students' | 'families' | 'classes' | 'settings';
+export type NavKey =
+  'home' | 'students' | 'families' | 'classes' | 'services' | 'feePlan' | 'settings';
 export type NavChildKey = 'settingsOrganization' | 'settingsEstablishments' | 'settingsMatricules';
 
 /** Page of a submenu. */
@@ -37,6 +38,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'families', href: '/families', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   // F-103: every reader of students sees the classes.
   { key: 'classes', href: '/classes', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
+  // F-104: the subscribers of the canteen, the transport…
+  { key: 'services', href: '/services', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
+  // F-104: read by the four roles, changed by OWNER and DIRECTOR.
+  { key: 'feePlan', href: '/fee-plan', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   // F-101 (design §8.1): Settings for the owner and directors (AC-9/AC-10).
   {
     key: 'settings',

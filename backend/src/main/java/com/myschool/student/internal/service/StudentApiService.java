@@ -1,10 +1,17 @@
 package com.myschool.student.internal.service;
 
+import com.myschool.shared.security.EstablishmentScope;
 import com.myschool.shared.text.PhoneNumbers;
+import com.myschool.student.EnrolledStudent;
+import com.myschool.student.FamilyMember;
 import com.myschool.student.FamilyRef;
 import com.myschool.student.GuardianRef;
 import com.myschool.student.StudentApi;
 import com.myschool.student.StudentRef;
+import com.myschool.student.VisibleStudent;
+import com.myschool.student.internal.domain.Enrollment;
+import com.myschool.student.internal.domain.EnrollmentPlacement;
+import com.myschool.student.internal.domain.EnrollmentRepository;
 import com.myschool.student.internal.domain.FamilyRepository;
 import com.myschool.student.internal.domain.Guardian;
 import com.myschool.student.internal.domain.GuardianRepository;
@@ -12,8 +19,12 @@ import com.myschool.student.internal.domain.Student;
 import com.myschool.student.internal.domain.StudentRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -32,6 +43,8 @@ class StudentApiService implements StudentApi {
     private final StudentRepository studentRepository;
     private final FamilyRepository familyRepository;
     private final GuardianRepository guardianRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final StudentAccess access;
     private final EntityManager entityManager;
 
     @Override
@@ -59,6 +72,59 @@ class StudentApiService implements StudentApi {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean lockStudentForUpdate(UUID studentId) {
         return entityManager.find(Student.class, studentId, LockModeType.PESSIMISTIC_WRITE) != null;
+    }
+
+    @Override
+    public List<EnrolledStudent> enrolledInYear(UUID academicYearId) {
+        return enrollmentRepository.findWithLastPlacement(academicYearId, null).stream()
+                .map(StudentApiService::enrolled)
+                .toList();
+    }
+
+    @Override
+    public Optional<EnrolledStudent> findEnrolled(UUID studentId, UUID academicYearId) {
+        return enrollmentRepository.findWithLastPlacement(academicYearId, studentId).stream()
+                .map(StudentApiService::enrolled)
+                .findFirst();
+    }
+
+    @Override
+    public List<FamilyMember> familyMembersOf(Collection<UUID> studentIds) {
+        Set<UUID> families = studentRepository.findAllById(studentIds).stream()
+                .map(Student::getFamilyId)
+                .collect(Collectors.toSet());
+        return families.isEmpty()
+                ? List.of()
+                : studentRepository.findByFamilyIdIn(families).stream()
+                        .map(s -> new FamilyMember(s.getId(), s.getFamilyId(), s.getCreatedAt(), s.getMatricule()))
+                        .toList();
+    }
+
+    @Override
+    public Optional<List<VisibleStudent>> visibleFamily(UUID familyId) {
+        EstablishmentScope scope = access.readScope();
+        return access.findFamily(familyId, scope)
+                .map(family -> studentRepository.findByFamilyIdOrderByCreatedAtAscIdAsc(familyId).stream()
+                        .map(s -> new VisibleStudent(toRef(s), scope.includes(s.getEstablishmentId())))
+                        .toList());
+    }
+
+    private static EnrolledStudent enrolled(Object[] row) {
+        Enrollment enrollment = (Enrollment) row[0];
+        EnrollmentPlacement placement = (EnrollmentPlacement) row[1];
+        Student student = (Student) row[2];
+        return new EnrolledStudent(
+                student.getId(),
+                student.getFamilyId(),
+                student.getNames(),
+                student.getMatricule(),
+                student.getCreatedAt(),
+                enrollment.getEstablishmentId(),
+                placement.getOfferedLevelId(),
+                placement.getSchoolClassId(),
+                enrollment.getEnrolledOn(),
+                placement.getFromDate(),
+                enrollment.getEndedOn());
     }
 
     @Override

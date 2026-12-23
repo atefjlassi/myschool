@@ -1,4 +1,5 @@
 import { unstable_rethrow } from 'next/navigation';
+import { getFeeTodo } from '@/features/fees/student-data';
 import { getHomeData } from '@/features/home/data';
 import { HomeDashboard } from '@/features/home/HomeDashboard';
 import { getMe } from '@/features/me/data';
@@ -36,11 +37,16 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
   let dashboard: React.ReactNode = null;
   if (me.activeTenant && me.roles.some((role) => READ_ROLES.includes(role))) {
     const access = await requireStudentsAccess();
+    const [data, fees] = await Promise.all([
+      getHomeData(access.session, locale),
+      getFeeTodo(access, locale),
+    ]);
     dashboard = (
       <HomeDashboard
         name={me.user.displayName}
         setup={progress && next ? <ResumeSetupCard progress={progress} next={next} /> : null}
-        data={await getHomeData(access.session, locale)}
+        data={data}
+        fees={fees}
         canWrite={access.canWrite}
         awaitingSetup={access.awaitingSetup}
         showEstablishment={access.establishments.length >= 2}

@@ -1,16 +1,23 @@
 package com.myschool.finance.internal.service;
 
+import com.myschool.academic.AcademicStructureApi;
 import com.myschool.finance.SchoolServiceApi;
 import com.myschool.finance.SchoolServiceRef;
 import com.myschool.finance.SchoolServiceType;
+import com.myschool.finance.internal.domain.FeeRepository;
 import com.myschool.finance.internal.domain.SchoolService;
 import com.myschool.finance.internal.domain.SchoolServiceRepository;
+import com.myschool.finance.internal.domain.Subscription;
+import com.myschool.finance.internal.domain.SubscriptionRepository;
 import com.myschool.platform.EstablishmentApi;
 import com.myschool.shared.persistence.DataIntegrity;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -39,6 +46,11 @@ public class SchoolServiceService implements SchoolServiceApi {
     static final List<String> REQUIRED_ON_PATCH = List.of("type", "nameFr", "active");
 
     private final SchoolServiceRepository repository;
+    private final FeeRepository feeRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final AcademicStructureApi academic;
+    private final FeePlanViews planViews;
+    private final EntityManager entityManager;
     private final EstablishmentApi establishmentApi;
 
     /** Create or merge-patch data ({@code present} = properties sent, used by the patch). */
@@ -126,12 +138,15 @@ public class SchoolServiceService implements SchoolServiceApi {
             service.setNameAr(trimToNull(patch.getNameAr()));
         }
         if (patch.getActive() != null) {
+            if (!patch.getActive() && service.getActive()) {
+                requireNoSubscriber(service);
+            }
             service.setActive(patch.getActive());
         }
         return saveAndFlush(service);
     }
 
-    /** {@code 409 service.inUse} once something (F-104 subscriptions) references the service. */
+    /** {@code 409 service.inUse} once it has a price or a subscription (F-104 AC-23). */
     @Transactional
     public void delete(UUID establishmentId, UUID schoolServiceId, Long version) {
         SchoolService service = find(establishmentId, schoolServiceId);
@@ -139,6 +154,8 @@ public class SchoolServiceService implements SchoolServiceApi {
             throw new ApiProblemException(HttpStatus.CONFLICT, ProblemCodes.RESOURCE_CONFLICT, "Stale version");
         }
         try {
+            // F-104 AC-23: a fee without any price goes with its service; a priced one keeps it (409)
+            feeRepository.deleteUnpricedOfService(schoolServiceId);
             repository.delete(service);
             repository.flush();
         } catch (DataIntegrityViolationException e) {
@@ -147,6 +164,29 @@ public class SchoolServiceService implements SchoolServiceApi {
     }
 
     // ---------------------------------------------------------------------------------- helpers
+
+    /** F-104 AC-23: {@code 409 service.hasSubscribers} with {@code studentCount}, current and future ones. */
+    private void requireNoSubscriber(SchoolService service) {
+        // waits for a subscription being added
+        entityManager.lock(service, LockModeType.PESSIMISTIC_WRITE);
+        long students =
+                subscriptionRepository
+                        .findRunning(service.getId(), planViews.today().withDayOfMonth(1))
+                        .stream()
+                        .filter(subscription -> !planViews.closed(academic.findYear(subscription.getAcademicYearId())
+                                .orElseThrow()))
+                        .map(Subscription::getStudentId)
+                        .distinct()
+                        .count();
+        if (students > 0) {
+            throw new ApiProblemException(
+                    HttpStatus.CONFLICT,
+                    ProblemCodes.SERVICE_HAS_SUBSCRIBERS,
+                    "Service with subscribers",
+                    List.of(),
+                    Map.of("studentCount", students));
+        }
+    }
 
     private void requireEstablishment(UUID establishmentId) {
         if (!establishmentApi.exists(establishmentId)) {

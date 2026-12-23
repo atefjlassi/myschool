@@ -83,6 +83,7 @@ export function FamilyDetailView({
   done,
   tab,
   history,
+  fees,
   actions,
 }: {
   tenantId: string;
@@ -91,6 +92,8 @@ export function FamilyDetailView({
   done?: string | null;
   tab: 'file' | 'history';
   history?: ReactNode;
+  /** "Frais" and the staff mark (F-104), rendered by the page. */
+  fees?: ReactNode;
   actions: FamilyDetailActions;
 }) {
   const t = useTranslations('students');
@@ -191,24 +194,34 @@ export function FamilyDetailView({
       {tab === 'history' ? (
         history
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
-          <GuardiansCard
-            family={family}
-            handlers={{
-              onAdd: () => open({ kind: 'guardian', guardian: null }),
-              onEdit: (guardian) => open({ kind: 'guardian', guardian }),
-              onMakePrimary: (guardian) => open({ kind: 'primary', guardian }),
-              onRemove: (guardian) => open({ kind: 'remove', guardian }),
-            }}
-          />
-          <div className="flex min-w-0 flex-col gap-5">
-            <ChildrenCard family={family} showEstablishment={showEstablishment} />
-            <AddressCard
-              address={family.addressText}
-              onEdit={can('EDIT_ADDRESS') ? () => open({ kind: 'address' }) : undefined}
+        <>
+          {fees && (
+            <div
+              className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]"
+              data-testid="family-money"
+            >
+              {fees}
+            </div>
+          )}
+          <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+            <GuardiansCard
+              family={family}
+              handlers={{
+                onAdd: () => open({ kind: 'guardian', guardian: null }),
+                onEdit: (guardian) => open({ kind: 'guardian', guardian }),
+                onMakePrimary: (guardian) => open({ kind: 'primary', guardian }),
+                onRemove: (guardian) => open({ kind: 'remove', guardian }),
+              }}
             />
+            <div className="flex min-w-0 flex-col gap-5">
+              <ChildrenCard family={family} showEstablishment={showEstablishment} />
+              <AddressCard
+                address={family.addressText}
+                onEdit={can('EDIT_ADDRESS') ? () => open({ kind: 'address' }) : undefined}
+              />
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {dialog?.kind === 'guardian' && (

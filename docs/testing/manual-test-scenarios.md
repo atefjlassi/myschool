@@ -642,9 +642,132 @@ You need an `.xlsx` in Arabic with the columns `الاسم و اللقب`, `ال
 
 **Result:** ☐ pass ☐ fail —
 
+## F-104 — Services and fee plans
+
+Start with a school year that has levels and a few enrolled students, and no prices.
+
+### MT-F104-01 — First prices and activation
+**Covers:** AC-1…AC-7, AC-13 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Tarifs → "Commencer avec mes niveaux et services" | "Brouillon"; one line per fee: registration, tuition, each service |
+| 2 | Frais d'inscription → Modifier: 150 in "Même prix pour tous les niveaux", "Copier partout", save | 150,000 for every level |
+| 3 | "Vérifier et activer" | "Il manque un prix" names each level with students; the button is grey |
+| 4 | Go back, tuition: 280 everywhere, then empty one level that has no student | That level says "Manquant"; activation is possible |
+| 5 | Remise fratrie → Modifier: 10 for the 2nd child, save | The card says 10 %, "Sur : Scolarité" |
+| 6 | "Vérifier et activer" | Students, total, discounts, amount to pay; students enrolled after the first month are listed, with three choices |
+| 7 | "Activer la grille" | "La grille est active" with the number of students; Tarifs says "Active" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F104-02 — Change a price during the year
+**Covers:** AC-10, AC-11 · **As:** `owner.a@`, active plan
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Scolarité → Modifier, type a new price for one level | Rhythm and months are grey; the number of students and the difference appear; "Confirmer" waits for them |
+| 2 | Choose another month | The difference changes |
+| 3 | Confirm | New price, and "avant {month}" with the old one |
+| 4 | Change something, then press Escape | "Quitter sans enregistrer ?" |
+| 5 | Scolarité → Modifier → "Arrêter ce frais", choose the last month | The effect is shown before; the line then says "Arrêté à partir de…" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F104-03 — Arabic and phone
+**Covers:** AC-45 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Tarifs in Arabic | Right to left; `280,000 د.ت` reads left to right |
+| 2 | On a phone (375 px): scroll the price table sideways | Only the table moves; the fee name stays visible |
+| 3 | On a phone, in Arabic: a student's "Frais", Services, "À vérifier" | Nothing goes out of the screen; every button is easy to touch |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F104-04 — Fees of a student, subscription
+**Covers:** AC-16…AC-21 · **As:** `owner.a@`, active plan
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Élèves → a student → tab "Frais" | Total of the year, amount of next month, one line per month; the current month is open, past months are together. No word about unpaid or late amounts |
+| 2 | Abonnements → "Ajouter": canteen, from next month | What it adds in DT is shown before the button; then the canteen is in the months |
+| 3 | "Arrêter", choose the last month | The amount taken away is shown; later months lose the canteen |
+| 4 | "Arrêter" → "Saisi par erreur : tout supprimer" | Asks again, then the subscription is gone |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F104-05 — Individual discount, correction, first month
+**Covers:** AC-14, AC-28, AC-29, AC-40 · **As:** `owner.a@`, a family with two children
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Remise individuelle": save without value, then without reason | A message next to the field; the cursor goes there |
+| 2 | 25 %, reason, tick the brother | The effect of each child is shown; both have the discount |
+| 3 | Remise → "Arrêter" from a month | The automatic discount comes back from this month |
+| 4 | A month → "Corriger": new amount and reason | New amount; the first amount, the reason and who stay visible |
+| 5 | "Premier mois facturé" → Modifier: a later month | The months before are cancelled; the registration fee stays |
+| 6 | Tab "Historique" | Each action is there in words, without any amount or reason |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F104-06 — Family, staff mark, "À vérifier"
+**Covers:** AC-16, AC-27, AC-30 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Familles → a family | One amount per child and the total |
+| 2 | "Marquer la famille", from next month | The staff discount of the plan is shown; the total changes after saving when it is the better discount |
+| 3 | "Retirer" | Nothing changes in the amounts; the home page shows "Frais à vérifier" |
+| 4 | "Voir" → "Garder la remise", then "Annuler" | The student leaves the list, then comes back |
+| 5 | "Arrêter la remise" from a month | The effect is shown; the student leaves the list |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F104-07 — Service: several students
+**Covers:** AC-22, AC-23 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Services → Cantine → "Ajouter des élèves" | Enrolled students, without those already subscribed |
+| 2 | Choose a class, "Tout cocher", search another student, tick, save | Everybody is added at once; the number of this month is right |
+| 3 | Search, then filter by class | The list follows |
+| 4 | Paramètres → Services → Cantine → "Désactiver" | Refused: stop the subscriptions first |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F104-09 — Prices and discounts planned for later
+**Covers:** AC-10, AC-11 · **As:** `owner.a@`, active plan
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Scolarité: a new price for level A from March, confirm | The new price, and "avant mars" with the old one |
+| 2 | Scolarité → Modifier: another price for level B from January | Under level A: "Prévu en mars"; only the students of B are counted; after saving, A still changes in March |
+| 3 | Remises → Modifier: 15 % for the 2nd child from March, confirm | The card shows today's discount, then "À partir de mars" |
+| 4 | Register a second child of a family today | Today's discount until February, 15 % from March |
+| 5 | Ajouter un frais: "Assurance", once, no date, 40, from next month | Every student of the level is counted, and has it in "Frais" |
+| 6 | Two browsers: open the same fee, save in the first, then in the second | A message in the second; the effect is calculated again before "Confirmer" works |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F104-08 — Effect in the existing windows
+**Covers:** AC-31…AC-39 · **As:** `owner.a@`, active plan, two levels with different prices
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Changer de classe", same level | "Même niveau : les frais ne changent pas." |
+| 2 | Another level | Old and new amount, total of the year; "Nouveau prix à partir de" can be changed; fees paid once can be ticked |
+| 3 | "Archiver", today | What stays due and what is cancelled; after it, the tab "Frais" shows only what is due |
+| 4 | A student with a subscription: "Annuler l'inscription en classe" | Refused in the window, with what to do |
+| 5 | The archived student: "Restaurer" | The window and the message remind of the subscriptions |
+| 6 | "Nouvelle inscription": choose a level | The prices of this level; the registration is possible even without a price |
+
+**Result:** ☐ pass ☐ fail —
+
 ---
 
 ## Not testable by hand yet
+- **F-104 with several establishments or as DIRECTOR, SECRETARY, ACCOUNTANT (AC-35, AC-41, AC-42, and "Donner la remise" for a mark set by another school):** the local seed has one establishment and no such account until F-107; covered by the stub e2e `student-fees.spec.ts` and the backend tests.
 - **Move to another establishment with a new class (F-103 AC-12), two people taking the last place together (AC-6):** one establishment in the local seed; covered by `EnrollmentLifecycleIT` and `EnrollmentIT`.
 - **Director, secretary and accountant scoped to one establishment (F-102 AC-17, AC-28, AC-30):** the local seed has one establishment and no scoped staff account until F-107; covered by the stub e2e `students-scope.spec.ts` and the backend `RecordScopeSecurityIT`.
 - **Phone lookup rate limit (F-102, 60 per minute):** covered by `FamilyLookupIT` and the BFF route test.

@@ -5,7 +5,7 @@
  */
 @ApplicationModule(
         displayName = "Finance",
-        allowedDependencies = {"platform", "shared"})
+        allowedDependencies = {"academic", "identity", "platform", "shared", "student"})
 package com.myschool.finance;
 
 import org.springframework.modulith.ApplicationModule;

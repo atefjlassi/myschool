@@ -208,6 +208,24 @@ classDiagram
     Enrollment "1" *-- "1..*" EnrollmentPlacement : no gap, no overlap
     EnrollmentPlacement "0..*" --> "1" OfferedLevel
     EnrollmentPlacement "0..*" --> "0..1" SchoolClass : null = without a class
+    AcademicYear "1" *-- "0..1" FeePlan : prices of the year (F-104)
+    FeePlan "1" *-- "0..*" Fee
+    FeePlan "1" *-- "0..*" DiscountRule : sibling, staff, by month
+    Fee "0..*" --> "0..1" SchoolService : kind SERVICE only
+    Fee "1" *-- "1..*" FeePeriod : month, term or once
+    Fee "1" *-- "0..*" FeePrice
+    FeePrice "0..*" --> "1" OfferedLevel : from a month
+    Student "1" *-- "0..*" StudentFeeFile : one per school year (F-104)
+    StudentFeeFile "0..*" --> "1" FeePlan
+    Student "1" *-- "0..*" Installment : fee x period, never twice
+    Installment "0..*" --> "1" Fee
+    Installment "1" *-- "0..*" InstallmentCorrection : amount typed by hand
+    Student "1" *-- "0..*" Subscription : from a month to a month
+    Subscription "0..*" --> "1" SchoolService
+    StudentFeeFile "1" *-- "0..*" StudentDiscount : sibling, staff, individual
+    Family "1" *-- "0..*" StaffFamily : staff mark
+    Student "1" *-- "0..*" FeeReview : to verify
+    Installment "0..*" --> "1" OfferedLevel : the level that was priced
 ```
 
 **Enumerations**
@@ -221,6 +239,11 @@ classDiagram
 | `Cycle` | `PRESCHOOL`, `PRIMARY`, `PREPARATORY`, `SECONDARY` |
 | `SetupStep` | organization-level: `ORGANIZATION`, `ESTABLISHMENTS`, `DONE`; per establishment: `ACADEMIC_YEAR`, `LEVELS`, `CLASSES`, `SERVICES` |
 | `SchoolServiceType` | `CANTEEN`, `TRANSPORT`, `DAYCARE`, `STUDY`, `CLUB`, `OTHER` |
+| `FeePlanStatus` | `DRAFT`, `ACTIVE` |
+| `FeeKind` | `TUITION`, `REGISTRATION`, `SERVICE`, `OTHER` |
+| `FeeRhythm` | `ONCE`, `TERM`, `MONTH` |
+| `FeeReview.Type` | `SIBLING_LEFT`, `FAMILY_CHANGED`, `STAFF_MARK_ADDED`, `STAFF_MARK_REMOVED`, `DUE_AFTER_DEPARTURE`, `DUE_AFTER_SUBSCRIPTION_END`, `DUE_AFTER_LEVEL_CHANGE` |
+| `FeeReview.Status` | `OPEN`, `KEPT`, `ENDED` |
 | `StudentStatus` | `ACTIVE`, `ARCHIVED` |
 | `GuardianRelationship` | `FATHER`, `MOTHER`, `LEGAL_GUARDIAN`, `GRANDPARENT`, `OTHER` |
 | `Gender` | `MALE`, `FEMALE` |
@@ -232,4 +255,5 @@ classDiagram
 - Class names are unique per academic year (case-insensitive); establishment names per organization; offered level per (year, catalog level, section).
 - Offered levels are **copies** of catalog entries (labels can be edited per school); the catalog itself is versioned (`catalog_release`) and never written by the app. Its national school calendars (`catalog_school_year`, one per school year) only pre-fill a new academic year; nothing references them.
 - An offered level or class that is referenced cannot be deleted: deactivate it instead (F-101 AC-8).
+- Fees (F-104, ADR-0017): an installment copies its price, discount and due date; a change rewrites only the periods it names, never a paid one. It keeps the establishment where it was charged when the student moves.
 - Students and families (F-102): a guardian phone is unique per organization; a family has 1–4 guardians with exactly one primary, who has a phone (deferred trigger); a matricule is unique per organization and never reissued (`used_matricule`); archive is the normal end of a file, delete only when nothing references the record. Students are establishment-scoped, families organization-wide (visible through their children, ADR-0014 §1b).

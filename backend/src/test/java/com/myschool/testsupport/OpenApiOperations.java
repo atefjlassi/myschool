@@ -50,7 +50,8 @@ public final class OpenApiOperations {
         List<Operation> operations = new ArrayList<>();
         Map<String, Object> paths = (Map<String, Object>) spec.get("paths");
         paths.forEach((path, item) -> ((Map<String, Object>) item).forEach((key, value) -> {
-            if (METHODS.contains(key)) {
+            // x-planned: designed, not served yet
+            if (METHODS.contains(key) && !Boolean.TRUE.equals(((Map<String, Object>) value).get("x-planned"))) {
                 Map<String, Object> operation = (Map<String, Object>) value;
                 Object roles = operation.get("x-roles");
                 operations.add(new Operation(
@@ -108,6 +109,11 @@ public final class OpenApiOperations {
                 .replace("{familyId}", "00000000-0000-7000-8000-000000000993")
                 .replace("{guardianId}", "00000000-0000-7000-8000-000000000992")
                 .replace("{studentImportId}", "00000000-0000-7000-8000-000000000990")
+                .replace("{feeId}", "00000000-0000-7000-8000-000000000989")
+                .replace("{subscriptionId}", "00000000-0000-7000-8000-000000000988")
+                .replace("{installmentId}", "00000000-0000-7000-8000-000000000987")
+                .replace("{studentDiscountId}", "00000000-0000-7000-8000-000000000986")
+                .replace("{feeReviewId}", "00000000-0000-7000-8000-000000000985")
                 .replace("{enrollmentId}", "00000000-0000-7000-8000-000000000991")
                 .replace("{token}", "a".repeat(43));
     }

@@ -4,6 +4,7 @@ import com.myschool.academic.AcademicStructureApi;
 import com.myschool.academic.AcademicYearRef;
 import com.myschool.academic.ClassRef;
 import com.myschool.academic.OfferedLevelRef;
+import com.myschool.academic.TermRef;
 import com.myschool.academic.internal.domain.AcademicYear;
 import com.myschool.academic.internal.domain.AcademicYearRepository;
 import com.myschool.academic.internal.domain.OfferedLevel;
@@ -63,6 +64,14 @@ class AcademicStructureService implements AcademicStructureApi {
     @Override
     public Optional<AcademicYearRef> findYear(UUID academicYearId) {
         return academicYearRepository.findById(academicYearId).map(AcademicStructureService::ref);
+    }
+
+    @Override
+    public List<TermRef> terms(UUID academicYearId) {
+        return academicYearRepository.findById(academicYearId).stream()
+                .flatMap(year -> year.getTerms().stream())
+                .map(term -> new TermRef(term.getOrdinal(), term.getStartDate(), term.getEndDate()))
+                .toList();
     }
 
     @Override

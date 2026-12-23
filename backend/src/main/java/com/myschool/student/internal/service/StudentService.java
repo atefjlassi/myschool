@@ -64,8 +64,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class StudentService {
 
-    /** Tables of the family aggregate: their foreign keys are not "references" (design 6.9). */
-    static final Set<String> AGGREGATE_TABLES = Set.of("guardian", "student");
+    /**
+     * Tables of the family aggregate: their foreign keys are not "references" (design 6.9). The staff mark (F-104)
+     * means nothing without its family and is deleted with it.
+     */
+    static final Set<String> AGGREGATE_TABLES = Set.of("guardian", "student", "staff_family");
 
     static final String NAME_LAST_FR = "lastNameFr";
     static final String NAME_FIRST_FR = "firstNameFr";
@@ -215,8 +218,10 @@ public class StudentService {
             if (target.getId().equals(student.getFamilyId())) {
                 throw new FieldValidationException("targetFamilyId", ProblemCodes.VALIDATION_INVALID);
             }
+            UUID previous = student.getFamilyId();
             student.setFamilyId(target.getId());
             studentRepository.saveAndFlush(student);
+            enrollments.onFamilyChange(student, previous);
             auditLog.record(entry(STUDENT_MOVED_FAMILY, studentId));
             return views.studentDetail(student);
         });
@@ -252,7 +257,7 @@ public class StudentService {
                 throw DataIntegrity.inUseOr(e, ProblemCodes.STUDENT_IN_USE);
             }
             auditLog.record(entry(STUDENT_ESTABLISHMENT_CHANGED, studentId));
-            enrollments.enrollNow(student, place);
+            enrollments.enrollNow(List.of(student), place, Boolean.TRUE.equals(request.getChargeRegistrationFee()));
             return views.studentDetail(student);
         });
     }

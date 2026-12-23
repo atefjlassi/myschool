@@ -1033,6 +1033,7 @@ async function studentOperation(req, res, who, url, id, action) {
       });
     if (place === null && body.enrollment) return true;
     endEnrollments(who, s, tunisDate(-1), 'ESTABLISHMENT_CHANGED');
+    state.lastMove = body;
     s.establishmentId = est.id;
     if (place) enrollNow(who, s, place);
     touch(s);

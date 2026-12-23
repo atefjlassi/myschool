@@ -28,6 +28,9 @@ public interface AcademicStructureApi {
 
     Optional<AcademicYearRef> findYear(UUID academicYearId);
 
+    /** Terms of a year, in order; empty if the year does not exist (F-104). */
+    List<TermRef> terms(UUID academicYearId);
+
     /** Years of an establishment, most recent first. */
     List<AcademicYearRef> years(UUID establishmentId);
 

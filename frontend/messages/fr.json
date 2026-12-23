@@ -33,10 +33,12 @@
     "students": "Élèves",
     "families": "Familles",
     "classes": "Classes",
+    "feePlan": "Tarifs",
     "settings": "Paramètres",
     "settingsOrganization": "Organisation",
     "settingsEstablishments": "Établissements",
-    "settingsMatricules": "Matricules"
+    "settingsMatricules": "Matricules",
+    "services": "Services"
   },
   "roles": {
     "OWNER": "Promoteur",
@@ -86,7 +88,15 @@
     "withoutClass": "Élèves sans classe",
     "withoutClassLink": "Les placer",
     "withoutClassSee": "Voir les classes",
-    "colClass": "Classe"
+    "colClass": "Classe",
+    "fees": {
+      "activateTitle": "Tarifs {year} : à activer",
+      "activateBody": "{n, plural, =0 {Aucun élève n’est inscrit pour le moment.} one {# élève n’a pas encore d’échéances.} other {# élèves n’ont pas encore d’échéances.}}",
+      "open": "Ouvrir les tarifs",
+      "reviewTitle": "Frais à vérifier",
+      "reviewBody": "Remises et montants qui attendent votre décision.",
+      "see": "Voir"
+    }
   },
   "errors": {
     "forbidden": {
@@ -179,7 +189,9 @@
       "service": {
         "notFound": "Service introuvable.",
         "duplicateName": "Un service porte déjà ce nom.",
-        "inUse": "Ce service est utilisé : désactivez-le au lieu de le supprimer."
+        "inUse": "Ce service est utilisé : désactivez-le au lieu de le supprimer.",
+        "hasSubscribers": "Des élèves sont abonnés à ce service : arrêtez d’abord leurs abonnements.",
+        "notPriced": "Ce service n’a pas de prix pour ce niveau. Ajoutez le prix dans les tarifs."
       },
       "setup": {
         "stepIncomplete": "Cette étape n'est pas encore complète : ajoutez les éléments demandés.",
@@ -199,7 +211,8 @@
       "family": {
         "notFound": "Famille introuvable.",
         "guardianLimit": "Cette famille a déjà 4 tuteurs, le maximum. Retirez-en un pour en ajouter un autre.",
-        "inUse": "Cette famille est liée à d'autres données (paiements…) : elle ne peut pas être supprimée."
+        "inUse": "Cette famille est liée à d'autres données (paiements…) : elle ne peut pas être supprimée.",
+        "alreadyStaff": "Cette famille est déjà marquée « Enfant du personnel »."
       },
       "guardian": {
         "notFound": "Tuteur introuvable.",
@@ -220,6 +233,36 @@
         "changedSince": "Cet import ne peut plus être annulé : un élève, une famille ou un tuteur a été modifié, placé dans une classe ou utilisé depuis.",
         "alreadyUndone": "Cet import est déjà annulé.",
         "notFound": "Import introuvable."
+      },
+      "feePlan": {
+        "notFound": "Cette grille de tarifs n’existe pas.",
+        "alreadyExists": "Cette année a déjà une grille de tarifs. Rechargez la page.",
+        "active": "La grille est active : cette partie ne change plus.",
+        "notActive": "Les tarifs ne sont pas encore actifs.",
+        "incomplete": "Il manque un prix. Complétez la grille, puis réessayez."
+      },
+      "fee": {
+        "notFound": "Ce frais n’existe plus.",
+        "duplicateService": "Ce service est déjà dans la grille.",
+        "inUse": "Des élèves ont déjà ce frais : arrêtez-le au lieu de le supprimer."
+      },
+      "installment": {
+        "alreadyDue": "Des échéances sont déjà dues. Demandez au directeur ou au promoteur.",
+        "notFound": "Cette échéance n’existe plus.",
+        "cancelled": "Cette échéance est annulée.",
+        "paid": "Cette échéance est déjà payée : son montant ne change plus."
+      },
+      "subscription": {
+        "notFound": "Cet abonnement n’existe plus.",
+        "overlap": "Déjà abonné à ce service pendant ces mois."
+      },
+      "studentDiscount": {
+        "notFound": "Cette remise n’existe plus.",
+        "overlap": "Une autre remise individuelle existe déjà pour ce frais pendant ces mois. Arrêtez-la d’abord."
+      },
+      "feeReview": {
+        "notFound": "Il n’y a plus rien à décider ici. Rechargez la page.",
+        "decided": "Quelqu’un a déjà décidé."
       }
     },
     "fields": {
@@ -305,6 +348,25 @@
         "noNameColumn": "La colonne des noms est introuvable.",
         "tooManyRows": "3 000 lignes au plus.",
         "tooLarge": "5 Mo au plus."
+      },
+      "fee": {
+        "monthInvalid": "Choisissez un mois de l’année scolaire.",
+        "periodInvalid": "Cette période n’est pas dans l’année scolaire.",
+        "priceMissing": "Un niveau qui a déjà un prix doit en garder un : mettez 0 pour gratuit.",
+        "serviceRequired": "Choisissez le service."
+      },
+      "discount": {
+        "rateOrAmount": "Un pourcentage ou un montant."
+      },
+      "subscription": {
+        "notEnrolled": "Cet élève n’est pas inscrit cette année.",
+        "overlap": "Déjà abonné pendant ces mois."
+      },
+      "service": {
+        "notPriced": "Pas de prix pour le niveau de cet élève."
+      },
+      "studentDiscount": {
+        "overlap": "Une remise individuelle existe déjà pendant ces mois."
       }
     }
   },
@@ -624,7 +686,7 @@
       },
       "addOther": "Ajouter un autre service",
       "addOne": "Ajouter un service",
-      "pricesLater": "Les tarifs viendront plus tard.",
+      "pricesLater": "Les prix se règlent dans « Tarifs ».",
       "offeredTitle": "Services proposés",
       "service": "Service",
       "inArabic": "En arabe",
@@ -652,7 +714,9 @@
       "importStudentsHelp": "Depuis un fichier Excel",
       "registerStudent": "Inscrire un élève",
       "registerStudentHelp": "Un par un, avec sa famille",
-      "inviteStaffHelp": "Directeurs, secrétaires…"
+      "inviteStaffHelp": "Directeurs, secrétaires…",
+      "feePlan": "Fixer les tarifs",
+      "feePlanHelp": "Scolarité, inscription, services"
     },
     "progress": {
       "label": "Configuration",
@@ -942,13 +1006,15 @@
       "archivedHelp": "Sa fiche reste consultable et garde son matricule. Il n'est plus compté parmi les élèves actifs.",
       "saved": "Modifications enregistrées.",
       "archived": "Élève archivé.",
-      "restored": "Élève restauré : il est de nouveau actif.",
+      "restored": "Élève restauré : il est de nouveau actif. Pensez à ses abonnements (cantine, transport…), dans l’onglet Frais.",
       "moved": "Élève déplacé vers la {family}.",
       "estChanged": "Établissement modifié.",
       "registered": "Inscription enregistrée. Matricule attribué : {mat}.",
       "enrolled": "Élève inscrit en classe.",
       "classChanged": "Classe modifiée.",
-      "enrollmentCancelled": "Inscription en classe annulée."
+      "enrollmentCancelled": "Inscription en classe annulée.",
+      "tabFees": "Frais",
+      "tabs": "Pages de la fiche"
     },
     "action": {
       "archive": "Archiver",
@@ -981,7 +1047,8 @@
     },
     "restore": {
       "title": "Restaurer {name} ?",
-      "body": "L'élève redevient actif et compte de nouveau dans votre abonnement."
+      "body": "L'élève redevient actif et compte de nouveau dans votre abonnement.",
+      "subscriptions": "Les abonnements (cantine, transport…) ne reprennent pas : ajoutez-les ensuite dans l’onglet Frais."
     },
     "delete": {
       "title": "Supprimer définitivement {name} ?",
@@ -1099,6 +1166,28 @@
       "studentImport": {
         "created": "A importé des élèves",
         "undone": "A annulé un import"
+      },
+      "subscription": {
+        "created": "A ajouté un abonnement",
+        "ended": "A arrêté un abonnement",
+        "cancelled": "A supprimé un abonnement"
+      },
+      "studentDiscount": {
+        "created": "A donné une remise",
+        "ended": "A arrêté une remise"
+      },
+      "installment": {
+        "corrected": "A corrigé une échéance"
+      },
+      "studentFees": {
+        "firstMonthChanged": "A changé le premier mois facturé"
+      },
+      "feeReview": {
+        "decided": "A décidé d’un frais à vérifier"
+      },
+      "staffFamily": {
+        "marked": "A marqué la famille « Enfant du personnel »",
+        "unmarked": "A retiré la marque « Enfant du personnel »"
       }
     },
     "mat": {
@@ -1399,6 +1488,452 @@
     "undo": {
       "title": "{n, plural, one {Annuler l’import de # élève ?} other {Annuler l’import de # élèves ?}}",
       "body": "Les élèves et les familles créés par cet import sont supprimés définitivement. Leurs matricules ne seront pas réutilisés."
+    }
+  },
+  "feePlan": {
+    "title": "Tarifs",
+    "status": {
+      "DRAFT": "Brouillon",
+      "ACTIVE": "Active",
+      "CLOSED": "Année terminée"
+    },
+    "noYear": "Aucune année scolaire pour cet établissement.",
+    "closedNote": "Cette année est terminée. Les tarifs ne changent plus.",
+    "draftNote": "Brouillon : aucun élève n’est facturé tant que la grille n’est pas activée.",
+    "addFee": "Ajouter un frais",
+    "review": "Vérifier et activer",
+    "edit": "Modifier",
+    "editNamed": "Modifier : {name}",
+    "saved": "Enregistré.",
+    "empty": {
+      "title": "Aucun tarif pour cette année",
+      "body": "Indiquez ce que l’école facture : scolarité, inscription, services.",
+      "readOnly": "Le promoteur ou le directeur doit d’abord les remplir.",
+      "start": "Commencer avec mes niveaux et services",
+      "copy": "Copier une autre grille"
+    },
+    "copy": {
+      "title": "Copier une autre grille",
+      "from": "Copier depuis",
+      "help": "Les prix sont copiés dans un brouillon. Vous pourrez tout modifier.",
+      "confirm": "Copier en brouillon",
+      "notCopied": "Pas trouvés ici, donc pas copiés : {names}."
+    },
+    "table": {
+      "title": "Prix par niveau, en dinars",
+      "legend": "« – » : ce frais ne concerne pas ce niveau",
+      "fee": "Frais",
+      "missing": "Manquant",
+      "free": "Gratuit",
+      "notConcerned": "Pas concerné",
+      "before": "avant {month} : {amount}",
+      "stopped": "Arrêté à partir de {month}",
+      "subscription": "sur abonnement",
+      "noLevel": "Ouvrez d’abord les niveaux de cette année dans Paramètres."
+    },
+    "rhythm": {
+      "MONTH": "Par mois",
+      "TERM": "Par trimestre",
+      "ONCE": "Une fois",
+      "months": "{n, plural, one {# mois} other {# mois}}"
+    },
+    "sibling": {
+      "title": "Remise fratrie",
+      "rank2": "2ème enfant",
+      "rank3": "3ème enfant",
+      "rank4": "4ème enfant et plus",
+      "help": "Le premier enfant inscrit paie le prix normal."
+    },
+    "staff": {
+      "title": "Remise personnel",
+      "label": "Enfant du personnel",
+      "help": "Pour les familles marquées « Enfant du personnel ». Avec la remise fratrie, seule la meilleure compte."
+    },
+    "discount": {
+      "none": "Aucune",
+      "on": "Sur : {fees}",
+      "onNothing": "Aucun frais choisi : la remise ne s’applique pas.",
+      "from": "À partir de {month}",
+      "planned": "À partir de {month} :"
+    },
+    "dates": {
+      "start": "Facturer à partir de",
+      "due": "À payer avant le",
+      "dueDay": "{day} de chaque mois",
+      "title": "Dates de facturation",
+      "active": "La grille est active : le premier mois ne change plus.",
+      "startHelp": "Les mois d’avant ne sont pas facturés ici. Ils seront saisis comme solde d’ouverture.",
+      "day": "À payer avant le (jour du mois, 1 à 28)",
+      "dayError": "Un nombre de 1 à 28."
+    },
+    "fee": {
+      "addTitle": "Ajouter un frais",
+      "type": "Type",
+      "types": {
+        "OTHER": "Autre frais",
+        "TUITION": "Scolarité",
+        "REGISTRATION": "Frais d'inscription",
+        "SERVICE": "Service : {name}"
+      },
+      "nameFr": "Nom en français",
+      "nameAr": "Nom en arabe",
+      "nameArMissing": "Sans nom arabe, le nom français est affiché.",
+      "rhythm": "Rythme",
+      "locked": "La grille est active : le rythme et les mois ne changent plus.",
+      "months": "Mois facturés",
+      "terms": "Trimestres facturés",
+      "term": "Trimestre {n}",
+      "termDue": "À payer avant le, trimestre {n}",
+      "noTerms": "Cette année n’a pas de trimestres.",
+      "onceDue": "À payer avant le",
+      "onceDueHelp": "Vide : à payer à l’inscription.",
+      "same": "Même prix pour tous les niveaux",
+      "copyAll": "Copier partout",
+      "prices": "Prix par niveau",
+      "pricesHelp": "En dinars. Vide : ce niveau n’est pas concerné. 0 : gratuit.",
+      "amountError": "Un montant, par exemple 280 ou 280,500.",
+      "keepPrice": "Ce niveau a déjà un prix : mettez 0 pour gratuit.",
+      "pickPeriod": "Choisissez au moins une période.",
+      "from": "Nouveau prix à partir de",
+      "fromNew": "Facturer à partir de",
+      "stop": "Arrêter ce frais",
+      "stopTitle": "Arrêter : {name}",
+      "stopFrom": "Ne plus facturer à partir de",
+      "stopHelp": "Les mois d’avant restent à payer. Un frais arrêté ne peut pas être repris.",
+      "delete": "Supprimer ce frais",
+      "deleteTitle": "Supprimer : {name} ?",
+      "deleteHelp": "Ce frais et ses prix seront supprimés.",
+      "planned": "Prévu en {month} : {amount}",
+      "plannedReplaced": "Le prix prévu en {month} ({amount}) sera remplacé."
+    },
+    "rules": {
+      "title": "Remises automatiques",
+      "help": "Vide : pas de remise.",
+      "unit": "Unité : {name}",
+      "rate": "%",
+      "amount": "DT",
+      "siblingFees": "Frais avec la remise fratrie",
+      "staffFees": "Frais avec la remise personnel",
+      "from": "Nouvelles remises à partir de",
+      "rateError": "Un nombre de 0 à 100.",
+      "replaces": "Les remises prévues à partir de {months} seront remplacées."
+    },
+    "effect": {
+      "title": "Effet du changement",
+      "loading": "Calcul en cours…",
+      "failed": "Le calcul n’a pas abouti.",
+      "retry": "Réessayer",
+      "students": "Élèves concernés",
+      "difference": "Différence sur l’année, remises comprises",
+      "earlier": "Mois avant cette date",
+      "unchanged": "Sans changement",
+      "corrected": "Montants corrigés à la main, gardés",
+      "paid": "Échéances déjà payées, gardées"
+    },
+    "actions": {
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "confirm": "Confirmer le changement",
+      "cancel": "Annuler",
+      "back": "Retour"
+    },
+    "leave": {
+      "ask": "Quitter sans enregistrer ?",
+      "stay": "Continuer",
+      "leave": "Quitter"
+    },
+    "activate": {
+      "back": "Tarifs",
+      "restricted": "Page réservée au promoteur et au directeur",
+      "complete": "Tous les prix sont remplis.",
+      "missingTitle": "Il manque un prix.",
+      "missingLevel": "{level} : {n, plural, =0 {Aucun élève} one {# élève} other {# élèves}}, pas de prix de scolarité.",
+      "missingService": "{service} : {n, plural, =0 {Aucun élève} one {# élève} other {# élèves}} sans prix pour leur niveau.",
+      "fix": "Ajouter le prix",
+      "students": "Élèves",
+      "total": "Total de l'année",
+      "discounts": "Remises",
+      "toPay": "À payer par les familles",
+      "skipped": "Les frais payés une seule fois ne sont pas comptés pour les élèves déjà inscrits : la facturation commence en cours d’année.",
+      "lateTitle": "Élèves inscrits après {month} ({n})",
+      "lateHelp": "La date peut être celle de la saisie. Depuis quand les facturer ?",
+      "lateStart": "Depuis {month}, comme les autres",
+      "lateMonth": "Depuis leur mois d’inscription",
+      "lateEach": "Choisir pour chaque élève",
+      "lateFrom": "Facturer {name} à partir de",
+      "enrolledOn": "Inscrit le {date}",
+      "confirm": "Activer la grille",
+      "pending": "Activation en cours… Ne fermez pas cette page.",
+      "final": "Après l’activation, un nouveau prix se fait à partir d’un mois choisi. La grille ne redevient pas un brouillon.",
+      "doneTitle": "La grille est active",
+      "done": "{n, plural, =0 {Aucun élève n’est inscrit pour le moment.} one {# élève a maintenant ses échéances.} other {# élèves ont maintenant leurs échéances.}}",
+      "seeStudents": "Voir les élèves",
+      "seePlan": "Retour aux tarifs"
+    }
+  },
+  "fees": {
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "edit": "Modifier",
+    "loadError": "Impossible de charger les frais. Réessayez.",
+    "range": "{from} → {to}",
+    "toEnd": "fin de l’année",
+    "fromMonth": "Du mois de",
+    "toMonth": "Au mois de",
+    "unit": "Unité",
+    "reason": "Motif",
+    "reasonHint": "Pas d’informations médicales ni privées.",
+    "reasonRequired": "Écrivez le motif.",
+    "amountError": "Écrivez un montant, par exemple 150,000.",
+    "rateError": "Écrivez un nombre de 0 à 100.",
+    "dinars": "DT",
+    "type": {
+      "SIBLING": "Remise fratrie",
+      "STAFF": "Remise personnel",
+      "INDIVIDUAL": "Remise individuelle"
+    },
+    "siblingRank": "Remise fratrie, enfant n° {n}",
+    "per": {
+      "MONTH": "par mois",
+      "TERM": "par trimestre",
+      "ONCE": "une fois"
+    },
+    "effect": {
+      "title": "Effet sur les frais",
+      "titleFor": "Effet sur les frais : {name}",
+      "loading": "Calcul en cours…",
+      "failed": "Le calcul n’a pas abouti.",
+      "retry": "Réessayer",
+      "total": "Total de l’année",
+      "difference": "Différence sur l’année",
+      "fromMonth": "À partir de {month}",
+      "earlier": "Mois avant",
+      "unchanged": "Sans changement",
+      "corrected": "Montants corrigés à la main, gardés",
+      "due": "Échéances déjà dues, gardées : la direction décidera",
+      "period": {
+        "MONTH": "{fee}, par mois",
+        "TERM": "{fee}, par trimestre",
+        "ONCE": "{fee}, une fois"
+      },
+      "staysDue": "Reste dû jusqu’au {date}",
+      "cancelled": "Annulé après cette date",
+      "subscriptions": "Abonnements arrêtés",
+      "wholePeriod": "Un mois ou un trimestre commencé est dû en entier.",
+      "laterYear": "Les frais de {year} sont supprimés avec l’inscription.",
+      "sameLevel": "Même niveau : les frais ne changent pas.",
+      "levelMissing": "Ce niveau n’a pas de prix de scolarité. Le changement est possible, l’élève sera marqué « Tarif manquant ».",
+      "newPriceFrom": "Nouveau prix à partir de",
+      "onceTitle": "Frais payés une seule fois",
+      "onceAdd": "Ajouter aussi : {name}, {amount}",
+      "onceChange": "Corriger aussi : {name}, {before} → {after}",
+      "onceRemove": "Retirer aussi : {name}, {amount}",
+      "newSchool": "Nouvel établissement",
+      "newTuition": "Scolarité, une période",
+      "newNext": "Facturée à partir de la période suivante. Les abonnements sont à refaire.",
+      "chargeRegistration": "Facturer aussi les frais d’inscription : {amount}",
+      "allRemoved": "Toutes les échéances de l’élève sont supprimées : {amount}",
+      "enrollmentInUse": "Impossible : cet élève a un abonnement, une remise individuelle ou un montant corrigé. Si l’élève quitte l’école, archivez-le.",
+      "enrollmentDue": "Des échéances sont déjà dues. Demandez au directeur ou au promoteur.",
+      "onePeriod": "Une période",
+      "nextPeriod": "La prochaine période (règle normale)",
+      "nextPeriodHelp": "Les mois ou trimestres qui commencent à la date choisie ou après.",
+      "planFailed": "Impossible de calculer l’effet sur les frais pour le moment."
+    },
+    "student": {
+      "year": "Année scolaire",
+      "notEnrolledTitle": "Pas de frais",
+      "notEnrolled": "Cet élève n’est pas inscrit en classe. Ses frais apparaîtront après l’inscription.",
+      "draftTitle": "Les tarifs ne sont pas encore actifs",
+      "draft": "Les échéances apparaîtront après l’activation de la grille.",
+      "openPlan": "Ouvrir les tarifs",
+      "missingTitle": "Tarif manquant.",
+      "missing": "La scolarité n’a pas de prix pour le niveau de cet élève. Ses échéances seront créées quand le prix sera ajouté.",
+      "addPrice": "Ajouter le prix",
+      "ended": "Les échéances après le départ sont annulées. Celles qui restent sont dues.",
+      "total": "Total de l’année",
+      "inMonth": "En {month}",
+      "lastDue": "Dernier mois dû",
+      "installments": "Échéances",
+      "openMonth": "Ouvrir un mois pour le détail",
+      "none": "Aucune échéance.",
+      "past": "Mois passés",
+      "upcoming": "À venir",
+      "dueBefore": "À payer avant le {date}",
+      "listPrice": "Prix normal",
+      "corrected": "Montant corrigé · avant {amount}",
+      "correctedWhy": "Motif : {reason}",
+      "correctedBy": "{name}, le {date}",
+      "correct": "Corriger",
+      "correctNamed": "Corriger : {fee}, {month}",
+      "firstMonth": "Premier mois facturé",
+      "subscriptions": "Abonnements",
+      "noSubscription": "Aucun abonnement.",
+      "add": "Ajouter",
+      "addNamed": "Ajouter un abonnement",
+      "end": "Arrêter",
+      "endNamed": "Arrêter : {name}",
+      "over": "Terminé",
+      "priceMissing": "Tarif manquant",
+      "discount": "Remise",
+      "noDiscount": "Aucune remise.",
+      "give": "Remise individuelle",
+      "on": "Sur : {fees}",
+      "automatic": "Appliquée automatiquement. Une seule remise compte par frais : la meilleure."
+    },
+    "sub": {
+      "title": "Ajouter un abonnement",
+      "service": "Service",
+      "noService": "Cet élève a déjà tous les services de l’école pour ces mois.",
+      "added": "Ajouté aux frais",
+      "draft": "Les tarifs ne sont pas encore actifs. L’abonnement sera facturé à l’activation.",
+      "confirm": "Ajouter",
+      "last": "Dernier mois facturé",
+      "removed": "Montant retiré",
+      "mistake": "Saisi par erreur : tout supprimer",
+      "mistakeTitle": "Supprimer l’abonnement : {name} ?",
+      "mistakeBody": "L’abonnement et toutes ses échéances sont supprimés, les mois passés aussi.",
+      "mistakeConfirm": "Supprimer"
+    },
+    "individual": {
+      "title": "Remise individuelle",
+      "help": "Elle remplace la remise automatique pendant ces mois.",
+      "fee": "Frais",
+      "value": "Remise",
+      "also": "Donner aussi à {name}",
+      "confirm": "Donner la remise"
+    },
+    "endDiscount": {
+      "title": "Arrêter la remise : {name}",
+      "from": "Arrêter à partir de",
+      "confirm": "Arrêter la remise"
+    },
+    "correct": {
+      "title": "Corriger une échéance",
+      "current": "{fee} · {month} · actuel {amount}",
+      "amount": "Nouveau montant, en dinars",
+      "keeps": "L’ancien montant reste visible.",
+      "confirm": "Corriger"
+    },
+    "first": {
+      "title": "Premier mois facturé",
+      "from": "Facturer {name} à partir de",
+      "help": "Les mois d’avant sont annulés. Les frais d’inscription restent."
+    },
+    "family": {
+      "title": "Frais",
+      "detail": "Détail",
+      "detailNamed": "Détail des frais : {name}",
+      "other": "Autre établissement",
+      "notEnrolled": "Pas inscrit cette année",
+      "draft": "Tarifs pas encore actifs",
+      "total": "Total de la famille",
+      "scopeTotal": "Total pour votre établissement",
+      "normal": "Prix normal",
+      "former": "Encore dû à {school}",
+      "formerNamed": "Détail : {name}, {school}"
+    },
+    "staff": {
+      "title": "Enfant du personnel",
+      "yes": "Oui, depuis {month}.",
+      "no": "Non. Un parent travaille à l’école ? La remise personnel s’applique.",
+      "noRead": "Non.",
+      "mark": "Marquer la famille",
+      "unmark": "Retirer",
+      "unmarkNamed": "Retirer « Enfant du personnel »",
+      "markBody": "Un parent de cette famille travaille à l’école.",
+      "from": "À partir de",
+      "rule": "Remise personnel dans la grille",
+      "better": "Une seule remise compte par frais : la meilleure. Les nouveaux montants s’affichent après l’enregistrement.",
+      "noRule": "La grille n’a pas de remise personnel : rien ne change pour le moment.",
+      "unmarkTitle": "Retirer « Enfant du personnel » ?",
+      "unmarkBody": "La remise ne s’arrête pas toute seule. Elle ira dans « À vérifier », où vous choisirez de la garder ou de l’arrêter.",
+      "unmarkConfirm": "Retirer la marque"
+    },
+    "service": {
+      "title": "Services",
+      "list": "Services de l’établissement",
+      "noYear": "Aucune année scolaire pour cet établissement.",
+      "noService": "Aucun service",
+      "noServiceHelp": "Le promoteur ou le directeur ajoute la cantine, le transport… dans Paramètres.",
+      "month": "{n, plural, =0 {Aucun élève ce mois} one {# élève ce mois} other {# élèves ce mois}}",
+      "priceRange": "De {low} à {high}",
+      "noPrice": "Pas encore de prix",
+      "addMany": "Ajouter des élèves",
+      "addManyTitle": "Ajouter des élèves : {name}",
+      "empty": "Aucun élève abonné",
+      "search": "Chercher un élève",
+      "class": "Classe",
+      "all": "Toutes",
+      "noClass": "Sans classe",
+      "noMatch": "Aucun élève trouvé.",
+      "student": "Élève",
+      "from": "De",
+      "to": "À",
+      "actions": "Actions",
+      "group": "Niveau ou classe",
+      "everyone": "Tous les élèves inscrits",
+      "noCandidate": "Aucun élève à ajouter pour ces mois.",
+      "more": "Il y a d’autres élèves. Cherchez un nom ou choisissez une classe.",
+      "tickAll": "Tout cocher",
+      "untickAll": "Tout décocher",
+      "max": "100 élèves au plus à la fois.",
+      "pick": "Choisissez au moins un élève.",
+      "confirm": "Ajouter ({n})",
+      "refused": "Personne n’a été ajouté. À corriger :",
+      "loading": "Chargement…",
+      "expired": "Session expirée, reconnectez-vous.",
+      "listError": "Impossible de charger la liste. Réessayez."
+    },
+    "review": {
+      "title": "À vérifier",
+      "intro": "Rien ne change tant que vous ne décidez pas.",
+      "restricted": "Page réservée au promoteur et au directeur",
+      "empty": "Rien à vérifier",
+      "why": {
+        "SIBLING_LEFT": "Un frère ou une sœur n’a plus de frais à l’école. La remise fratrie continue.",
+        "FAMILY_CHANGED": "L’élève a changé de famille. Sa remise est à revoir.",
+        "STAFF_MARK_ADDED": "La famille est marquée « Enfant du personnel » par un autre établissement. La remise n’est pas encore donnée ici.",
+        "STAFF_MARK_REMOVED": "La marque « Enfant du personnel » est retirée. La remise continue.",
+        "DUE_AFTER_DEPARTURE": "Départ le {date}. Ces échéances d’après sont encore dues.",
+        "DUE_AFTER_SUBSCRIPTION_END": "Abonnement arrêté le {date}. Ces échéances d’après sont encore dues.",
+        "DUE_AFTER_LEVEL_CHANGE": "Nouveau niveau depuis le {date}. Ces échéances gardent l’ancien prix."
+      },
+      "keepDiscount": "Garder la remise",
+      "endDiscount": "Arrêter la remise",
+      "keepDue": "Laisser dû",
+      "endDue": "Annuler ces échéances",
+      "keepPrice": "Garder l’ancien prix",
+      "endPrice": "Appliquer le nouveau prix",
+      "noStaff": "Ne pas donner",
+      "apply": "Donner la remise",
+      "named": "{action} : {name}",
+      "kept": "Rien ne change pour {name}.",
+      "decided": "C’est fait pour {name}.",
+      "undo": "Annuler",
+      "applyTitle": "Donner la remise personnel : {name}",
+      "applyFrom": "Donner à partir de",
+      "applyHelp": "La remise personnel de la grille s’applique. Une seule remise compte par frais : la meilleure.",
+      "endPriceBody": "Ces échéances prennent le prix du nouveau niveau.",
+      "dueList": "Échéances concernées",
+      "dueTotal": "Total",
+      "endDueConfirm": "Annuler les échéances"
+    },
+    "level": {
+      "title": "Prix de ce niveau",
+      "from": "{fee}, {rhythm}, à partir de {month}",
+      "once": "{fee}, une fois",
+      "draft": "Les tarifs ne sont pas encore actifs. L’inscription est possible.",
+      "missing": "Tarif manquant pour ce niveau. L’inscription est possible.",
+      "help": "Une remise fratrie s’ajoute si la famille a déjà un enfant à l’école. Cantine et transport : après l’enregistrement, dans l’onglet Frais."
+    },
+    "rangeStrong": "{from} → <b>{to}</b>",
+    "former": {
+      "title": "Frais de {name}",
+      "note": "Cet élève est maintenant dans un autre établissement. Voici ce qui reste dû ici."
     }
   }
 }

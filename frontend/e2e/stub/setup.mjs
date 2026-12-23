@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { state, tunisDate } from './data.mjs';
 import { classStudentCount, levelStudentCount } from './enrollments.mjs';
 import { catalog } from './setup-seed.mjs';
+import { hasSubscribers } from './student-fees.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PHONE = /^\+[1-9][0-9]{7,14}$/;
@@ -910,6 +911,9 @@ async function schoolServices(req, res, who, url, establishmentId, serviceId) {
     if (body.version !== s.version) return problem(res, 409, 'resource.conflict');
     if (has(body, 'nameFr') && duplicate(body.nameFr, s.id))
       return problem(res, 409, 'service.duplicateName');
+    // F-104 AC-23
+    if (body.active === false && s.active && hasSubscribers(s.id))
+      return problem(res, 409, 'service.hasSubscribers');
     for (const f of ['type', 'nameFr', 'nameAr']) if (has(body, f)) s[f] = body[f];
     if (has(body, 'active')) s.active = !!body.active;
     s.version++;
@@ -943,7 +947,21 @@ export async function handleSetup(req, res, url, auth) {
 
   const who = caller(auth);
   const org = state.organizations.get(who.tenantId);
-  // x-roles OWNER, DIRECTOR on every F-101 operation.
+  // F-104: the services of an establishment are read by its SECRETARY and ACCOUNTANT too.
+  const services = /^\/api\/v1\/establishments\/([^/]+)\/school-services$/.exec(path);
+  if (org && services && req.method === 'GET') {
+    const reads = auth.user.memberships.some(
+      (x) =>
+        x.tenantId === who.tenantId &&
+        ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'].includes(x.role) &&
+        (!x.establishmentId || x.establishmentId === services[1]),
+    );
+    if (reads) {
+      send(res, 200, { content: servicesOf(who.tenantId, services[1]).map(serviceView) });
+      return true;
+    }
+  }
+  // x-roles OWNER, DIRECTOR on every other F-101 operation.
   if (!org || !who.staff) return problem(res, 403, 'auth.forbidden');
   // F-004 AC-8: a suspended organization reads but never writes.
   if (org.status === 'SUSPENDED' && req.method !== 'GET')
