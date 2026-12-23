@@ -766,6 +766,7 @@
       "emptyMatricules": "Avant de commencer, vous pouvez choisir le format des matricules.",
       "emptyMatriculesLink": "Paramètres → Matricules",
       "emptyReadOnly": "Les élèves apparaîtront ici dès qu'ils seront inscrits par le secrétariat.",
+      "emptySetup": "Vous pourrez inscrire vos élèves dès que votre école sera configurée.",
       "noResultTitle": "Aucun élève trouvé",
       "noResultBody": "Aucun résultat pour « {q} ». Essayez le nom dans l'autre langue, le matricule ou 4 chiffres du téléphone.",
       "noResultFiltered": "Aucun élève ne correspond à ces filtres.",

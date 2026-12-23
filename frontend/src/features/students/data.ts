@@ -57,6 +57,8 @@ export type StudentsAccess = {
   /** Writer role and organization not suspended (registration, writes). */
   canWrite: boolean;
   suspended: boolean;
+  /** Writer role, but the school has no establishment yet: not a read-only account. */
+  awaitingSetup: boolean;
   /** Every establishment of the caller's staff grants (display: "2+ establishments" rule). */
   establishments: UserEstablishment[];
   /** Where the caller may register / write students (OWNER, DIRECTOR or SECRETARY there). */
@@ -84,6 +86,10 @@ export const requireStudentsAccess = cache(async (): Promise<StudentsAccess> => 
       roles.some((r) => WRITE_ROLES.includes(r)) &&
       establishmentsWithRole(me.establishments ?? [], WRITE_ROLES).length > 0,
     suspended,
+    awaitingSetup:
+      !suspended &&
+      roles.some((r) => WRITE_ROLES.includes(r)) &&
+      (me.establishments ?? []).length === 0,
     establishments: me.establishments ?? [],
     writableEstablishments: establishmentsWithRole(me.establishments ?? [], WRITE_ROLES),
     ownedEstablishments: establishmentsWithRole(me.establishments ?? [], ['OWNER']),

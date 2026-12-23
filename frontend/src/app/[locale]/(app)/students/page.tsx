@@ -61,6 +61,7 @@ export default async function StudentsPage({
       params={listParams}
       showEstablishment={showEstablishment}
       canWrite={access.canWrite}
+      awaitingSetup={access.awaitingSetup}
       isOwner={access.isOwner}
       done={sp.done === 'deleted' ? t('list.deleted') : null}
       focusKey={sp.done === 'deleted' ? 'deleted' : null}

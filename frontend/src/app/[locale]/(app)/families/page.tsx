@@ -35,6 +35,7 @@ export default async function FamiliesPage({
       data={data}
       params={listParams}
       canWrite={access.canWrite}
+      awaitingSetup={access.awaitingSetup}
       done={sp.done === 'deleted' ? t('families.deleted') : null}
       focusKey={sp.done === 'deleted' ? 'deleted' : null}
       filters={

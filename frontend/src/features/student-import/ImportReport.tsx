@@ -101,7 +101,8 @@ export function ImportHistory({
   if (items.length === 0) return null;
   return (
     <Card title={t('history.title')} testId="import-history">
-      <Table>
+      {/* Phones: the date wraps and cells are tighter, so that "Annuler l'import" is never cut off. */}
+      <Table className="max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
         <TableHeader>
           <TableRow>
             <TableHead>{t('history.date')}</TableHead>
@@ -116,7 +117,7 @@ export function ImportHistory({
         <TableBody>
           {items.map((item) => (
             <TableRow key={item.id} data-testid="import-history-row">
-              <TableCell className="whitespace-nowrap tabular-nums">
+              <TableCell className="tabular-nums sm:whitespace-nowrap">
                 <bdi dir="ltr">{formatDateTime(item.createdAt, 'fr')}</bdi>
               </TableCell>
               <TableCell className="hidden break-all sm:table-cell">

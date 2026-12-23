@@ -133,6 +133,27 @@ describe('StudentList (AC-19a…AC-19c)', () => {
     expect(screen.queryByTestId('search-archived')).not.toBeInTheDocument();
   });
 
+  it.each(['fr', 'ar'] as const)('school not set up yet: says so, not "read only" (%s)', (l) => {
+    const props = { params: { tab: 'ACTIVE' as const, page: 0 }, filters: null, isOwner: false };
+    const list = (awaitingSetup: boolean) => (
+      <StudentList
+        {...props}
+        state={{ kind: 'firstUse' }}
+        showEstablishment={false}
+        canWrite={false}
+        awaitingSetup={awaitingSetup}
+      />
+    );
+    const { unmount } = renderWithIntl(list(true), l);
+    expect(screen.getByTestId('students-empty')).toHaveTextContent(
+      l === 'fr' ? 'dès que votre école sera configurée' : 'حالما يكتمل إعداد مدرستك',
+    );
+    expect(screen.queryByTestId('badge-read-only')).not.toBeInTheDocument();
+    unmount();
+    renderWithIntl(list(false), l);
+    expect(screen.getByTestId('badge-read-only')).toBeInTheDocument();
+  });
+
   it('AR: the range keeps its order inside the Arabic sentence', () => {
     renderStudents(studentPage([student()]), {}, 'ar');
     const range = screen.getByTestId('pager-range');

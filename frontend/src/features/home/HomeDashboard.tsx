@@ -31,6 +31,7 @@ export function HomeDashboard({
   data,
   setup = null,
   canWrite,
+  awaitingSetup = false,
   showEstablishment,
   today = todayInTunis(),
 }: {
@@ -39,6 +40,8 @@ export function HomeDashboard({
   /** Card shown while the setup is unfinished. */
   setup?: ReactNode;
   canWrite: boolean;
+  /** No establishment yet: a secretary has no `setup` card, but is told the same. */
+  awaitingSetup?: boolean;
   showEstablishment: boolean;
   today?: string;
 }) {
@@ -98,7 +101,11 @@ export function HomeDashboard({
           <UsersIcon aria-hidden className="size-8 text-gray-400" />
           <h2 className="font-semibold text-gray-800 dark:text-white/90">{t('emptyTitle')}</h2>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {canWrite ? t('emptyBody') : setup ? t('emptySetup') : t('emptyReadOnly')}
+            {canWrite
+              ? t('emptyBody')
+              : setup || awaitingSetup
+                ? t('emptySetup')
+                : t('emptyReadOnly')}
           </p>
         </div>
       ) : (

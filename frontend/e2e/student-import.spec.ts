@@ -78,6 +78,16 @@ test('AC-5…AC-12: check, correct, save, report, undo', async ({ page }) => {
   ).toContainText('Téléphone manquant');
 
   await page.goto('/fr/students/import');
+  // On a phone too, "Annuler l'import" is not cut off: the table does not scroll sideways.
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByTestId('import-undo')).toBeVisible();
+  const hidden = await page
+    .getByTestId('import-history')
+    .locator('[data-slot=table-container]')
+    .evaluate((e) => e.scrollWidth - e.clientWidth);
+  expect(hidden).toBe(0);
+  await page.setViewportSize(desktop);
   await openDialog(page, 'import-undo', 'undo-dialog');
   await page.getByTestId('undo-dialog-confirm').click();
   await expect(page.getByTestId('import-undone')).toBeVisible();
