@@ -76,10 +76,10 @@ class RecordScopeSecurityIT {
         return OpenApiOperations.recordScoped().stream();
     }
 
-    // the contract marks the 16 record-scoped operations of F-102 (design 9.1) and the 4 of F-103
+    // the contract marks the 16 record-scoped operations of F-102 (design 9.1), the 4 of F-103 and the 4 of F-104
     @Test
     void contract_recordScopedOperations() {
-        assertThat(OpenApiOperations.recordScoped()).hasSize(20);
+        assertThat(OpenApiOperations.recordScoped()).hasSize(24);
         assertThat(OpenApiOperations.recordScoped())
                 .extracting(Operation::operationId)
                 .doesNotContain("addStudentToFamily");
@@ -134,7 +134,13 @@ class RecordScopeSecurityIT {
                 .filteredOn(operation -> operation.method().equals("get"))
                 .extracting(Operation::operationId)
                 .containsExactlyInAnyOrder(
-                        "getStudent", "listStudentHistory", "listEnrollments", "getFamily", "listFamilyHistory");
+                        "getStudent",
+                        "listStudentHistory",
+                        "listEnrollments",
+                        "getFamily",
+                        "listFamilyHistory",
+                        // F-104
+                        "getFamilyFees");
     }
 
     // AC-28: a family with children in E1 and E2 is visible; the E2 child is projected
@@ -180,6 +186,24 @@ class RecordScopeSecurityIT {
             case "setPrimaryGuardian" -> Map.of("version", 0, "guardianId", records.guardian());
             case "enrollStudent" -> Map.of("academicYearId", UUID.randomUUID(), "offeredLevelId", UUID.randomUUID());
             case "changePlacement" -> Map.of("version", 0, "offeredLevelId", UUID.randomUUID());
+            case "markStaffFamily" ->
+                Map.of("fromMonth", java.time.YearMonth.now().toString());
+            case "giveIndividualDiscounts" ->
+                Map.of(
+                        "children",
+                        java.util.List.of(Map.of(
+                                "studentId",
+                                records.student(),
+                                "academicYearId",
+                                UUID.randomUUID(),
+                                "feeId",
+                                UUID.randomUUID())),
+                        "value",
+                        Map.of("rate", "10"),
+                        "fromMonth",
+                        "2026-10",
+                        "reason",
+                        "Test");
             case "addGuardian" -> Map.of("lastNameFr", "Testeur", "firstNameFr", "Oncle", "relationship", "OTHER");
             default -> null;
         };

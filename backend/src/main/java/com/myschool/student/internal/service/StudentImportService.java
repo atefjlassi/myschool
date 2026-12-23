@@ -413,7 +413,7 @@ public class StudentImportService {
         sequencer.bindAll(students.stream().collect(Collectors.toMap(Student::getId, Student::getMatricule)));
         students.forEach(student -> events.add(entry(STUDENT_CREATED, TARGET_STUDENT, student.getId())));
         auditLog.recordAll(events);
-        students.forEach(student -> enrollments.enrollNow(student, place));
+        enrollments.enrollNow(students, place, null);
         return saved;
     }
 
@@ -506,7 +506,7 @@ public class StudentImportService {
             throw ApiProblemException.conflict(ProblemCodes.IMPORT_CHANGED_SINCE);
         }
         try {
-            enrollments.removeAll(placed);
+            removeEnrollments(placed);
             studentRepository.deleteAllInBatch(students);
             guardianRepository.deleteAllInBatch(guardians);
             familyRepository.deleteAllInBatch(families);
@@ -522,6 +522,17 @@ public class StudentImportService {
     }
 
     // ---------------------------------------------------------------------------------- helpers
+
+    /** Fees changed or paid since (F-104 AC-39): for the user, the import changed. */
+    private void removeEnrollments(List<Enrollment> placed) {
+        try {
+            enrollments.removeAll(placed);
+        } catch (ApiProblemException e) {
+            throw ProblemCodes.ENROLLMENT_IN_USE.equals(e.getCode())
+                    ? ApiProblemException.conflict(ProblemCodes.IMPORT_CHANGED_SINCE)
+                    : e;
+        }
+    }
 
     /** Students already saved who may be the same child as a row (AC-8). */
     private record Existing(Set<String> byFamily, Set<String> byFather) {

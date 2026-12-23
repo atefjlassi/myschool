@@ -25,7 +25,7 @@ class SchoolServiceController implements SchoolServicesApi {
     private final SchoolServiceService schoolServiceService;
 
     @Override
-    @PreAuthorize("@establishmentAccess.can(#establishmentId, 'OWNER', 'DIRECTOR')")
+    @PreAuthorize("@establishmentAccess.can(#establishmentId, 'OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')")
     public ResponseEntity<SchoolServiceList> listSchoolServices(UUID establishmentId) {
         return ResponseEntity.ok(new SchoolServiceList()
                 .content(schoolServiceService.list(establishmentId).stream()

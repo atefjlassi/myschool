@@ -225,7 +225,8 @@ class StudentApiTenantIsolationIT {
         String uri = switch (operation.operationId()) {
             case "listStudents" -> path + "?status=ALL&schoolClass=" + structureA.classId();
             case "listFamilies" -> path + "?q=" + phoneA.substring(1);
-            case "deleteStudent", "deleteFamily", "removeGuardian", "cancelEnrollment" -> path + "?version=0";
+            case "deleteStudent", "deleteFamily", "removeGuardian", "cancelEnrollment", "unmarkStaffFamily" ->
+                path + "?version=0";
             default -> path;
         };
         var request = mvc.method(HttpMethod.valueOf(operation.method().toUpperCase()))
@@ -250,6 +251,23 @@ class StudentApiTenantIsolationIT {
             case "enrollStudent" ->
                 Map.of("academicYearId", structureA.yearId(), "offeredLevelId", structureA.offeredLevelId());
             case "changePlacement" -> Map.of("version", 0, "offeredLevelId", structureA.offeredLevelId());
+            case "markStaffFamily" -> Map.of("fromMonth", "2026-10");
+            case "giveIndividualDiscounts" ->
+                Map.of(
+                        "children",
+                        List.of(Map.of(
+                                "studentId",
+                                studentA,
+                                "academicYearId",
+                                structureA.yearId(),
+                                "feeId",
+                                structureA.yearId())),
+                        "value",
+                        Map.of("rate", "10"),
+                        "fromMonth",
+                        "2026-10",
+                        "reason",
+                        "Test");
             case "addGuardian" -> Map.of("lastNameFr", "Testeur", "firstNameFr", "Oncle", "relationship", "OTHER");
             case "registerFamily" ->
                 Map.of(

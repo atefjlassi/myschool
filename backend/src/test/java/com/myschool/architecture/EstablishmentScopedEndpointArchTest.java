@@ -66,7 +66,7 @@ class EstablishmentScopedEndpointArchTest {
                 violations.add(method.getDeclaringClass().getSimpleName() + "." + method.getName() + ": " + problem);
             }
         }
-        assertThat(scoped).as("parameter names compiled with -parameters").hasSize(26);
+        assertThat(scoped).as("parameter names compiled with -parameters").hasSize(47);
         assertThat(violations).isEmpty();
     }
 

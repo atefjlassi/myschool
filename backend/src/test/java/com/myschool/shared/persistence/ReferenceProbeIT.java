@@ -32,7 +32,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @RequiredArgsConstructor
 class ReferenceProbeIT {
 
-    private static final List<String> AGGREGATE = List.of("guardian", "student");
+    private static final List<String> AGGREGATE = List.of("guardian", "staff_family", "student");
 
     private final TenantFixture fixture;
     private final ReferenceProbe probe;
@@ -75,11 +75,16 @@ class ReferenceProbeIT {
                 .containsExactlyInAnyOrder(
                         // F-103: the real one, found without any change to the probe
                         org.assertj.core.groups.Tuple.tuple("enrollment", "student_id"),
+                        // F-104: a student with fees cannot be deleted
+                        org.assertj.core.groups.Tuple.tuple("fee_review", "student_id"),
+                        org.assertj.core.groups.Tuple.tuple("installment", "student_id"),
+                        org.assertj.core.groups.Tuple.tuple("student_fee_file", "student_id"),
+                        org.assertj.core.groups.Tuple.tuple("subscription", "student_id"),
                         org.assertj.core.groups.Tuple.tuple("test_enrollment", "student_id"));
         assertThat(toFamily).isEmpty();
         assertThat(fixture.asTenant(ORG_A, OWNER_A, () -> probe.references("family", Set.of())))
                 .extracting(ReferenceProbe.Reference::table)
-                .containsExactlyInAnyOrder("guardian", "student");
+                .containsExactlyInAnyOrder("guardian", "staff_family", "student");
     }
 
     // AC-23: a referenced student is in use, an unreferenced one is not; another tenant never sees A's rows

@@ -26,6 +26,10 @@ import com.myschool.shared.web.ApiProblem;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
+import com.myschool.student.EnrollmentLifecycle;
+import com.myschool.student.EnrollmentLifecycle.Arrival;
+import com.myschool.student.EnrollmentLifecycle.Key;
+import com.myschool.student.EnrollmentLifecycle.LevelChange;
 import com.myschool.student.StudentStatus;
 import com.myschool.student.internal.domain.Enrollment;
 import com.myschool.student.internal.domain.EnrollmentEndReason;
@@ -37,7 +41,9 @@ import com.myschool.student.internal.domain.StudentRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +85,8 @@ public class EnrollmentService {
     private final AuditLog auditLog;
     private final Transactions transactions;
     private final TenantContext tenantContext;
+    /** What depends on enrollments in other modules (F-104 fees, ADR-0017). */
+    private final List<EnrollmentLifecycle> lifecycles;
 
     /** A level and an optional class, checked and locked. */
     record Target(
@@ -105,6 +113,7 @@ public class EnrollmentService {
             lockActive(student, year.establishmentId());
             checkCapacity(target.schoolClass(), 1, Boolean.TRUE.equals(request.getConfirmOverCapacity()));
             Enrollment enrollment = create(student, target, from);
+            arrived(enrollment, target, from);
             auditLog.record(entry(ENROLLMENT_CREATED, studentId));
             return views.enrollment(enrollment, student);
         });
@@ -121,6 +130,7 @@ public class EnrollmentService {
             requireOpen(year);
             Target target = resolve(year, request.getOfferedLevelId(), request.getSchoolClassId(), "");
             LocalDate from = fromDate(year, request.getFromDate());
+            requireMayChooseFees(enrollment, request);
             lockActive(student, enrollment.getEstablishmentId());
             entityManager.refresh(enrollment);
             StudentService.checkVersion(enrollment.getVersion(), request.getVersion());
@@ -132,8 +142,20 @@ public class EnrollmentService {
                 throw new FieldValidationException("schoolClassId", ProblemCodes.VALIDATION_INVALID);
             }
             checkCapacity(target.schoolClass(), 1, Boolean.TRUE.equals(request.getConfirmOverCapacity()));
+            UUID previousLevel = current.getOfferedLevelId();
+            boolean newLevel = !previousLevel.equals(target.level().id());
             place(enrollment, target, from);
             entityManager.lock(enrollment, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+            if (newLevel) {
+                LevelChange change = new LevelChange(
+                        key(enrollment),
+                        previousLevel,
+                        target.level().id(),
+                        from,
+                        feesFrom(year, request.getFeesFromMonth()),
+                        request.getOnceFeeIds() == null ? Set.of() : Set.copyOf(request.getOnceFeeIds()));
+                lifecycles.forEach(lifecycle -> lifecycle.levelChanged(change));
+            }
             auditLog.record(entry(ENROLLMENT_PLACEMENT_CHANGED, studentId));
             return views.enrollment(enrollment, student);
         });
@@ -151,7 +173,7 @@ public class EnrollmentService {
             }
             entityManager.refresh(enrollment);
             StudentService.checkVersion(enrollment.getVersion(), version);
-            remove(enrollment);
+            remove(enrollment, false);
             auditLog.record(entry(ENROLLMENT_CANCELLED, studentId));
             return null;
         });
@@ -190,6 +212,7 @@ public class EnrollmentService {
                     StudentRules.throwIfAny(errors);
                     checkCapacity(
                             target.schoolClass(), ids.size(), Boolean.TRUE.equals(request.getConfirmOverCapacity()));
+                    List<Arrival> arrivals = new ArrayList<>();
                     for (UUID id : ids) {
                         Enrollment enrollment = enrollments.get(id);
                         if (enrollment != null && enrollment.getEndedOn() == null) {
@@ -197,10 +220,11 @@ public class EnrollmentService {
                             entityManager.lock(enrollment, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
                             auditLog.record(entry(ENROLLMENT_PLACEMENT_CHANGED, id));
                         } else {
-                            create(students.get(id), target, from);
+                            arrivals.add(arrival(create(students.get(id), target, from), target, from));
                             auditLog.record(entry(ENROLLMENT_CREATED, id));
                         }
                     }
+                    notifyArrivals(arrivals);
                     return views.overviewClass(target.schoolClass());
                 }));
     }
@@ -234,10 +258,89 @@ public class EnrollmentService {
 
     /** Enrolls a student just created or moved, from today (or the first day of a year not started). */
     void enrollNow(Student student, @Nullable Target target) {
-        if (target != null) {
-            create(student, target, fromDate(target.year(), null));
+        enrollNow(List.of(student), target, null);
+    }
+
+    /**
+     * The same for several students at the same place (F-109).
+     *
+     * @param movedChargingRegistration null = a new student; otherwise moved from another establishment, with or
+     *     without the registration fee (F-104 AC-35)
+     */
+    void enrollNow(List<Student> students, @Nullable Target target, @Nullable Boolean movedChargingRegistration) {
+        if (target == null) {
+            return;
+        }
+        LocalDate from = fromDate(target.year(), null);
+        List<Arrival> arrivals = new ArrayList<>();
+        for (Student student : students) {
+            Enrollment enrollment = create(student, target, from);
+            arrivals.add(
+                    movedChargingRegistration == null
+                            ? arrival(enrollment, target, from)
+                            : new Arrival(
+                                    key(enrollment),
+                                    target.level().id(),
+                                    from,
+                                    rules.today().minusDays(1),
+                                    movedChargingRegistration));
             auditLog.record(entry(ENROLLMENT_CREATED, student.getId()));
         }
+        notifyArrivals(arrivals);
+    }
+
+    private void arrived(Enrollment enrollment, Target target, LocalDate from) {
+        notifyArrivals(List.of(arrival(enrollment, target, from)));
+    }
+
+    private void notifyArrivals(List<Arrival> arrivals) {
+        if (!arrivals.isEmpty()) {
+            lifecycles.forEach(lifecycle -> lifecycle.enrolled(arrivals));
+        }
+    }
+
+    /** A level chosen some time after a move is still the end of that move (F-104 AC-35). */
+    private Arrival arrival(Enrollment enrollment, Target target, LocalDate from) {
+        LocalDate leftOn = leftAnotherSchoolOn(enrollment.getStudentId(), target.year());
+        return new Arrival(key(enrollment), target.level().id(), from, leftOn, leftOn == null);
+    }
+
+    private @Nullable LocalDate leftAnotherSchoolOn(UUID studentId, AcademicYearRef year) {
+        return enrollmentRepository.findByStudentId(studentId).stream()
+                .filter(other -> other.getEndReason() == EnrollmentEndReason.ESTABLISHMENT_CHANGED
+                        && other.getEndedOn() != null
+                        && !other.getEstablishmentId().equals(year.establishmentId()))
+                .filter(other -> academic.findYear(other.getAcademicYearId())
+                        .filter(known -> !known.endDate().isBefore(year.startDate())
+                                && !known.startDate().isAfter(year.endDate()))
+                        .isPresent())
+                .map(Enrollment::getEndedOn)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
+    }
+
+    private static Key key(Enrollment enrollment) {
+        return new Key(enrollment.getStudentId(), enrollment.getEstablishmentId(), enrollment.getAcademicYearId());
+    }
+
+    /** F-104 AC-33, AC-34: an earlier month and fees charged once are for OWNER and DIRECTOR. */
+    private void requireMayChooseFees(Enrollment enrollment, PlacementChangeRequest request) {
+        boolean chooses = request.getFeesFromMonth() != null
+                || request.getOnceFeeIds() != null && !request.getOnceFeeIds().isEmpty();
+        if (chooses && !access.can(enrollment.getEstablishmentId(), StudentRoles.MANAGE)) {
+            throw StudentAccess.forbidden();
+        }
+    }
+
+    private static @Nullable LocalDate feesFrom(AcademicYearRef year, @Nullable String month) {
+        if (month == null) {
+            return null;
+        }
+        LocalDate first = YearMonth.parse(month).atDay(1);
+        if (first.isBefore(year.startDate().withDayOfMonth(1)) || first.isAfter(year.endDate())) {
+            throw new FieldValidationException("feesFromMonth", ProblemCodes.FEE_MONTH_INVALID);
+        }
+        return first;
     }
 
     /** Undo of an import (F-109 AC-12): the enrollments it made, checked unchanged by the caller. */
@@ -245,6 +348,7 @@ public class EnrollmentService {
         if (enrollments.isEmpty()) {
             return;
         }
+        beforeRemoved(enrollments, false);
         placementRepository.deleteAllInBatch(placementRepository.findByEnrollmentIdIn(
                 enrollments.stream().map(Enrollment::getId).toList()));
         enrollmentRepository.deleteAllInBatch(enrollments);
@@ -255,6 +359,11 @@ public class EnrollmentService {
     /** AC-10: the running year ends on the archive date, later years are cancelled. */
     void onArchive(Student student, LocalDate archivedOn) {
         endOpen(student, archivedOn, EnrollmentEndReason.ARCHIVED);
+    }
+
+    /** F-104 AC-36, after the student was saved in the new family. */
+    void onFamilyChange(Student student, UUID previousFamilyId) {
+        lifecycles.forEach(lifecycle -> lifecycle.familyChanged(student.getId(), previousFamilyId));
     }
 
     /** AC-12: past years stay in the establishment where they took place. */
@@ -298,7 +407,10 @@ public class EnrollmentService {
                             .filter(ClassRef::active)
                             .orElse(null);
             reopen(enrollment);
-            place(enrollment, new Target(year, level, schoolClass), max(today, enrollment.getEnrolledOn()));
+            Target target = new Target(year, level, schoolClass);
+            LocalDate from = max(today, enrollment.getEnrolledOn());
+            place(enrollment, target, from);
+            arrived(enrollment, target, from);
             auditLog.record(entry(ENROLLMENT_REOPENED, student.getId()));
         }
     }
@@ -312,7 +424,7 @@ public class EnrollmentService {
                 continue; // already ended, or a past year: a fact
             }
             if (year.startDate().isAfter(today)) {
-                remove(enrollment);
+                remove(enrollment, true);
                 auditLog.record(entry(ENROLLMENT_CANCELLED, student.getId()));
                 continue;
             }
@@ -327,6 +439,7 @@ public class EnrollmentService {
                 placementRepository.flush();
                 last = latestOrNull(enrollment);
                 if (last == null) {
+                    beforeRemoved(List.of(enrollment), true);
                     enrollmentRepository.delete(enrollment);
                     enrollmentRepository.flush();
                     auditLog.record(entry(ENROLLMENT_CANCELLED, student.getId()));
@@ -338,6 +451,8 @@ public class EnrollmentService {
             enrollment.setEndedOn(end);
             enrollment.setEndReason(reason);
             enrollmentRepository.saveAndFlush(enrollment);
+            LocalDate ended = end;
+            lifecycles.forEach(lifecycle -> lifecycle.ended(key(enrollment), ended));
             auditLog.record(entry(ENROLLMENT_ENDED, student.getId()));
         }
     }
@@ -435,7 +550,13 @@ public class EnrollmentService {
         enrollmentRepository.saveAndFlush(enrollment);
     }
 
-    private void remove(Enrollment enrollment) {
+    private void beforeRemoved(List<Enrollment> enrollments, boolean leaving) {
+        List<Key> keys = enrollments.stream().map(EnrollmentService::key).toList();
+        lifecycles.forEach(lifecycle -> lifecycle.beforeRemoved(keys, leaving));
+    }
+
+    private void remove(Enrollment enrollment, boolean leaving) {
+        beforeRemoved(List.of(enrollment), leaving);
         if (referenceProbe.isReferenced("enrollment", enrollment.getId(), AGGREGATE_TABLES)) {
             throw ApiProblemException.conflict(ProblemCodes.ENROLLMENT_IN_USE);
         }

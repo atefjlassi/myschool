@@ -194,6 +194,9 @@ class RlsCoverageIT {
             if (table.equals(USED_MATRICULE)) {
                 continue; // insert-only registry written with JdbcClient (F-102 design 3.4)
             }
+            if (table.equals("installment")) {
+                continue; // written in batches by InstallmentStore, which filters tenant_id itself (ADR-0017)
+            }
             assertThat(entitiesByTable).as("entity for " + table).containsKey(table);
             assertThat(TenantAwareEntity.class).as(table).isAssignableFrom(entitiesByTable.get(table));
         }

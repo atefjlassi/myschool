@@ -25,6 +25,14 @@ public class Transactions {
         return readWrite.execute(status -> action.get());
     }
 
+    /** Runs {@code action}, then undoes it: a preview made by the change itself (F-104 AC-10). */
+    public <T> T rolledBack(Supplier<T> action) {
+        return readWrite.execute(status -> {
+            status.setRollbackOnly();
+            return action.get();
+        });
+    }
+
     public <T> T readOnly(Supplier<T> action) {
         return readOnly.execute(status -> action.get());
     }

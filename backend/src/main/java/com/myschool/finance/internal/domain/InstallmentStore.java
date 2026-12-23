@@ -1,0 +1,203 @@
+package com.myschool.finance.internal.domain;
+
+import com.myschool.finance.internal.domain.Installment.CancelReason;
+import com.myschool.finance.internal.domain.Installment.DiscountType;
+import com.myschool.shared.tenant.TenantContext;
+import com.myschool.shared.web.ApiProblemException;
+import com.myschool.shared.web.ProblemCodes;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Reads and writes installments in batches. Plain SQL: Hibernate's tenant filter does not apply, so every
+ * statement filters {@code tenant_id} itself, besides RLS. Runs in the caller's transaction (required).
+ */
+@Repository
+@RequiredArgsConstructor
+@Transactional(propagation = Propagation.MANDATORY)
+public class InstallmentStore {
+
+    private static final int BATCH = 1_000;
+
+    private static final String INSERT = """
+            INSERT INTO installment (tenant_id, student_id, establishment_id, academic_year_id, fee_id,
+                                     offered_level_id, period_key, start_date, end_date, due_date, list_amount,
+                                     discount_type, discount_rate, discount_amount, amount, created_by, updated_by)
+            VALUES (:tenantId, :studentId, :establishmentId, :academicYearId, :feeId, :offeredLevelId, :periodKey,
+                    :startDate, :endDate, :dueDate, :listAmount, :discountType, :discountRate, :discountAmount,
+                    :amount, :userId, :userId)
+            ON CONFLICT ON CONSTRAINT uq_installment_period DO UPDATE
+               SET offered_level_id = excluded.offered_level_id, start_date = excluded.start_date,
+                   end_date = excluded.end_date, due_date = excluded.due_date, list_amount = excluded.list_amount,
+                   discount_type = excluded.discount_type, discount_rate = excluded.discount_rate,
+                   discount_amount = excluded.discount_amount, amount = excluded.amount, corrected = false,
+                   status = 'ACTIVE', cancel_reason = NULL, updated_at = now(), updated_by = excluded.updated_by,
+                   version = installment.version + 1
+             WHERE installment.status = 'CANCELLED'
+            """;
+
+    private static final String UPDATE = """
+            UPDATE installment
+               SET offered_level_id = :offeredLevelId, list_amount = :listAmount, discount_type = :discountType,
+                   discount_rate = :discountRate, discount_amount = :discountAmount, amount = :amount,
+                   corrected = :corrected, status = CASE WHEN :cancelReason::varchar IS NULL THEN 'ACTIVE' ELSE 'CANCELLED' END,
+                   cancel_reason = :cancelReason, updated_at = now(), updated_by = :userId, version = version + 1
+             WHERE id = :id AND tenant_id = :tenantId AND version = :version
+            """;
+
+    private final NamedParameterJdbcOperations jdbc;
+    private final TenantContext tenantContext;
+
+    /** Cancelled ones included, by due date. */
+    public List<Installment> ofStudents(Collection<UUID> studentIds, UUID academicYearId) {
+        if (studentIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query(
+                "SELECT * FROM installment WHERE tenant_id = :tenantId AND academic_year_id = :yearId"
+                        + " AND student_id = ANY (:ids) ORDER BY due_date, start_date, id",
+                tenant().addValue("yearId", academicYearId).addValue("ids", studentIds.toArray(UUID[]::new)),
+                InstallmentStore::map);
+    }
+
+    public Optional<Installment> find(UUID installmentId, UUID establishmentId) {
+        return jdbc
+                .query(
+                        "SELECT * FROM installment WHERE tenant_id = :tenantId AND establishment_id = :establishmentId"
+                                + " AND id = :id",
+                        tenant().addValue("establishmentId", establishmentId).addValue("id", installmentId),
+                        InstallmentStore::map)
+                .stream()
+                .findFirst();
+    }
+
+    /** New ones, or cancelled ones that come back; an active one of the same period is never touched. */
+    public void insert(List<Installment> installments) {
+        for (int i = 0; i < installments.size(); i += BATCH) {
+            jdbc.batchUpdate(INSERT, parameters(installments.subList(i, Math.min(i + BATCH, installments.size()))));
+        }
+    }
+
+    /** {@code 409 resource.conflict} when one changed since it was read. */
+    public void update(List<Installment> installments) {
+        for (int i = 0; i < installments.size(); i += BATCH) {
+            int[] counts = jdbc.batchUpdate(
+                    UPDATE, parameters(installments.subList(i, Math.min(i + BATCH, installments.size()))));
+            if (Arrays.stream(counts).anyMatch(count -> count == 0)) {
+                throw ApiProblemException.conflict(ProblemCodes.RESOURCE_CONFLICT);
+            }
+        }
+    }
+
+    public void delete(Collection<UUID> studentIds, UUID academicYearId) {
+        jdbc.update(
+                "DELETE FROM installment WHERE tenant_id = :tenantId AND academic_year_id = :yearId"
+                        + " AND student_id = ANY (:ids)",
+                tenant().addValue("yearId", academicYearId).addValue("ids", studentIds.toArray(UUID[]::new)));
+    }
+
+    /** AC-3: a new due day of the plan, for what is not due yet. */
+    public void moveDueDates(UUID feePlanId, LocalDate today) {
+        jdbc.update(
+                """
+                UPDATE installment i
+                   SET due_date = p.due_date, updated_at = now(), updated_by = :userId, version = i.version + 1
+                  FROM fee f
+                  JOIN fee_period p ON p.tenant_id = f.tenant_id AND p.fee_id = f.id
+                 WHERE i.tenant_id = :tenantId AND f.tenant_id = :tenantId AND f.fee_plan_id = :planId
+                   AND i.fee_id = f.id AND i.period_key = p.period_key
+                   AND i.due_date > :today AND p.due_date > :today AND i.due_date <> p.due_date
+                """,
+                tenant().addValue("planId", feePlanId).addValue("today", today).addValue("userId", user()));
+    }
+
+    /** One organization at a time gives sibling ranks (F-104 design, Discounts), until the end of the transaction. */
+    public void lockRanks() {
+        jdbc.query(
+                "SELECT pg_advisory_xact_lock(hashtextextended('fee-rank:' || :tenant, 0))",
+                new MapSqlParameterSource(
+                        "tenant", tenantContext.requireTenant().toString()),
+                rs -> {});
+    }
+
+    private SqlParameterSource[] parameters(List<Installment> installments) {
+        UUID tenantId = tenantContext.requireTenant();
+        UUID userId = user();
+        return installments.stream()
+                .map(i -> new MapSqlParameterSource()
+                        .addValue("id", i.id())
+                        .addValue("version", i.version())
+                        .addValue("tenantId", tenantId)
+                        .addValue("userId", userId)
+                        .addValue("studentId", i.studentId())
+                        .addValue("establishmentId", i.establishmentId())
+                        .addValue("academicYearId", i.academicYearId())
+                        .addValue("feeId", i.feeId())
+                        .addValue("offeredLevelId", i.offeredLevelId())
+                        .addValue("periodKey", i.periodKey())
+                        .addValue("startDate", i.startDate())
+                        .addValue("endDate", i.endDate())
+                        .addValue("dueDate", i.dueDate())
+                        .addValue("listAmount", i.listAmount())
+                        .addValue(
+                                "discountType",
+                                i.discountType() == null
+                                        ? null
+                                        : i.discountType().name())
+                        .addValue("discountRate", i.discountRate())
+                        .addValue("discountAmount", i.discountAmount())
+                        .addValue("amount", i.amount())
+                        .addValue("corrected", i.corrected())
+                        .addValue(
+                                "cancelReason",
+                                i.cancelReason() == null
+                                        ? null
+                                        : i.cancelReason().name()))
+                .toArray(SqlParameterSource[]::new);
+    }
+
+    private MapSqlParameterSource tenant() {
+        return new MapSqlParameterSource("tenantId", tenantContext.requireTenant());
+    }
+
+    private UUID user() {
+        return tenantContext.currentUserId().orElse(null);
+    }
+
+    private static Installment map(ResultSet rs, int row) throws SQLException {
+        String type = rs.getString("discount_type");
+        String reason = rs.getString("cancel_reason");
+        return new Installment(
+                rs.getObject("id", UUID.class),
+                rs.getLong("version"),
+                rs.getObject("student_id", UUID.class),
+                rs.getObject("establishment_id", UUID.class),
+                rs.getObject("academic_year_id", UUID.class),
+                rs.getObject("fee_id", UUID.class),
+                rs.getObject("offered_level_id", UUID.class),
+                rs.getString("period_key"),
+                rs.getObject("start_date", LocalDate.class),
+                rs.getObject("end_date", LocalDate.class),
+                rs.getObject("due_date", LocalDate.class),
+                rs.getBigDecimal("list_amount"),
+                type == null ? null : DiscountType.valueOf(type),
+                rs.getBigDecimal("discount_rate"),
+                rs.getBigDecimal("discount_amount"),
+                rs.getBigDecimal("amount"),
+                rs.getBoolean("corrected"),
+                reason == null ? null : CancelReason.valueOf(reason));
+    }
+}

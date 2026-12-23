@@ -127,6 +127,39 @@ public final class ProblemCodes {
     public static final String ENROLLMENT_DATE_INVALID = "enrollment.dateInvalid";
     public static final String ENROLLMENT_NOT_CANDIDATE = "enrollment.notCandidate";
 
+    // F-104 fees
+    public static final String FEE_PLAN_NOT_FOUND = "feePlan.notFound";
+    public static final String FEE_PLAN_ALREADY_EXISTS = "feePlan.alreadyExists";
+    public static final String FEE_PLAN_ACTIVE = "feePlan.active";
+    public static final String FEE_PLAN_NOT_ACTIVE = "feePlan.notActive";
+    public static final String FEE_PLAN_INCOMPLETE = "feePlan.incomplete";
+    public static final String FEE_NOT_FOUND = "fee.notFound";
+    public static final String FEE_DUPLICATE_SERVICE = "fee.duplicateService";
+    public static final String FEE_IN_USE = "fee.inUse";
+
+    public static final String SERVICE_NOT_PRICED = "service.notPriced";
+    public static final String SERVICE_HAS_SUBSCRIBERS = "service.hasSubscribers";
+    public static final String SUBSCRIPTION_NOT_FOUND = "subscription.notFound";
+    public static final String SUBSCRIPTION_OVERLAP = "subscription.overlap";
+    public static final String STUDENT_DISCOUNT_NOT_FOUND = "studentDiscount.notFound";
+    public static final String STUDENT_DISCOUNT_OVERLAP = "studentDiscount.overlap";
+    public static final String FAMILY_ALREADY_STAFF = "family.alreadyStaff";
+    public static final String FEE_REVIEW_NOT_FOUND = "feeReview.notFound";
+    public static final String FEE_REVIEW_DECIDED = "feeReview.decided";
+
+    public static final String INSTALLMENT_NOT_FOUND = "installment.notFound";
+    public static final String INSTALLMENT_CANCELLED = "installment.cancelled";
+    public static final String INSTALLMENT_PAID = "installment.paid";
+    public static final String INSTALLMENT_ALREADY_DUE = "installment.alreadyDue";
+
+    // F-104 field codes (errors[].code)
+    public static final String FEE_MONTH_INVALID = "fee.monthInvalid";
+    public static final String FEE_PERIOD_INVALID = "fee.periodInvalid";
+    public static final String FEE_PRICE_MISSING = "fee.priceMissing";
+    public static final String FEE_SERVICE_REQUIRED = "fee.serviceRequired";
+    public static final String SUBSCRIPTION_NOT_ENROLLED = "subscription.notEnrolled";
+    public static final String DISCOUNT_RATE_OR_AMOUNT = "discount.rateOrAmount";
+
     // F-109 import: field codes of `file`, then conflicts
     public static final String IMPORT_NOT_XLSX = "import.notXlsx";
     public static final String IMPORT_EMPTY = "import.empty";
