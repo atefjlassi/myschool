@@ -101,6 +101,24 @@ export const KNOWN_CODES = [
   'installment.cancelled',
   'installment.paid',
   'installment.alreadyDue',
+  // F-105 payments, cheques, credit, refunds, receipts
+  'payment.notFound',
+  'payment.exceedsInstallment',
+  'payment.possibleDuplicate',
+  'payment.keyReused',
+  'payment.academicYearMissing',
+  'payment.cancelled',
+  'payment.refunded',
+  'paymentMeans.notFound',
+  'cheque.invalidStatus',
+  'cheque.refunded',
+  'creditUse.notFound',
+  'creditUse.undone',
+  'creditUse.exceedsCredit',
+  'refund.notFound',
+  'refund.exceedsCredit',
+  'refund.cancelled',
+  'receipt.arabicNameMissing',
   'server.error',
 ] as const;
 
@@ -167,6 +185,11 @@ export const FIELD_CODES = [
   'subscription.overlap',
   'service.notPriced',
   'studentDiscount.overlap',
+  // F-105; the first one comes in 409s
+  'payment.exceedsInstallment',
+  'payment.dateNotAllowed',
+  'payment.otherEstablishment',
+  'payment.sharingMismatch',
 ] as const;
 
 export type FieldCode = (typeof FIELD_CODES)[number];

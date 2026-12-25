@@ -246,7 +246,7 @@ describe('month helpers', () => {
 });
 
 describe('tab Frais (AC-16)', () => {
-  it('groups the past months, opens the current one, and never speaks of payments (AC-17)', () => {
+  it('groups the past months and opens the current one; the past is open when something is left (F-105)', () => {
     show(data());
     const rows = screen.getAllByTestId('fees-month-row');
     expect(rows.map((r) => [r.dataset.month, (r as HTMLDetailsElement).open])).toEqual([
@@ -259,8 +259,8 @@ describe('tab Frais (AC-16)', () => {
       2,
     );
     expect(rows[2]).toHaveTextContent('280,000 − 10 % (Remise fratrie)');
-    expect(screen.getByTestId('fees-month')).toHaveTextContent('252,000');
-    expect(screen.getByTestId('student-fees').textContent).not.toMatch(/impayé|solde|retard/i);
+    expect(screen.getByTestId('fees-past')).toHaveAttribute('open');
+    expect(screen.getByTestId('fees-past-late')).toHaveTextContent('En retard');
   });
 
   it('is in Arabic, right to left, with amounts left to right', () => {
@@ -321,10 +321,9 @@ describe('tab Frais (AC-16)', () => {
     expect(screen.getByTestId('fees-error')).toBeInTheDocument();
   });
 
-  it('after a departure: the last month due, no new discount', () => {
+  it('after a departure: what was kept, no new discount', () => {
     show(data({ state: 'ENDED' }, { canSubscribe: false }));
     expect(screen.getByTestId('fees-ended')).toBeInTheDocument();
-    expect(screen.getByTestId('fees-month')).toHaveTextContent('janvier 2027');
     expect(screen.queryByTestId('discount-give')).not.toBeInTheDocument();
     // Still owed: it can be corrected (rule 8).
     expect(screen.getAllByTestId('installment-correct').length).toBeGreaterThan(0);
@@ -536,7 +535,9 @@ describe('family page (AC-16, AC-27, AC-42)', () => {
     expect(mine).toHaveTextContent('2 670,000');
     expect(other).toHaveTextContent('Autre établissement');
     expect(other.textContent).not.toMatch(/\d,\d{3}/);
-    expect(screen.getByTestId('family-fees')).toHaveTextContent('Total pour votre établissement');
+    expect(screen.getByTestId('family-fees')).toHaveTextContent(
+      'Reste à payer, votre établissement',
+    );
   });
 
   it('adds what is still due to the school a child left (AC-35)', () => {

@@ -113,3 +113,36 @@ stateDiagram-v2
         no change and no cancellation
     end note
 ```
+
+## 6.7 Cheque or traite
+F-105. Its installments are covered from the first day, and paid once it is cleared.
+
+```mermaid
+stateDiagram-v2
+    [*] --> RECEIVED : payment recorded, installments covered
+    RECEIVED --> CLEARED : cashed (OWNER, DIRECTOR, ACCOUNTANT), installments paid
+    RECEIVED --> REJECTED : by the bank (OWNER, DIRECTOR, ACCOUNTANT), due again
+    RECEIVED --> RETURNED : given back to the family (OWNER, DIRECTOR), due again
+    CLEARED --> RECEIVED : wrong status (OWNER, DIRECTOR)
+    REJECTED --> RECEIVED : wrong status (OWNER, DIRECTOR)
+    RETURNED --> RECEIVED : wrong status (OWNER, DIRECTOR)
+    note right of CLEARED
+        Not put back when a refund
+        used its money (409 cheque.refunded)
+    end note
+```
+
+A payment itself has two states: live, or cancelled for good (OWNER, DIRECTOR, with a reason). It is refused while a refund uses its money.
+
+## 6.8 Months already paid, to verify
+F-105. When a student leaves, changes level or stops a service after paying ahead.
+
+```mermaid
+stateDiagram-v2
+    [*] --> OPEN : SECRETARY did the action, or "Décider plus tard"
+    [*] --> KEPT : "Garder", chosen in the dialog
+    [*] --> ENDED : "Libérer", chosen in the dialog
+    OPEN --> KEPT : the months stay paid
+    OPEN --> ENDED : cancelled or repriced, the money becomes credit
+    KEPT --> OPEN : reopened
+```

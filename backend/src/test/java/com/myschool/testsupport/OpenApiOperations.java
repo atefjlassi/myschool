@@ -114,6 +114,10 @@ public final class OpenApiOperations {
                 .replace("{installmentId}", "00000000-0000-7000-8000-000000000987")
                 .replace("{studentDiscountId}", "00000000-0000-7000-8000-000000000986")
                 .replace("{feeReviewId}", "00000000-0000-7000-8000-000000000985")
+                .replace("{paymentMeansId}", "00000000-0000-7000-8000-000000000983")
+                .replace("{creditUseId}", "00000000-0000-7000-8000-000000000982")
+                .replace("{refundId}", "00000000-0000-7000-8000-000000000981")
+                .replace("{paymentId}", "00000000-0000-7000-8000-000000000984")
                 .replace("{enrollmentId}", "00000000-0000-7000-8000-000000000991")
                 .replace("{token}", "a".repeat(43));
     }

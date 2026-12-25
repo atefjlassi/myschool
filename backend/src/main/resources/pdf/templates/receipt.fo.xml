@@ -1,0 +1,163 @@
+<!-- F-105 receipt, both languages (screen 6). Two copies on one A4, or one copy per page when it is long.
+     r = ReceiptPaper. Every text is a PdfText, printed by the fragment "text". -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:th="http://www.thymeleaf.org"
+         th:attr="font-family=${r.fonts()},writing-mode=${r.writingMode()},language=${r.language()},font-size=${r.half() ? (r.arabic() ? '8.4pt' : '8pt') : (r.arabic() ? '9.4pt' : '9pt')}"
+         font-selection-strategy="character-by-character" line-height="1.35" color="#111111">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="half" page-width="210mm" page-height="297mm" th:attr="writing-mode=${r.writingMode()}">
+      <fo:region-body/>
+      <fo:region-before extent="297mm"/>
+    </fo:simple-page-master>
+    <fo:simple-page-master master-name="full" page-width="210mm" page-height="297mm" th:attr="writing-mode=${r.writingMode()}">
+      <fo:region-body margin="13mm 13mm 16mm 13mm"/>
+      <fo:region-before extent="297mm"/>
+      <fo:region-after extent="12mm"/>
+    </fo:simple-page-master>
+  </fo:layout-master-set>
+
+  <!-- two copies on one page -->
+  <fo:page-sequence th:if="${r.half()}" master-reference="half">
+    <fo:static-content flow-name="xsl-region-before">
+      <th:block th:if="${r.cancelled()}">
+        <fo:block-container absolute-position="absolute" top="35mm" left="0mm" width="210mm" height="80mm"><fo:block th:replace="~{:: mark}"/></fo:block-container>
+        <fo:block-container absolute-position="absolute" top="183.5mm" left="0mm" width="210mm" height="80mm"><fo:block th:replace="~{:: mark}"/></fo:block-container>
+      </th:block>
+      <fo:block/>
+    </fo:static-content>
+    <fo:flow flow-name="xsl-region-body">
+      <fo:block-container th:each="copy : ${r.copies()}" height="148.4mm" width="210mm" overflow="hidden"
+                          th:attr="border-top=${copyStat.first ? 'none' : '0.2mm dashed #888888'}">
+        <fo:block-container absolute-position="absolute" top="7mm" left="10mm" width="190mm" height="113mm" overflow="hidden">
+          <fo:block th:replace="~{:: content}"/>
+        </fo:block-container>
+        <fo:block-container absolute-position="absolute" top="121mm" left="10mm" width="190mm" height="24mm" overflow="hidden">
+          <fo:block th:replace="~{:: foot(${copy}, '14mm')}"/>
+        </fo:block-container>
+        <fo:block/>
+      </fo:block-container>
+    </fo:flow>
+  </fo:page-sequence>
+
+  <!-- one page, or more, for each copy -->
+  <th:block th:unless="${r.half()}" th:each="copy : ${r.copies()}">
+  <fo:page-sequence master-reference="full" initial-page-number="1" force-page-count="no-force" th:attr="id=${'copy' + copyStat.index}">
+    <fo:static-content flow-name="xsl-region-before">
+      <fo:block-container th:if="${r.cancelled()}" absolute-position="absolute" top="95mm" left="0mm" width="210mm" height="80mm"><fo:block th:replace="~{:: mark}"/></fo:block-container>
+      <fo:block/>
+    </fo:static-content>
+    <fo:static-content flow-name="xsl-region-after">
+      <fo:block text-align="center" font-size="7.5pt"><th:block th:replace="~{:: text(${r.number()})}"/> · <fo:bidi-override direction="ltr" unicode-bidi="embed"><fo:page-number/>/<fo:page-number-citation-last th:attr="ref-id=${'copy' + copyStat.index}"/></fo:bidi-override></fo:block>
+    </fo:static-content>
+    <fo:flow flow-name="xsl-region-body">
+      <fo:block th:replace="~{:: content}"/>
+      <fo:block keep-together.within-page="always" space-before="8mm"><fo:block th:replace="~{:: foot(${copy}, '26mm')}"/></fo:block>
+    </fo:flow>
+  </fo:page-sequence>
+  </th:block>
+
+  <!-- ==================================================================== fragments, never printed by themselves -->
+  <th:block th:if="${false}">
+
+    <th:block th:fragment="text(value)"><th:block th:each="run : ${value.runs()}"><fo:bidi-override th:if="${run.ltr()}" direction="ltr" unicode-bidi="embed" th:text="${run.text()}">x</fo:bidi-override><th:block th:unless="${run.ltr()}" th:text="${run.text()}">x</th:block></th:block></th:block>
+
+    <fo:block th:fragment="mark" line-height="0"><fo:instream-foreign-object><svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="80mm" viewBox="-105 -40 210 80"><path fill="none" stroke="#c8c8c8" stroke-width="1.3" transform="rotate(-14)" th:attr="d=${r.frame()}"/><path fill="#c8c8c8" transform="rotate(-14)" th:attr="d=${r.mark()}"/></svg></fo:instream-foreign-object></fo:block>
+
+    <fo:block th:fragment="content">
+      <fo:table table-layout="fixed" width="100%" border-bottom="0.4mm solid #111111">
+        <fo:table-column column-width="17mm"/>
+        <fo:table-column column-width="proportional-column-width(1)"/>
+        <fo:table-column column-width="66mm"/>
+        <fo:table-body><fo:table-row>
+          <!-- the logo comes here -->
+          <fo:table-cell><fo:block/></fo:table-cell>
+          <fo:table-cell padding-bottom="2mm">
+            <fo:block font-weight="bold" font-size="1.35em"><th:block th:replace="~{:: text(${r.school()})}"/></fo:block>
+            <fo:block th:each="line : ${r.header()}"><th:block th:replace="~{:: text(${line})}"/></fo:block>
+          </fo:table-cell>
+          <fo:table-cell padding-bottom="2mm" text-align="end">
+            <fo:block font-weight="bold" font-size="1.35em"><th:block th:replace="~{:: text(${r.title()})}"/></fo:block>
+            <fo:block th:if="${!r.stamps().isEmpty()}" font-weight="bold" space-before="0.6mm"><th:block th:each="stamp : ${r.stamps()}"><fo:inline border="0.35mm solid #111111" padding="0.2mm 1.6mm"><th:block th:replace="~{:: text(${stamp})}"/></fo:inline><fo:inline>&#160;</fo:inline></th:block></fo:block>
+            <fo:block font-weight="bold" font-size="1.2em"><th:block th:replace="~{:: text(${r.number()})}"/></fo:block>
+            <fo:block th:each="line : ${r.dates()}"><th:block th:replace="~{:: text(${line})}"/></fo:block>
+          </fo:table-cell>
+        </fo:table-row></fo:table-body>
+      </fo:table>
+
+      <fo:table table-layout="fixed" width="100%" space-before="2.2mm">
+        <fo:table-column column-width="proportional-column-width(1)"/>
+        <fo:table-column column-width="4mm"/>
+        <fo:table-column column-width="42mm"/>
+        <fo:table-body><fo:table-row>
+          <fo:table-cell display-align="center">
+            <fo:block><th:block th:replace="~{:: text(${r.payerLabel()})}"/> <fo:inline font-weight="bold" font-size="1.12em"><th:block th:replace="~{:: text(${r.payer()})}"/></fo:inline></fo:block>
+            <fo:block><th:block th:replace="~{:: text(${r.sumLabel()})}"/> <fo:inline font-weight="bold"><th:block th:replace="~{:: text(${r.sumInWords()})}"/></fo:inline></fo:block>
+          </fo:table-cell>
+          <fo:table-cell><fo:block/></fo:table-cell>
+          <fo:table-cell display-align="center" border="0.4mm solid #111111" padding="1.6mm" text-align="center">
+            <fo:block font-weight="bold" font-size="1.5em"><th:block th:replace="~{:: text(${r.total()})}"/></fo:block>
+          </fo:table-cell>
+        </fo:table-row></fo:table-body>
+      </fo:table>
+
+      <fo:table table-layout="fixed" width="100%" space-before="3mm">
+        <fo:table-column column-width="proportional-column-width(100)"/>
+        <fo:table-column column-width="6mm"/>
+        <fo:table-column column-width="proportional-column-width(112)"/>
+        <fo:table-body><fo:table-row>
+          <fo:table-cell><fo:block th:replace="~{:: lines(${r.meansTitle()}, ${r.means()})}"/></fo:table-cell>
+          <fo:table-cell><fo:block/></fo:table-cell>
+          <fo:table-cell><fo:block th:replace="~{:: lines(${r.feesTitle()}, ${r.fees()})}"/></fo:table-cell>
+        </fo:table-row></fo:table-body>
+      </fo:table>
+    </fo:block>
+
+    <fo:block th:fragment="lines(title, rows)">
+      <fo:block font-weight="bold" border-bottom="0.25mm solid #111111" padding-bottom="0.6mm"><th:block th:replace="~{:: text(${title})}"/></fo:block>
+      <fo:table table-layout="fixed" width="100%">
+        <fo:table-column column-width="proportional-column-width(1)"/>
+        <fo:table-column column-width="21mm"/>
+        <fo:table-body>
+          <fo:table-row><fo:table-cell number-columns-spanned="2"><fo:block line-height="0.6mm"/></fo:table-cell></fo:table-row>
+          <fo:table-row th:each="row : ${rows}" keep-together.within-page="always"
+                        th:attr="font-weight=${row.bold() ? 'bold' : 'normal'},keep-with-next.within-page=${row.heading() ? 'always' : 'auto'}">
+            <fo:table-cell padding-top="0.35mm" padding-bottom="0.35mm" th:attr="number-columns-spanned=${row.amount() == null ? 2 : 1},border-top=${row.ruled() ? '0.2mm solid #999999' : 'none'}">
+              <fo:block><th:block th:replace="~{:: text(${row.label()})}"/></fo:block>
+            </fo:table-cell>
+            <fo:table-cell th:if="${row.amount() != null}" padding-top="0.35mm" padding-bottom="0.35mm" text-align="end" th:attr="border-top=${row.ruled() ? '0.2mm solid #999999' : 'none'}">
+              <fo:block><th:block th:replace="~{:: text(${row.amount()})}"/></fo:block>
+            </fo:table-cell>
+          </fo:table-row>
+        </fo:table-body>
+      </fo:table>
+    </fo:block>
+
+    <fo:block th:fragment="foot(copy, room)">
+      <fo:table table-layout="fixed" width="100%">
+        <fo:table-column column-width="proportional-column-width(11)"/>
+        <fo:table-column column-width="4mm"/>
+        <fo:table-column column-width="proportional-column-width(10)"/>
+        <fo:table-column column-width="4mm"/>
+        <fo:table-column column-width="proportional-column-width(10)"/>
+        <fo:table-body><fo:table-row th:attr="height=${room}">
+          <fo:table-cell border-top="0.2mm solid #999999" padding-top="0.8mm">
+            <fo:block><th:block th:replace="~{:: text(${r.receivedByLabel()})}"/></fo:block>
+            <fo:block font-weight="bold"><th:block th:replace="~{:: text(${r.receivedBy()})}"/></fo:block>
+          </fo:table-cell>
+          <fo:table-cell><fo:block/></fo:table-cell>
+          <fo:table-cell border-top="0.2mm solid #999999" padding-top="0.8mm"><fo:block><th:block th:replace="~{:: text(${r.signature()})}"/></fo:block></fo:table-cell>
+          <fo:table-cell><fo:block/></fo:table-cell>
+          <fo:table-cell border-top="0.2mm solid #999999" padding-top="0.8mm"><fo:block><th:block th:replace="~{:: text(${r.stamp()})}"/></fo:block></fo:table-cell>
+        </fo:table-row></fo:table-body>
+      </fo:table>
+      <fo:table table-layout="fixed" width="100%" font-size="0.92em" space-before="0.6mm">
+        <fo:table-column column-width="proportional-column-width(3)"/>
+        <fo:table-column column-width="proportional-column-width(2)"/>
+        <fo:table-body><fo:table-row>
+          <fo:table-cell><fo:block><th:block th:replace="~{:: text(${r.reserve()})}"/></fo:block></fo:table-cell>
+          <fo:table-cell text-align="end"><fo:block><th:block th:replace="~{:: text(${copy})}"/></fo:block></fo:table-cell>
+        </fo:table-row></fo:table-body>
+      </fo:table>
+    </fo:block>
+
+  </th:block>
+</fo:root>

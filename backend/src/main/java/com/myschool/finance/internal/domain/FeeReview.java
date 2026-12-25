@@ -38,11 +38,24 @@ public class FeeReview extends TenantAwareEntity {
         STAFF_MARK_REMOVED,
         DUE_AFTER_DEPARTURE,
         DUE_AFTER_SUBSCRIPTION_END,
-        DUE_AFTER_LEVEL_CHANGE;
+        DUE_AFTER_LEVEL_CHANGE,
+        /** F-105 AC-31: later installments already paid or covered. */
+        PAID_AFTER_DEPARTURE,
+        PAID_AFTER_SUBSCRIPTION_END,
+        PAID_AFTER_LEVEL_CHANGE;
 
-        /** About amounts already due, not about a discount. */
-        public boolean due() {
-            return this == DUE_AFTER_DEPARTURE || this == DUE_AFTER_SUBSCRIPTION_END || this == DUE_AFTER_LEVEL_CHANGE;
+        /** About amounts already due or already paid, not about a discount. */
+        public boolean amounts() {
+            return name().startsWith("DUE_AFTER_") || name().startsWith("PAID_AFTER_");
+        }
+
+        /** The level whose price applies if it is decided so is kept with it. */
+        public boolean newLevel() {
+            return this == DUE_AFTER_LEVEL_CHANGE || this == PAID_AFTER_LEVEL_CHANGE;
+        }
+
+        public boolean departure() {
+            return this == DUE_AFTER_DEPARTURE || this == PAID_AFTER_DEPARTURE;
         }
     }
 

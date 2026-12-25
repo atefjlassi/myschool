@@ -14,6 +14,7 @@ import {
   reopenEnrollment,
   resolveCurrent,
 } from './enrollments.mjs';
+import { enrollmentsOf, withPaid } from './student-fees.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -969,6 +970,16 @@ async function studentOperation(req, res, who, url, id, action) {
   const body = await readJson(req);
   if (!body) return problem(res, 400, 'request.malformed');
 
+  // F-105 AC-30, AC-31: the months already paid.
+  const choice = body.paidInstallmentsChoice ?? 'LATER';
+  if (choice !== 'LATER' && !lead) return problem(res, 403, 'auth.forbidden');
+  const leave = (lastDay, reason) =>
+    withPaid(enrollmentsOf(s.id), () => endEnrollments(who, s, lastDay, reason), {
+      choice,
+      who,
+      review: { type: 'PAID_AFTER_DEPARTURE', eventDate: lastDay },
+    });
+
   if (action === 'archive') {
     if (!writable) return problem(res, 403, 'auth.forbidden');
     const conflict = stale(res, s, body.version);
@@ -989,7 +1000,8 @@ async function studentOperation(req, res, who, url, id, action) {
       archiveReason: body.reason,
     });
     touch(s);
-    endEnrollments(who, s, body.archivedOn, 'ARCHIVED');
+    leave(body.archivedOn, 'ARCHIVED');
+    state.lastArchive = body;
     record(who, 'STUDENT', s.id, null, 'student.archived');
     return send(res, 200, studentDetail(who, s));
   }
@@ -1032,7 +1044,7 @@ async function studentOperation(req, res, who, url, id, action) {
         confirmed: body.confirmOverCapacity === true,
       });
     if (place === null && body.enrollment) return true;
-    endEnrollments(who, s, tunisDate(-1), 'ESTABLISHMENT_CHANGED');
+    leave(tunisDate(-1), 'ESTABLISHMENT_CHANGED');
     state.lastMove = body;
     s.establishmentId = est.id;
     if (place) enrollNow(who, s, place);

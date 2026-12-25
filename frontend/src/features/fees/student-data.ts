@@ -77,7 +77,11 @@ async function settle<T>(what: string, load: () => Promise<T>): Promise<T | null
  * The school year whose fees the dialogs of the student page change: the running enrollment. And
  * the later years, which an archive removes.
  */
-export function runningFees(student: StudentDetail, enrollments: EnrollmentList | null) {
+export function runningFees(
+  access: Pick<StudentsAccess, 'establishments'>,
+  student: StudentDetail,
+  enrollments: EnrollmentList | null,
+) {
   const content = enrollments?.content ?? [];
   const current = content.find((e) => e.id === student.currentEnrollment?.enrollmentId);
   if (!current) return null;
@@ -87,6 +91,7 @@ export function runningFees(student: StudentDetail, enrollments: EnrollmentList 
     laterYears: content
       .filter((e) => !e.endedOn && e.yearEndDate > current.yearEndDate)
       .map((e) => e.academicYearLabel),
+    canDecide: manages(access.establishments.find((e) => e.id === current.establishment.id)),
   };
 }
 

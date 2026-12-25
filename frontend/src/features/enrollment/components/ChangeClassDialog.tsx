@@ -21,6 +21,7 @@ import {
   useFeePlan,
 } from '@/features/fees/components/DialogEffects';
 import { useStudentEffect } from '@/features/fees/components/effect';
+import { DECIDE_LATER, paidBlocked, paidInput } from '@/features/fees/components/PaidMonths';
 import { monthsOf } from '@/features/fees/plan';
 import type { StudentFeeRef } from '@/features/fees/types';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
@@ -82,6 +83,7 @@ export function ChangeClassDialog({
   const [cancelling, setCancelling] = useState(false);
   /** Choices about the fees (F-104), for the level and date they were made with. */
   const [levelFees, setLevelFees] = useState(NO_LEVEL_FEES);
+  const [paid, setPaid] = useState(DECIDE_LATER);
   const action = useStudentAction();
 
   const data = load.data;
@@ -143,7 +145,11 @@ export function ChangeClassDialog({
             enrollmentId: enrollment.id,
             version: enrollment.version,
             ...(activePlan && !sameLevel
-              ? { feesFromMonth: levelFees.fromMonth, onceFeeIds: levelFees.onceFeeIds }
+              ? {
+                  feesFromMonth: levelFees.fromMonth,
+                  onceFeeIds: levelFees.onceFeeIds,
+                  ...paidInput(paid),
+                }
               : {}),
           }),
         options,
@@ -237,6 +243,7 @@ export function ChangeClassDialog({
               onValueChange={(v) => {
                 setPickedLevel(v);
                 setLevelFees(NO_LEVEL_FEES);
+                setPaid(DECIDE_LATER);
                 setClassId(enrollment ? null : '');
                 setMissing(null);
               }}
@@ -338,6 +345,7 @@ export function ChangeClassDialog({
                 months={monthsOf(year)}
                 value={levelFees}
                 onChange={setLevelFees}
+                paid={{ value: paid, onChange: setPaid }}
               />
             )}
             {planStatus === 'error' && !sameLevel && (
@@ -366,7 +374,11 @@ export function ChangeClassDialog({
               <Button type="button" variant="outline" onClick={onClose}>
                 {t('dismiss')}
               </Button>
-              <Button type="submit" disabled={action.pending} data-testid="cc-save">
+              <Button
+                type="submit"
+                disabled={action.pending || (!sameLevel && paidBlocked(paid))}
+                data-testid="cc-save"
+              >
                 {action.pending
                   ? t('saving')
                   : over

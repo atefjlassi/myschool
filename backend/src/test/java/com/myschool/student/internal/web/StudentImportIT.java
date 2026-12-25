@@ -328,6 +328,46 @@ class StudentImportIT {
 
     // ------------------------------------------------------------------------------ list, undo
 
+    // F-105 AC-34, AC-36 (gap 1): credit does not refuse the undo; the family that paid stays, without a student
+    @Test
+    void undo_familyWithPayment_staysWithoutStudent() {
+        school.runningYear(ORG_A, ESTABLISHMENT_A1);
+        JsonNode item = saved(request(
+                family("محمد", "الزواري", PHONE, child("ياسين", "الزواري")),
+                family("كمال", "الساسي", null, child("ريان", "الساسي"))));
+        UUID familyId = UUID.fromString(calls.get(StudentCalls.student(studentNamed("ياسين")), OWNER_A, ORG_A)
+                .get("family")
+                .get("id")
+                .asString());
+        assertThat(calls.api()
+                        .post(
+                                "/api/v1/establishments/" + ESTABLISHMENT_A1 + "/payments",
+                                Map.of(
+                                        "idempotencyKey",
+                                        UUID.randomUUID(),
+                                        "familyId",
+                                        familyId,
+                                        "payerGuardianId",
+                                        new com.myschool.testsupport.StudentTestData(fixture).primaryGuardian(familyId),
+                                        "paymentDate",
+                                        EnrollmentTestData.TODAY,
+                                        "means",
+                                        List.of(Map.of("method", "CASH", "amount", "50.000")),
+                                        "sharing",
+                                        List.of()),
+                                SECRETARY_A1,
+                                ORG_A))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(undo(item, DIRECTOR_A1)).hasStatus(HttpStatus.OK);
+
+        assertThat(count("student")).isZero();
+        assertThat(count("family")).isEqualTo(1);
+        assertThat(count("guardian")).isEqualTo(1);
+        assertThat(count("payment")).isEqualTo(1);
+        assertThat(fixture.auditRows("family.deleted")).hasSize(1);
+    }
+
     // AC-11, AC-12
     @Test
     void undo_deletesWhatItCreated_onlyOnce() {

@@ -10,6 +10,7 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -85,6 +86,20 @@ class ProblemExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(jakarta.persistence.OptimisticLockException.class)
     ResponseEntity<Object> handleJpaOptimisticLock(
             jakarta.persistence.OptimisticLockException ex, NativeWebRequest request) {
+        return problem(ApiProblem.of(HttpStatus.CONFLICT, ProblemCodes.RESOURCE_CONFLICT, path(request)));
+    }
+
+    /**
+     * A deadlock, or a lock not obtained in time: nothing was written, the user starts again. Only the type is logged:
+     * the message of the database quotes the statement.
+     */
+    @ExceptionHandler({
+        PessimisticLockingFailureException.class,
+        jakarta.persistence.PessimisticLockException.class,
+        jakarta.persistence.LockTimeoutException.class
+    })
+    ResponseEntity<Object> handleLockFailure(RuntimeException ex, NativeWebRequest request) {
+        log.warn("lock_failure exception={} path={}", ex.getClass().getSimpleName(), path(request));
         return problem(ApiProblem.of(HttpStatus.CONFLICT, ProblemCodes.RESOURCE_CONFLICT, path(request)));
     }
 

@@ -18,6 +18,9 @@ public interface FeeReviewRepository extends JpaRepository<FeeReview, UUID> {
 
     List<FeeReview> findByStudentIdInAndStatus(Collection<UUID> studentIds, FeeReview.Status status);
 
+    List<FeeReview> findByStudentIdAndAcademicYearIdAndStatusNot(
+            UUID studentId, UUID academicYearId, FeeReview.Status status);
+
     List<FeeReview> findByStudentDiscountIdInAndStatusNot(Collection<UUID> discountIds, FeeReview.Status status);
 
     /**

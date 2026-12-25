@@ -31,6 +31,7 @@ import com.myschool.finance.internal.service.InstallmentPlanner.Subject;
 import com.myschool.shared.security.EstablishmentAccess;
 import com.myschool.student.EnrolledStudent;
 import com.myschool.student.FamilyMember;
+import com.myschool.student.PersonNames;
 import com.myschool.student.StudentApi;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -54,7 +55,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Loads what {@link InstallmentPlanner} needs, and writes what it decides (F-104 design, "How amounts change").
- * Call inside a transaction. Lock order: student (caller), plan, sibling ranks.
+ * Call inside a transaction. Lock order: student (caller), plan, sibling ranks. Payments (F-105): money of the family,
+ * students, plans, installments, means, receipt counter.
  */
 @Component
 @RequiredArgsConstructor
@@ -72,6 +74,7 @@ class StudentFeeEngine {
     private final FeeReviewRepository reviewRepository;
     private final InstallmentStore store;
     private final InstallmentPayments payments;
+    private final InstallmentMoney money;
     private final AcademicStructureApi academic;
     private final StudentApi studentApi;
     private final EstablishmentAccess access;
@@ -95,6 +98,16 @@ class StudentFeeEngine {
             plan.ifPresent(found -> entityManager.refresh(found, LockModeType.PESSIMISTIC_READ));
         }
         return plan.filter(found -> found.getStatus() == FeePlanStatus.ACTIVE);
+    }
+
+    /** The plans of these school years, by id, for an action on their installments (F-105): see {@link #activePlan}. */
+    void lockPlans(UUID establishmentId, Collection<UUID> academicYearIds) {
+        academicYearIds.stream()
+                .distinct()
+                .flatMap(yearId ->
+                        planRepository.findByEstablishmentIdAndAcademicYearId(establishmentId, yearId).stream())
+                .sorted(Comparator.comparing(FeePlan::getId))
+                .forEach(plan -> entityManager.refresh(plan, LockModeType.PESSIMISTIC_READ));
     }
 
     PlanPrices prices(FeePlan plan) {
@@ -169,6 +182,65 @@ class StudentFeeEngine {
                                 rows.getOrDefault(student.studentId(), List.of()))));
     }
 
+    /**
+     * The student in a year where they have fees: enrolled, or gone from a later year that was already paid. Then the
+     * enrollment is removed and the fees stay (F-105 AC-31).
+     */
+    Optional<EnrolledStudent> student(UUID studentId, UUID academicYearId) {
+        return studentApi
+                .findEnrolled(studentId, academicYearId)
+                .or(() -> fileRepository
+                        .findByStudentIdAndAcademicYearId(studentId, academicYearId)
+                        .flatMap(file -> studentApi
+                                .findStudent(studentId)
+                                .flatMap(known -> gone(
+                                        file,
+                                        store.ofStudents(List.of(studentId), academicYearId),
+                                        known.familyId(),
+                                        known.names(),
+                                        known.matricule()))));
+    }
+
+    /** The same for several students, in a fixed number of queries; one without fees is missing. */
+    Map<UUID, EnrolledStudent> students(Collection<UUID> studentIds, UUID academicYearId) {
+        Map<UUID, EnrolledStudent> students = studentApi.findEnrolled(studentIds, academicYearId).stream()
+                .collect(Collectors.toMap(EnrolledStudent::studentId, Function.identity()));
+        List<UUID> others =
+                studentIds.stream().filter(id -> !students.containsKey(id)).toList();
+        if (!others.isEmpty()) {
+            Map<UUID, StudentFeeFile> files = files(others, academicYearId);
+            Map<UUID, List<Installment>> rows = rows(files.keySet(), academicYearId);
+            studentApi
+                    .children(files.keySet())
+                    .forEach(known -> gone(
+                                    files.get(known.id()),
+                                    rows.getOrDefault(known.id(), List.of()),
+                                    known.familyId(),
+                                    known.names(),
+                                    known.matricule())
+                            .ifPresent(student -> students.put(known.id(), student)));
+        }
+        return students;
+    }
+
+    private static Optional<EnrolledStudent> gone(
+            StudentFeeFile file, List<Installment> rows, UUID familyId, PersonNames names, String matricule) {
+        return rows.stream()
+                .max(Comparator.comparing(Installment::startDate))
+                .map(row -> new EnrolledStudent(
+                        file.getStudentId(),
+                        familyId,
+                        names,
+                        matricule,
+                        file.getCreatedAt(),
+                        file.getEstablishmentId(),
+                        row.offeredLevelId(),
+                        null,
+                        file.getChargedFrom(),
+                        file.getChargedFrom(),
+                        file.getEndedOn()));
+    }
+
     Optional<Account> account(EnrolledStudent student, UUID academicYearId, boolean lock) {
         return Optional.ofNullable(accounts(student.establishmentId(), academicYearId, List.of(student), lock)
                 .get(student.studentId()));
@@ -229,6 +301,14 @@ class StudentFeeEngine {
             changed.addAll(result.cancelled());
         });
         store.update(changed);
+        Set<UUID> released =
+                results.stream().flatMap(r -> r.released().stream()).collect(Collectors.toSet());
+        if (!released.isEmpty()) {
+            Map<UUID, BigDecimal> amounts = new HashMap<>();
+            results.forEach(result -> amounts.putAll(InstallmentMoney.amounts(result)));
+            amounts.keySet().retainAll(released);
+            money.release(changed.getFirst().establishmentId(), amounts, InstallmentMoney.RELEASED);
+        }
         settle(results.stream().flatMap(r -> r.cancelled().stream()).toList());
     }
 
@@ -247,7 +327,7 @@ class StudentFeeEngine {
             List<UUID> left = review.getInstallmentIds().stream()
                     .filter(id -> !installmentIds.contains(id))
                     .toList();
-            if (review.getType().due() && left.isEmpty()) {
+            if (review.getType().amounts() && left.isEmpty()) {
                 reviewRepository.delete(review);
             } else if (left.size() < review.getInstallmentIds().size()) {
                 review.setInstallmentIds(left);

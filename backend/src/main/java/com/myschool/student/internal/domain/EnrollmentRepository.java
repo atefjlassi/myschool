@@ -20,6 +20,13 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
             + " and p.fromDate = (select max(q.fromDate) from EnrollmentPlacement q where q.enrollmentId = e.id)")
     List<Object[]> findWithLastPlacement(@Param("yearId") UUID yearId, @Param("studentId") @Nullable UUID studentId);
 
+    /** The same for these students (F-105). */
+    @Query("select e, p, s from Enrollment e, EnrollmentPlacement p, Student s where e.academicYearId = :yearId"
+            + " and s.id = e.studentId and p.enrollmentId = e.id and e.studentId in :studentIds"
+            + " and p.fromDate = (select max(q.fromDate) from EnrollmentPlacement q where q.enrollmentId = e.id)")
+    List<Object[]> findWithLastPlacementOf(
+            @Param("yearId") UUID yearId, @Param("studentIds") Collection<UUID> studentIds);
+
     List<Enrollment> findByStudentIdIn(Collection<UUID> studentIds);
 
     Optional<Enrollment> findByIdAndStudentId(UUID id, UUID studentId);

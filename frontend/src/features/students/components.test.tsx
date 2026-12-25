@@ -783,6 +783,39 @@ describe.each(['fr', 'ar'] as const)('HistoryTable / MatriculeSettingsForm (%s)'
     );
   });
 
+  it('has a text for every action on money (F-105 AC-59)', () => {
+    // backend: FinanceAuditActions
+    const actions = [
+      'payment.recorded',
+      'payment.cancelled',
+      'cheque.cleared',
+      'cheque.rejected',
+      'cheque.returned',
+      'cheque.putBack',
+      'credit.used',
+      'credit.useUndone',
+      'refund.recorded',
+      'refund.cancelled',
+      'receipt.opened',
+    ];
+    const data: HistoryEventPage = {
+      content: actions.map((action) => ({
+        occurredAt: '2026-12-03T10:30:00Z',
+        action,
+        outcome: 'ok',
+        targetType: 'PAYMENT',
+        actor: { userId: 'u1', displayName: 'Sami Trabelsi', roles: ['OWNER'], former: false },
+      })),
+      page: { number: 0, size: 20, totalElements: actions.length, totalPages: 1 },
+    };
+    renderWithIntl(<HistoryTable data={data} hrefFor={() => '#'} />, locale);
+    const texts = screen
+      .getAllByTestId('history-row')
+      .map((row) => within(row).getAllByRole('cell')[2].textContent);
+    expect(new Set(texts).size).toBe(actions.length);
+    expect(texts).not.toContain(locale === 'fr' ? 'Autre action' : 'إجراء آخر');
+  });
+
   it('preview: prefix upper-cased, width is a minimum, invalid prefix → "—" (AC-27)', async () => {
     renderWithIntl(
       <MatriculeSettingsForm

@@ -1,4 +1,5 @@
-import { sumAmounts } from '@/lib/money';
+import type { InstallmentLabel } from '@/features/payments/types';
+import { isZero, subtractAmounts, sumAmounts } from '@/lib/money';
 import type { Fee, FeePlan, Installment, StudentDiscount } from './types';
 
 /** Pure helpers of the student fee screens (F-104 part E). Months are `YYYY-MM`. */
@@ -33,6 +34,36 @@ export function groupByMonth(installments: readonly Installment[]): MonthGroup[]
       total: sumAmounts(items.map((i) => i.amount)),
       dueDate: new Set(items.map((i) => i.dueDate)).size === 1 ? items[0].dueDate : null,
     }));
+}
+
+/** What an installment received and what is left of it (F-105 AC-16). */
+export function moneyOf(i: Installment) {
+  const paid = i.paid ?? '0.000';
+  const covered = i.covered ?? '0.000';
+  const received = sumAmounts([paid, covered]);
+  return { paid, covered, received, left: i.left ?? subtractAmounts(i.amount, received) };
+}
+
+/** The same for several installments, with the label of AC-16 on their sums. */
+export function sumMoney(items: readonly Installment[], today: string) {
+  const each = items.map((i) => ({ ...moneyOf(i), late: i.dueDate < today }));
+  const total = sumAmounts(items.map((i) => i.amount));
+  const covered = sumAmounts(each.map((i) => i.covered));
+  const received = sumAmounts(each.map((i) => i.received));
+  const left = sumAmounts(each.map((i) => i.left));
+  const late = sumAmounts(each.filter((i) => i.late).map((i) => i.left));
+  const by = new Set(items.flatMap((i) => i.coveredBy ?? []));
+  const label = (): InstallmentLabel | null => {
+    if (isZero(total)) return null;
+    if (isZero(left)) {
+      if (isZero(covered)) return 'PAID';
+      if (by.size > 1) return 'COVERED_BY_BOTH';
+      return by.has('BILL_OF_EXCHANGE') ? 'COVERED_BY_BILL' : 'COVERED_BY_CHEQUE';
+    }
+    if (!isZero(late)) return 'LATE';
+    return isZero(received) ? 'UPCOMING' : 'PARTIAL';
+  };
+  return { total, received, left, late, label: label() };
 }
 
 /** Price of a level in a month: the last one that has started, else the first one. */

@@ -50,10 +50,10 @@ public interface EnrollmentLifecycle {
     /** All in the same establishment and year. */
     void enrolled(Collection<Arrival> arrivals);
 
-    void levelChanged(LevelChange change);
+    void levelChanged(LevelChange change, PaidInstallments paid);
 
     /** Archived or moved: {@code lastDay} is the last day of the enrollment. */
-    void ended(Key key, LocalDate lastDay);
+    void ended(Key key, LocalDate lastDay, PaidInstallments paid);
 
     /** After the student moved to another family (F-102 AC-12). */
     void familyChanged(UUID studentId, UUID previousFamilyId);
@@ -61,8 +61,9 @@ public interface EnrollmentLifecycle {
     /**
      * Before enrollments are deleted: removes what was created automatically, or refuses.
      *
-     * @param leaving false = made by mistake: refused once something was added by hand (AC-39); true = a later year,
-     *     or a place taken the same day, of a student who leaves (AC-37)
+     * @param leftOn null = made by mistake: refused once something was added by hand or paid (AC-39, F-105 AC-34);
+     *     otherwise a later year, or a place taken the same day, of a student who left on that day: never refused, what
+     *     is paid stays (AC-37, F-105 AC-31)
      */
-    void beforeRemoved(Collection<Key> keys, boolean leaving);
+    void beforeRemoved(Collection<Key> keys, @Nullable LocalDate leftOn, PaidInstallments paid);
 }

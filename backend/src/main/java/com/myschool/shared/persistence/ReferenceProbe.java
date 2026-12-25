@@ -4,6 +4,7 @@ import com.myschool.shared.tenant.TenantMissingException;
 import com.myschool.shared.tenant.TenantScope;
 import com.myschool.shared.tenant.internal.TenantContextHolder;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -100,6 +101,31 @@ public class ReferenceProbe {
             }
         }
         return false;
+    }
+
+    /** Those of {@code ids} for which {@link #isReferenced} is true, with one statement per referencing table. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Set<UUID> referenced(String table, Collection<UUID> ids, Collection<String> ignoredTables) {
+        TenantScope scope = TenantContextHolder.get();
+        if (scope == null || scope.tenantId() == null) {
+            throw new TenantMissingException();
+        }
+        Set<UUID> found = new HashSet<>();
+        if (ids.isEmpty()) {
+            return found;
+        }
+        for (Reference reference : references(table, ignoredTables)) {
+            var statement = jdbcClient
+                    .sql("SELECT DISTINCT " + reference.quotedColumn() + " FROM " + reference.quotedTable() + " WHERE "
+                            + reference.quotedColumn() + " = ANY (:ids)"
+                            + (reference.tenantOwned() ? " AND tenant_id = :tenantId" : ""))
+                    .param("ids", ids.toArray(UUID[]::new));
+            if (reference.tenantOwned()) {
+                statement = statement.param("tenantId", scope.tenantId());
+            }
+            found.addAll(statement.query(UUID.class).list());
+        }
+        return found;
     }
 
     private static void requireIdentifier(String table) {

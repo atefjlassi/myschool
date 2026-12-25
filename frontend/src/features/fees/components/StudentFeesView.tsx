@@ -9,9 +9,13 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import { Card, DoneStatus } from '@/features/students/components/bits';
+import { BalanceStats } from '@/features/payments/components/BalanceStats';
+import { LabelBadge } from '@/features/payments/components/bits';
+import { amountText } from '@/features/payments/format';
+import { newPaymentHref } from '@/features/payments/links';
 import { Link } from '@/i18n/navigation';
 import { formatDay, formatPlainDate } from '@/lib/dates';
-import { formatAmount, formatMoney, sumAmounts } from '@/lib/money';
+import { compareAmounts, formatAmount, formatMoney, isZero } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { monthName, planHref } from '../plan';
 import {
@@ -19,8 +23,10 @@ import {
   discountedFees,
   groupByMonth,
   type MonthGroup,
+  moneyOf,
   monthOf,
   chargedPrice,
+  sumMoney,
 } from '../student';
 import type {
   cancelSubscription,
@@ -60,13 +66,17 @@ type Props = {
   data: StudentFeesData;
   /** `YYYY-MM-DD` in Tunis. */
   today: string;
+  /** "Nouveau paiement" (F-105): the four roles, unless the organization is suspended. */
+  canPay?: boolean;
+  /** Read from a school the student has left: no page of the family. */
+  former?: boolean;
   actions: StudentFeeActions;
 };
 
 /**
  * Tab "Frais" of the student page (F-104 AC-14 to AC-21, AC-28, AC-29, AC-40;
- * docs/design/F-104-services-fee-plans, screen 3): totals, subscriptions, discounts and the
- * installments by month. Says nothing about payments (AC-17).
+ * docs/design/F-104-services-fee-plans, screen 3) with what is paid, covered and left (F-105 AC-16,
+ * AC-17, screen 8a): totals, subscriptions, discounts and the installments by month.
  */
 export function StudentFeesView(props: Props) {
   const t = useTranslations('fees');
@@ -120,9 +130,12 @@ function Fees({
   student,
   view,
   today,
+  canPay = false,
+  former = false,
   actions,
 }: Props & { view: NonNullable<StudentFeesData['view']> }) {
   const t = useTranslations('fees');
+  const tp = useTranslations('payments');
   const locale = useLocale();
   const hydrated = useHydrated();
   const [opened, setOpened] = useState<Opened>(null);
@@ -164,9 +177,7 @@ function Fees({
   const typeName = (type: DiscountType, rank?: number | null) =>
     type === 'SIBLING' && rank ? t('siblingRank', { n: rank }) : t(`type.${type}`);
 
-  const nextGroup =
-    groups.find((g) => g.month === addMonths(now, 1)) ?? groups.find((g) => g.month === now);
-  const lastGroup = groups.at(-1);
+  const credit = fees.familyCredit ?? '0.000';
   const planLink = plan && planHref(feeRef);
 
   return (
@@ -204,26 +215,41 @@ function Fees({
       )}
       {ended && <Note testId="fees-ended">{t('student.ended')}</Note>}
 
-      {charged && groups.length > 0 && (
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <Stat label={t('student.total')} testId="fees-total">
-            <Amount value={fees.total} />
-          </Stat>
-          {ended && lastGroup ? (
-            <Stat label={t('student.lastDue')} testId="fees-month">
-              <span className="first-letter:uppercase">{monthName(lastGroup.month, locale)}</span>
-            </Stat>
-          ) : (
-            nextGroup && (
-              <Stat
-                label={t('student.inMonth', { month: monthName(nextGroup.month, locale, false) })}
-                testId="fees-month"
-              >
-                <Amount value={nextGroup.total} />
-              </Stat>
-            )
+      {charged && (groups.length > 0 || !isZero(credit)) && (
+        <BalanceStats
+          testId="fees-balance"
+          balance={{
+            paid: fees.paid ?? '0.000',
+            covered: fees.covered ?? '0.000',
+            left: fees.left ?? fees.total,
+            credit,
+          }}
+        />
+      )}
+
+      {(canPay || !former) && (
+        <div className="flex flex-wrap gap-2.5 max-sm:*:w-full">
+          {canPay && (
+            <Link
+              href={newPaymentHref(fees.establishment.id, student.familyId)}
+              prefetch={false}
+              className={buttonVariants({ className: 'h-11' })}
+              data-testid="student-new-payment"
+            >
+              {tp('new')}
+            </Link>
           )}
-        </dl>
+          {!former && (
+            <Link
+              href={`/families/${student.familyId}`}
+              prefetch={false}
+              className={buttonVariants({ variant: 'outline', className: 'h-11' })}
+              data-testid="student-family-page"
+            >
+              {tp('savedPage.family')}
+            </Link>
+          )}
+        </div>
       )}
 
       <div className={cn('grid items-start gap-5', charged && 'lg:grid-cols-2')}>
@@ -405,7 +431,7 @@ function Fees({
       {charged && (
         <Installments
           groups={groups}
-          now={now}
+          today={today}
           year={fees.academicYearLabel}
           total={fees.total}
           canCorrect={view.canCorrect}
@@ -514,17 +540,6 @@ function Fees({
 const onlyFee = (fees: ReturnType<typeof discountedFees>, locale: string) =>
   fees.length === 1 ? { fee: feeName(fees[0], locale), rhythm: fees[0].rhythm } : null;
 
-function Stat({ label, testId, children }: { label: string; testId: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-theme-xs dark:border-gray-800 dark:bg-white/3">
-      <dt className="text-sm text-gray-600 dark:text-gray-400">{label}</dt>
-      <dd className="text-2xl font-semibold text-gray-800 dark:text-white/90" data-testid={testId}>
-        {children}
-      </dd>
-    </div>
-  );
-}
-
 /** "octobre 2026 → fin de l'année". */
 export function Months({ from, to }: { from: string; to?: string | null }) {
   const t = useTranslations('fees');
@@ -612,7 +627,7 @@ function LineButton({
 
 type InstallmentsProps = {
   groups: MonthGroup[];
-  now: string;
+  today: string;
   canCorrect: boolean;
   typeName: (type: DiscountType, rank?: number | null) => string;
   disabled: boolean;
@@ -627,8 +642,13 @@ function Installments({
 }: InstallmentsProps & { year: string; total: string }) {
   const t = useTranslations('fees');
   const locale = useLocale();
-  const past = props.groups.filter((g) => g.month < props.now);
-  const rest = props.groups.filter((g) => g.month >= props.now);
+  const now = props.today.slice(0, 7);
+  const past = props.groups.filter((g) => g.month < now);
+  const rest = props.groups.filter((g) => g.month >= now);
+  const pastSums = sumMoney(
+    past.flatMap((g) => g.items),
+    props.today,
+  );
   return (
     <section
       data-testid="fees-installments"
@@ -649,9 +669,22 @@ function Installments({
       ) : (
         <>
           {past.length > 0 && (
-            <details className={detailsClass} data-testid="fees-past">
+            <details
+              className={detailsClass}
+              open={!isZero(pastSums.left) || undefined}
+              data-testid="fees-past"
+            >
               <Summary
                 title={t('student.past')}
+                badge={
+                  isZero(pastSums.late) ? (
+                    pastSums.label && <LabelBadge label={pastSums.label} />
+                  ) : (
+                    <Badge color="error" size="sm" data-testid="fees-past-late">
+                      {t('student.late', { amount: amountText(pastSums.late) })}
+                    </Badge>
+                  )
+                }
                 text={
                   past.length > 1
                     ? t('range', {
@@ -660,7 +693,7 @@ function Installments({
                       })
                     : monthName(past[0].month, locale, false)
                 }
-                total={sumAmounts(past.map((g) => g.total))}
+                total={pastSums.total}
               />
               <div className="border-t border-gray-200 ps-3 dark:border-gray-800">
                 {past.map((g) => (
@@ -674,7 +707,12 @@ function Installments({
           ))}
           <p className="flex flex-wrap justify-between gap-2 border-t border-gray-200 bg-gray-50 px-4 py-3.5 font-semibold text-gray-800 sm:px-5 dark:border-gray-800 dark:bg-white/3 dark:text-white/90">
             <span>{t('student.total')}</span>
-            <span>{formatMoney(total, locale)}</span>
+            <span>
+              <span data-testid="fees-total">
+                <Amount value={total} />
+              </span>{' '}
+              {t('dinars')}
+            </span>
           </p>
         </>
       )}
@@ -689,12 +727,16 @@ function Summary({
   badge,
   text,
   total,
+  left,
 }: {
   title: string;
   badge?: ReactNode;
   text?: string | null;
   total: string;
+  /** Said when only a part is left. */
+  left?: string;
 }) {
+  const t = useTranslations('fees');
   return (
     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm outline-none focus-visible:shadow-focus-ring sm:px-5 [&::-webkit-details-marker]:hidden">
       <ChevronDownIcon
@@ -708,16 +750,23 @@ function Summary({
         </span>
         {text && <span className="text-gray-600 dark:text-gray-400">{text}</span>}
       </span>
-      <strong className="font-semibold text-gray-800 dark:text-white/90">
-        <Amount value={total} />
-      </strong>
+      <span className="shrink-0 text-end">
+        <strong className="font-semibold text-gray-800 dark:text-white/90">
+          <Amount value={total} />
+        </strong>
+        {left && !isZero(left) && compareAmounts(left, total) < 0 && (
+          <span className="block meta-line" data-testid="month-left">
+            {t('student.left', { amount: amountText(left) })}
+          </span>
+        )}
+      </span>
     </summary>
   );
 }
 
 function Month({
   group,
-  now,
+  today,
   canCorrect,
   typeName,
   disabled,
@@ -726,29 +775,26 @@ function Month({
   const t = useTranslations('fees');
   const locale = useLocale();
   const due = (date: string) => t('student.dueBefore', { date: formatPlainDate(date, locale) });
+  const sums = sumMoney(group.items, today);
   return (
     <details
       className={detailsClass}
-      open={group.month === now || undefined}
+      open={group.month === today.slice(0, 7) || undefined}
       data-testid="fees-month-row"
       data-month={group.month}
     >
       <Summary
         title={monthName(group.month, locale)}
-        badge={
-          group.month > now && (
-            <Badge color="light" size="sm">
-              {t('student.upcoming')}
-            </Badge>
-          )
-        }
+        badge={sums.label && <LabelBadge label={sums.label} />}
         text={group.dueDate && due(group.dueDate)}
         total={group.total}
+        left={sums.left}
       />
       <ul className="divide-y divide-gray-200 border-t border-gray-200 px-4 sm:px-5 dark:divide-gray-800 dark:border-gray-800">
         {group.items.map((i) => {
           const name = feeName({ nameFr: i.feeNameFr, nameAr: i.feeNameAr }, locale);
           const [latest] = i.corrections;
+          const money = moneyOf(i);
           return (
             <li
               key={i.id}
@@ -756,7 +802,22 @@ function Month({
               data-testid="installment"
             >
               <span className="min-w-0 flex-1 text-gray-800 dark:text-white/90">
-                {name}
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {name}
+                  {i.label && <LabelBadge label={i.label} />}
+                </span>
+                {!isZero(i.amount) && (
+                  <span
+                    className="block text-gray-600 dark:text-gray-400"
+                    data-testid="installment-money"
+                  >
+                    {t('student.money', {
+                      paid: amountText(money.paid),
+                      covered: amountText(money.covered),
+                      left: amountText(money.left),
+                    })}
+                  </span>
+                )}
                 <span className="block text-gray-600 dark:text-gray-400">
                   {latest ? (
                     <>

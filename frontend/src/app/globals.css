@@ -223,6 +223,13 @@
   }
 }
 
+/* F-105: "Imprimer" on the receipt page prints the paper only. */
+@media print {
+  body:has(> [data-receipt-print]) > :not([data-receipt-print]) {
+    display: none !important;
+  }
+}
+
 @utility no-scrollbar {
   &::-webkit-scrollbar {
     display: none;

@@ -12,6 +12,8 @@ export const seedFees = () => ({
   corrections: new Map(),
   /** Installments cancelled by a decision. */
   removed: new Set(),
+  /** F-105: paid installments that keep their amount, by id, with their enrollment. */
+  kept: new Map(),
   /** By enrollment id. */
   firstMonth: new Map(),
   /** Staff mark by family id. */

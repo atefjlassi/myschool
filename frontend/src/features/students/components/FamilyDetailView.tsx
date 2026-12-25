@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
+import { NewPaymentButton, type PayingSchool } from '@/features/payments/components/FamilyMoney';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import type {
@@ -80,6 +81,7 @@ export function FamilyDetailView({
   tenantId,
   family,
   showEstablishment,
+  payTo = [],
   done,
   tab,
   history,
@@ -89,6 +91,8 @@ export function FamilyDetailView({
   tenantId: string;
   family: FamilyDetail;
   showEstablishment: boolean;
+  /** "Nouveau paiement" (F-105 AC-1): each school receives its own money. Empty: no payment. */
+  payTo?: PayingSchool[];
   done?: string | null;
   tab: 'file' | 'history';
   history?: ReactNode;
@@ -144,27 +148,33 @@ export function FamilyDetailView({
               </p>
             )}
           </div>
-          {can('ADD_SIBLING') && family.children.some((c) => c.inScope) && (
-            <Link
-              href={`/students/new?familyId=${family.id}`}
-              className={buttonVariants({ className: 'h-11 w-full sm:w-auto' })}
-              data-testid="family-add-sibling"
-            >
-              <PlusIcon />
-              {t('action.addSibling')}
-            </Link>
-          )}
-          {can('DELETE') && family.studentCount === 0 && (
-            <Button
-              variant="outline"
-              className="h-11 w-full border-red-500 text-red-700 hover:bg-red-50 hover:text-red-700 sm:w-auto dark:text-red-400"
-              onClick={() => open({ kind: 'delete' })}
-              data-testid="family-delete"
-            >
-              <Trash2Icon />
-              {t('fam.delete')}
-            </Button>
-          )}
+          <div className="flex w-full flex-wrap gap-2.5 sm:w-auto sm:justify-end">
+            <NewPaymentButton familyId={family.id} schools={payTo} />
+            {can('ADD_SIBLING') && family.children.some((c) => c.inScope) && (
+              <Link
+                href={`/students/new?familyId=${family.id}`}
+                className={buttonVariants({
+                  variant: 'outline',
+                  className: 'h-11 w-full sm:w-auto',
+                })}
+                data-testid="family-add-sibling"
+              >
+                <PlusIcon />
+                {t('action.addSibling')}
+              </Link>
+            )}
+            {can('DELETE') && family.studentCount === 0 && (
+              <Button
+                variant="outline"
+                className="h-11 w-full border-red-500 text-red-700 hover:bg-red-50 hover:text-red-700 sm:w-auto dark:text-red-400"
+                onClick={() => open({ kind: 'delete' })}
+                data-testid="family-delete"
+              >
+                <Trash2Icon />
+                {t('fam.delete')}
+              </Button>
+            )}
+          </div>
         </div>
         <FamilyFacts family={family} primary={primary} />
       </section>
@@ -195,14 +205,7 @@ export function FamilyDetailView({
         history
       ) : (
         <>
-          {fees && (
-            <div
-              className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]"
-              data-testid="family-money"
-            >
-              {fees}
-            </div>
-          )}
+          {fees}
           <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
             <GuardiansCard
               family={family}

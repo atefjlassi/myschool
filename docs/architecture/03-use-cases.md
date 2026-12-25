@@ -48,6 +48,33 @@ flowchart LR
     uc11 -. "«include»" .-> uc12 & uc13 & uc14 & uc15 & uc16 & uc17
 ```
 
+## Payments and receipts (F-105)
+
+```mermaid
+flowchart LR
+    owner(["👤 Owner"])
+    director(["👤 Director"])
+    accountant(["👤 Accountant"])
+    secretary(["👤 Secretary"])
+
+    subgraph money["Payments of an establishment"]
+        p1(["Record a payment,<br/>use a credit"])
+        p2(["Print a receipt FR / AR"])
+        p3(["See payments, balances,<br/>cash desk of the day"])
+        p4(["Mark a cheque or a traite<br/>cleared or rejected"])
+        p5(["Give a cheque back,<br/>correct its status"])
+        p6(["Cancel a payment,<br/>refund, undo a use of credit"])
+        p7(["Decide on months already paid<br/>(keep or release)"])
+    end
+
+    secretary --- p1 & p2 & p3
+    accountant --- p1 & p2 & p3 & p4
+    director --- p1 & p2 & p3 & p4 & p5 & p6 & p7
+    owner --- p1 & p2 & p3 & p4 & p5 & p6 & p7
+```
+
+Those who receive the money cannot make it disappear: only OWNER and DIRECTOR cancel or refund, and the OWNER sees every cancellation. In the cash desk, a secretary sees only their own payments.
+
 **Notes**
 - Owner and director share steps 3–6 of the wizard; a director only for **their own** establishment(s) (ADR-0014). Only the owner creates establishments and edits the organization profile (`legalNameFr`, plan, status and slug stay platform-only).
 - Accepting is refused (`409 invitation.accountInOtherOrganization`) when it would give a staff role to an account bound to another organization (ADR-0013).

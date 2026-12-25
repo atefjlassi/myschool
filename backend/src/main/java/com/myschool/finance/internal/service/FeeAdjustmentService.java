@@ -53,6 +53,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -82,6 +83,7 @@ public class FeeAdjustmentService {
     private final FeeReviews reviews;
     private final InstallmentStore store;
     private final InstallmentCorrectionRepository correctionRepository;
+    private final InstallmentMoney money;
     private final StudentDiscountRepository discountRepository;
     private final StudentFeeFileRepository fileRepository;
     private final StaffFamilyRepository staffRepository;
@@ -116,6 +118,8 @@ public class FeeAdjustmentService {
             BigDecimal amount = money(request.getAmount());
             String reason = reason(request.getReason());
             store.update(List.of(row.correctedTo(amount)));
+            // F-105 AC-33: below what is paid, the difference is credit of the family that paid
+            money.release(establishmentId, Map.of(row.id(), amount), InstallmentMoney.CORRECTED);
             correctionRepository.saveAndFlush(InstallmentCorrection.builder()
                     .installmentId(row.id())
                     .amountBefore(row.amount())
@@ -133,10 +137,7 @@ public class FeeAdjustmentService {
 
     @Nullable
     String correctionRefusal(Installment row) {
-        if (!row.active()) {
-            return ProblemCodes.INSTALLMENT_CANCELLED;
-        }
-        return engine.paid(List.of(row)).isEmpty() ? null : ProblemCodes.INSTALLMENT_PAID;
+        return row.active() ? null : ProblemCodes.INSTALLMENT_CANCELLED;
     }
 
     Installment findInstallment(UUID establishmentId, UUID installmentId) {
@@ -312,9 +313,13 @@ public class FeeAdjustmentService {
     }
 
     Account account(StudentFeeFile file) {
-        return studentApi
-                .findEnrolled(file.getStudentId(), file.getAcademicYearId())
-                .flatMap(student -> engine.account(student, file.getAcademicYearId(), true))
+        return account(file, true);
+    }
+
+    /** {@code lock}: false for a preview. */
+    Account account(StudentFeeFile file, boolean lock) {
+        return engine.student(file.getStudentId(), file.getAcademicYearId())
+                .flatMap(student -> engine.account(student, file.getAcademicYearId(), lock))
                 .orElseThrow();
     }
 

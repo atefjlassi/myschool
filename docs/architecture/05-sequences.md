@@ -135,3 +135,39 @@ sequenceDiagram
     A-->>N: 200
     N-->>O: navigate to /fr/setup/{id}/levels (draft cleared)
 ```
+
+## 5.5 Record a payment and print its receipt
+F-105, ADR-0019. The sharing is proposed by the server and checked again under locks.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Secretary
+    participant N as Next.js BFF
+    participant A as Spring API (finance)
+    participant DB as PostgreSQL
+
+    S->>N: type the amounts
+    N->>A: POST …/family-accounts/{familyId}/sharing-proposals
+    A-->>N: which installments each means pays, credit
+    S->>N: Enregistrer
+    N->>A: POST …/payments (idempotencyKey, means, sharing)
+    A->>DB: lock the money of the family, then look for the key
+    alt same key, same content
+        A-->>N: 201, the same payment
+    else new
+        A->>DB: lock students, plans (shared), installments; read again
+        opt something changed
+            A-->>N: 409 resource.conflict (new proposal)
+        end
+        A->>DB: lock the receipt counter, take the next number
+        A->>DB: INSERT payment, means, allocations, receipt (frozen), audit
+        Note over DB: triggers check the sums at commit
+        A-->>N: 201 payment and receipt number
+    end
+    S->>N: Imprimer le reçu (FR or AR)
+    N->>A: POST …/payments/{paymentId}/receipt-prints
+    A->>DB: first_opened_at, only if empty: original, else duplicate; audit
+    A->>A: PDF from the frozen copy (Apache FOP)
+    A-->>N: PDF, never cached
+```

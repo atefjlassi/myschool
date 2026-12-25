@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  BanknoteIcon,
   ChevronDownIcon,
   GraduationCapIcon,
   LayoutGridIcon,
@@ -22,6 +23,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
   home: LayoutGridIcon,
   students: GraduationCapIcon,
   families: UsersIcon,
+  payments: BanknoteIcon,
   classes: SchoolIcon,
   services: UtensilsIcon,
   feePlan: WalletIcon,

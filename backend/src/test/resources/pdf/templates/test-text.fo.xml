@@ -1,0 +1,6 @@
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:th="http://www.thymeleaf.org" th:attr="font-family=${arabic ? 'NotoNaskhArabic,NotoSans' : 'NotoSans'},writing-mode=${arabic ? 'rl-tb' : 'lr-tb'}" font-selection-strategy="character-by-character" font-size="9pt">
+  <fo:layout-master-set><fo:simple-page-master master-name="page" page-width="210mm" page-height="297mm"><fo:region-body margin="10mm"/></fo:simple-page-master></fo:layout-master-set>
+  <fo:page-sequence master-reference="page"><fo:flow flow-name="xsl-region-body">
+    <fo:block><th:block th:each="run : ${value.runs()}"><fo:bidi-override th:if="${run.ltr()}" direction="ltr" unicode-bidi="embed" th:text="${run.text()}">x</fo:bidi-override><th:block th:unless="${run.ltr()}" th:text="${run.text()}">x</th:block></th:block></fo:block>
+  </fo:flow></fo:page-sequence>
+</fo:root>

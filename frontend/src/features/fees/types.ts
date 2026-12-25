@@ -45,6 +45,12 @@ export type FamilyFees = S['FamilyFees'];
 export type FamilyFeeChild = S['FamilyFeeChild'];
 export type FeeReview = S['FeeReview'];
 export type FeeReviewPage = S['FeeReviewPage'];
+export type PaidInstallmentsChoice = S['PaidInstallmentsChoice'];
+export const PAID_CHOICES = [
+  'KEEP',
+  'RELEASE',
+  'LATER',
+] as const satisfies readonly PaidInstallmentsChoice[];
 export type StudentFeeEffect = S['StudentFeeEffect'];
 export type StudentFeeEffectRequest = S['StudentFeeEffectRequest'];
 

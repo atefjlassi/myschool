@@ -6,6 +6,8 @@ import static com.myschool.student.StudentAuditActions.TARGET_STUDENT;
 import com.myschool.academic.AcademicStructureApi;
 import com.myschool.academic.AcademicYearRef;
 import com.myschool.academic.OfferedLevelRef;
+import com.myschool.api.model.EstablishmentBalance;
+import com.myschool.api.model.FamilyBalance;
 import com.myschool.api.model.FamilyFeeChild;
 import com.myschool.api.model.FamilyFees;
 import com.myschool.api.model.FormerSchoolFees;
@@ -34,6 +36,7 @@ import com.myschool.finance.internal.service.InstallmentPlanner.Result;
 import com.myschool.finance.internal.service.PlanPrices.Amount;
 import com.myschool.finance.internal.service.StudentFeeEngine.Account;
 import com.myschool.platform.EstablishmentApi;
+import com.myschool.platform.EstablishmentSummary;
 import com.myschool.shared.audit.AuditEntry;
 import com.myschool.shared.audit.AuditLog;
 import com.myschool.shared.persistence.Transactions;
@@ -45,6 +48,8 @@ import com.myschool.shared.web.ProblemCodes;
 import com.myschool.student.EnrolledStudent;
 import com.myschool.student.EnrollmentLifecycle.Key;
 import com.myschool.student.EnrollmentLifecycle.LevelChange;
+import com.myschool.student.LevelPeriod;
+import com.myschool.student.PaidInstallments;
 import com.myschool.student.StudentApi;
 import com.myschool.student.StudentRef;
 import com.myschool.student.VisibleStudent;
@@ -54,6 +59,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,6 +67,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.AccessDeniedException;
@@ -89,6 +96,8 @@ public class StudentFeesService {
     private final FeePlanService plans;
     private final StudentFeeFileRepository fileRepository;
     private final InstallmentStore store;
+    private final InstallmentMoney money;
+    private final FamilyAccounts accounts;
     private final AcademicStructureApi academic;
     private final StudentApi studentApi;
     private final EstablishmentApi establishmentApi;
@@ -160,10 +169,39 @@ public class StudentFeesService {
                                             .fromMonth(FeePlanViews.month(mark.getFromMonth())))
                     .children(items)
                     .total(FeePlanViews.money(total))
+                    .balances(balances(familyId))
                     .complete(children.stream().allMatch(VisibleStudent::inScope))
                     .canManage(children.stream()
                             .anyMatch(child -> access.can(child.student().establishmentId(), MANAGE)));
         });
+    }
+
+    /** One per establishment of the caller's scope where the family has something (F-105 AC-17). */
+    private List<EstablishmentBalance> balances(UUID familyId) {
+        List<EstablishmentBalance> balances = new ArrayList<>();
+        for (EstablishmentSummary school : establishmentApi.findAll()) {
+            if (!access.can(school.id(), READ)) {
+                continue;
+            }
+            accounts.find(school.id(), familyId).ifPresent(account -> {
+                FamilyBalance balance = AccountViews.balance(account.money());
+                balances.add(new EstablishmentBalance()
+                        .establishment(views.establishment(school.id()))
+                        .paid(balance.getPaid())
+                        .covered(balance.getCovered())
+                        .left(balance.getLeft())
+                        .credit(balance.getCredit())
+                        .refundableCredit(balance.getRefundableCredit()));
+            });
+        }
+        return balances;
+    }
+
+    private String left(List<Installment> rows) {
+        return FeePlanViews.money(InstallmentPlanner.total(rows)
+                .subtract(
+                        views.received(rows.stream().filter(Installment::active).toList())
+                                .total()));
     }
 
     private BigDecimal charged(StudentRef student, FamilyFeeChild item) {
@@ -187,6 +225,7 @@ public class StudentFeesService {
         item.academicYearId(year.id())
                 .state(StudentFeeViews.state(prices, file, enrolled.get().offeredLevelId()))
                 .total(FeePlanViews.money(total))
+                .left(left(rows))
                 .discount(rows.stream()
                         .filter(row -> row.discountType() != null)
                         .max(Comparator.comparing(Installment::startDate))
@@ -207,13 +246,15 @@ public class StudentFeesService {
                     || !access.can(file.getEstablishmentId(), READ)) {
                 continue;
             }
-            BigDecimal due = InstallmentPlanner.total(store.ofStudents(List.of(student.id()), year.id()));
+            List<Installment> rows = store.ofStudents(List.of(student.id()), year.id());
+            BigDecimal due = InstallmentPlanner.total(rows);
             if (due.signum() > 0) {
                 total = total.add(due);
                 others.add(new FormerSchoolFees()
                         .establishment(views.establishment(file.getEstablishmentId()))
                         .academicYearId(year.id())
-                        .total(FeePlanViews.money(due)));
+                        .total(FeePlanViews.money(due))
+                        .left(left(rows)));
             }
         }
         item.formerSchools(others);
@@ -257,9 +298,7 @@ public class StudentFeesService {
                                                     .get(studentId)),
                                     rows,
                                     new Change.FirstMonth());
-                    if (result.paidKept() > 0) {
-                        throw ApiProblemException.conflict(ProblemCodes.INSTALLMENT_PAID);
-                    }
+                    // F-105 AC-29: paid periods keep their amount
                     engine.write(List.of(result));
                     auditLog.record(entry);
                     return view(year, studentId);
@@ -289,29 +328,38 @@ public class StudentFeesService {
                     || action == StudentFeeAction.CHANGE_ESTABLISHMENT && !access.can(establishmentId, "OWNER")) {
                 throw new AccessDeniedException("Not a role of this action");
             }
+            PaidInstallments paid = subscriptions.paidChoice(request.getPaidInstallmentsChoice(), establishmentId);
             List<Installment> rows = store.ofStudents(List.of(studentId), academicYearId);
             // empty while the plan is a draft: nothing is charged yet
             Account account = engine.account(student, academicYearId, false).orElse(null);
-            return switch (action) {
-                case CHANGE_LEVEL -> levelEffect(request, year, student, account, rows);
+            StudentFeeEffect effect = switch (action) {
+                case CHANGE_LEVEL -> levelEffect(request, year, student, account, rows, paid);
                 case ARCHIVE -> {
                     // as the archive does: the last placement keeps at least one day
                     LocalDate date = required(request.getDate(), "date");
                     yield departure(
                             year,
-                            studentId,
+                            student,
                             account,
                             rows,
-                            date.isBefore(student.placedOn()) ? student.placedOn() : date);
+                            date.isBefore(student.placedOn()) ? student.placedOn() : date,
+                            paid);
                 }
                 case CHANGE_ESTABLISHMENT ->
-                    arrival(request, student, departure(year, studentId, account, rows, yesterday()));
-                case CANCEL_ENROLLMENT ->
-                    totals(rows, BigDecimal.ZERO)
+                    arrival(request, student, departure(year, student, account, rows, yesterday(), paid));
+                case CANCEL_ENROLLMENT -> {
+                    String refusal = enrollmentFees
+                            .refusal(establishmentId, academicYearId, List.of(studentId), rows)
+                            .orElse(null);
+                    StudentFeeEffect cancelled = totals(rows, BigDecimal.ZERO)
                             .cancelled(FeePlanViews.money(InstallmentPlanner.total(rows)))
-                            .blockedBy(enrollmentFees
-                                    .refusal(establishmentId, academicYearId, List.of(studentId), rows, false)
-                                    .orElse(null));
+                            .blockedBy(refusal);
+                    Map<UUID, BigDecimal> amounts = new HashMap<>();
+                    if (refusal == null) {
+                        rows.forEach(row -> amounts.put(row.id(), null));
+                    }
+                    yield balances(cancelled, year, student, amounts, List.of());
+                }
                 case FIRST_MONTH -> {
                     if (account == null) {
                         yield unchanged(rows);
@@ -330,14 +378,21 @@ public class StudentFeesService {
                             account.rights(),
                             month,
                             file.getEndedOn());
-                    yield of(engine.planner(account.prices(), rows).plan(subject, rows, new Change.FirstMonth()));
+                    yield of(
+                            year,
+                            student,
+                            engine.planner(account.prices(), rows).plan(subject, rows, new Change.FirstMonth()));
                 }
                 case SUBSCRIBE -> subscribe(request, year, student, account, rows);
-                case END_SUBSCRIPTION -> endSubscription(request, year, studentId, account, rows);
-                case INDIVIDUAL_DISCOUNT -> individualDiscount(request, year, account);
-                case END_DISCOUNT -> endDiscount(request, year, studentId, account);
-                case CORRECT -> correction(request, establishmentId, studentId, rows);
+                case END_SUBSCRIPTION -> endSubscription(request, year, student, account, rows, paid);
+                case INDIVIDUAL_DISCOUNT -> individualDiscount(request, year, student, account);
+                case END_DISCOUNT -> endDiscount(request, year, student, account);
+                case CORRECT -> correction(request, year, student, rows);
             };
+            if (effect.getBalanceBefore() == null) {
+                balances(effect, year, student, new HashMap<>(), List.of());
+            }
+            return effect.paidKept(effect.getPaidKept() == null ? 0 : effect.getPaidKept());
         });
     }
 
@@ -364,16 +419,18 @@ public class StudentFeesService {
         }
         Result result = subscriptions.planAdd(
                 account, SubscriptionService.subscription(student.studentId(), year, serviceId, from, to));
-        return withPeriod(of(result), rows, result);
+        return withPeriod(of(year, student, result), rows, result);
     }
 
     /** {@code subscriptionId}, {@code toMonth} = last month charged. */
     private StudentFeeEffect endSubscription(
             StudentFeeEffectRequest request,
             AcademicYearRef year,
-            UUID studentId,
+            EnrolledStudent student,
             @Nullable Account account,
-            List<Installment> rows) {
+            List<Installment> rows,
+            PaidInstallments paid) {
+        UUID studentId = student.studentId();
         Subscription item =
                 subscriptions.find(year.establishmentId(), required(request.getSubscriptionId(), "subscriptionId"));
         if (!item.getStudentId().equals(studentId) || !item.getAcademicYearId().equals(year.id())) {
@@ -381,13 +438,15 @@ public class StudentFeesService {
         }
         LocalDate last = SubscriptionService.lastMonth(
                 year, required(request.getToMonth(), "toMonth"), item.getFromMonth(), item.getToMonth(), "toMonth");
-        return (account == null ? unchanged(rows) : of(subscriptions.planEnd(account, item, last)))
+        return (account == null
+                        ? unchanged(rows)
+                        : of(year, student, subscriptions.planEnd(account, item, last), paid, List.of()))
                 .subscriptionsEnded(1);
     }
 
     /** {@code feeId}, {@code value}, {@code fromMonth}, {@code toMonth}. */
     private StudentFeeEffect individualDiscount(
-            StudentFeeEffectRequest request, AcademicYearRef year, @Nullable Account account) {
+            StudentFeeEffectRequest request, AcademicYearRef year, EnrolledStudent student, @Nullable Account account) {
         requireActive(account);
         UUID feeId = required(request.getFeeId(), "feeId");
         FeeAdjustmentService.requireFee(account, feeId, "feeId");
@@ -399,12 +458,12 @@ public class StudentFeesService {
         }
         Result result =
                 adjustments.planGive(account, FeeAdjustmentService.individual(account, feeId, value, from, to, null));
-        return withPeriod(of(result), account.rows(), result);
+        return withPeriod(of(year, student, result), account.rows(), result);
     }
 
     /** {@code studentDiscountId}, {@code toMonth} = last month with the discount. */
     private StudentFeeEffect endDiscount(
-            StudentFeeEffectRequest request, AcademicYearRef year, UUID studentId, @Nullable Account account) {
+            StudentFeeEffectRequest request, AcademicYearRef year, EnrolledStudent student, @Nullable Account account) {
         requireActive(account);
         StudentDiscount discount =
                 adjustments.find(year.establishmentId(), required(request.getStudentDiscountId(), "studentDiscountId"));
@@ -416,12 +475,14 @@ public class StudentFeesService {
                 .orElse(null);
         FeeAdjustmentService.checkLast(discount, year, last, "toMonth");
         Result result = adjustments.planEnd(account, discount, last);
-        return withPeriod(of(result), account.rows(), result);
+        return withPeriod(of(year, student, result), account.rows(), result);
     }
 
     /** {@code installmentId}, {@code amount}. */
     private StudentFeeEffect correction(
-            StudentFeeEffectRequest request, UUID establishmentId, UUID studentId, List<Installment> rows) {
+            StudentFeeEffectRequest request, AcademicYearRef year, EnrolledStudent student, List<Installment> rows) {
+        UUID establishmentId = year.establishmentId();
+        UUID studentId = student.studentId();
         Installment row =
                 adjustments.findInstallment(establishmentId, required(request.getInstallmentId(), "installmentId"));
         if (!row.studentId().equals(studentId)) {
@@ -432,7 +493,12 @@ public class StudentFeesService {
         String refusal = adjustments.correctionRefusal(row);
         return refusal != null
                 ? unchanged(rows).blockedBy(refusal)
-                : totals(rows, before.subtract(row.amount()).add(amount));
+                : balances(
+                        totals(rows, before.subtract(row.amount()).add(amount)),
+                        year,
+                        student,
+                        new HashMap<>(Map.of(row.id(), amount)),
+                        List.of());
     }
 
     private static void requireActive(@Nullable Account account) {
@@ -461,7 +527,8 @@ public class StudentFeesService {
             AcademicYearRef year,
             EnrolledStudent student,
             @Nullable Account account,
-            List<Installment> rows) {
+            List<Installment> rows,
+            PaidInstallments paid) {
         UUID levelId = required(request.getOfferedLevelId(), "offeredLevelId");
         Set<UUID> levels = academic.offeredLevels(year.id()).stream()
                 .map(OfferedLevelRef::id)
@@ -487,7 +554,7 @@ public class StudentFeesService {
                 chosenOnceFees(request, year));
         Change.NewLevel newLevel = EnrollmentFees.newLevel(student.enrolledOn(), change);
         Result result = engine.plan(account.at(levelId), newLevel);
-        StudentFeeEffect effect = of(result).priceMissing(!prices.hasTuition(levelId));
+        StudentFeeEffect effect = of(year, student, result, paid, List.of()).priceMissing(!prices.hasTuition(levelId));
         // the first tuition period that changes, before and after
         Set<UUID> tuition = prices.fees().stream()
                 .filter(fee -> fee.getKind() == FeeKind.TUITION && fee.getRhythm() != FeeRhythm.ONCE)
@@ -559,22 +626,54 @@ public class StudentFeesService {
 
     private StudentFeeEffect departure(
             AcademicYearRef year,
-            UUID studentId,
+            EnrolledStudent student,
             @Nullable Account account,
             List<Installment> rows,
-            LocalDate lastDay) {
+            LocalDate lastDay,
+            PaidInstallments paid) {
+        UUID studentId = student.studentId();
+        boolean removed = removed(year, studentId, lastDay);
         int ended =
                 (int) engine.subscriptions(List.of(studentId), year.id()).getOrDefault(studentId, List.of()).stream()
-                        .filter(item -> EnrollmentFees.endsWith(item, lastDay))
+                        .filter(item -> removed || EnrollmentFees.endsWith(item, lastDay))
                         .count();
+        // the enrollments of later years go with the student; what is paid there stays (F-105 AC-31)
+        List<Installment> laterYears = studentApi.runningEnrollments(List.of(studentId)).stream()
+                .map(enrollment ->
+                        academic.findYear(enrollment.academicYearId()).orElseThrow())
+                .filter(other -> other.establishmentId().equals(year.establishmentId())
+                        && !other.id().equals(year.id())
+                        && other.startDate().isAfter(planViews.today()))
+                .flatMap(other -> store.ofStudents(List.of(studentId), other.id()).stream())
+                .filter(Installment::active)
+                .toList();
+        Result result = account == null
+                ? new Result(
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        InstallmentPlanner.total(rows),
+                        InstallmentPlanner.total(rows),
+                        0,
+                        List.of(),
+                        Set.of(),
+                        List.of())
+                : removed ? enrollmentFees.removal(rows) : enrollmentFees.departure(account, lastDay);
+        StudentFeeEffect effect = of(year, student, result, paid, laterYears).subscriptionsEnded(ended);
         if (account == null) {
-            return unchanged(rows).subscriptionsEnded(ended);
+            return effect;
         }
-        Result result = enrollmentFees.departure(account, lastDay);
-        return of(result)
-                .subscriptionsEnded(ended)
-                .staysDue(FeePlanViews.money(result.after()))
-                .cancelled(FeePlanViews.money(result.cancelledTotal()));
+        Result chosen = EnrollmentFees.chosen(result, paid);
+        return effect.staysDue(FeePlanViews.money(chosen.after()))
+                .cancelled(FeePlanViews.money(chosen.cancelledTotal()));
+    }
+
+    /** The enrollment goes, instead of ending: a year not begun, or enrolled after the last day (moved the same day). */
+    private boolean removed(AcademicYearRef year, UUID studentId, LocalDate lastDay) {
+        List<LevelPeriod> levels = studentApi.levelsOf(studentId, year.id());
+        return !levels.isEmpty()
+                && (year.startDate().isAfter(planViews.today())
+                        || levels.getFirst().from().isAfter(lastDay));
     }
 
     /** AC-35: what the new establishment will charge. */
@@ -613,6 +712,58 @@ public class StudentFeesService {
                 .orElse(null);
     }
 
+    private StudentFeeEffect of(AcademicYearRef year, EnrolledStudent student, Result result) {
+        return balances(
+                of(result).paidKept(result.paidKept()),
+                year,
+                student,
+                InstallmentMoney.amounts(result),
+                result.created());
+    }
+
+    /**
+     * The same with the choice of F-105 AC-30.
+     *
+     * @param laterYears installments of the later years whose enrollment goes too
+     */
+    private StudentFeeEffect of(
+            AcademicYearRef year,
+            EnrolledStudent student,
+            Result result,
+            PaidInstallments paid,
+            List<Installment> laterYears) {
+        Set<UUID> withMoney = engine.paid(laterYears);
+        List<UUID> concerned = Stream.concat(
+                        result.paid().stream().map(item -> item.row().id()), withMoney.stream())
+                .toList();
+        Result chosen = EnrollmentFees.chosen(result, paid);
+        Map<UUID, BigDecimal> amounts = InstallmentMoney.amounts(chosen);
+        laterYears.stream()
+                .filter(row -> paid == PaidInstallments.RELEASE || !withMoney.contains(row.id()))
+                .forEach(row -> amounts.put(row.id(), null));
+        LocalDate today = planViews.today();
+        return balances(of(chosen), year, student, amounts, chosen.created())
+                .paidKept(paid == PaidInstallments.RELEASE ? 0 : concerned.size())
+                .paidInstallments(accounts.rowsById(year.establishmentId(), concerned).stream()
+                        .sorted(AccountRow.OLDEST_FIRST)
+                        .map(row -> AccountViews.installment(row, today))
+                        .toList());
+    }
+
+    /** Of the family of the student, in this establishment (F-105). */
+    private StudentFeeEffect balances(
+            StudentFeeEffect effect,
+            AcademicYearRef year,
+            EnrolledStudent student,
+            Map<UUID, BigDecimal> amounts,
+            List<Installment> created) {
+        InstallmentMoney.Change change =
+                money.preview(year.establishmentId(), student.familyId(), amounts, created, year);
+        return effect.balanceBefore(AccountViews.balance(change.before().family()))
+                .balanceAfter(AccountViews.balance(change.plan().after()))
+                .creditToOtherFamily(AccountViews.creditToOtherFamily(change.plan()));
+    }
+
     private static StudentFeeEffect of(Result result) {
         String none = FeePlanViews.money(BigDecimal.ZERO);
         return new StudentFeeEffect()
@@ -630,7 +781,7 @@ public class StudentFeesService {
 
     private static StudentFeeEffect totals(List<Installment> rows, BigDecimal after) {
         BigDecimal before = InstallmentPlanner.total(rows);
-        return of(new Result(List.of(), List.of(), List.of(), before, after, 0, 0, List.of()));
+        return of(new Result(List.of(), List.of(), List.of(), before, after, 0, List.of(), Set.of(), List.of()));
     }
 
     private static StudentFeeEffect unchanged(List<Installment> rows) {
@@ -640,8 +791,7 @@ public class StudentFeesService {
     // ---------------------------------------------------------------------------------- helpers
 
     private EnrolledStudent requireStudent(AcademicYearRef year, UUID studentId) {
-        return studentApi
-                .findEnrolled(studentId, year.id())
+        return engine.student(studentId, year.id())
                 .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.STUDENT_NOT_FOUND));
     }
 

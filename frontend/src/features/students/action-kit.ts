@@ -25,6 +25,9 @@ export function revalidate() {
   revalidatePath('/[locale]/students', 'layout');
   revalidatePath('/[locale]/families', 'layout');
   revalidatePath('/[locale]/classes', 'layout');
+  // An archive or a move can leave a decision or make a credit (F-105 AC-30, AC-31).
+  revalidatePath('/[locale]/fee-reviews', 'layout');
+  revalidatePath('/[locale]/payments', 'layout');
 }
 
 export async function call<T>(

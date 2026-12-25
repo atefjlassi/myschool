@@ -6,6 +6,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { state, tunisDate } from './data.mjs';
 import { event } from './enrollments.mjs';
 import { millimes, money, priceIn, startedIn } from './fee-plans.mjs';
+import {
+  accountRow,
+  balancesOf,
+  feeChange,
+  moneyOn,
+  receivedOn,
+  releaseOver,
+} from './payments.mjs';
 
 const EST = '/api/v1/establishments/([^/]+)';
 const YEAR = `${EST}/academic-years/([^/]+)`;
@@ -93,6 +101,7 @@ const facts = (e) => ({
   staff: F().staff.get(e.id) ?? null,
   siblingEnd: F().siblingEnd.get(e.id) ?? null,
   corrections: F().corrections,
+  kept: F().kept,
 });
 
 const lowered = (list, value) =>
@@ -167,8 +176,128 @@ function calculate(e, x = facts(e)) {
       });
     }
   }
+  for (const k of x.kept.values()) {
+    if (k.enrollmentId !== e.id || F().removed.has(k.id)) continue;
+    const row = rows.find((r) => r.id === k.id);
+    if (row && !row.corrections.length) row.amount = k.amount;
+    if (!row) rows.push(k);
+  }
   return rows.sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
+
+// ------------------------------------------------------------------ paid installments (F-105 AC-28…AC-31)
+
+/**
+ * The installments with money that a change would touch. They keep their amount, or are released.
+ * `x` holds the change; its `kept` is updated.
+ */
+function settle(e, before, x, choice) {
+  const after = new Map(calculate(e, x).map((r) => [r.id, r.amount]));
+  const concerned = before.filter((r) => receivedOn(r.id) > 0 && after.get(r.id) !== r.amount);
+  for (const r of concerned) {
+    if (choice === 'RELEASE') x.kept.delete(r.id);
+    else x.kept.set(r.id, { ...r, enrollmentId: e.id });
+  }
+  return concerned;
+}
+const releaseAll = (e, ids) => {
+  const now_ = new Map(calculate(e).map((r) => [r.id, r.amount]));
+  for (const id of ids) releaseOver(id, now_.get(id) ?? 0);
+};
+
+/** Runs a change of these enrollments; what was paid keeps its amount, or follows the choice. */
+export function withPaid(enrollments, change, { choice = 'KEEP', review = null, who } = {}) {
+  const before = enrollments.map((e) => [e, calculate(e)]);
+  const result = change();
+  for (const [e, rows] of before) {
+    if (!state.enrollments.has(e.id)) continue;
+    const concerned = settle(e, rows, facts(e), choice);
+    if (concerned.length === 0) continue;
+    if (choice === 'RELEASE')
+      releaseAll(
+        e,
+        concerned.map((r) => r.id),
+      );
+    if (!review) continue;
+    F().reviews.push({
+      id: randomUUID(),
+      version: 0,
+      status: { KEEP: 'KEPT', RELEASE: 'ENDED', LATER: 'OPEN' }[choice],
+      enrollmentId: e.id,
+      createdAt: new Date().toISOString(),
+      createdBy: who.user.id,
+      discountId: null,
+      installmentIds: concerned.map((r) => r.id),
+      ...review,
+    });
+  }
+  return result;
+}
+export const enrollmentsOf = (studentId) =>
+  [...state.enrollments.values()].filter(
+    (e) => e.studentId === studentId && !e.endedOn && yearOf(e).endDate >= tunisDate(0),
+  );
+
+/** AC-29: paid installments that a new price would have changed. */
+export function paidKeptBy(plan) {
+  const key = `${plan.establishmentId}/${plan.academicYearId}`;
+  const all = [...state.enrollments.values()].filter(
+    (e) => e.academicYearId === plan.academicYearId,
+  );
+  const before = all.map((e) => [e, calculate(e)]);
+  const real = state.feePlans.get(key);
+  state.feePlans.set(key, plan);
+  const count = before.reduce(
+    (n, [e, rows]) => n + settle(e, rows, { ...facts(e), kept: new Map(F().kept) }, 'KEEP').length,
+    0,
+  );
+  state.feePlans.set(key, real);
+  return count;
+}
+export const ofYear = (yearId) =>
+  [...state.enrollments.values()].filter((e) => e.academicYearId === yearId);
+
+const isLevel = (r) => r.type === 'PAID_AFTER_LEVEL_CHANGE';
+/** `RELEASE_REVIEW` of `previewPaymentEffect`. */
+export function releaseEffect(reviewId) {
+  const r = F().reviews.find((x) => x.id === reviewId);
+  const e = state.enrollments.get(r.enrollmentId);
+  const kept = new Map(F().kept);
+  r.installmentIds.forEach((id) => kept.delete(id));
+  const rows = calculate(e, { ...facts(e), kept }).filter(
+    (row) => isLevel(r) || !r.installmentIds.includes(row.id),
+  );
+  const amounts = new Map(rows.map((row) => [row.id, row.amount]));
+  return {
+    ...feeChange(
+      e,
+      studentOf(e.studentId).familyId,
+      rows,
+      r.installmentIds.map((id) => [id, amounts.get(id) ?? 0]),
+    ),
+    dueAgain: [],
+    pays: [],
+    blockedBy: r.status === 'ENDED' ? 'feeReview.decided' : null,
+  };
+}
+
+/** F-105, test seed: the first service of the plan, until the end of the year. */
+export function subscribeCanteen(studentId, fromMonth) {
+  const e = runningOf(studentOf(studentId));
+  const fee = planOf(e).fees.find((f) => f.kind === 'SERVICE');
+  const id = randomUUID();
+  F().subscriptions.set(id, {
+    id,
+    version: 0,
+    enrollmentId: e.id,
+    schoolServiceId: fee.schoolServiceId,
+    fromMonth,
+    toMonth: null,
+  });
+}
+
+/** F-105: what the family owes for an enrollment. */
+export const installmentsOf = (enrollment) => calculate(enrollment);
 
 const total = (rows) => rows.reduce((n, r) => n + r.amount, 0);
 
@@ -213,6 +342,7 @@ const installmentView = (r, manages) => ({
   listAmount: money(r.list),
   discount: appliedView(r.discount),
   amount: money(r.amount),
+  ...moneyOn(r),
   corrections: r.corrections,
   allowedActions: manages ? ['CORRECT'] : [],
 });
@@ -290,6 +420,12 @@ function stateOf(e) {
     : 'PRICE_MISSING';
 }
 
+const sums = (rows) => {
+  const all = rows.map(moneyOn);
+  const of = (key) => money(all.reduce((n, m) => n + millimes(m[key]), 0));
+  return { paid: of('paid'), covered: of('covered'), left: of('left') };
+};
+
 function feesView(e, can) {
   const rows = calculate(e);
   const plan = planOf(e);
@@ -302,6 +438,10 @@ function feesView(e, can) {
     state: stateOf(e),
     firstMonth: plan ? (F().firstMonth.get(e.id) ?? plan.billingStartMonth) : null,
     total: money(total(rows)),
+    ...sums(rows),
+    familyId: studentOf(e.studentId).familyId,
+    familyCredit:
+      balancesOf([e.establishmentId], studentOf(e.studentId).familyId)[0]?.credit ?? '0.000',
     installments: rows.map((r) => installmentView(r, can.manage)),
     subscriptions: facts(e).subscriptions.map((s) => subscriptionView(s, can)),
     discounts: discountsOf(e),
@@ -338,17 +478,41 @@ function compare(before, after, extra = {}) {
 
 function effect(res, e, q, can) {
   const before = calculate(e);
-  const x = facts(e);
+  const x = { ...facts(e), kept: new Map(F().kept) };
   const plan = planOf(e);
-  const answer = (extra) => send(res, 200, compare(before, calculate(e, x), extra));
+  const choice = q.paidInstallmentsChoice ?? 'LATER';
+  if (choice !== 'LATER' && !can.manage) return problem(res, 403, 'auth.forbidden');
+  /** `asks`: the actions with the choice of AC-30; the others always keep what is paid (AC-29). */
+  const answer = (extra = {}, asks = false) => {
+    const corrected = q.action === 'CORRECT';
+    const how = asks ? choice : 'KEEP';
+    const concerned = corrected ? [] : settle(e, before, x, how);
+    const after = calculate(e, x);
+    const amounts = new Map(after.map((r) => [r.id, r.amount]));
+    const released = corrected
+      ? [[q.installmentId, millimes(q.amount)]]
+      : how === 'RELEASE'
+        ? concerned.map((r) => [r.id, amounts.get(r.id) ?? 0])
+        : [];
+    return send(res, 200, {
+      ...compare(before, after, extra),
+      ...(extra.departure && { staysDue: money(total(after)), departure: undefined }),
+      paidKept: how === 'RELEASE' ? 0 : concerned.length,
+      paidInstallments: asks ? concerned.map((r) => accountRow(e, r)) : [],
+      ...feeChange(e, studentOf(e.studentId).familyId, after, released),
+    });
+  };
   const departure = (date) => {
     x.endedOn = date;
-    const after = calculate(e, x);
-    return answer({
-      staysDue: money(total(after)),
-      subscriptionsEnded: x.subscriptions.filter((s) => !s.toMonth || s.toMonth > date.slice(0, 7))
-        .length,
-    });
+    return answer(
+      {
+        departure: true,
+        subscriptionsEnded: x.subscriptions.filter(
+          (s) => !s.toMonth || s.toMonth > date.slice(0, 7),
+        ).length,
+      },
+      true,
+    );
   };
   switch (q.action) {
     case 'CHANGE_LEVEL': {
@@ -371,10 +535,13 @@ function effect(res, e, q, can) {
         }))
         .filter((f) => f.before !== f.after);
       const tuition = plan?.fees.filter((f) => f.kind === 'TUITION') ?? [];
-      return answer({
-        onceFees: once,
-        priceMissing: !!plan && !tuition.some((f) => priceIn(f, q.offeredLevelId, now())),
-      });
+      return answer(
+        {
+          onceFees: once,
+          priceMissing: !!plan && !tuition.some((f) => priceIn(f, q.offeredLevelId, now())),
+        },
+        true,
+      );
     }
     case 'ARCHIVE':
       return departure(q.date);
@@ -393,18 +560,21 @@ function effect(res, e, q, can) {
           )) ||
         null;
       x.endedOn = tunisDate(-1);
-      return answer({
-        staysDue: money(total(calculate(e, x))),
-        subscriptionsEnded: x.subscriptions.length,
-        newEstablishmentPeriodAmount: price('TUITION'),
-        newEstablishmentRegistrationFee: price('REGISTRATION'),
-      });
+      return answer(
+        {
+          departure: true,
+          subscriptionsEnded: x.subscriptions.length,
+          newEstablishmentPeriodAmount: price('TUITION'),
+          newEstablishmentRegistrationFee: price('REGISTRATION'),
+        },
+        true,
+      );
     }
     case 'CANCEL_ENROLLMENT': {
       const touched =
         x.subscriptions.length > 0 ||
         x.individual.length > 0 ||
-        before.some((r) => r.corrections.length > 0);
+        before.some((r) => r.corrections.length > 0 || receivedOn(r.id) > 0);
       const due = before.some((r) => r.dueDate <= tunisDate(0));
       return send(res, 200, {
         ...compare(before, []),
@@ -433,7 +603,7 @@ function effect(res, e, q, can) {
       x.subscriptions = x.subscriptions.map((s) =>
         s.id === q.subscriptionId ? { ...s, toMonth: q.toMonth } : s,
       );
-      return answer({ subscriptionsEnded: 1 });
+      return answer({ subscriptionsEnded: 1 }, true);
     case 'INDIVIDUAL_DISCOUNT': {
       const same = x.individual.filter((d) => d.feeId === q.feeId);
       if (same.some((d) => overlap(d, q.fromMonth, q.toMonth)))
@@ -513,6 +683,10 @@ const reviewView = (r) => {
       .filter((x) => r.installmentIds.includes(x.id))
       .map((x) => installmentView(x, true)),
     eventDate: r.eventDate,
+    createdBy: r.createdBy
+      ? { userId: r.createdBy, displayName: state.users.get(r.createdBy)?.name ?? null }
+      : null,
+    movedAway: studentOf(e.studentId).establishmentId !== e.establishmentId,
   };
 };
 
@@ -541,6 +715,7 @@ export async function handleStudentFees(req, res, url, auth) {
     return problem(res, 403, 'organization.suspended');
   if (name === 'family') return family(req, res, url, who, rights, m[1], m[2]);
   if (name === 'reviews') {
+    state.stats.feeReviews++;
     if (!mine.some((x) => x.role === 'OWNER' || x.role === 'DIRECTOR'))
       return problem(res, 403, 'auth.forbidden');
     const all = F().reviews.filter(
@@ -632,13 +807,27 @@ export async function handleStudentFees(req, res, url, auth) {
     const version = m[3] ? body.version : Number(url.searchParams.get('version'));
     if (version !== s.version) return problem(res, 409, 'resource.conflict');
     if (m[3]) {
-      s.toMonth = body.lastMonth;
+      const choice = body.paidInstallmentsChoice ?? 'LATER';
+      if (choice !== 'LATER' && !can.manage) return problem(res, 403, 'auth.forbidden');
+      withPaid(
+        [e],
+        () => {
+          s.toMonth = body.lastMonth;
+        },
+        {
+          choice,
+          who,
+          review: { type: 'PAID_AFTER_SUBSCRIPTION_END', eventDate: `${body.lastMonth}-28` },
+        },
+      );
       s.version++;
       event(who, e.studentId, 'subscription.ended');
       return send(res, 200, subscriptionView(s, can));
     }
     const fee = planOf(e)?.fees.find((f) => f.schoolServiceId === s.schoolServiceId);
     const due = calculate(e).some((r) => r.fee === fee && r.dueDate <= tunisDate(0));
+    if (calculate(e).some((r) => r.fee === fee && receivedOn(r.id) > 0))
+      return problem(res, 409, 'installment.paid');
     if (due && !can.manage) return problem(res, 409, 'installment.alreadyDue');
     F().subscriptions.delete(s.id);
     event(who, e.studentId, 'subscription.cancelled');
@@ -656,7 +845,7 @@ export async function handleStudentFees(req, res, url, auth) {
       return effect(res, e, body, can);
     }
     if (!can.manage) return problem(res, 403, 'auth.forbidden');
-    F().firstMonth.set(e.id, body.month);
+    withPaid([e], () => F().firstMonth.set(e.id, body.month));
     event(who, studentId, 'studentFees.firstMonthChanged');
     return send(res, 200, feesView(e, can));
   }
@@ -678,6 +867,8 @@ export async function handleStudentFees(req, res, url, auth) {
         },
         ...row.corrections,
       ]);
+      F().kept.delete(row.id);
+      releaseOver(row.id, millimes(body.amount));
       event(who, e.studentId, 'installment.corrected');
       return send(
         res,
@@ -718,7 +909,11 @@ export async function handleStudentFees(req, res, url, auth) {
   } else {
     if (r.discountId && !body.fromMonth) return invalid(res, 'fromMonth', 'validation.required');
     if (r.discountId) endDiscountNow(r.discountId, addMonth(body.fromMonth, -1));
-    r.installmentIds.forEach((id) => F().removed.add(id));
+    for (const id of r.installmentIds) {
+      F().kept.delete(id);
+      if (!isLevel(r)) F().removed.add(id);
+    }
+    releaseAll(e, r.installmentIds);
     r.status = 'ENDED';
   }
   r.version++;
@@ -750,6 +945,7 @@ async function family(req, res, url, who, rights, familyId, part) {
         academicYearId: e?.academicYearId ?? null,
         state: e ? stateOf(e) : null,
         total: e ? money(total(rows)) : null,
+        left: e ? sums(rows).left : null,
         discount: appliedView(rows.filter((r) => r.discount).at(-1)?.discount ?? null),
         formerSchools: [...state.enrollments.values()]
           .filter(
@@ -758,14 +954,15 @@ async function family(req, res, url, who, rights, familyId, part) {
               x.establishmentId !== s.establishmentId &&
               rights(x.establishmentId).read,
           )
-          .map((x) => ({ x, due: total(calculate(x)) }))
+          .map((x) => ({ x, due: total(calculate(x)), left: sums(calculate(x)).left }))
           .filter(({ due }) => due > 0)
-          .map(({ x, due }) => {
+          .map(({ x, due, left }) => {
             sum += due;
             return {
               establishment: establishmentRef(x.establishmentId),
               academicYearId: x.academicYearId,
               total: money(due),
+              left,
             };
           }),
       };
@@ -775,6 +972,12 @@ async function family(req, res, url, who, rights, familyId, part) {
       staffMark: mark ?? null,
       children: items,
       total: money(sum),
+      balances: balancesOf(
+        [...state.setup.establishments.values()]
+          .filter((x) => x.tenantId === who.tenantId && rights(x.id).read)
+          .map((x) => x.id),
+        familyId,
+      ),
       complete: items.every((c) => c.inScope),
       canManage,
     };

@@ -42,3 +42,10 @@ Every foreign key from a tenant-owned table to another tenant-owned table includ
 ## Amendment 2026-12-22 (F-103 Gate 2): §1b (g) Facts of a school year
 - (g) An enrollment is a fact of its school year, not of where the student's file is today. It references the student by `(tenant_id, student_id)` and carries its own establishment through its academic year, so a student can move to another establishment while past years stay where they took place. The wide key of (f) stays for records bound to the student's **current** establishment.
 - An enrollment is read with its student (read scope on the student). A write also needs the write role in the enrollment's establishment.
+
+## Amendment 2026-12-23 (F-105 Gate 2): §1b (h) What a former school still sees
+- (h) Money is received by an establishment, so payments, credit and what is due are read and written under `/establishments/{establishmentId}/…`, also when the family is not visible there by (c). The path decides the scope, not the family.
+- A family is found there only when it has, in this establishment, a student today, an installment not cancelled, a payment or a credit. Otherwise `404 family.notFound`.
+- When (c) hides the family, the answer holds the names, matricule and amounts of the students **with something in this establishment**, and the names of the guardians. Never a phone, an address, the student's file, the family page, or another child. `visible = false` tells the client to show no link.
+- This projection is built in one place in `finance`, from `StudentApi` methods that return names only.
+- (c) does not change: `/families/{familyId}` still answers `404` to a former school.

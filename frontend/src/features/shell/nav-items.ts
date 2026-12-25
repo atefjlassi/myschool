@@ -6,7 +6,7 @@ export type MembershipRole = components['schemas']['MembershipRole'];
 export const PLATFORM_CONSOLE_PATH = '/fr/platform/organizations';
 
 export type NavKey =
-  'home' | 'students' | 'families' | 'classes' | 'services' | 'feePlan' | 'settings';
+  'home' | 'students' | 'families' | 'payments' | 'classes' | 'services' | 'feePlan' | 'settings';
 export type NavChildKey = 'settingsOrganization' | 'settingsEstablishments' | 'settingsMatricules';
 
 /** Page of a submenu. */
@@ -36,6 +36,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // F-102 (design §2, Q1): Élèves, then Familles right below it; ACCOUNTANT reads both.
   { key: 'students', href: '/students', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   { key: 'families', href: '/families', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
+  // F-105: the four roles receive money.
+  { key: 'payments', href: '/payments', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   // F-103: every reader of students sees the classes.
   { key: 'classes', href: '/classes', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   // F-104: the subscribers of the canteen, the transport…

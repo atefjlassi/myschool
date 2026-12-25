@@ -5,7 +5,8 @@
  */
 const AMOUNT = /^(-?)(\d{1,12})\.(\d{3})$/;
 const TYPED = /^\d{1,9}(?:[.,]\d{1,3})?$/;
-const GROUP = '\u202f';
+// Not the thin space (U+202F): in our font `1 822,500` would read `1822,500`.
+const GROUP = '\u00a0';
 const UNIT = { fr: 'DT', ar: 'د.ت' } as const;
 
 /** `"-674936.000"` → `"−674 936,000"`, without the unit. */
@@ -35,6 +36,18 @@ export function sumAmounts(values: readonly string[]): string {
   const total = values.reduce((sum, v) => sum + BigInt(v.replace('.', '')), BigInt(0));
   const digits = String(total < 0 ? -total : total).padStart(4, '0');
   return `${total < 0 ? '-' : ''}${digits.slice(0, -3)}.${digits.slice(-3)}`;
+}
+
+const millimes = (value: string) => BigInt(value.replace('.', ''));
+
+/** Exact `a − b`: `("622.000", "68.500")` → `"553.500"`. */
+export const subtractAmounts = (a: string, b: string): string =>
+  sumAmounts([a, b.startsWith('-') ? b.slice(1) : `-${b}`]);
+
+/** Negative, zero or positive, like a sort function; exact. */
+export function compareAmounts(a: string, b: string): number {
+  const [x, y] = [millimes(a), millimes(b)];
+  return x < y ? -1 : x > y ? 1 : 0;
 }
 
 /** What a user types (`280`, `280,5`, `1 200.500`) → `"280.000"`; `null` when it is not an amount. */

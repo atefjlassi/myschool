@@ -119,11 +119,18 @@ tags:
   - name: student-fees
     description: |
       What each student and family has to pay (F-104): installments, individual and staff discounts,
-      corrections. No payments (F-105).
+      corrections. With what is paid, covered and left since F-105.
   - name: fee-adjustments
     description: Individual and staff discounts, corrections of one installment (F-104).
   - name: fee-reviews
     description: Discounts and past amounts waiting for a decision of the OWNER or DIRECTOR (F-104).
+  - name: family-accounts
+    description: |
+      What a family owes to one establishment, its credit and refunds, and the effect of a money
+      action before confirming (F-105).
+  - name: payments
+    description: |
+      Payments, cheques and traites, receipts and the cash desk of an establishment (F-105).
   - name: student-numbering
     description: Matricule settings of the organization (F-102 AC-25..AC-27).
 paths:
@@ -1300,7 +1307,9 @@ paths:
       summary: Delete what an import created, if nothing changed since (F-109 AC-12)
       description: |
         `409 import.changedSince` when one of its students, families or guardians was modified, placed in
-        a class or used since; `409 import.alreadyUndone`. Matricules are never given again.
+        a class or used since, or has a live amount of a payment; `409 import.alreadyUndone`. A
+        cancelled payment does not refuse it: its family stays, without a student (F-105 AC-34,
+        AC-36). Matricules are never given again.
       tags: [student-imports]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -1908,7 +1917,9 @@ paths:
       description: |
         The student must be `ACTIVE` (`409 student.invalidStatus` otherwise). `archivedOn` is today
         or earlier (`student.archiveDateInFuture`); `reason` is required. The matricule is kept.
-        Later fees are cancelled and subscriptions end (F-104 AC-37).
+        Later fees are cancelled and subscriptions end (F-104 AC-37). Those already paid follow
+        `paidInstallmentsChoice`; they never refuse the action, also in a later school year (F-105
+        AC-30, AC-31).
         Audited as `student.archived`.
       tags: [students]
       x-roles: [OWNER, DIRECTOR, SECRETARY]
@@ -2123,7 +2134,7 @@ paths:
       summary: Cancel an enrollment made by mistake (F-103 AC-9)
       description: |
         Removes the enrollment, its placements and the fees created automatically (F-104 AC-39). Refused
-        once a record depends on it (`409 enrollment.inUse`: payment, subscription, individual discount,
+        once a record depends on it (`409 enrollment.inUse`: live amount of a payment (F-105 AC-34), subscription, individual discount,
         corrected installment), for a SECRETARY once a fee is due (`409 installment.alreadyDue`), and for a year that has ended (`409 academicYear.closed`). Audited as
         `enrollment.cancelled`.
       tags: [enrollments]
@@ -3142,7 +3153,8 @@ paths:
       summary: End a subscription after a month (F-104 AC-21)
       description: |
         Later periods are cancelled. For a SECRETARY, installments already due stay and are added to
-        the fee reviews. Audited as `subscription.ended`.
+        the fee reviews. Periods already paid follow `paidInstallmentsChoice` (F-105 AC-30). Audited
+        as `subscription.ended`.
       tags: [subscriptions]
       x-roles: [OWNER, DIRECTOR, SECRETARY]
       x-establishment-scoped: true
@@ -3212,8 +3224,9 @@ paths:
       description: |
         Installments (cancelled ones excluded), subscriptions, discounts and totals. The scope is
         the establishment where the fees were charged, so it still answers after the student moved
-        (AC-35). `404 student.notFound` when the student has no enrollment and no fees there. Writes
-        no audit event.
+        (AC-35), and after an enrollment of a later year was removed while an installment was paid
+        (F-105 AC-31). `404 student.notFound` when the student has no enrollment and no fees there.
+        Writes no audit event.
       tags: [student-fees]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
@@ -3279,8 +3292,8 @@ paths:
       summary: Change the first month charged (F-104 AC-14)
       description: |
         Not before the billing start month and inside the enrollment (`month` / `fee.monthInvalid`).
-        `409 installment.paid` when a period to cancel is paid. Audited as
-        `studentFees.firstMonthChanged`.
+        Since F-105 a paid period keeps its amount and does not refuse the change (AC-29).
+        Audited as `studentFees.firstMonthChanged`.
       tags: [student-fees]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -3317,8 +3330,9 @@ paths:
       summary: Correct the amount of one installment (F-104 AC-40)
       description: |
         `amount` from `0.000`; `reason` is required. The earlier amounts stay visible. `409
-        installment.paid`, `409 installment.cancelled`. Possible after the year has ended. Audited
-        as `installment.corrected`.
+        installment.cancelled`. Since F-105 a paid installment can be corrected: below the amount
+        paid, the difference becomes credit; above it, the rest is due (AC-33). Possible after the
+        year has ended. Audited as `installment.corrected`.
       tags: [fee-adjustments]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -3554,8 +3568,10 @@ paths:
       summary: Keep, end, or reopen (F-104 AC-30, rule 4)
       description: |
         `KEEP` changes no amount. `END` ends the discount from `fromMonth` (required for a
-        discount), or cancels the unpaid installments of the item; after a change of level it gives
-        them the price of the new level. `APPLY` is for `STAFF_MARK_ADDED` only: the staff discount
+        discount), or cancels the installments of the item; after a change of level it gives
+        them the price of the new level. Since F-105 it is also "release": what was paid too much
+        becomes credit of the family that paid (AC-30, AC-31), and `409 installment.paid` is not
+        answered any more. `APPLY` is for `STAFF_MARK_ADDED` only: the staff discount
         starts from `fromMonth` (required). `REOPEN` puts a kept item back in the list. `409
         feeReview.decided` when an ended or applied item is decided again. Audited as
         `feeReview.decided`.
@@ -3585,6 +3601,751 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/FeeConflict'
+
+  # ---------------------------------------------------------------- F-105 what a family owes to one school
+  /api/v1/establishments/{establishmentId}/family-accounts:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listFamilyAccounts
+      summary: Find the family that pays (F-105 AC-2)
+      description: |
+        Families with a student in this establishment, plus those that left it and still have
+        something due or a credit here. `q` matches the names FR/AR of the students and guardians
+        and the matricule. A family the caller cannot open elsewhere is returned with
+        `visible = false`: names, matricule and amounts only (ADR-0014 §1b (h)). Sorted by name.
+        Writes no audit event.
+      tags: [family-accounts]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Search text. Personal data, never logged.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+      responses:
+        '200':
+          description: A page of families
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyAccountPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/family-accounts/{familyId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/FamilyId'
+    get:
+      operationId: getFamilyAccount
+      summary: What a family owes to this establishment, with its credit (F-105 AC-1, AC-2, AC-17)
+      description: |
+        `installments` are those with something left, of every school year, in the order of the
+        proposal (AC-7); bounded, not paged. `404 family.notFound` when the family has no student,
+        installment, payment or credit here. Other children of the family are never mentioned.
+        Writes no audit event.
+      tags: [family-accounts]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyAccount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/family-accounts/{familyId}/sharing-proposals:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/FamilyId'
+    post:
+      operationId: proposeSharing
+      summary: Share an amount between the installments, before saving (F-105 AC-7..AC-10)
+      description: |
+        Changes nothing; the same calculation as `recordPayment`. Without `sharing`: the proposal,
+        oldest due date first. With `sharing`: the lines of the user are kept, and only the split
+        between the means is calculated. Bank, number and holder are not sent. `400
+        request.invalid` with `sharing` / `payment.sharingMismatch` or `sharing[i].installmentId` /
+        `payment.otherEstablishment`; `409 payment.exceedsInstallment`.
+      tags: [family-accounts]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharingProposalRequest'
+      responses:
+        '200':
+          description: The sharing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharingProposal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/family-accounts/{familyId}/credit-uses:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/FamilyId'
+    post:
+      operationId: useCredit
+      summary: Pay installments with the credit of the family (F-105 AC-25)
+      description: |
+        No receipt: no new money came in. Money already cashed is used before cheques not cleared.
+        `409 creditUse.exceedsCredit`, `409 payment.exceedsInstallment`, `409 resource.conflict`
+        when a line changed since it was read (`left`). The same `idempotencyKey` sent again
+        answers the same account and uses nothing more; with another content it answers `409
+        payment.keyReused`. Audited as `credit.used`.
+      tags: [family-accounts]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditUseRequest'
+      responses:
+        '201':
+          description: The account after the use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/credit-uses/{creditUseId}/undo:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/CreditUseId'
+    post:
+      operationId: undoCreditUse
+      summary: Undo a use of credit (F-105 AC-26)
+      description: |
+        The whole use is undone; the amount becomes credit again. `409 creditUse.undone` when
+        nothing of it is left. Audited as `credit.useUndone`.
+      tags: [family-accounts]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '204':
+          description: Undone
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/family-accounts/{familyId}/refunds:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/FamilyId'
+    post:
+      operationId: recordRefund
+      summary: Give credit back to the family (F-105 AC-27)
+      description: |
+        Only credit from cash, transfers and cleared cheques (`409 refund.exceedsCredit`), oldest
+        payment first. `refundDate` is not in the future (`validation.invalid`). The same
+        `idempotencyKey` sent again answers the refund already saved; with another content it answers
+        `409 payment.keyReused`. Audited as `refund.recorded`.
+      tags: [family-accounts]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '201':
+          description: The refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/refunds/{refundId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/RefundId'
+    post:
+      operationId: cancelRefund
+      summary: Cancel a refund (F-105 AC-39)
+      description: |
+        The amount becomes credit again. `409 refund.cancelled` when it is cancelled already.
+        Audited as `refund.cancelled`.
+      tags: [family-accounts]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelReasonRequest'
+      responses:
+        '200':
+          description: The refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/payment-effects:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    post:
+      operationId: previewPaymentEffect
+      summary: Effect of a money action on the family, before confirming (F-105 AC-19..AC-27, AC-31, AC-38)
+      description: |
+        Changes nothing; the same calculation as the action. Only the fields of the chosen `action`
+        are read. The roles of the action itself apply (`403 auth.forbidden`). A refusal of the
+        action is `blockedBy`.
+      tags: [family-accounts]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentEffectRequest'
+      responses:
+        '200':
+          description: The effect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentEffect'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  # ---------------------------------------------------------------- F-105 payments
+  /api/v1/establishments/{establishmentId}/payments:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listPayments
+      summary: Payments received by this establishment (F-105 AC-40)
+      description: |
+        Cancelled ones included. `q` matches the names FR/AR of the students and guardians, the
+        matricule and the receipt number (`42`, `00042` or `2026-2027 / 00042`). `from` and `to`
+        are payment dates, inclusive. Writes no audit event.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/FromDate'
+        - $ref: '#/components/parameters/ToDate'
+        - name: method
+          in: query
+          description: Payments with at least one means of this kind.
+          schema:
+            $ref: '#/components/schemas/PaymentMethod'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/PaymentStatus'
+        - name: person
+          in: query
+          description: User who recorded the payment.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/FamilyFilter'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+        - name: sort
+          in: query
+          description: 'Sort field and direction. Fields: `recordedAt`, `paymentDate`; ties by id.'
+          schema:
+            type: string
+            pattern: '^(recordedAt|paymentDate),(asc|desc)$'
+            default: recordedAt,desc
+      responses:
+        '200':
+          description: A page of payments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: recordPayment
+      summary: Record what a family gives, with its receipt (F-105 AC-1..AC-15, AC-41..AC-43)
+      description: |
+        One payment, 1 to 20 means, one receipt number, all or none. `sharing` is what the user saw;
+        what it leaves becomes credit. The server splits it between the means itself (AC-9).
+
+        Field codes: `paymentDate` / `payment.dateNotAllowed`, `payerGuardianId` /
+        `validation.invalid`, `means[i].bank` / `validation.required`, `sharing[i].installmentId` /
+        `payment.otherEstablishment`, `sharing` / `payment.sharingMismatch`.
+
+        Conflicts: `resource.conflict` when an installment changed since it was read (its `left` is
+        not the same): ask for a new proposal; `payment.exceedsInstallment` (`errors` lists
+        `sharing[i]`); `payment.possibleDuplicate` with `duplicate`: repeat the request with
+        `confirmPossibleDuplicate: true`.
+
+        The same `idempotencyKey` sent again answers the payment already saved, also `201`. With
+        another content it answers `409 payment.keyReused`. Audited as `payment.recorded`.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '201':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/payments/{paymentId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/PaymentId'
+    get:
+      operationId: getPayment
+      summary: A payment with its means, sharing, receipt and history (F-105 AC-37, AC-38)
+      description: Writes no audit event.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/payments/{paymentId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/PaymentId'
+    post:
+      operationId: cancelPayment
+      summary: Cancel a whole payment (F-105 AC-37..AC-39)
+      description: |
+        Its installments are due again, those paid later with its credit too. The payment and its
+        receipt number stay. `409 payment.refunded` while a refund used its money, `409
+        payment.cancelled` when it is cancelled already. Audited as `payment.cancelled`.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelReasonRequest'
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/payments/{paymentId}/receipt-prints:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/PaymentId'
+    post:
+      operationId: printReceipt
+      summary: The receipt as a PDF, in French or in Arabic (F-105 AC-42..AC-52)
+      description: |
+        A `POST` because it writes: the first PDF of a payment is the original, the next ones say
+        "Duplicata", in either language (AC-49). Two copies, A4. `409 receipt.arabicNameMissing` in
+        Arabic while the establishment has no Arabic name; nothing is written then. Never cached
+        (`Cache-Control: no-store`). Audited as `receipt.opened`.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptPrintRequest'
+      responses:
+        '200':
+          description: The PDF
+          headers:
+            X-Receipt-Copy:
+              description: Whether this file is the original.
+              schema:
+                type: string
+                enum: [ORIGINAL, DUPLICATE]
+            Content-Disposition:
+              description: 'Inline, with the number of the receipt as file name and no personal name.'
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+        '503':
+          description: |
+            Too many PDF files are being made: `server.error`. Nothing was written, so the next one can still be
+            the original. The client offers to try again, and never does it by itself.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+  /api/v1/establishments/{establishmentId}/payments/{paymentId}/means/{paymentMeansId}/clear:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/PaymentId'
+      - $ref: '#/components/parameters/PaymentMeansId'
+    post:
+      operationId: clearPaymentMeans
+      summary: A cheque or a traite is on the account (F-105 AC-19)
+      description: |
+        From `RECEIVED` only (`409 cheque.invalidStatus`, also for cash and transfers). `date` is
+        not in the future and not before the payment date. Audited as `cheque.cleared`.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMeansClearRequest'
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/payments/{paymentId}/means/{paymentMeansId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/PaymentId'
+      - $ref: '#/components/parameters/PaymentMeansId'
+    post:
+      operationId: rejectPaymentMeans
+      summary: The bank rejected a cheque or a traite (F-105 AC-20)
+      description: |
+        From `RECEIVED` only (`409 cheque.invalidStatus`). Its installments are due again with their
+        first due dates and its credit is removed. The other means do not change. Audited as
+        `cheque.rejected`.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMeansRejectRequest'
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/payments/{paymentId}/means/{paymentMeansId}/return:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/PaymentId'
+      - $ref: '#/components/parameters/PaymentMeansId'
+    post:
+      operationId: returnPaymentMeans
+      summary: A cheque or a traite is given back to the family (F-105 AC-21)
+      description: |
+        From `RECEIVED` only (`409 cheque.invalidStatus`). Same effect as a rejection, without
+        counting as one. Audited as `cheque.returned`.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMeansReturnRequest'
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/payments/{paymentId}/means/{paymentMeansId}/put-back:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/PaymentId'
+      - $ref: '#/components/parameters/PaymentMeansId'
+    post:
+      operationId: putBackPaymentMeans
+      summary: Correct a wrong status, back to received (F-105 AC-22)
+      description: |
+        It covers its installments again; what was paid another way meanwhile becomes credit. `409
+        cheque.refunded` when a refund used its money, `409 cheque.invalidStatus` when it is
+        `RECEIVED`. Audited as `cheque.putBack`.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/payment-reversals:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listPaymentReversals
+      summary: Cancelled payments and refunds, most recent first (F-105 AC-40)
+      description: |
+        `q` as in `listPayments`. `from` and `to` are the days of the cancellation or of the
+        recording of the refund, in Tunisia. Writes no audit event.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/FromDate'
+        - $ref: '#/components/parameters/ToDate'
+        - name: person
+          in: query
+          description: User who cancelled or refunded.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/FamilyFilter'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+      responses:
+        '200':
+          description: A page of cancellations and refunds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentReversalPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/cash-desk:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: getCashDesk
+      summary: What was recorded on one day (F-105 AC-53..AC-56)
+      description: |
+        By day of recording, in Tunisia. Bounded by one day, not paged. A caller who is only
+        SECRETARY here gets the payments they recorded and their cancellations, without refunds
+        (`ownOnly`). Writes no audit event.
+      tags: [payments]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      parameters:
+        - name: day
+          in: query
+          description: Not in the future; default today.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The day
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashDesk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 components:
   securitySchemes:
@@ -3735,6 +4496,55 @@ components:
       schema:
         type: string
         format: uuid
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PaymentMeansId:
+      name: paymentMeansId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RefundId:
+      name: refundId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CreditUseId:
+      name: creditUseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FromDate:
+      name: from
+      in: query
+      description: First day, inclusive.
+      schema:
+        type: string
+        format: date
+    ToDate:
+      name: to
+      in: query
+      description: Last day, inclusive.
+      schema:
+        type: string
+        format: date
+    FamilyFilter:
+      name: family
+      in: query
+      description: Limit to one family (its page).
+      schema:
+        type: string
+        format: uuid
     SearchQuery:
       name: q
       in: query
@@ -3780,6 +4590,8 @@ components:
         `student.notesTooLong`, `student.archiveDateInFuture`, `studentNumbering.prefixFormat`;
         F-104 field codes `fee.monthInvalid`, `fee.priceMissing`, `fee.periodInvalid`,
         `fee.serviceRequired`, `discount.rateOrAmount`, `subscription.notEnrolled`;
+        F-105 field codes `payment.dateNotAllowed`, `payment.otherEstablishment`,
+        `payment.sharingMismatch`;
         F-102 field paths are indexed, e.g. `guardians[0].phone`, `student.lastNameFr`),
         `request.malformed`, `phone.invalid` (top-level code of `lookupFamilyByPhone`).
       content:
@@ -3828,7 +4640,8 @@ components:
         malformed invitation token), `establishment.notFound`, `academicYear.notFound`,
         `offeredLevel.notFound`, `class.notFound`, `service.notFound`; F-104 `feePlan.notFound`,
         `fee.notFound`, `subscription.notFound`, `installment.notFound`, `studentDiscount.notFound`,
-        `feeReview.notFound`; F-102 `student.notFound`,
+        `feeReview.notFound`; F-105 `payment.notFound`, `paymentMeans.notFound`, `refund.notFound`,
+        `creditUse.notFound`; F-102 `student.notFound`,
         `family.notFound`, `guardian.notFound` (also for a record outside the caller's
         establishment scope, ADR-0014 §1b).
       content:
@@ -3891,6 +4704,27 @@ components:
             errors:
               - field: levels[0193b1c2-7a00-7000-8000-000000000701]
                 code: fee.priceMissing
+    PaymentConflict:
+      description: |
+        F-105: `resource.conflict` (stale `version`, or an installment changed since it was read),
+        `payment.exceedsInstallment`, `payment.possibleDuplicate` (with `duplicate`),
+        `payment.keyReused`, `payment.cancelled`, `payment.refunded`,
+        `payment.academicYearMissing` (the establishment has no school year to number a receipt),
+        `cheque.invalidStatus`, `cheque.refunded`, `creditUse.exceedsCredit`, `creditUse.undone`,
+        `refund.exceedsCredit`, `refund.cancelled`, `receipt.arabicNameMissing`; `errors` may list
+        the lines concerned.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/PaymentConflictProblem'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            code: payment.exceedsInstallment
+            errors:
+              - field: sharing[0]
+                code: payment.exceedsInstallment
     StudentConflict:
       description: |
         Conflict when creating a student (F-102): the codes of `Conflict` (notably
@@ -5966,6 +6800,12 @@ components:
               items:
                 type: string
                 format: uuid
+            paidInstallmentsChoice:
+              description: |
+                F-105 AC-30, with a new level. Default `LATER`. `KEEP` and `RELEASE`: OWNER and DIRECTOR
+                only (`403 auth.forbidden`).
+              allOf:
+                - $ref: '#/components/schemas/PaidInstallmentsChoice'
             version:
               type: integer
               format: int64
@@ -6723,6 +7563,12 @@ components:
           format: date
         reason:
           $ref: '#/components/schemas/ArchiveReason'
+        paidInstallmentsChoice:
+          description: |
+            F-105 AC-30. Default `LATER`. `KEEP` and `RELEASE`: OWNER and DIRECTOR only (`403
+            auth.forbidden`).
+          allOf:
+            - $ref: '#/components/schemas/PaidInstallmentsChoice'
 
     VersionRequest:
       type: object
@@ -6751,6 +7597,11 @@ components:
           type: boolean
           default: false
           description: Also charge the registration fee of the new establishment (F-104 AC-35).
+        paidInstallmentsChoice:
+          description: |
+            F-105 AC-30, for the former establishment. Default `LATER`.
+          allOf:
+            - $ref: '#/components/schemas/PaidInstallmentsChoice'
         enrollment:
           type: object
           nullable: true
@@ -7718,6 +8569,12 @@ components:
           description: Last month charged.
           allOf:
             - $ref: '#/components/schemas/Month'
+        paidInstallmentsChoice:
+          description: |
+            F-105 AC-30. Default `LATER`. `KEEP` and `RELEASE`: OWNER and DIRECTOR only (`403
+            auth.forbidden`).
+          allOf:
+            - $ref: '#/components/schemas/PaidInstallmentsChoice'
 
     StudentFees:
       type: object
@@ -7746,6 +8603,26 @@ components:
             - $ref: '#/components/schemas/Month'
         total:
           $ref: '#/components/schemas/TotalMoney'
+        paid:
+          description: Of `total`, for this student and year (F-105 AC-17).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        covered:
+          description: Of `total`, not cashed yet (F-105 AC-17).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        left:
+          description: Of `total` (F-105 AC-17).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        familyId:
+          type: string
+          format: uuid
+          description: To record a payment (F-105).
+        familyCredit:
+          description: Credit of the family in this establishment, not of this student alone (F-105 AC-17).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
         installments:
           type: array
           items:
@@ -7797,7 +8674,32 @@ components:
           format: date
         alreadyDue:
           type: boolean
-          description: The due date has come. Says nothing about payments (AC-17).
+          description: The due date has come. Says nothing about payments, see `label`.
+        paid:
+          description: Cashed, from any payment (F-105 AC-16).
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        covered:
+          description: By cheques and traites not cleared yet (F-105 AC-16).
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        left:
+          description: '`amount` less `paid` and `covered` (F-105 AC-16).'
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        coveredBy:
+          type: array
+          description: |
+            `CHEQUE` and `BILL_OF_EXCHANGE` behind `covered`. A client that groups installments applies
+            the rule of `InstallmentLabel` to the sums of the group.
+          items:
+            $ref: '#/components/schemas/PaymentMethod'
+        label:
+          type: string
+          nullable: true
+          description: Null for an installment of 0.000 (F-105 AC-16).
+          allOf:
+            - $ref: '#/components/schemas/InstallmentLabel'
         listAmount:
           $ref: '#/components/schemas/Money'
         discount:
@@ -8003,6 +8905,13 @@ components:
           description: Of the children in the caller's scope.
           allOf:
             - $ref: '#/components/schemas/TotalMoney'
+        balances:
+          type: array
+          description: |
+            One per establishment of the caller's scope where the family has something, with its credit
+            (F-105 AC-17).
+          items:
+            $ref: '#/components/schemas/EstablishmentBalance'
         complete:
           type: boolean
           description: False when a child is outside the scope.
@@ -8040,6 +8949,12 @@ components:
               nullable: true
               allOf:
                 - $ref: '#/components/schemas/TotalMoney'
+            left:
+              type: string
+              nullable: true
+              description: Left of `total` (F-105 AC-17).
+              allOf:
+                - $ref: '#/components/schemas/TotalMoney'
             discount:
               type: object
               nullable: true
@@ -8064,6 +8979,10 @@ components:
           format: uuid
         total:
           $ref: '#/components/schemas/TotalMoney'
+        left:
+          description: Left of `total` (F-105 AC-17).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
 
     StudentFeeAction:
       type: string
@@ -8145,6 +9064,12 @@ components:
           nullable: true
           allOf:
             - $ref: '#/components/schemas/Money'
+        paidInstallmentsChoice:
+          description: |
+            `CHANGE_LEVEL`, `ARCHIVE`, `CHANGE_ESTABLISHMENT`, `END_SUBSCRIPTION` (F-105 AC-30). Default
+            `LATER`. `KEEP` and `RELEASE`: OWNER and DIRECTOR only (`403 auth.forbidden`).
+          allOf:
+            - $ref: '#/components/schemas/PaidInstallmentsChoice'
 
     StudentFeeEffect:
       type: object
@@ -8199,6 +9124,38 @@ components:
           type: integer
           format: int32
           description: Already due, kept because of the role of the caller (rule 4).
+        paidKept:
+          type: integer
+          format: int32
+          description: Paid or covered installments that keep their amount (F-105 AC-29).
+        paidInstallments:
+          type: array
+          description: |
+            Later installments already paid or covered, to keep or release (F-105 AC-30). Those of a
+            later school year are included.
+          items:
+            $ref: '#/components/schemas/AccountInstallment'
+        balanceBefore:
+          type: object
+          nullable: true
+          description: Of the family in this establishment (F-105).
+          allOf:
+            - $ref: '#/components/schemas/FamilyBalance'
+        balanceAfter:
+          type: object
+          nullable: true
+          description: With `paidInstallmentsChoice` applied (F-105).
+          allOf:
+            - $ref: '#/components/schemas/FamilyBalance'
+        creditToOtherFamily:
+          type: string
+          nullable: true
+          description: |
+            Credit that goes to another family, because that family paid these installments before the
+            student changed family (F-105 AC-35). It is not in `balanceAfter`. An amount only; null when
+            there is none.
+          allOf:
+            - $ref: '#/components/schemas/Money'
         blockedBy:
           type: string
           nullable: true
@@ -8241,7 +9198,8 @@ components:
 
     FeeReviewType:
       type: string
-      enum: [SIBLING_LEFT, FAMILY_CHANGED, STAFF_MARK_ADDED, STAFF_MARK_REMOVED, DUE_AFTER_DEPARTURE, DUE_AFTER_SUBSCRIPTION_END, DUE_AFTER_LEVEL_CHANGE]
+      description: '`PAID_AFTER_*` (F-105 AC-31): later installments already paid or covered.'
+      enum: [SIBLING_LEFT, FAMILY_CHANGED, STAFF_MARK_ADDED, STAFF_MARK_REMOVED, DUE_AFTER_DEPARTURE, DUE_AFTER_SUBSCRIPTION_END, DUE_AFTER_LEVEL_CHANGE, PAID_AFTER_DEPARTURE, PAID_AFTER_SUBSCRIPTION_END, PAID_AFTER_LEVEL_CHANGE]
 
     FeeReviewStatus:
       type: string
@@ -8283,9 +9241,18 @@ components:
             - $ref: '#/components/schemas/StudentDiscount'
         installments:
           type: array
-          description: The past amounts to decide.
+          description: The past amounts to decide, or the paid ones (F-105).
           items:
             $ref: '#/components/schemas/Installment'
+        createdBy:
+          type: object
+          nullable: true
+          description: Who did the action (F-105).
+          allOf:
+            - $ref: '#/components/schemas/MoneyPerson'
+        movedAway:
+          type: boolean
+          description: '`*_AFTER_DEPARTURE`: moved to another establishment, not archived (F-105).'
         eventDate:
           type: string
           format: date
@@ -8318,3 +9285,1242 @@ components:
           description: First month without the discount, or with it (`APPLY`).
           allOf:
             - $ref: '#/components/schemas/Month'
+
+    # ---------------------------------------------------------------- F-105 payments
+    PaymentMethod:
+      type: string
+      description: Cash, cheque, bill of exchange (traite), transfer.
+      enum: [CASH, CHEQUE, BILL_OF_EXCHANGE, TRANSFER]
+
+    RefundMethod:
+      type: string
+      enum: [CASH, CHEQUE, TRANSFER]
+
+    PaymentMeansStatus:
+      type: string
+      description: Of a cheque or a traite only.
+      enum: [RECEIVED, CLEARED, REJECTED, RETURNED]
+
+    ChequeRejectionReason:
+      type: string
+      enum: [NOT_ENOUGH_MONEY, ACCOUNT_CLOSED, PAYMENT_STOPPED, FORM_OR_SIGNATURE, OVER_LIMIT, OTHER]
+
+    PaymentStatus:
+      type: string
+      description: |
+        The most urgent one, in this order: cancelled, a cheque or traite rejected, one returned, one
+        not cleared yet, all cashed.
+      enum: [CANCELLED, MEANS_REJECTED, MEANS_RETURNED, TO_CASH, CASHED]
+
+    InstallmentLabel:
+      type: string
+      description: |
+        F-105 AC-16, the first that fits. `COVERED_BY_BOTH`: by a cheque and a traite. `LATE`:
+        something is left and the due date has passed (due today is not late).
+      enum: [PAID, COVERED_BY_CHEQUE, COVERED_BY_BILL, COVERED_BY_BOTH, LATE, PARTIAL, UPCOMING]
+
+    PaidInstallmentsChoice:
+      type: string
+      description: |
+        F-105 AC-30: what to do with later installments already paid or covered. `KEEP`: they stay
+        paid. `RELEASE`: they are cancelled or take the new price, and what is too much becomes
+        credit. `LATER`: they are added to the fee reviews.
+      enum: [KEEP, RELEASE, LATER]
+
+    ReceiptWarning:
+      type: string
+      description: |
+        `TAX_ID_MISSING`: the line is not printed (AC-51). `ARABIC_NAME_MISSING`: no Arabic receipt
+        (AC-52).
+      enum: [TAX_ID_MISSING, ARABIC_NAME_MISSING]
+
+    MoneyPerson:
+      type: object
+      description: A staff member next to an amount.
+      required: [userId]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          nullable: true
+          description: Null for a former staff member.
+
+    FamilyBalance:
+      type: object
+      description: |
+        In one establishment. Installments of the current and later school years, and of the ended
+        years where something is left. "Covered" is not cashed yet and is not in `paid`.
+      required: [paid, covered, left, credit, refundableCredit]
+      properties:
+        paid:
+          $ref: '#/components/schemas/TotalMoney'
+        covered:
+          $ref: '#/components/schemas/TotalMoney'
+        left:
+          $ref: '#/components/schemas/TotalMoney'
+        credit:
+          description: Money of the family that pays no installment.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        refundableCredit:
+          description: The part of `credit` already cashed (AC-27).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+
+    EstablishmentBalance:
+      description: The balance of a family in one establishment.
+      allOf:
+        - $ref: '#/components/schemas/FamilyBalance'
+        - type: object
+          required: [establishment]
+          properties:
+            establishment:
+              $ref: '#/components/schemas/EstablishmentRef'
+
+    AccountStudent:
+      description: A student as a former school still sees them (AC-2).
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [id, matricule, visible]
+          properties:
+            id:
+              type: string
+              format: uuid
+            matricule:
+              type: string
+              example: '00132'
+            visible:
+              type: boolean
+              description: The caller may open the student's file.
+
+    AccountGuardian:
+      description: Names only, never a phone.
+      allOf:
+        - $ref: '#/components/schemas/PersonNames'
+        - type: object
+          required: [id, relationship, primary]
+          properties:
+            id:
+              type: string
+              format: uuid
+            relationship:
+              $ref: '#/components/schemas/GuardianRelationship'
+            primary:
+              type: boolean
+
+    AccountFamily:
+      type: object
+      description: The family of a payment, as shown to the caller.
+      required: [id, visible, students]
+      properties:
+        id:
+          type: string
+          format: uuid
+        visible:
+          type: boolean
+          description: |
+            The caller may open the family page. False: show the names of `students` instead of the
+            family (AC-2).
+        lastNameFr:
+          type: string
+          nullable: true
+          description: Of the primary guardian.
+        lastNameAr:
+          type: string
+          nullable: true
+        students:
+          type: array
+          description: Those with something in this establishment.
+          items:
+            $ref: '#/components/schemas/AccountStudent'
+
+    FamilyAccountItem:
+      type: object
+      required: [family, guardians, left, credit, former]
+      properties:
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        guardians:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountGuardian'
+        left:
+          $ref: '#/components/schemas/TotalMoney'
+        credit:
+          $ref: '#/components/schemas/TotalMoney'
+        former:
+          type: boolean
+          description: No student of the family is in this establishment any more.
+
+    FamilyAccountPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyAccountItem'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    AccountInstallment:
+      type: object
+      required: [id, studentId, academicYearId, academicYearLabel, feeNameFr, kind, periodKey, dueDate, amount, paid, covered, left]
+      properties:
+        id:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        academicYearId:
+          type: string
+          format: uuid
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        feeNameFr:
+          type: string
+        feeNameAr:
+          type: string
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/FeeKind'
+        periodKey:
+          type: string
+          example: 2026-10
+        dueDate:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Money'
+        paid:
+          $ref: '#/components/schemas/Money'
+        covered:
+          $ref: '#/components/schemas/Money'
+        left:
+          $ref: '#/components/schemas/Money'
+        label:
+          type: string
+          nullable: true
+          description: Null for an installment of 0.000.
+          allOf:
+            - $ref: '#/components/schemas/InstallmentLabel'
+
+    FamilyAccountAction:
+      type: string
+      enum: [RECORD_PAYMENT, USE_CREDIT, REFUND]
+
+    FamilyAccount:
+      type: object
+      required: [family, establishment, guardians, former, balance, dueToday, installments, inactivePlanYears, earliestPaymentDate, receiptWarnings, allowedActions]
+      properties:
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        establishment:
+          $ref: '#/components/schemas/EstablishmentRef'
+        guardians:
+          type: array
+          description: Who can be the payer (AC-6), the primary guardian first.
+          items:
+            $ref: '#/components/schemas/AccountGuardian'
+        former:
+          type: boolean
+        balance:
+          $ref: '#/components/schemas/FamilyBalance'
+        dueToday:
+          description: Left on the installments due up to today, today included.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountInstallment'
+        inactivePlanYears:
+          type: array
+          description: School years where a child is enrolled and the fee plan is not active (AC-10).
+          items:
+            type: string
+            example: 2027-2028
+        earliestPaymentDate:
+          type: string
+          format: date
+          description: For the role of the caller (AC-11).
+        receiptWarnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptWarning'
+        allowedActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyAccountAction'
+
+    SharingLine:
+      type: object
+      required: [installmentId, amount]
+      properties:
+        installmentId:
+          type: string
+          format: uuid
+        amount:
+          description: Above `0.000`.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+
+    SharingLineInput:
+      description: A line the user saw.
+      allOf:
+        - $ref: '#/components/schemas/SharingLine'
+        - type: object
+          required: [left]
+          properties:
+            left:
+              description: What was left when it was read. Another value now answers `409 resource.conflict`.
+              allOf:
+                - $ref: '#/components/schemas/Money'
+
+    SharingMeansInput:
+      type: object
+      required: [method, amount]
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        amount:
+          $ref: '#/components/schemas/Money'
+        date:
+          type: string
+          format: date
+          nullable: true
+          description: Of a cheque or a traite; without it, it is used last.
+
+    SharingProposalRequest:
+      type: object
+      required: [means]
+      properties:
+        means:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/SharingMeansInput'
+        sharing:
+          type: array
+          nullable: true
+          description: Lines changed by hand; absent = make a proposal.
+          maxItems: 400
+          items:
+            $ref: '#/components/schemas/SharingLine'
+
+    ProposedLine:
+      type: object
+      required: [installment, amount]
+      properties:
+        installment:
+          $ref: '#/components/schemas/AccountInstallment'
+        amount:
+          $ref: '#/components/schemas/Money'
+
+    ProposedMeans:
+      type: object
+      description: What one means pays or covers, in the order of the request.
+      required: [lines, credit]
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharingLine'
+        credit:
+          $ref: '#/components/schemas/Money'
+
+    SharingProposal:
+      type: object
+      required: [total, shared, credit, lines, means, balanceBefore, balanceAfter]
+      properties:
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+        shared:
+          $ref: '#/components/schemas/TotalMoney'
+        credit:
+          description: Becomes credit of the family (AC-10).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposedLine'
+        means:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposedMeans'
+        balanceBefore:
+          $ref: '#/components/schemas/FamilyBalance'
+        balanceAfter:
+          $ref: '#/components/schemas/FamilyBalance'
+
+    PaymentMeansInput:
+      type: object
+      description: |
+        `CASH`: amount only, once at most. `CHEQUE`: bank, number and date required.
+        `BILL_OF_EXCHANGE`: date required, the rest optional. `TRANSFER`: date and number (its
+        reference) required. A missing one is `validation.required`.
+      required: [method, amount]
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        amount:
+          description: Above `0.000`.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        bank:
+          type: string
+          nullable: true
+          maxLength: 100
+        number:
+          type: string
+          nullable: true
+          description: Number of the cheque or traite, reference of the transfer. Never logged.
+          maxLength: 50
+        date:
+          type: string
+          format: date
+          nullable: true
+        holderName:
+          type: string
+          nullable: true
+          description: Holder of the cheque or signer of the traite. Never logged.
+          maxLength: 200
+
+    PaymentRequest:
+      type: object
+      required: [idempotencyKey, familyId, payerGuardianId, paymentDate, means, sharing]
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: Made once when the form opens; the same one for every retry (AC-13).
+        familyId:
+          type: string
+          format: uuid
+        payerGuardianId:
+          type: string
+          format: uuid
+        paymentDate:
+          type: string
+          format: date
+        means:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/PaymentMeansInput'
+        sharing:
+          type: array
+          description: One line per installment at most; empty = all credit.
+          maxItems: 400
+          items:
+            $ref: '#/components/schemas/SharingLineInput'
+        confirmPossibleDuplicate:
+          type: boolean
+          default: false
+
+    CreditUseRequest:
+      type: object
+      required: [idempotencyKey, sharing]
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+        sharing:
+          type: array
+          minItems: 1
+          maxItems: 400
+          items:
+            $ref: '#/components/schemas/SharingLineInput'
+
+    RefundRequest:
+      type: object
+      required: [idempotencyKey, amount, method, refundDate, reason]
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+        amount:
+          description: Above `0.000`.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        method:
+          $ref: '#/components/schemas/RefundMethod'
+        refundDate:
+          type: string
+          format: date
+        reason:
+          type: string
+          description: No medical or private information. Never logged.
+          minLength: 1
+          maxLength: 200
+
+    CancelReasonRequest:
+      type: object
+      required: [version, reason]
+      properties:
+        version:
+          type: integer
+          format: int64
+        reason:
+          type: string
+          description: No medical or private information. Never logged.
+          minLength: 1
+          maxLength: 200
+
+    PaymentMeansClearRequest:
+      type: object
+      required: [version, date]
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: Of the payment.
+        date:
+          type: string
+          format: date
+
+    PaymentMeansRejectRequest:
+      type: object
+      required: [version, date, reason]
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: Of the payment.
+        date:
+          type: string
+          format: date
+        reason:
+          $ref: '#/components/schemas/ChequeRejectionReason'
+
+    PaymentMeansReturnRequest:
+      type: object
+      required: [version, date, reason]
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: Of the payment.
+        date:
+          type: string
+          format: date
+        reason:
+          type: string
+          description: No medical or private information. Never logged.
+          minLength: 1
+          maxLength: 200
+
+    ReceiptPrintRequest:
+      type: object
+      required: [language]
+      properties:
+        language:
+          $ref: '#/components/schemas/Locale'
+
+    PaymentAction:
+      type: string
+      enum: [CANCEL, REFUND_CREDIT]
+
+    PaymentMeansAction:
+      type: string
+      enum: [CLEAR, REJECT, RETURN, PUT_BACK]
+
+    PaymentReceipt:
+      type: object
+      required: [academicYearLabel, number, opened, arabicAvailable]
+      properties:
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        number:
+          type: integer
+          format: int32
+          description: Shown with at least 5 digits, `2026-2027 / 00042`.
+          example: 42
+        opened:
+          type: boolean
+          description: The original was opened; the next PDF is a duplicate (AC-49).
+        arabicAvailable:
+          type: boolean
+          description: False while the establishment has no Arabic name (AC-52).
+
+    PaymentLine:
+      type: object
+      description: An amount of a means on an installment.
+      required: [feeNameFr, periodKey, dueDate, amount, live]
+      properties:
+        installmentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null when the installment was deleted with its enrollment (AC-34).
+        student:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/AccountStudent'
+        feeNameFr:
+          type: string
+        feeNameAr:
+          type: string
+          nullable: true
+        periodKey:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        installmentAmount:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        amount:
+          $ref: '#/components/schemas/Money'
+        live:
+          type: boolean
+          description: False when it does not count any more (cancelled, rejected or returned).
+
+    PaymentCreditUse:
+      type: object
+      description: Lines paid later with the credit of this means (AC-25).
+      required: [id, usedAt, usedBy, canUndo, lines]
+      properties:
+        id:
+          type: string
+          format: uuid
+        usedAt:
+          type: string
+          format: date-time
+        usedBy:
+          $ref: '#/components/schemas/MoneyPerson'
+        canUndo:
+          type: boolean
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentLine'
+
+    PaymentMeans:
+      type: object
+      required: [id, method, amount, lines, creditUses, credit, allowedActions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        amount:
+          $ref: '#/components/schemas/Money'
+        bank:
+          type: string
+          nullable: true
+        number:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        holderName:
+          type: string
+          nullable: true
+        status:
+          type: string
+          nullable: true
+          description: Null for cash and transfers.
+          allOf:
+            - $ref: '#/components/schemas/PaymentMeansStatus'
+        statusDate:
+          type: string
+          format: date
+          nullable: true
+        rejectionReason:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ChequeRejectionReason'
+        returnReason:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          description: |
+            Shared when the payment was recorded. After a cancellation, a rejection or a return: what
+            it paid until then, not live.
+          items:
+            $ref: '#/components/schemas/PaymentLine'
+        creditUses:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentCreditUse'
+        credit:
+          $ref: '#/components/schemas/Money'
+        allowedActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMeansAction'
+
+    Refund:
+      type: object
+      required: [id, version, amount, method, refundDate, reason, recordedAt, recordedBy, canCancel]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        amount:
+          $ref: '#/components/schemas/TotalMoney'
+        method:
+          $ref: '#/components/schemas/RefundMethod'
+        refundDate:
+          type: string
+          format: date
+        reason:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
+        cancellation:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MoneyCancellation'
+        canCancel:
+          type: boolean
+
+    MoneyCancellation:
+      type: object
+      required: [cancelledAt, cancelledBy, reason, samePerson]
+      properties:
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
+          $ref: '#/components/schemas/MoneyPerson'
+        reason:
+          type: string
+        samePerson:
+          type: boolean
+          description: Recorded and cancelled by the same person (AC-40).
+
+    PaymentHistoryType:
+      type: string
+      enum: [RECORDED, CHEQUE_CLEARED, CHEQUE_REJECTED, CHEQUE_RETURNED, CHEQUE_PUT_BACK, CREDIT_USED, CREDIT_USE_UNDONE, INSTALLMENT_RELEASED, REFUNDED, REFUND_CANCELLED, CANCELLED]
+
+    PaymentHistoryItem:
+      type: object
+      description: From the finance tables, not from the audit log, which holds no amount and no reason.
+      required: [type, at, by]
+      properties:
+        type:
+          $ref: '#/components/schemas/PaymentHistoryType'
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: '#/components/schemas/MoneyPerson'
+        paymentMeansId:
+          type: string
+          format: uuid
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+          description: Date typed for a cheque or a refund.
+        amount:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        rejectionReason:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ChequeRejectionReason'
+        reason:
+          type: string
+          nullable: true
+
+    Payment:
+      type: object
+      required: [id, version, establishment, family, payer, paymentDate, recordedAt, recordedBy, total, credit, status, means, refunds, receipt, receiptWarnings, balance, history, allowedActions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+          description: Changes with every action on the payment or one of its means.
+        establishment:
+          $ref: '#/components/schemas/EstablishmentRef'
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        payer:
+          description: Names copied when the payment was recorded (AC-6).
+          allOf:
+            - $ref: '#/components/schemas/PersonNames'
+        paymentDate:
+          type: string
+          format: date
+        recordedAt:
+          type: string
+          format: date-time
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+        credit:
+          description: Of this payment, not used yet.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        means:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMeans'
+        refunds:
+          type: array
+          description: Refunds that used money of this payment, cancelled ones included.
+          items:
+            $ref: '#/components/schemas/Refund'
+        cancellation:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MoneyCancellation'
+        receipt:
+          $ref: '#/components/schemas/PaymentReceipt'
+        receiptWarnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptWarning'
+        balance:
+          description: Of the family in this establishment, now.
+          allOf:
+            - $ref: '#/components/schemas/FamilyBalance'
+        history:
+          type: array
+          description: Most recent first.
+          items:
+            $ref: '#/components/schemas/PaymentHistoryItem'
+        allowedActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentAction'
+
+    PaymentMethodCount:
+      type: object
+      required: [method, count]
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        count:
+          type: integer
+          format: int32
+
+    PaymentListItem:
+      type: object
+      required: [id, paymentDate, recordedAt, receipt, family, methods, status, recordedBy, total]
+      properties:
+        id:
+          type: string
+          format: uuid
+        paymentDate:
+          type: string
+          format: date
+        recordedAt:
+          type: string
+          format: date-time
+        receipt:
+          $ref: '#/components/schemas/ReceiptRef'
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodCount'
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+
+    ReceiptRef:
+      type: object
+      required: [academicYearLabel, number]
+      properties:
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        number:
+          type: integer
+          format: int32
+          example: 42
+
+    PaymentPage:
+      type: object
+      required: [content, page, people]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListItem'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+        people:
+          type: array
+          description: Everyone who recorded a payment here, for the filter.
+          items:
+            $ref: '#/components/schemas/MoneyPerson'
+
+    PaymentReversalType:
+      type: string
+      enum: [CANCELLED_PAYMENT, REFUND]
+
+    PaymentReversal:
+      type: object
+      required: [type, paymentId, at, by, family, amount, reason]
+      properties:
+        type:
+          $ref: '#/components/schemas/PaymentReversalType'
+        paymentId:
+          type: string
+          format: uuid
+          description: The cancelled payment, or the oldest payment the refund took from.
+        refundId:
+          type: string
+          format: uuid
+          nullable: true
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: '#/components/schemas/MoneyPerson'
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        receipt:
+          type: object
+          nullable: true
+          description: Of a cancelled payment.
+          allOf:
+            - $ref: '#/components/schemas/ReceiptRef'
+        method:
+          type: string
+          nullable: true
+          description: Of a refund.
+          allOf:
+            - $ref: '#/components/schemas/RefundMethod'
+        amount:
+          $ref: '#/components/schemas/TotalMoney'
+        reason:
+          type: string
+        recordedBy:
+          type: object
+          nullable: true
+          description: Who had recorded the cancelled payment.
+          allOf:
+            - $ref: '#/components/schemas/MoneyPerson'
+        samePerson:
+          type: boolean
+          description: Recorded and cancelled by the same person (AC-40).
+        refundCancelled:
+          type: boolean
+          description: The refund was cancelled later.
+
+    PaymentReversalPage:
+      type: object
+      required: [content, page, people]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentReversal'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+        people:
+          type: array
+          description: Everyone who cancelled or refunded here, for the filter.
+          items:
+            $ref: '#/components/schemas/MoneyPerson'
+
+    CashDeskAmount:
+      type: object
+      required: [method, amount]
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        amount:
+          $ref: '#/components/schemas/TotalMoney'
+
+    CashDeskPerson:
+      type: object
+      required: [person, amounts, total]
+      properties:
+        person:
+          $ref: '#/components/schemas/MoneyPerson'
+        amounts:
+          type: array
+          description: Methods without an amount are left out.
+          items:
+            $ref: '#/components/schemas/CashDeskAmount'
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+
+    CashDeskNet:
+      type: object
+      description: 'AC-55: net = received - refunded - cancelled.'
+      required: [received, cancelled, net]
+      properties:
+        received:
+          $ref: '#/components/schemas/TotalMoney'
+        refunded:
+          type: string
+          nullable: true
+          description: |
+            Cash refunded less the cash refunds cancelled on this day, so it can be negative. Null
+            with `ownOnly`.
+          allOf:
+            - $ref: '#/components/schemas/SignedMoney'
+        cancelled:
+          $ref: '#/components/schemas/TotalMoney'
+        net:
+          $ref: '#/components/schemas/SignedMoney'
+
+    CashDeskPayment:
+      type: object
+      required: [id, recordedAt, paymentDate, receipt, family, recordedBy, total]
+      properties:
+        id:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        paymentDate:
+          type: string
+          format: date
+          description: Shown when it is not the day of recording.
+        receipt:
+          $ref: '#/components/schemas/ReceiptRef'
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: The line stays, with a mark (AC-54).
+
+    CashDeskMovementType:
+      type: string
+      enum: [PAYMENT_CANCELLED, REFUND, REFUND_CANCELLED]
+
+    CashDeskMovement:
+      type: object
+      required: [type, at, by, paymentId, family, amount]
+      properties:
+        type:
+          $ref: '#/components/schemas/CashDeskMovementType'
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: '#/components/schemas/MoneyPerson'
+        paymentId:
+          type: string
+          format: uuid
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        paymentRecordedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Of a cancelled payment.
+        method:
+          type: string
+          nullable: true
+          description: Of a refund.
+          allOf:
+            - $ref: '#/components/schemas/RefundMethod'
+        amount:
+          description: Negative for a cancelled payment and a refund.
+          allOf:
+            - $ref: '#/components/schemas/SignedMoney'
+
+    CashDesk:
+      type: object
+      required: [day, ownOnly, cash, people, totals, total, payments, movements]
+      properties:
+        day:
+          type: string
+          format: date
+        ownOnly:
+          type: boolean
+          description: The caller sees the payments they recorded only (AC-56).
+        cash:
+          $ref: '#/components/schemas/CashDeskNet'
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashDeskPerson'
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashDeskAmount'
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashDeskPayment'
+        movements:
+          type: array
+          description: Cancellations and refunds made on this day.
+          items:
+            $ref: '#/components/schemas/CashDeskMovement'
+
+    PaymentEffectAction:
+      type: string
+      enum: [CLEAR_MEANS, REJECT_MEANS, RETURN_MEANS, PUT_BACK_MEANS, CANCEL_PAYMENT, USE_CREDIT, UNDO_CREDIT_USE, REFUND, CANCEL_REFUND, RELEASE_REVIEW]
+
+    PaymentEffectRequest:
+      type: object
+      description: |
+        `action` and the fields it needs. `*_MEANS`: paymentMeansId. `CANCEL_PAYMENT`: paymentId.
+        `USE_CREDIT`: familyId, amount or sharing. `UNDO_CREDIT_USE`: creditUseId. `REFUND`:
+        familyId, amount. `CANCEL_REFUND`: refundId. `RELEASE_REVIEW`: feeReviewId (`END` of
+        `decideFeeReview`). A missing one is `validation.required`.
+      required: [action]
+      properties:
+        action:
+          $ref: '#/components/schemas/PaymentEffectAction'
+        familyId:
+          type: string
+          format: uuid
+          nullable: true
+        paymentId:
+          type: string
+          format: uuid
+          nullable: true
+        paymentMeansId:
+          type: string
+          format: uuid
+          nullable: true
+        creditUseId:
+          type: string
+          format: uuid
+          nullable: true
+        refundId:
+          type: string
+          format: uuid
+          nullable: true
+        feeReviewId:
+          type: string
+          format: uuid
+          nullable: true
+        amount:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        sharing:
+          type: array
+          nullable: true
+          description: '`USE_CREDIT` with lines changed by hand.'
+          maxItems: 400
+          items:
+            $ref: '#/components/schemas/SharingLine'
+
+    PaymentEffect:
+      type: object
+      required: [balanceBefore, balanceAfter, dueAgain, pays]
+      properties:
+        balanceBefore:
+          $ref: '#/components/schemas/FamilyBalance'
+        balanceAfter:
+          $ref: '#/components/schemas/FamilyBalance'
+        creditToOtherFamily:
+          type: string
+          nullable: true
+          description: |
+            Credit that goes to another family, because that family paid these installments before the
+            student changed family (F-105 AC-35). It is not in `balanceAfter`. An amount only; null when
+            there is none.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        dueAgain:
+          type: array
+          description: |
+            Installments this money does not pay any more, with their label after the action
+            (`installment` is the state after).
+          items:
+            $ref: '#/components/schemas/ProposedLine'
+        pays:
+          type: array
+          description: |
+            `USE_CREDIT` and `PUT_BACK_MEANS`: the installments paid (`installment` is the state
+            before). For `USE_CREDIT`, the lines to send to `useCredit`.
+          items:
+            $ref: '#/components/schemas/ProposedLine'
+        blockedBy:
+          type: string
+          nullable: true
+          description: Code of the refusal, for example `payment.refunded`.
+        blockingRefunds:
+          type: array
+          description: The refunds to cancel first (`payment.refunded`, `cheque.refunded`).
+          items:
+            $ref: '#/components/schemas/Refund'
+
+    PossibleDuplicateReason:
+      type: string
+      enum: [SAME_CHEQUE, SAME_AMOUNT_AND_DATE]
+
+    PossibleDuplicatePayment:
+      type: object
+      required: [reason, paymentId, receipt, family, total, recordedAt, recordedBy]
+      properties:
+        reason:
+          $ref: '#/components/schemas/PossibleDuplicateReason'
+        paymentId:
+          type: string
+          format: uuid
+        receipt:
+          $ref: '#/components/schemas/ReceiptRef'
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+        recordedAt:
+          type: string
+          format: date-time
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
+
+    PaymentConflictProblem:
+      description: Conflict problem; `duplicate` comes with `payment.possibleDuplicate` only.
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+        - type: object
+          properties:
+            duplicate:
+              $ref: '#/components/schemas/PossibleDuplicatePayment'

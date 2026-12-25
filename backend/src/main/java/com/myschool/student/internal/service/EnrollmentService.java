@@ -14,6 +14,7 @@ import com.myschool.academic.OfferedLevelRef;
 import com.myschool.api.model.ClassStudentsRequest;
 import com.myschool.api.model.EnrollmentCreateRequest;
 import com.myschool.api.model.EnrollmentList;
+import com.myschool.api.model.PaidInstallmentsChoice;
 import com.myschool.api.model.PlacementChangeRequest;
 import com.myschool.api.model.PlacementInput;
 import com.myschool.shared.audit.AuditEntry;
@@ -30,6 +31,7 @@ import com.myschool.student.EnrollmentLifecycle;
 import com.myschool.student.EnrollmentLifecycle.Arrival;
 import com.myschool.student.EnrollmentLifecycle.Key;
 import com.myschool.student.EnrollmentLifecycle.LevelChange;
+import com.myschool.student.PaidInstallments;
 import com.myschool.student.StudentStatus;
 import com.myschool.student.internal.domain.Enrollment;
 import com.myschool.student.internal.domain.EnrollmentEndReason;
@@ -131,6 +133,7 @@ public class EnrollmentService {
             Target target = resolve(year, request.getOfferedLevelId(), request.getSchoolClassId(), "");
             LocalDate from = fromDate(year, request.getFromDate());
             requireMayChooseFees(enrollment, request);
+            PaidInstallments paid = paidChoice(request.getPaidInstallmentsChoice(), enrollment.getEstablishmentId());
             lockActive(student, enrollment.getEstablishmentId());
             entityManager.refresh(enrollment);
             StudentService.checkVersion(enrollment.getVersion(), request.getVersion());
@@ -154,7 +157,7 @@ public class EnrollmentService {
                         from,
                         feesFrom(year, request.getFeesFromMonth()),
                         request.getOnceFeeIds() == null ? Set.of() : Set.copyOf(request.getOnceFeeIds()));
-                lifecycles.forEach(lifecycle -> lifecycle.levelChanged(change));
+                lifecycles.forEach(lifecycle -> lifecycle.levelChanged(change, paid));
             }
             auditLog.record(entry(ENROLLMENT_PLACEMENT_CHANGED, studentId));
             return views.enrollment(enrollment, student);
@@ -173,7 +176,7 @@ public class EnrollmentService {
             }
             entityManager.refresh(enrollment);
             StudentService.checkVersion(enrollment.getVersion(), version);
-            remove(enrollment, false);
+            remove(enrollment, null, PaidInstallments.LATER);
             auditLog.record(entry(ENROLLMENT_CANCELLED, studentId));
             return null;
         });
@@ -332,6 +335,15 @@ public class EnrollmentService {
         }
     }
 
+    /** F-105 AC-30: LATER by default; the two others are for OWNER and DIRECTOR. */
+    PaidInstallments paidChoice(@Nullable PaidInstallmentsChoice choice, UUID establishmentId) {
+        PaidInstallments paid = choice == null ? PaidInstallments.LATER : PaidInstallments.valueOf(choice.name());
+        if (paid != PaidInstallments.LATER && !access.can(establishmentId, StudentRoles.MANAGE)) {
+            throw StudentAccess.forbidden();
+        }
+        return paid;
+    }
+
     private static @Nullable LocalDate feesFrom(AcademicYearRef year, @Nullable String month) {
         if (month == null) {
             return null;
@@ -348,7 +360,7 @@ public class EnrollmentService {
         if (enrollments.isEmpty()) {
             return;
         }
-        beforeRemoved(enrollments, false);
+        beforeRemoved(enrollments, null, PaidInstallments.LATER);
         placementRepository.deleteAllInBatch(placementRepository.findByEnrollmentIdIn(
                 enrollments.stream().map(Enrollment::getId).toList()));
         enrollmentRepository.deleteAllInBatch(enrollments);
@@ -357,8 +369,8 @@ public class EnrollmentService {
     // ----------------------------------------------------------- archive, restore, move (AC-10..12)
 
     /** AC-10: the running year ends on the archive date, later years are cancelled. */
-    void onArchive(Student student, LocalDate archivedOn) {
-        endOpen(student, archivedOn, EnrollmentEndReason.ARCHIVED);
+    void onArchive(Student student, LocalDate archivedOn, PaidInstallments paid) {
+        endOpen(student, archivedOn, EnrollmentEndReason.ARCHIVED, paid);
     }
 
     /** F-104 AC-36, after the student was saved in the new family. */
@@ -367,8 +379,8 @@ public class EnrollmentService {
     }
 
     /** AC-12: past years stay in the establishment where they took place. */
-    void onEstablishmentChange(Student student) {
-        endOpen(student, rules.today().minusDays(1), EnrollmentEndReason.ESTABLISHMENT_CHANGED);
+    void onEstablishmentChange(Student student, PaidInstallments paid) {
+        endOpen(student, rules.today().minusDays(1), EnrollmentEndReason.ESTABLISHMENT_CHANGED, paid);
     }
 
     /** Locks the levels and classes {@link #onRestore} may need, before the student's row is updated. */
@@ -415,7 +427,7 @@ public class EnrollmentService {
         }
     }
 
-    private void endOpen(Student student, LocalDate lastDay, EnrollmentEndReason reason) {
+    private void endOpen(Student student, LocalDate lastDay, EnrollmentEndReason reason, PaidInstallments paid) {
         LocalDate today = rules.today();
         for (Enrollment enrollment : enrollmentRepository.findByStudentId(student.getId())) {
             AcademicYearRef year =
@@ -424,7 +436,7 @@ public class EnrollmentService {
                 continue; // already ended, or a past year: a fact
             }
             if (year.startDate().isAfter(today)) {
-                remove(enrollment, true);
+                remove(enrollment, lastDay, paid);
                 auditLog.record(entry(ENROLLMENT_CANCELLED, student.getId()));
                 continue;
             }
@@ -439,7 +451,7 @@ public class EnrollmentService {
                 placementRepository.flush();
                 last = latestOrNull(enrollment);
                 if (last == null) {
-                    beforeRemoved(List.of(enrollment), true);
+                    beforeRemoved(List.of(enrollment), lastDay, paid);
                     enrollmentRepository.delete(enrollment);
                     enrollmentRepository.flush();
                     auditLog.record(entry(ENROLLMENT_CANCELLED, student.getId()));
@@ -452,7 +464,7 @@ public class EnrollmentService {
             enrollment.setEndReason(reason);
             enrollmentRepository.saveAndFlush(enrollment);
             LocalDate ended = end;
-            lifecycles.forEach(lifecycle -> lifecycle.ended(key(enrollment), ended));
+            lifecycles.forEach(lifecycle -> lifecycle.ended(key(enrollment), ended, paid));
             auditLog.record(entry(ENROLLMENT_ENDED, student.getId()));
         }
     }
@@ -550,13 +562,13 @@ public class EnrollmentService {
         enrollmentRepository.saveAndFlush(enrollment);
     }
 
-    private void beforeRemoved(List<Enrollment> enrollments, boolean leaving) {
+    private void beforeRemoved(List<Enrollment> enrollments, @Nullable LocalDate leftOn, PaidInstallments paid) {
         List<Key> keys = enrollments.stream().map(EnrollmentService::key).toList();
-        lifecycles.forEach(lifecycle -> lifecycle.beforeRemoved(keys, leaving));
+        lifecycles.forEach(lifecycle -> lifecycle.beforeRemoved(keys, leftOn, paid));
     }
 
-    private void remove(Enrollment enrollment, boolean leaving) {
-        beforeRemoved(List.of(enrollment), leaving);
+    private void remove(Enrollment enrollment, @Nullable LocalDate leftOn, PaidInstallments paid) {
+        beforeRemoved(List.of(enrollment), leftOn, paid);
         if (referenceProbe.isReferenced("enrollment", enrollment.getId(), AGGREGATE_TABLES)) {
             throw ApiProblemException.conflict(ProblemCodes.ENROLLMENT_IN_USE);
         }

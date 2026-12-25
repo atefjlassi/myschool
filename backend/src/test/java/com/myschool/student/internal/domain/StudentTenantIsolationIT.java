@@ -10,12 +10,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.myschool.student.GuardianRelationship;
+import com.myschool.student.LevelPeriod;
 import com.myschool.student.PersonNames;
 import com.myschool.student.StudentApi;
 import com.myschool.student.StudentStatus;
+import com.myschool.testsupport.CatalogIds;
+import com.myschool.testsupport.EnrollmentTestData;
 import com.myschool.testsupport.StudentTestData;
 import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantIsolationTest;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -120,6 +124,27 @@ class StudentTenantIsolationIT {
                     .hasValueSatisfying(ref -> assertThat(ref.studentIds()).containsExactly(studentA));
             return null;
         });
+    }
+
+    // F-105: the levels of a student of A are not found from B
+    @Test
+    void levelsOf_fromOtherTenant_empty() {
+        EnrollmentTestData school = new EnrollmentTestData(fixture);
+        UUID year = school.runningYear(ORG_A, ESTABLISHMENT_A1);
+        UUID level = school.level(ORG_A, ESTABLISHMENT_A1, year, CatalogIds.PRIMARY_1, "1B");
+        UUID student = data.student(ORG_A, data.family(ORG_A), ESTABLISHMENT_A1, "A0001");
+        LocalDate from = EnrollmentTestData.YEAR_START;
+        school.enrolled(ORG_A, student, ESTABLISHMENT_A1, year, level, null, from);
+
+        assertThat(fixture.asTenant(ORG_A, OWNER_A, () -> studentApi.levelsOf(student, year)))
+                .containsExactly(new LevelPeriod(level, from, null));
+        assertThat(fixture.asTenant(ORG_B, OWNER_B, () -> studentApi.levelsOf(student, year)))
+                .isEmpty();
+        assertThat(fixture.asTenant(ORG_A, OWNER_A, () -> studentApi.findEnrolled(List.of(student), year)))
+                .singleElement()
+                .satisfies(found -> assertThat(found.offeredLevelId()).isEqualTo(level));
+        assertThat(fixture.asTenant(ORG_B, OWNER_B, () -> studentApi.findEnrolled(List.of(student), year)))
+                .isEmpty();
     }
 
     // AC-29 (phone lookup basis): a phone of A is not found from B

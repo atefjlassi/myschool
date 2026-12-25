@@ -20,6 +20,7 @@ import {
   useStudentEffect,
 } from './effect';
 import { Note } from './FeePlanView';
+import { DECIDE_LATER, paidBlocked, paidInput, PaidMonths } from './PaidMonths';
 
 /** "Ajouter un abonnement" (AC-18, AC-20): service, first and last month, and what it adds. */
 export function AddSubscriptionDialog({
@@ -195,10 +196,16 @@ export function EndSubscriptionDialog({
   const [last, setLast] = useState(() => pickMonth(options, now));
   const [dirty, setDirty] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [paid, setPaid] = useState(DECIDE_LATER);
   const { pending, failure, run, setFailure } = useSetupAction();
   const effect = useStudentEffect(
     feeRef,
-    { action: 'END_SUBSCRIPTION', subscriptionId: subscription.id, toMonth: last },
+    {
+      action: 'END_SUBSCRIPTION',
+      subscriptionId: subscription.id,
+      toMonth: last,
+      ...paidInput(paid),
+    },
     subscription.version,
   );
   const target = {
@@ -234,11 +241,13 @@ export function EndSubscriptionDialog({
       title={t('student.endNamed', { name })}
       confirmLabel={t('student.end')}
       pending={pending}
-      blocked={!effect.ok}
-      dirty={dirty}
+      blocked={!effect.ok || paidBlocked(paid)}
+      dirty={dirty || paid.choice !== 'LATER'}
       failure={failure}
       onClose={onClose}
-      onSubmit={() => run(() => end({ ...target, lastMonth: last }), { onSuccess: onDone })}
+      onSubmit={() =>
+        run(() => end({ ...target, lastMonth: last, ...paidInput(paid) }), { onSuccess: onDone })
+      }
       extra={
         <Button
           type="button"
@@ -277,6 +286,7 @@ export function EndSubscriptionDialog({
           </>
         )}
       </StudentEffectBox>
+      <PaidMonths state={effect} canDecide={canManage} field={{ value: paid, onChange: setPaid }} />
     </FeeFormDialog>
   );
 }

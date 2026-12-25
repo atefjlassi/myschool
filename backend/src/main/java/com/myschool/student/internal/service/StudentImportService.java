@@ -31,6 +31,7 @@ import com.myschool.shared.excel.SheetReader;
 import com.myschool.shared.excel.SheetRow;
 import com.myschool.shared.excel.UnreadableSheetException;
 import com.myschool.shared.persistence.DataIntegrity;
+import com.myschool.shared.persistence.ReferenceProbe;
 import com.myschool.shared.persistence.Transactions;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.text.PhoneNumbers;
@@ -107,6 +108,7 @@ public class StudentImportService {
     private final OrganizationApi organizationApi;
     private final StaffDirectory staffDirectory;
     private final EntityManager entityManager;
+    private final ReferenceProbe referenceProbe;
     private final AuditLog auditLog;
     private final Transactions transactions;
     private final TenantContext tenantContext;
@@ -485,7 +487,7 @@ public class StudentImportService {
         List<Student> students = studentRepository.lockByImportId(item.getId());
         List<Family> families = familyRepository.lockByImportId(item.getId());
         Set<UUID> studentIds = students.stream().map(Student::getId).collect(Collectors.toSet());
-        Set<UUID> familyIds = families.stream().map(Family::getId).collect(Collectors.toSet());
+        Set<UUID> familyIds = families.stream().map(Family::getId).collect(Collectors.toCollection(HashSet::new));
         List<Guardian> guardians = familyIds.isEmpty() ? List.of() : guardianRepository.findByFamilyIdIn(familyIds);
         List<Enrollment> placed = enrollmentRepository.findByStudentIdIn(studentIds);
         boolean unchanged = students.size() == item.getStudentCount()
@@ -508,10 +510,17 @@ public class StudentImportService {
         try {
             removeEnrollments(placed);
             studentRepository.deleteAllInBatch(students);
+            // a family with a payment is never deleted: it stays, without a student (F-105 AC-34, AC-36)
+            Set<UUID> kept = referenceProbe.referenced("family", familyIds, StudentService.AGGREGATE_TABLES);
+            guardians = guardians.stream()
+                    .filter(g -> !kept.contains(g.getFamilyId()))
+                    .toList();
+            families = families.stream().filter(f -> !kept.contains(f.getId())).toList();
+            familyIds.removeAll(kept);
             guardianRepository.deleteAllInBatch(guardians);
             familyRepository.deleteAllInBatch(families);
         } catch (DataIntegrityViolationException e) {
-            // another table refers to one of them (payments, attendance…)
+            // another table refers to one of them (attendance, marks…)
             throw DataIntegrity.inUseOr(e, ProblemCodes.IMPORT_CHANGED_SINCE);
         }
         List<AuditEntry> events = new ArrayList<>();

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { call, guard, HANDLED, INVALID, isFailure } from '@/features/students/action-kit';
 import { fieldErrorsOf, uuid, version } from '@/features/students/schemas';
 import { apiFor } from '@/lib/api/client';
-import type { ActionFailure, ActionResult, DecisionResult } from './types';
+import { type ActionFailure, type ActionResult, type DecisionResult, PAID_CHOICES } from './types';
 
 /**
  * Server Actions on the fees of students (F-104 part E): subscriptions, discounts, corrections,
@@ -40,7 +40,7 @@ async function act<T extends z.ZodType, R>(
   }
   const result = await call(operation, () => send(apiFor(session, HANDLED), parsed.data));
   if (result.ok) {
-    for (const page of ['students', 'families', 'services', 'fee-reviews']) {
+    for (const page of ['students', 'families', 'services', 'fee-reviews', 'payments']) {
       revalidatePath(`/[locale]/${page}`, 'layout');
     }
   }
@@ -88,6 +88,7 @@ const endSubscriptionInput = z.object({
   subscriptionId: uuid,
   version,
   lastMonth: month,
+  paidInstallmentsChoice: z.enum(PAID_CHOICES).optional(),
 });
 
 export async function endSubscription(
@@ -99,13 +100,20 @@ export async function endSubscription(
         params: {
           path: { establishmentId: b.establishmentId, subscriptionId: b.subscriptionId },
         },
-        body: { version: b.version, lastMonth: b.lastMonth },
+        body: {
+          version: b.version,
+          lastMonth: b.lastMonth,
+          paidInstallmentsChoice: b.paidInstallmentsChoice,
+        },
       }),
     ),
   );
 }
 
-const cancelSubscriptionInput = endSubscriptionInput.omit({ lastMonth: true });
+const cancelSubscriptionInput = endSubscriptionInput.omit({
+  lastMonth: true,
+  paidInstallmentsChoice: true,
+});
 
 /** Made by mistake: removed with its installments. */
 export async function cancelSubscription(

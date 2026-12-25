@@ -31,6 +31,7 @@ import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
 import com.myschool.student.ArchiveReason;
 import com.myschool.student.Gender;
+import com.myschool.student.PaidInstallments;
 import com.myschool.student.PersonNames;
 import com.myschool.student.StudentStatus;
 import com.myschool.student.internal.domain.Family;
@@ -181,11 +182,13 @@ public class StudentService {
                 errors.add(new ApiProblem.FieldError("reason", ProblemCodes.VALIDATION_REQUIRED));
             }
             StudentRules.throwIfAny(errors);
+            PaidInstallments paid =
+                    enrollments.paidChoice(request.getPaidInstallmentsChoice(), student.getEstablishmentId());
             student.archive(
                     request.getArchivedOn(),
                     ArchiveReason.valueOf(request.getReason().name()));
             studentRepository.saveAndFlush(student);
-            enrollments.onArchive(student, request.getArchivedOn());
+            enrollments.onArchive(student, request.getArchivedOn(), paid);
             auditLog.record(entry(STUDENT_ARCHIVED, studentId));
             return views.studentDetail(student);
         });
@@ -249,7 +252,11 @@ public class StudentService {
             if (student.getStatus() != StudentStatus.ACTIVE && place != null) {
                 throw ApiProblemException.conflict(ProblemCodes.STUDENT_INVALID_STATUS);
             }
-            enrollments.onEstablishmentChange(student);
+            // a payment may be waiting to commit (F-105)
+            entityManager.refresh(student, LockModeType.PESSIMISTIC_WRITE);
+            checkVersion(student.getVersion(), request.getVersion());
+            enrollments.onEstablishmentChange(
+                    student, enrollments.paidChoice(request.getPaidInstallmentsChoice(), student.getEstablishmentId()));
             student.setEstablishmentId(target);
             try {
                 studentRepository.saveAndFlush(student);

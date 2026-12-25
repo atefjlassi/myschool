@@ -14,6 +14,7 @@ import { between } from '../student';
 import type { FeePlan, FeeRhythm, StudentFeeEffect, StudentFeeRef } from '../types';
 import { feeName, Row } from './bits';
 import { BeforeAfter, type StudentEffect, StudentEffectBox, useStudentEffect } from './effect';
+import { type PaidField, paidInput, PaidMonths } from './PaidMonths';
 
 /**
  * Effect on the fees inside the dialogs of F-103 (F-104 AC-31 to AC-39). They inform: a calculation
@@ -25,7 +26,11 @@ const hint = 'text-sm text-gray-600 dark:text-gray-400';
 
 /** No amount at all: the plan is not active, there is nothing to say. */
 const nothing = (e: StudentFeeEffect) =>
-  isZero(e.totalBefore) && isZero(e.totalAfter) && e.subscriptionsEnded === 0 && !e.priceMissing;
+  isZero(e.totalBefore) &&
+  isZero(e.totalAfter) &&
+  e.subscriptionsEnded === 0 &&
+  !e.priceMissing &&
+  !e.paidInstallments?.length;
 
 /** What stays due and what is cancelled (AC-35, AC-37). */
 function DepartureRows({ effect, date }: { effect: StudentFeeEffect; date: string }) {
@@ -51,9 +56,20 @@ function DepartureRows({ effect, date }: { effect: StudentFeeEffect; date: strin
   );
 }
 
-export function ArchiveEffect({ running, date }: { running: Running; date: string }) {
+export function ArchiveEffect({
+  running,
+  date,
+  paid,
+}: {
+  running: Running;
+  date: string;
+  paid: PaidField;
+}) {
   const t = useTranslations('fees');
-  const effect = useStudentEffect(running, isPlainDate(date) ? { action: 'ARCHIVE', date } : null);
+  const effect = useStudentEffect(
+    running,
+    isPlainDate(date) ? { action: 'ARCHIVE', date, ...paidInput(paid.value) } : null,
+  );
   const none = !!effect.effect && nothing(effect.effect);
   if (none && running.laterYears.length === 0) return null;
   return (
@@ -73,6 +89,7 @@ export function ArchiveEffect({ running, date }: { running: Running; date: strin
           ))}
         </p>
       )}
+      <PaidMonths state={effect} canDecide={!!running.canDecide} field={paid} />
     </>
   );
 }
@@ -85,11 +102,14 @@ export function MoveEffect({
   target,
   chargeRegistration,
   onChargeRegistration,
+  paid,
 }: {
   running: Running;
   target: MoveTarget;
   chargeRegistration: boolean;
   onChargeRegistration: (value: boolean) => void;
+  /** Missing: nothing to choose here. */
+  paid?: PaidField;
 }) {
   const t = useTranslations('fees');
   const locale = useLocale();
@@ -97,6 +117,7 @@ export function MoveEffect({
     action: 'CHANGE_ESTABLISHMENT',
     establishmentId: target.establishmentId,
     ...(target.levelId ? { offeredLevelId: target.levelId } : {}),
+    ...(paid ? paidInput(paid.value) : {}),
   });
   const e = effect.effect;
   if (e && nothing(e) && !e.newEstablishmentPeriodAmount && !e.newEstablishmentRegistrationFee) {
@@ -133,6 +154,8 @@ export function MoveEffect({
           })}
         </Check>
       )}
+      {paid && <PaidMonths state={effect} canDecide={!!running.canDecide} field={paid} />}
+      {e && !e.blockedBy && <p className={hint}>{t('paid.creditStays')}</p>}
     </>
   );
 }
@@ -204,6 +227,7 @@ export function LevelEffect({
   months,
   value,
   onChange,
+  paid,
 }: {
   feeRef: StudentFeeRef;
   plan: FeePlan;
@@ -217,6 +241,8 @@ export function LevelEffect({
   months: string[];
   value: LevelFees;
   onChange: (value: LevelFees) => void;
+  /** Missing: nothing to choose here. */
+  paid?: PaidField;
 }) {
   const t = useTranslations('fees');
   const locale = useLocale();
@@ -230,6 +256,7 @@ export function LevelEffect({
           ...(date ? { date } : {}),
           ...(value.fromMonth ? { fromMonth: value.fromMonth } : {}),
           ...(value.onceFeeIds.length > 0 ? { onceFeeIds: value.onceFeeIds } : {}),
+          ...(paid ? paidInput(paid.value) : {}),
         },
   );
   // Ticking one asks again: the list stays on the screen meanwhile.
@@ -321,6 +348,7 @@ export function LevelEffect({
           })}
         </fieldset>
       )}
+      {paid && <PaidMonths state={effect} canDecide={plan.canEdit} field={paid} newLevel />}
     </>
   );
 }

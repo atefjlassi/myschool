@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { seedSetup } from './setup-seed.mjs';
 import { seedEnrollments } from './enrollments-seed.mjs';
+import { seedPayments } from './payments-seed.mjs';
 import { seedFees } from './student-fees-seed.mjs';
 import { seedStudents } from './students-seed.mjs';
 
@@ -217,7 +218,7 @@ export const state = {
   refreshTokens: new Map(),
   /** Forced API failures: "METHOD path" → ProblemDetail */
   failures: new Map(),
-  stats: { refreshGrants: 0, logouts: 0, lastLogout: null },
+  stats: { refreshGrants: 0, logouts: 0, lastLogout: null, feeReviews: 0 },
   /** F-004: id → OrganizationDetail (without allowedTransitions) */
   organizations: new Map(),
   /** F-004: id → invitation (with `tokenHash`, never the raw token) */
@@ -237,9 +238,12 @@ export const state = {
   lastActivation: null,
   /** F-104: subscriptions, discounts, corrections, reviews (student-fees.mjs) */
   studentFees: null,
+  /** F-105: payments, means, lines, refunds (payments.mjs) */
+  payments: null,
   /** Bodies of the last change of class and of establishment. */
   lastPlacement: null,
   lastMove: null,
+  lastArchive: null,
   /** F-109: saved imports (student-imports.mjs) */
   imports: [],
 };
@@ -250,7 +254,7 @@ export function reset() {
   state.codes.clear();
   state.refreshTokens.clear();
   state.failures.clear();
-  state.stats = { refreshGrants: 0, logouts: 0, lastLogout: null };
+  state.stats = { refreshGrants: 0, logouts: 0, lastLogout: null, feeReviews: 0 };
   state.organizations = new Map(seedOrganizations().map((o) => [o.id, o]));
   state.invitations = new Map();
   state.audit = [];
@@ -262,8 +266,10 @@ export function reset() {
   state.feePlans = new Map();
   state.lastActivation = null;
   state.studentFees = seedFees();
+  state.payments = seedPayments();
   state.lastPlacement = null;
   state.lastMove = null;
+  state.lastArchive = null;
   const now = new Date();
   // Dev seed invitation (owner.b has no account), as in R__local_seed.sql.
   state.invitations.set('0193b1c2-7a00-7000-8000-0000000000e1', {

@@ -9,6 +9,7 @@ import {
   isFailure,
   revalidate,
 } from '@/features/students/action-kit';
+import { PAID_CHOICES, type PaidInstallmentsChoice } from '@/features/fees/types';
 import { fieldErrorsOf, uuid, version } from '@/features/students/schemas';
 import type { ActionResult } from '@/features/students/types';
 import { apiFor } from '@/lib/api/client';
@@ -77,6 +78,8 @@ export async function changeClass(
       feesFromMonth?: string | null;
       /** Fees charged once to add or correct (F-104 AC-33), OWNER and DIRECTOR. */
       onceFeeIds?: string[];
+      /** Later months already paid (F-105 AC-30), OWNER and DIRECTOR. */
+      paidInstallmentsChoice?: PaidInstallmentsChoice;
     },
 ): Promise<ActionResult> {
   const session = await guard(input?.tenantId);
@@ -98,6 +101,7 @@ export async function changeClass(
         .max(40)
         .optional()
         .transform((v) => (v?.length ? v : undefined)),
+      paidInstallmentsChoice: z.enum(PAID_CHOICES).optional(),
     })
     .safeParse(input);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrorsOf(parsed.error) };

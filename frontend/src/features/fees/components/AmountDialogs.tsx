@@ -3,17 +3,28 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FieldText } from '@/components/FieldText';
+import { BalanceBox } from '@/features/payments/components/effect';
 import { useSetupAction } from '@/features/setup/use-setup-action';
-import { editableAmount, formatMoney, parseAmount } from '@/lib/money';
+import {
+  compareAmounts,
+  editableAmount,
+  formatMoney,
+  isZero,
+  parseAmount,
+  subtractAmounts,
+} from '@/lib/money';
 import { monthName } from '../plan';
-import { between, monthOf } from '../student';
+import { between, moneyOf, monthOf } from '../student';
 import type { correctInstallment, setFirstMonth } from '../student-actions';
 import type { Installment, StudentFeeRef } from '../types';
-import { feeName, MonthSelect } from './bits';
+import { feeName, MonthSelect, Row } from './bits';
 import { ReasonField } from './DiscountDialogs';
 import { FeeFormDialog, StudentEffectBox, TotalRows, useStudentEffect } from './effect';
 
-/** "Corriger une échéance" (AC-40): a new amount, 0 included, and why. */
+/**
+ * "Corriger une échéance" (AC-40): a new amount, 0 included, and why. Below what is already paid, the
+ * difference becomes credit; above, the rest is due (F-105 AC-33).
+ */
 export function CorrectDialog({
   tenantId,
   feeRef,
@@ -37,6 +48,8 @@ export function CorrectDialog({
   const { pending, failure, run } = useSetupAction();
   const amount = parseAmount(typed);
   const changed = amount !== installment.amount;
+  const { received } = moneyOf(installment);
+  const hasMoney = !isZero(received);
   const effect = useStudentEffect(
     feeRef,
     amount && changed ? { action: 'CORRECT', installmentId: installment.id, amount } : null,
@@ -107,7 +120,40 @@ export function CorrectDialog({
         missing={touched && !reason.trim()}
         error={failure?.fieldErrors?.reason}
       />
-      <StudentEffectBox state={effect}>{(e) => <TotalRows effect={e} />}</StudentEffectBox>
+      <StudentEffectBox state={effect}>
+        {(e) => (
+          <>
+            <TotalRows effect={e} />
+            {hasMoney && amount && (
+              <>
+                <Row label={t('correct.received')} testId="correct-received">
+                  {formatMoney(received, locale)}
+                </Row>
+                {compareAmounts(amount, received) < 0 ? (
+                  <Row label={t('correct.credit')} testId="correct-credit">
+                    <strong className="font-semibold">
+                      {formatMoney(subtractAmounts(received, amount), locale)}
+                    </strong>
+                  </Row>
+                ) : (
+                  <Row label={t('correct.left')} testId="correct-left">
+                    <strong className="font-semibold">
+                      {formatMoney(subtractAmounts(amount, received), locale)}
+                    </strong>
+                  </Row>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </StudentEffectBox>
+      {hasMoney && effect.ok && effect.effect?.balanceBefore && effect.effect.balanceAfter && (
+        <BalanceBox
+          before={effect.effect.balanceBefore}
+          after={effect.effect.balanceAfter}
+          toOtherFamily={effect.effect.creditToOtherFamily}
+        />
+      )}
       <p className="text-sm text-gray-600 dark:text-gray-400">{t('correct.keeps')}</p>
     </FeeFormDialog>
   );

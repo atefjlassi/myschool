@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,7 +25,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Decides which installments of one student are created, repriced or cancelled (F-104 design, "How amounts
  * change"). Pure: the same result serves the preview and the change. Four filters protect what exists: only the
- * periods of the change, not paid, not corrected by hand, and already due only for OWNER and DIRECTOR.
+ * periods of the change, not corrected by hand, not paid, and already due only for OWNER and DIRECTOR.
  */
 final class InstallmentPlanner {
 
@@ -97,7 +98,19 @@ final class InstallmentPlanner {
         record Decision(Set<UUID> installmentIds, boolean cancel) implements Change {}
     }
 
-    /** What to write, and what was left alone on purpose. */
+    /**
+     * An installment with money on it that the change would touch (F-105 AC-28).
+     *
+     * @param after the row with the amount it would have, or cancelled
+     */
+    record Paid(Installment row, Installment after) {}
+
+    /**
+     * What to write, and what was left alone on purpose.
+     *
+     * @param paid left alone unless {@link #releasing()}
+     * @param released ids whose money beyond the new amount becomes credit
+     */
     record Result(
             List<Installment> created,
             List<Installment> repriced,
@@ -105,8 +118,36 @@ final class InstallmentPlanner {
             BigDecimal before,
             BigDecimal after,
             int correctedKept,
-            int paidKept,
+            List<Paid> paid,
+            Set<UUID> released,
             List<Installment> stillDue) {
+
+        int paidKept() {
+            return paid.size();
+        }
+
+        /** AC-30 "release": the paid ones change like the others. */
+        Result releasing() {
+            List<Installment> nowRepriced = new ArrayList<>(repriced);
+            List<Installment> nowCancelled = new ArrayList<>(cancelled);
+            BigDecimal total = after;
+            for (Paid item : paid) {
+                Installment changed = item.after();
+                (changed.active() ? nowRepriced : nowCancelled).add(changed);
+                total = total.subtract(item.row().amount());
+                total = changed.active() ? total.add(changed.amount()) : total;
+            }
+            return new Result(
+                    created,
+                    nowRepriced,
+                    nowCancelled,
+                    before,
+                    total,
+                    correctedKept,
+                    List.of(),
+                    paid.stream().map(item -> item.row().id()).collect(Collectors.toSet()),
+                    stillDue);
+        }
 
         /** Rule 4: already due, kept because of the role of the caller. */
         int dueKept() {
@@ -150,7 +191,8 @@ final class InstallmentPlanner {
         List<Installment> repriced = new ArrayList<>();
         List<Installment> cancelled = new ArrayList<>();
         List<Installment> stillDue = new ArrayList<>();
-        int[] kept = new int[2];
+        List<Paid> kept = new ArrayList<>();
+        int correctedKept = 0;
         BigDecimal delta = BigDecimal.ZERO;
         for (Fee fee : prices.fees()) {
             for (FeePeriod period : prices.periodsOf(fee)) {
@@ -173,27 +215,39 @@ final class InstallmentPlanner {
                     continue;
                 }
                 BigDecimal amount = wanted.map(Installment::amount).orElse(BigDecimal.ZERO);
-                if (paid.contains(row.id())) {
-                    kept[1]++;
-                } else if (row.corrected() && !takesCorrected(change)) {
-                    kept[0]++;
+                Installment after = wanted.map(row::repriced).orElseGet(() -> row.cancelled(reason(change, fee)));
+                if (row.corrected() && !takesCorrected(change)) {
+                    correctedKept++;
+                } else if (paid.contains(row.id())) {
+                    kept.add(new Paid(row, after));
                 } else if (!mayLowerDue
                         && !row.dueDate().isAfter(today)
                         && (wanted.isEmpty() || amount.compareTo(row.amount()) < 0)) {
                     stillDue.add(row);
                 } else {
-                    if (wanted.isPresent()) {
-                        repriced.add(row.repriced(wanted.get()));
-                    } else {
-                        cancelled.add(row.cancelled(reason(change, fee)));
-                    }
+                    (after.active() ? repriced : cancelled).add(after);
                     delta = delta.add(amount).subtract(row.amount());
                 }
             }
         }
         BigDecimal before = total(existing);
         // cancelled rows keep their amount: totals of `cancelled` say what goes away
-        return new Result(created, repriced, cancelled, before, before.add(delta), kept[0], kept[1], stillDue);
+        return new Result(
+                created, repriced, cancelled, before, before.add(delta), correctedKept, kept, Set.of(), stillDue);
+    }
+
+    /** Which of these installments the change is about, even if it leaves them as they are. */
+    Set<UUID> covered(List<Installment> existing, Change change) {
+        Set<UUID> ids = new HashSet<>();
+        for (Installment row : existing) {
+            prices.fees().stream()
+                    .filter(fee -> row.active() && fee.getId().equals(row.feeId()))
+                    .forEach(fee -> prices.periodsOf(fee).stream()
+                            .filter(period ->
+                                    period.getPeriodKey().equals(row.periodKey()) && covers(change, fee, period, row))
+                            .forEach(period -> ids.add(row.id())));
+        }
+        return ids;
     }
 
     /** Sum of rows about to be cancelled ({@link #total} only counts active ones). */

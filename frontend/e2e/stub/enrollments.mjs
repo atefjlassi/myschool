@@ -4,6 +4,7 @@
 // the UI relies on. State: `state.enrollments`, placements most recent first.
 import { randomUUID } from 'node:crypto';
 import { state, tunisDate } from './data.mjs';
+import { withPaid } from './student-fees.mjs';
 
 const READ_ROLES = ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'];
 const WRITE_ROLES = ['OWNER', 'DIRECTOR', 'SECRETARY'];
@@ -446,11 +447,25 @@ async function studentRoute(req, res, url, who, [, studentId, enrollmentId, plac
   if (!target) return true;
   if (!placements)
     return send(res, 201, enrollmentView(who, enrollNow(who, s, target, body.fromDate), s));
-  if (!place(e, target, body.fromDate ?? today()))
-    return invalid(res, 'fromDate', 'enrollment.dateInvalid');
-  // F-104 AC-34: first month at the prices of the new level
-  e.placements[0].feesFrom = body.feesFromMonth ? `${body.feesFromMonth}-01` : null;
-  e.placements[0].onceFeeIds = body.onceFeeIds ?? [];
+  const choice = body.paidInstallmentsChoice ?? 'LATER';
+  if (choice !== 'LATER' && !scopeOf(who, ['OWNER', 'DIRECTOR']).has(e.establishmentId))
+    return problem(res, 403, 'auth.forbidden');
+  const placed = withPaid(
+    [e],
+    () => {
+      if (!place(e, target, body.fromDate ?? today())) return false;
+      // F-104 AC-34: first month at the prices of the new level
+      e.placements[0].feesFrom = body.feesFromMonth ? `${body.feesFromMonth}-01` : null;
+      e.placements[0].onceFeeIds = body.onceFeeIds ?? [];
+      return true;
+    },
+    {
+      choice,
+      who,
+      review: { type: 'PAID_AFTER_LEVEL_CHANGE', eventDate: body.fromDate ?? today() },
+    },
+  );
+  if (!placed) return invalid(res, 'fromDate', 'enrollment.dateInvalid');
   state.lastPlacement = body;
   e.version++;
   event(who, s.id, 'enrollment.placementChanged');

@@ -25,6 +25,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
+        <fop.version>2.12</fop.version>
         <fastexcel.version>0.20.4</fastexcel.version>
         <spotless.version>3.12.0</spotless.version>
         <testcontainers-keycloak.version>4.4.1</testcontainers-keycloak.version>
@@ -78,6 +79,28 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!-- PDF of official documents (ADR-0018). The servlet API, the logging bridge and the XML API come from elsewhere;
+             xml-apis-ext stays: the SVG of "Annulé" needs org.w3c.dom.svg -->
+        <dependency>
+            <groupId>org.apache.xmlgraphics</groupId>
+            <artifactId>fop-core</artifactId>
+            <version>${fop.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>jakarta.servlet</groupId>
+                    <artifactId>jakarta.servlet-api</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>xml-apis</groupId>
+                    <artifactId>xml-apis</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Security: Keycloak resource server (ADR-0003) + client credentials for the Keycloak admin API -->

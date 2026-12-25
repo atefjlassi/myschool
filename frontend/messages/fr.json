@@ -32,6 +32,7 @@
     "home": "Tableau de bord",
     "students": "Élèves",
     "families": "Familles",
+    "payments": "Paiements",
     "classes": "Classes",
     "feePlan": "Tarifs",
     "settings": "Paramètres",
@@ -250,7 +251,7 @@
         "alreadyDue": "Des échéances sont déjà dues. Demandez au directeur ou au promoteur.",
         "notFound": "Cette échéance n’existe plus.",
         "cancelled": "Cette échéance est annulée.",
-        "paid": "Cette échéance est déjà payée : son montant ne change plus."
+        "paid": "Des mois de cet abonnement sont déjà payés : il ne peut pas être supprimé. Arrêtez-le."
       },
       "subscription": {
         "notFound": "Cet abonnement n’existe plus.",
@@ -263,6 +264,35 @@
       "feeReview": {
         "notFound": "Il n’y a plus rien à décider ici. Rechargez la page.",
         "decided": "Quelqu’un a déjà décidé."
+      },
+      "payment": {
+        "notFound": "Paiement introuvable.",
+        "exceedsInstallment": "Une échéance ne peut pas recevoir plus que son reste.",
+        "possibleDuplicate": "Ce paiement existe peut-être déjà.",
+        "keyReused": "Ce formulaire a déjà enregistré quelque chose, avec un autre contenu. Vérifiez d’abord dans « Paiements », puis recommencez dans un nouveau formulaire.",
+        "academicYearMissing": "L’établissement n’a pas d’année scolaire : le reçu n’aurait pas de numéro. Créez l’année dans les paramètres.",
+        "cancelled": "Ce paiement est déjà annulé.",
+        "refunded": "Un remboursement a utilisé l’argent de ce paiement. Annulez d’abord le remboursement."
+      },
+      "paymentMeans": {
+        "notFound": "Ce moyen de paiement n’existe plus."
+      },
+      "cheque": {
+        "invalidStatus": "Le statut a déjà changé. Rechargez la page.",
+        "refunded": "L’argent de ce chèque a déjà été remboursé. Annulez d’abord le remboursement."
+      },
+      "creditUse": {
+        "notFound": "Cette utilisation de l’avoir n’existe plus.",
+        "undone": "Cette utilisation est déjà annulée.",
+        "exceedsCredit": "Plus que l’avoir disponible."
+      },
+      "refund": {
+        "notFound": "Remboursement introuvable.",
+        "exceedsCredit": "Plus que l’avoir remboursable.",
+        "cancelled": "Ce remboursement est déjà annulé."
+      },
+      "receipt": {
+        "arabicNameMissing": "Le nom arabe de l’établissement manque."
       }
     },
     "fields": {
@@ -367,6 +397,12 @@
       },
       "studentDiscount": {
         "overlap": "Une remise individuelle existe déjà pendant ces mois."
+      },
+      "payment": {
+        "exceedsInstallment": "Plus que le reste de cette échéance.",
+        "dateNotAllowed": "Cette date n’est pas permise.",
+        "otherEstablishment": "Cette échéance est dans un autre établissement.",
+        "sharingMismatch": "La répartition dépasse le montant reçu."
       }
     }
   },
@@ -530,7 +566,8 @@
       "legalNameAr": "Raison sociale (arabe)",
       "taxId": "Matricule fiscal",
       "contact": "Coordonnées",
-      "warnLegalNameAr": "La raison sociale en arabe manque : elle sera nécessaire avant d'imprimer des documents."
+      "warnLegalNameAr": "La raison sociale en arabe manque : elle sera nécessaire avant d'imprimer des documents.",
+      "warnTaxId": "Sans matricule fiscal, les reçus sont créés mais la ligne n’est pas imprimée."
     },
     "preview": {
       "title": "Aperçu de l'en-tête des documents",
@@ -547,7 +584,7 @@
       "directorNameFr": "Nom du directeur (français)",
       "directorNameAr": "Nom du directeur (arabe)",
       "authorizationNumber": "Numéro d'autorisation",
-      "warnNameAr": "Le nom arabe de l'établissement manque (nécessaire avant d'imprimer des documents).",
+      "warnNameAr": "Sans nom arabe, le reçu en arabe ne peut pas être imprimé.",
       "warnDirectorNameAr": "Le nom arabe du directeur manque (nécessaire sur les documents).",
       "warnLegalNameAr": "La raison sociale en arabe de l'organisation manque.",
       "empty": "Aucun établissement pour l'instant.",
@@ -1079,7 +1116,7 @@
       "title": "Changer d'établissement",
       "body": "{name} ne sera plus visible que par le personnel du nouvel établissement. Son inscription en classe de cette année s'arrête dans l'ancien.",
       "new": "Nouvel établissement",
-      "inUse": "Cet élève est lié à son établissement actuel (inscription en classe, paiements…) : le changement n'est pas possible."
+      "inUse": "Cet élève est lié à son établissement actuel : le changement n'est pas possible."
     },
     "edit": {
       "title": "Modifier l'élève",
@@ -1188,6 +1225,27 @@
       "staffFamily": {
         "marked": "A marqué la famille « Enfant du personnel »",
         "unmarked": "A retiré la marque « Enfant du personnel »"
+      },
+      "payment": {
+        "recorded": "A enregistré un paiement",
+        "cancelled": "A annulé un paiement"
+      },
+      "cheque": {
+        "cleared": "A marqué un chèque ou une traite comme encaissé",
+        "rejected": "A marqué un chèque ou une traite comme rejeté",
+        "returned": "A rendu un chèque ou une traite à la famille",
+        "putBack": "A remis un chèque ou une traite en « reçu »"
+      },
+      "credit": {
+        "used": "A utilisé l’avoir de la famille",
+        "useUndone": "A annulé une utilisation de l’avoir"
+      },
+      "refund": {
+        "recorded": "A remboursé la famille",
+        "cancelled": "A annulé un remboursement"
+      },
+      "receipt": {
+        "opened": "A ouvert un reçu"
       }
     },
     "mat": {
@@ -1628,7 +1686,7 @@
       "earlier": "Mois avant cette date",
       "unchanged": "Sans changement",
       "corrected": "Montants corrigés à la main, gardés",
-      "paid": "Échéances déjà payées, gardées"
+      "paid": "Échéances déjà payées ou couvertes, gardées"
     },
     "actions": {
       "save": "Enregistrer",
@@ -1719,11 +1777,11 @@
         "TERM": "{fee}, par trimestre",
         "ONCE": "{fee}, une fois"
       },
-      "staysDue": "Reste dû jusqu’au {date}",
+      "staysDue": "Échéances gardées, dernier jour le {date}",
       "cancelled": "Annulé après cette date",
       "subscriptions": "Abonnements arrêtés",
       "wholePeriod": "Un mois ou un trimestre commencé est dû en entier.",
-      "laterYear": "Les frais de {year} sont supprimés avec l’inscription.",
+      "laterYear": "Les frais de {year} pas encore payés sont supprimés avec l’inscription.",
       "sameLevel": "Même niveau : les frais ne changent pas.",
       "levelMissing": "Ce niveau n’a pas de prix de scolarité. Le changement est possible, l’élève sera marqué « Tarif manquant ».",
       "newPriceFrom": "Nouveau prix à partir de",
@@ -1736,12 +1794,13 @@
       "newNext": "Facturée à partir de la période suivante. Les abonnements sont à refaire.",
       "chargeRegistration": "Facturer aussi les frais d’inscription : {amount}",
       "allRemoved": "Toutes les échéances de l’élève sont supprimées : {amount}",
-      "enrollmentInUse": "Impossible : cet élève a un abonnement, une remise individuelle ou un montant corrigé. Si l’élève quitte l’école, archivez-le.",
+      "enrollmentInUse": "Impossible : cet élève a un abonnement, une remise individuelle, un montant corrigé ou un paiement. Si l’élève quitte l’école, archivez-le.",
       "enrollmentDue": "Des échéances sont déjà dues. Demandez au directeur ou au promoteur.",
       "onePeriod": "Une période",
       "nextPeriod": "La prochaine période (règle normale)",
       "nextPeriodHelp": "Les mois ou trimestres qui commencent à la date choisie ou après.",
-      "planFailed": "Impossible de calculer l’effet sur les frais pour le moment."
+      "planFailed": "Impossible de calculer l’effet sur les frais pour le moment.",
+      "paid": "Échéances déjà payées ou couvertes, gardées"
     },
     "student": {
       "year": "Année scolaire",
@@ -1753,15 +1812,12 @@
       "missingTitle": "Tarif manquant.",
       "missing": "La scolarité n’a pas de prix pour le niveau de cet élève. Ses échéances seront créées quand le prix sera ajouté.",
       "addPrice": "Ajouter le prix",
-      "ended": "Les échéances après le départ sont annulées. Celles qui restent sont dues.",
+      "ended": "Cet élève est parti. Voici les échéances gardées.",
       "total": "Total de l’année",
-      "inMonth": "En {month}",
-      "lastDue": "Dernier mois dû",
       "installments": "Échéances",
       "openMonth": "Ouvrir un mois pour le détail",
       "none": "Aucune échéance.",
       "past": "Mois passés",
-      "upcoming": "À venir",
       "dueBefore": "À payer avant le {date}",
       "listPrice": "Prix normal",
       "corrected": "Montant corrigé · avant {amount}",
@@ -1782,7 +1838,10 @@
       "noDiscount": "Aucune remise.",
       "give": "Remise individuelle",
       "on": "Sur : {fees}",
-      "automatic": "Appliquée automatiquement. Une seule remise compte par frais : la meilleure."
+      "automatic": "Appliquée automatiquement. Une seule remise compte par frais : la meilleure.",
+      "late": "En retard : {amount}",
+      "left": "reste {amount}",
+      "money": "payé {paid} · couvert {covered} · reste {left}"
     },
     "sub": {
       "title": "Ajouter un abonnement",
@@ -1816,12 +1875,15 @@
       "current": "{fee} · {month} · actuel {amount}",
       "amount": "Nouveau montant, en dinars",
       "keeps": "L’ancien montant reste visible.",
-      "confirm": "Corriger"
+      "confirm": "Corriger",
+      "received": "Déjà payé ou couvert",
+      "credit": "En trop : devient un avoir",
+      "left": "Reste à payer sur cette échéance"
     },
     "first": {
       "title": "Premier mois facturé",
       "from": "Facturer {name} à partir de",
-      "help": "Les mois d’avant sont annulés. Les frais d’inscription restent."
+      "help": "Les mois d’avant sont annulés, sauf ceux déjà payés ou couverts. Les frais d’inscription restent."
     },
     "family": {
       "title": "Frais",
@@ -1830,11 +1892,14 @@
       "other": "Autre établissement",
       "notEnrolled": "Pas inscrit cette année",
       "draft": "Tarifs pas encore actifs",
-      "total": "Total de la famille",
-      "scopeTotal": "Total pour votre établissement",
+      "total": "Reste à payer, toute la famille",
+      "scopeTotal": "Reste à payer, {n, plural, one {votre établissement} other {vos établissements}}",
       "normal": "Prix normal",
       "former": "Encore dû à {school}",
-      "formerNamed": "Détail : {name}, {school}"
+      "formerNamed": "Détail : {name}, {school}",
+      "otherYears": "Autres années scolaires",
+      "of": "sur {amount}",
+      "school": "Établissement"
     },
     "staff": {
       "title": "Enfant du personnel",
@@ -1900,7 +1965,10 @@
         "STAFF_MARK_REMOVED": "La marque « Enfant du personnel » est retirée. La remise continue.",
         "DUE_AFTER_DEPARTURE": "Départ le {date}. Ces échéances d’après sont encore dues.",
         "DUE_AFTER_SUBSCRIPTION_END": "Abonnement arrêté le {date}. Ces échéances d’après sont encore dues.",
-        "DUE_AFTER_LEVEL_CHANGE": "Nouveau niveau depuis le {date}. Ces échéances gardent l’ancien prix."
+        "DUE_AFTER_LEVEL_CHANGE": "Nouveau niveau depuis le {date}. Ces échéances gardent l’ancien prix.",
+        "PAID_AFTER_DEPARTURE": "Archivé le {date}",
+        "PAID_AFTER_SUBSCRIPTION_END": "Abonnement arrêté le {date}",
+        "PAID_AFTER_LEVEL_CHANGE": "Changé de niveau le {date}"
       },
       "keepDiscount": "Garder la remise",
       "endDiscount": "Arrêter la remise",
@@ -1920,7 +1988,19 @@
       "endPriceBody": "Ces échéances prennent le prix du nouveau niveau.",
       "dueList": "Échéances concernées",
       "dueTotal": "Total",
-      "endDueConfirm": "Annuler les échéances"
+      "endDueConfirm": "Annuler les échéances",
+      "movedAway": "Changé d’établissement le {date}",
+      "event": "{event}.",
+      "eventBy": "{event} par {name}.",
+      "paidTag": "Échéances déjà payées",
+      "paidList": "Mois suivants déjà payés ou couverts : {list}.",
+      "leftList": "Reste à payer : {list}.",
+      "keepPaid": "Garder",
+      "release": "Libérer",
+      "releaseTitle": "Libérer ces échéances ?",
+      "releaseBody": "Elles sont annulées. L’argent devient un avoir de la famille.",
+      "releaseLevelBody": "Elles prennent le nouveau prix. L’argent en trop devient un avoir.",
+      "paidHelp": "Garder : ces mois restent payés. Libérer : ils sont annulés, ou prennent le nouveau prix, et l’argent en trop devient un avoir. Les autres points (remises, montants dus) ne changent pas."
     },
     "level": {
       "title": "Prix de ce niveau",
@@ -1933,7 +2013,399 @@
     "rangeStrong": "{from} → <b>{to}</b>",
     "former": {
       "title": "Frais de {name}",
-      "note": "Cet élève est maintenant dans un autre établissement. Voici ce qui reste dû ici."
+      "note": "Cet élève est maintenant dans un autre établissement. Voici ses frais dans le vôtre."
+    },
+    "paid": {
+      "amount": "Déjà payés ou couverts",
+      "question": "Que faire de ces mois déjà payés ?",
+      "KEEP": "Garder : ils restent payés",
+      "RELEASE": "Libérer : les annuler",
+      "RELEASE_LEVEL": "Libérer : appliquer le nouveau prix",
+      "LATER": "Décider plus tard",
+      "help": {
+        "KEEP_LEVEL": "à l’ancien prix",
+        "RELEASE": "l’argent devient un avoir de la famille",
+        "RELEASE_LEVEL": "trop payé : avoir ; pas assez : à payer",
+        "LATER": "dans « À vérifier »"
+      },
+      "secretary": "Ces mois restent payés pour le moment. La direction décidera : garder ou libérer.",
+      "creditStays": "L’avoir reste dans cet établissement. Pour l’utiliser dans l’autre : le rembourser ici, puis le payer là-bas."
+    }
+  },
+  "payments": {
+    "title": "Paiements",
+    "new": "Nouveau paiement",
+    "back": "Paiements",
+    "establishment": "Établissement",
+    "close": "Fermer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré.",
+    "former": "Ancien élève",
+    "formerStaff": "Ancien membre du personnel",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger cette page. Réessayez.",
+    "retry": "Réessayer",
+    "noSchool": "Aucun établissement",
+    "receiptNo": "Reçu n° {number}",
+    "pieces": "{name} ({count})",
+    "pair": "{label} : {value}",
+    "method": {
+      "CASH": "Espèces",
+      "CHEQUE": "Chèque",
+      "BILL_OF_EXCHANGE": "Traite",
+      "TRANSFER": "Virement"
+    },
+    "means": {
+      "number": "n° {number}",
+      "reference": "réf. {number}",
+      "dated": "du {date}",
+      "due": "à échéance du {date}"
+    },
+    "status": {
+      "CASHED": "Encaissé",
+      "TO_CASH": "À encaisser",
+      "MEANS_REJECTED": "Chèque ou traite rejeté",
+      "MEANS_RETURNED": "Chèque ou traite rendu",
+      "CANCELLED": "Annulé"
+    },
+    "meansStatus": {
+      "RECEIVED": "Reçu, à encaisser",
+      "CLEARED": "Encaissé",
+      "REJECTED": "Rejeté",
+      "RETURNED": "Rendu à la famille"
+    },
+    "reason": {
+      "NOT_ENOUGH_MONEY": "Pas assez d’argent sur le compte",
+      "ACCOUNT_CLOSED": "Compte fermé",
+      "PAYMENT_STOPPED": "Paiement bloqué par le titulaire",
+      "FORM_OR_SIGNATURE": "Forme ou signature incorrecte",
+      "OVER_LIMIT": "Montant au-dessus du plafond du chèque",
+      "OTHER": "Autre"
+    },
+    "label": {
+      "PAID": "Payé",
+      "COVERED_BY_CHEQUE": "Couvert par chèque",
+      "COVERED_BY_BILL": "Couvert par traite",
+      "COVERED_BY_BOTH": "Couvert par chèque et traite",
+      "LATE": "En retard",
+      "PARTIAL": "Partiel",
+      "UPCOMING": "À venir"
+    },
+    "balance": {
+      "paid": "Payé",
+      "covered": "Couvert, pas encore encaissé",
+      "left": "Reste à payer",
+      "credit": "Avoir",
+      "now": "La famille maintenant",
+      "familyCredit": "Avoir de la famille"
+    },
+    "tabs": {
+      "label": "Vues des paiements",
+      "payments": "Paiements",
+      "reversals": "Annulés et remboursements",
+      "desk": "Caisse du jour"
+    },
+    "list": {
+      "search": "Chercher",
+      "placeholder": "Nom, matricule ou numéro de reçu",
+      "min": "Écrivez au moins 2 lettres ou chiffres.",
+      "filters": "Filtres",
+      "from": "Du",
+      "to": "Au",
+      "all": "Tous",
+      "method": "Moyen",
+      "status": "Statut",
+      "person": "Reçu par",
+      "reversedBy": "Annulé ou remboursé par",
+      "date": "Date",
+      "receipt": "Reçu",
+      "family": "Famille",
+      "methods": "Moyens",
+      "amount": "Montant",
+      "emptyTitle": "Aucun paiement pour le moment",
+      "empty": "Enregistrez ce qu’un parent vous donne : le reçu est prêt tout de suite.",
+      "noResult": "Aucun paiement trouvé",
+      "clear": "Effacer la recherche et les filtres",
+      "noReversal": "Aucune annulation, aucun remboursement",
+      "cancelled": "Paiement annulé",
+      "refund": "Remboursement",
+      "refundCancelled": "Remboursement annulé ensuite",
+      "by": "par {name}",
+      "reason": "Motif : {reason}",
+      "recordedBy": "Enregistré par {name}",
+      "samePerson": "Enregistré et annulé par la même personne",
+      "view": "Voir",
+      "viewNamed": "Voir le paiement : {name}"
+    },
+    "find": {
+      "label": "Chercher une famille ou un élève",
+      "hint": "Nom ou matricule. Un élève parti dans un autre établissement est trouvé aussi.",
+      "none": "Aucune famille trouvée. Vérifiez le nom ou le matricule.",
+      "more": "Les 20 premières familles sur {total}. Écrivez le nom complet ou le matricule.",
+      "guardians": "Tuteurs : {names}",
+      "unknown": "Cette famille n’a rien dans cet établissement."
+    },
+    "form": {
+      "other": "Choisir une autre famille",
+      "creditAvailable": "Avoir disponible",
+      "gives": "Ce que la famille donne",
+      "cashLabel": "Espèces, en dinars",
+      "dueToday": "Dû à ce jour : {amount}",
+      "amount": "Montant",
+      "bank": "Banque",
+      "bankOptional": "Banque (facultatif)",
+      "number": "Numéro",
+      "numberOptional": "Numéro (facultatif)",
+      "reference": "Référence",
+      "date": "Date",
+      "dueDate": "Échéance",
+      "holder": "Titulaire du chèque (facultatif)",
+      "signer": "Signataire (facultatif)",
+      "otherHolder": "Titulaire différent",
+      "billDetails": "Signataire, banque, numéro",
+      "actionNamed": "{action} : {name}",
+      "remove": "Retirer",
+      "numbered": "{name} {n}",
+      "another": {
+        "CHEQUE": "Ajouter un autre chèque",
+        "BILL_OF_EXCHANGE": "Ajouter une autre traite",
+        "TRANSFER": "Ajouter un autre virement"
+      },
+      "payer": "Payé par",
+      "payerOption": "{name} ({relationship})",
+      "paymentDate": "Date du paiement",
+      "covers": "Couvre : {list}",
+      "pays": "Paie : {list}",
+      "inCredit": "en avoir {amount}",
+      "save": "Enregistrer",
+      "saveAmount": "Enregistrer : {amount}",
+      "nothing": "Tout est payé ou couvert. Vous pouvez quand même enregistrer un paiement : il devient un avoir.",
+      "noPlan": "Inscription {years} : les tarifs de cette année ne sont pas encore actifs. L’argent reçu sera un avoir, à utiliser plus tard.",
+      "noPlanLater": "Inscription {years} : les tarifs de cette année ne sont pas encore actifs. L’argent en plus sera un avoir, à utiliser plus tard.",
+      "conflict": "Quelqu’un vient d’enregistrer un paiement pour cette famille. Rien n’a été enregistré deux fois. Voici la nouvelle répartition : vérifiez et enregistrez.",
+      "network": "Pas de réponse du serveur. Appuyez encore sur « Enregistrer » : le paiement ne sera pas enregistré deux fois.",
+      "checkCredit": "Une partie devient un avoir. Vérifiez, puis enregistrez.",
+      "otherHolderNamed": "Autre titulaire"
+    },
+    "sharing": {
+      "proposed": "Répartition proposée",
+      "changed": "Répartition modifiée",
+      "edit": "Modifier",
+      "editNamed": "Modifier la répartition",
+      "reset": "Revenir à la proposition",
+      "empty": "Il n’y a rien à payer : tout le montant devient un avoir.",
+      "start": "Écrivez le montant : les échéances les plus anciennes sont payées d’abord.",
+      "others": "Voir les autres lignes ({count})",
+      "row": "{month} · {student}",
+      "partOf": "{fees} · sur {amount}",
+      "leftOf": "{fee} · reste {amount}",
+      "total": "Total reçu",
+      "shared": "Réparti sur les échéances",
+      "creditMade": "Avoir créé pour la famille",
+      "tooMuch": "Réparti en trop",
+      "left": "Reste à payer",
+      "change": "{from} → <b>{to}</b>",
+      "loading": "Calcul en cours…",
+      "failed": "Le calcul n’a pas abouti."
+    },
+    "error": {
+      "amount": "Écrivez un montant, par exemple 150,000.",
+      "zero": "Le montant doit être plus grand que 0,000.",
+      "bank": "Écrivez la banque.",
+      "number": "Écrivez le numéro.",
+      "reference": "Écrivez la référence.",
+      "date": "Choisissez une date.",
+      "future": "La date ne peut pas être dans le futur.",
+      "old": "Date trop ancienne pour votre rôle. Première date possible : {date}.",
+      "beforePayment": "La date ne peut pas être avant celle du paiement, le {date}.",
+      "pick": "Choisissez un motif.",
+      "over": "Plus que le reste de cette échéance.",
+      "max": "Plus que l’avoir disponible.",
+      "sum": "La répartition dépasse le montant reçu. Baissez une ligne.",
+      "invalid": "Valeur invalide.",
+      "form": "Une information n’est pas acceptée. Rechargez la page et recommencez."
+    },
+    "askDirector": "Demandez au directeur.",
+    "duplicate": {
+      "title": "Ce paiement existe peut-être déjà",
+      "SAME_CHEQUE": "Un chèque ou une traite de la même banque avec le même numéro est déjà enregistré :",
+      "SAME_AMOUNT_AND_DATE": "La même famille a déjà un paiement du même montant à la même date :",
+      "nothing": "Rien n’est encore enregistré.",
+      "confirm": "C’est un autre paiement : enregistrer",
+      "back": "Revenir au formulaire"
+    },
+    "leave": {
+      "title": "Quitter sans enregistrer ?",
+      "body": "Le paiement n’est pas enregistré. Ce que vous avez écrit sera perdu.",
+      "leave": "Quitter",
+      "stay": "Continuer"
+    },
+    "receipt": {
+      "print": {
+        "fr": "Imprimer le reçu en français",
+        "ar": "Imprimer le reçu en arabe"
+      },
+      "other": {
+        "fr": "Reçu en français",
+        "ar": "Reçu en arabe"
+      },
+      "back": "Paiement",
+      "title": "Reçu {number}",
+      "ORIGINAL": "Première ouverture : c’est l’original.",
+      "DUPLICATE": "Déjà ouvert une fois : ce reçu porte « Duplicata ».",
+      "printNow": "Imprimer",
+      "enlarge": "Agrandir",
+      "wholePage": "Page entière",
+      "preview": "Aperçu du reçu",
+      "page": "Reçu {number}, page {page}",
+      "loading": "Le reçu arrive…",
+      "closedTitle": "Ce reçu n’est plus ouvert",
+      "closed": "Il ne s’ouvre pas tout seul : après la première ouverture, chaque nouvelle porte « Duplicata ».",
+      "failedTitle": "Le reçu n’a pas pu être ouvert",
+      "again": "Le paiement est bien enregistré. Vous pouvez réessayer.",
+      "arabicTitle": "Le reçu en arabe n’est pas disponible",
+      "arabic": "Le nom arabe de l’établissement manque. Le reçu en français fonctionne.",
+      "arabicShort": "Le reçu en arabe n’est pas disponible : le nom arabe de l’établissement manque.",
+      "addName": "Ajouter le nom arabe",
+      "askName": "Demandez au directeur ou au promoteur de l’ajouter.",
+      "taxId": "Le matricule fiscal de l’organisation manque. Le reçu est créé, mais la ligne ne sera pas imprimée.",
+      "openSetting": "Ouvrir le réglage"
+    },
+    "savedPage": {
+      "badge": "Enregistré",
+      "title": "Paiement enregistré : {amount}",
+      "view": "Voir le paiement",
+      "family": "Page de la famille"
+    },
+    "detail": {
+      "title": "Paiement de {amount}",
+      "cancel": "Annuler le paiement",
+      "cancelled": "<b>Paiement annulé</b> le {date} par {name}. Motif : {reason}.",
+      "samePerson": "La même personne l’avait enregistré.",
+      "means": "Moyens de paiement",
+      "holder": "Titulaire : {name}",
+      "on": "le {date}",
+      "clear": "Encaissé",
+      "reject": "Rejeté",
+      "return": "Rendre à la famille",
+      "putBack": "Remettre en « reçu »",
+      "paidBy": "Payé par {name} le {date}",
+      "receivedBy": "reçu par {name}",
+      "recordedOn": "enregistré le {date}",
+      "sharing": "Répartition",
+      "refund": "Rembourser l’avoir",
+      "dead": "Ne compte plus",
+      "creditUsed": "Avoir utilisé le {date}",
+      "undo": "Annuler cette utilisation",
+      "creditLeft": "Reste en avoir",
+      "refunded": "Remboursé",
+      "cancelRefund": "Annuler le remboursement",
+      "history": "Historique",
+      "notFoundTitle": "Paiement introuvable",
+      "notFound": "Il n’existe pas, ou il est dans un autre établissement.",
+      "notFoundBack": "Voir les paiements"
+    },
+    "history": {
+      "RECORDED": "Paiement enregistré",
+      "CANCELLED": "Paiement annulé",
+      "CHEQUE_CLEARED": "{means} : encaissé ({date})",
+      "CHEQUE_REJECTED": "{means} : rejeté ({date})",
+      "CHEQUE_RETURNED": "{means} : rendu à la famille ({date})",
+      "CHEQUE_PUT_BACK": "{means} : remis en « reçu »",
+      "CREDIT_USED": "Avoir utilisé : {amount}",
+      "CREDIT_USE_UNDONE": "Utilisation de l’avoir annulée : {amount}",
+      "INSTALLMENT_RELEASED": "Échéances libérées : {amount}",
+      "REFUNDED": "Remboursement : {amount}",
+      "REFUND_CANCELLED": "Remboursement annulé : {amount}"
+    },
+    "effect": {
+      "title": "Effet pour la famille, en DT",
+      "covered": "Couvert",
+      "unchanged": "{amount} <s>sans changement</s>",
+      "dueAgain": "Échéances de nouveau dues",
+      "creditPays": "L’avoir paie",
+      "loading": "Calcul en cours…",
+      "failed": "Le calcul n’a pas abouti.",
+      "expired": "Session expirée, reconnectez-vous.",
+      "otherFamily": "Avoir pour la famille qui a payé ces échéances, avant que l’élève change de famille : {amount}. Il n’est pas compté ci-dessus."
+    },
+    "dialog": {
+      "clearTitle": "Marquer comme encaissé",
+      "clearDate": "Date d’encaissement",
+      "clearConfirm": "Confirmer : encaissé",
+      "rejectTitle": "Marquer comme rejeté",
+      "rejectDate": "Date du rejet",
+      "rejectReason": "Motif de la banque",
+      "choose": "Choisir…",
+      "rejectHelp": "Les autres moyens de ce paiement ne changent pas. Pour le remplacer : enregistrez un nouveau paiement.",
+      "rejectConfirm": "Marquer rejeté",
+      "returnHelp": "Il ne compte pas comme rejeté.",
+      "date": "Date",
+      "putBackHelp": "À utiliser si le statut est une erreur. Il couvre de nouveau ses échéances.",
+      "putBackCredit": "Une partie a été payée autrement entre-temps, ou n’était pas utilisée. Elle devient un avoir : {amount}",
+      "putBackRefunded": "Impossible : l’argent de ce chèque a déjà été remboursé. Annulez d’abord le remboursement.",
+      "cancelTitle": "Annuler ce paiement ?",
+      "cancelHelp": "Tout le paiement est annulé. Il reste visible avec son reçu, votre nom et le motif.",
+      "cancelRefunded": "Impossible : un remboursement a utilisé l’argent de ce paiement ({amount}). Annulez d’abord le remboursement.",
+      "useTitle": "Utiliser l’avoir",
+      "useAvailable": "disponible {amount}",
+      "useAmount": "Montant à utiliser, en dinars",
+      "useHelp": "Pas de nouveau reçu : la famille ne donne pas d’argent aujourd’hui.",
+      "useConfirm": "Utiliser l’avoir",
+      "undoTitle": "Annuler cette utilisation de l’avoir ?",
+      "undoConfirm": "Annuler l’utilisation",
+      "refundTitle": "Rembourser l’avoir",
+      "refundable": "remboursable {amount}",
+      "refundPaper": "{amount} viennent d’un chèque ou d’une traite pas encore encaissé. On le rend, on ne le rembourse pas.",
+      "refundAmount": "Montant, en dinars",
+      "refundMethod": "Rendu par",
+      "refundHelp": "Pas de document imprimé dans cette version.",
+      "refundConfirm": "Rembourser",
+      "cancelRefundTitle": "Annuler ce remboursement ?",
+      "noAnswer": "Pas de réponse du serveur. L’opération a peut-être été enregistrée. La page est mise à jour : vérifiez avant de recommencer.",
+      "noAnswerKey": "Si vous confirmez sans rien changer, elle ne sera pas enregistrée deux fois."
+    },
+    "desk": {
+      "day": "Jour",
+      "previous": "Veille",
+      "next": "Lendemain",
+      "own": "Vous voyez seulement les paiements que vous avez enregistrés.",
+      "emptyTitle": "Rien ce jour-là",
+      "empty": "Aucun paiement, aucune annulation, aucun remboursement.",
+      "emptyOwn": "Aucun paiement, aucune annulation.",
+      "net": "Espèces nettes du jour",
+      "received": "Reçues",
+      "refunded": "Remboursées",
+      "cancelled": "Annulées ce jour",
+      "less": "− {label}",
+      "byPerson": "Reçu par personne et par moyen",
+      "person": "Personne",
+      "total": "Total",
+      "none": "Aucun paiement enregistré ce jour.",
+      "recorded": "Paiements enregistrés ({count})",
+      "cancelledOn": "Annulé le {date}",
+      "paymentDate": "Date du paiement : {date}",
+      "movements": "Annulations et remboursements du jour",
+      "movementsOwn": "Annulations du jour",
+      "noMovement": "Aucune.",
+      "type": {
+        "PAYMENT_CANCELLED": "Paiement annulé",
+        "REFUND": "Remboursement",
+        "REFUND_CANCELLED": "Remboursement annulé"
+      },
+      "recordedOn": "Enregistré le {date}",
+      "cancelledBy": "annulé par {name}"
+    },
+    "family": {
+      "pick": "Pour quel établissement ?",
+      "pickHelp": "Chaque établissement reçoit son argent et donne son reçu.",
+      "schoolLeft": "{school} · reste {amount}",
+      "credit": "Avoir : {amount}",
+      "creditAt": "Avoir, {school} : {amount}",
+      "creditHelp": "Argent de la famille pas encore utilisé pour une échéance.",
+      "notCashed": "Dont pas encore encaissé : {amount}.",
+      "last": "Derniers paiements",
+      "none": "Aucun paiement pour le moment."
     }
   }
 }
