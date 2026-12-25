@@ -66,17 +66,3 @@ export async function seedSchool() {
     from: '2026-10',
   });
 }
-
-/**
- * Before axe: a button that has just become active is still fading from grey, and axe would measure the
- * contrast in the middle of the fade.
- */
-export const settled = (page: Page) =>
-  page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-        .map((a) => a.finished.catch(() => null)),
-    ).then(() => undefined),
-  );

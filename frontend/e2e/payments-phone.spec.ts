@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, settled, stub } from './helpers';
 import {
   E1,
   expectText,
@@ -9,7 +9,6 @@ import {
   prints,
   seedSchool,
   typeCash,
-  settled,
 } from './payments-helpers';
 import { DIRECTOR_E1, openDialog } from './students-helpers';
 

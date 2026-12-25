@@ -76,3 +76,21 @@ export async function switchLanguage(page: Page, expectedPath: string) {
     await expect(page).toHaveURL(expectedPath, { timeout: 3_000 });
   }).toPass({ timeout: 20_000 });
 }
+
+/**
+ * Before axe: a button that has just become active is still fading from grey, and axe would measure the
+ * contrast in the middle of the fade. Only what is visible: in a closed <details>, Chromium never settles
+ * `finished`, and the test would wait until its time limit.
+ */
+export const settled = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          return target?.checkVisibility() && a.effect?.getComputedTiming().endTime !== Infinity;
+        })
+        .map((a) => a.finished.catch(() => null)),
+    ).then(() => undefined),
+  );
