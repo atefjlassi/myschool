@@ -9,6 +9,7 @@ import {
   prints,
   seedSchool,
   typeCash,
+  settled,
 } from './payments-helpers';
 import { DIRECTOR_E1, openDialog } from './students-helpers';
 
@@ -27,6 +28,7 @@ test('Arabic, on a phone: the whole flow, no sideways scroll, 44 px targets, axe
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
   const accessible = async () => {
+    await settled(page);
     const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual(
       [],

@@ -11,6 +11,7 @@ import {
   seedSchool,
   switchUser,
   YEAR,
+  settled,
 } from './payments-helpers';
 import {
   DIRECTOR_E1,
@@ -259,6 +260,7 @@ test('Arabic, on a phone: fees, dialog, family, "À vérifier" (AC-60)', async (
       const box = await button.boundingBox();
       expect(box!.height, await button.innerText()).toBeGreaterThanOrEqual(43.5);
     }
+    await settled(page);
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual(
       [],
