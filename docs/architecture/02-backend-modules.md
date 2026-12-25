@@ -12,6 +12,7 @@ flowchart TB
         web["web<br/>ProblemDetail + codes, PresentFieldsAdvice,<br/>RequestIdFilter, LogSafe"]
         persistence["persistence<br/>TenantAwareEntity, DataIntegrity"]
         mailp["mail<br/>SMTP / Brevo senders, FR/AR templates"]
+        pdf["pdf<br/>PdfRenderer (Apache FOP), fonts (ADR-0018)"]
     end
 
     subgraph platform["platform"]
@@ -41,6 +42,7 @@ flowchart TB
         plan["FeePlan, Fee, FeePeriod, FeePrice,<br/>DiscountRule (F-104)"]
         fees["StudentFeeFile, installment, Subscription,<br/>StudentDiscount, StaffFamily, FeeReview<br/>InstallmentPlanner (F-104)"]
         efees["EnrollmentLifecycle impl"]
+        pay["Payment, PaymentMeans, payment_allocation,<br/>CreditUse, Refund, Receipt<br/>SharingPlanner, MoneyPlanner (F-105)"]
     end
 
     subgraph student["student"]
@@ -82,6 +84,7 @@ flowchart TB
 - `platform` asks `academic` whether a setup step is satisfied through the `SetupStepRequirement` SPI, so there is no dependency cycle.
 - `academic` asks how many active students a class or level has through the `ClassStudents` SPI, implemented by `student` (F-103 AC-17): no `academic → student` edge.
 - `student` tells `finance` about every change of an enrollment through the `EnrollmentLifecycle` SPI, in the same transaction (F-104, ADR-0017): no `student → finance` edge.
+- Payments live in `finance` beside the installments they pay (F-105, ADR-0019), so "is it paid?" needs no public API.
 - Cross-tenant work goes through `TenantContext` only (`runAsPlatform*` for platform admins, `runInTenant` for invitation acceptance; callers restricted by ArchUnit, ADR-0011).
 - Every endpoint with `{establishmentId}` is guarded by `@establishmentAccess.can(...)` (ADR-0014 §1; ArchUnit + contract-driven IT).
 
@@ -89,8 +92,8 @@ flowchart TB
 
 | Provider | API | Used by |
 |---|---|---|
-| `platform` | `EstablishmentApi` (`findSummary`, `findAll`, `exists`, `lock`), `Cycle`, `SetupStep`, `SetupStepRequirement` | `academic`, `finance`, `identity` |
+| `platform` | `EstablishmentApi` (`findSummary`, `findAll`, `exists`, `lock`, header of a document), `Cycle`, `SetupStep`, `SetupStepRequirement` | `academic`, `finance`, `identity` |
 | `academic` | `AcademicStructureApi` (years, terms, offered levels, classes, `lockOfferedLevel`, `lockClass`), `ClassStudents` SPI | `student` (F-103 enrollment, F-109 import), `finance` (F-104 fee plan) |
-| `student` | `StudentApi` (students, enrollments of a year, family members, family visible to the caller), `EnrollmentLifecycle` SPI | `finance` (F-104) |
+| `student` | `StudentApi` (students, enrollments of a year, levels of a student over the year, family members, family visible to the caller; for F-105, names only: children and guardians of a family, search of people), `EnrollmentLifecycle` SPI | `finance` (F-104, F-105) |
 | `finance` | `SchoolServiceApi.findActive` | nobody yet |
 | `shared` | `TenantContext`, `AuditLog`, `EstablishmentAccess`, `Role` | everyone |

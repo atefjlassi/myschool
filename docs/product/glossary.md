@@ -63,6 +63,17 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Payment | Paiement / Règlement | دفع / خلاص | |
 | Cheque | Chèque | صك | Often post-dated: track bank, number, due date, status |
 | Receipt | Reçu | وصل خلاص | |
+| PaymentMeans | Moyen de paiement | وسيلة الدفع | One part of a payment: `CASH` Espèces / نقدا, `CHEQUE` Chèque / صك, `BILL_OF_EXCHANGE` Traite / كمبيالة, `TRANSFER` Virement / تحويل بنكي (F-105) — AR wording **[VERIFY]** |
+| BillOfExchange | Traite / Lettre de change | كمبيالة | A signed promise to pay on a date, collected by the bank; same statuses as a cheque (F-105) — AR wording **[VERIFY]** |
+| Cheque status | Statut du chèque | حالة الصك | `RECEIVED` Reçu, à encaisser / في انتظار الاستخلاص, `CLEARED` Encaissé / مستخلص, `REJECTED` Rejeté / مرفوض, `RETURNED` Rendu à la famille / مُرجع إلى العائلة (F-105) — AR wording **[VERIFY]** |
+| Allocation | Répartition | توزيع المبلغ | Which part of a payment pays which installment (F-105) — AR wording **[VERIFY]** |
+| Covered | Couvert par chèque / par traite | مغطى بصك / بكمبيالة | Cheque or traite received, money not yet on the account (F-105) — AR wording **[VERIFY]** |
+| Balance due | Reste à payer | الباقي للدفع | Installments less what is paid and what is covered (F-105) — AR wording **[VERIFY]** |
+| Credit | Avoir | رصيد دائن | Money of a family in one establishment, not yet used for an installment (F-105) — AR wording **[VERIFY]** |
+| Refund | Remboursement | استرجاع مبلغ | Credit given back to the family (F-105) — AR wording **[VERIFY]** |
+| Payer | Payeur | الدافع | The guardian named on the payment and the receipt; the primary guardian by default (F-105) — AR wording **[VERIFY]** |
+| Duplicate (receipt) | Duplicata | نسخة ثانية | Every print of a receipt after the first (F-105) — AR wording **[VERIFY]** |
+| Cash desk of the day | Caisse du jour | صندوق اليوم | Payments, refunds and cancellations recorded on one day (F-105) — AR wording **[VERIFY]** |
 | Absence | Absence | غياب | |
 | Lateness | Retard | تأخير | |
 | CIN | CIN | بطاقة التعريف الوطنية | Sensitive PII |

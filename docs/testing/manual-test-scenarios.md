@@ -764,9 +764,119 @@ Start with a school year that has levels and a few enrolled students, and no pri
 
 **Result:** ☐ pass ☐ fail —
 
+## F-105 — Payments and receipts
+
+Start with an active fee plan and a family with two children (F-104). Amounts depend on your prices.
+
+### MT-F105-01 — One amount in cash, and the receipt
+**Covers:** AC-1…AC-7, AC-41…AC-49 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Paiements → "Nouveau paiement" → type a name, choose the family | What is left to pay; the cursor is in "Espèces" |
+| 2 | Type an amount | The oldest months are paid first, for both children; the new "Reste à payer" is shown |
+| 3 | Press Enter | "Paiement enregistré" with a receipt number |
+| 4 | "Imprimer le reçu en français" | Two copies on one A4 page; the amount in words is right; no "DUPLICATA" |
+| 5 | Print it on paper | Nothing is cut; the two copies are the same, except "Exemplaire de…" |
+| 6 | Open it again, in Arabic | "نسخة ثانية"; right to left; numbers and dates read normally |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F105-02 — Cash and several cheques
+**Covers:** AC-3, AC-4, AC-8…AC-10, AC-14 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | New payment: cash, then "+ Chèque" with bank, number, date | Under the cheque: the months it covers |
+| 2 | "Ajouter un autre chèque" | Same bank, date one month later; amount and number are empty |
+| 3 | "Modifier" the sharing: put too much on one month | A message on this line; saving is not possible |
+| 4 | "Revenir à la proposition", save | One payment, one receipt with every cheque |
+| 5 | Record the same cheque again | "Ce paiement existe peut-être déjà"; it is saved only after you confirm |
+| 6 | Pay more than everything that is left | The rest becomes "Avoir", said before saving |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F105-03 — Life of a cheque
+**Covers:** AC-16…AC-23, AC-50 · **As:** `owner.a@`, the payment of MT-F105-02
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Student → "Frais" | The months of the cheques say "Couvert par chèque", apart from "Payé" |
+| 2 | Payment → "Encaissé" on one cheque | Before and after are shown; the months become "Payé" |
+| 3 | "Rejeté" on another one, with a reason | The months due again are listed; after saving, the past ones say "En retard" |
+| 4 | Print the receipt | "REJETÉ le…" under this cheque; the total does not change |
+| 5 | "Remettre en « reçu »" | The months are covered again |
+| 6 | "Rendre à la famille" | Due again; the cheque does not say "Rejeté" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F105-04 — Cancel, credit, refund
+**Covers:** AC-24…AC-27, AC-37…AC-40 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Payment → "Annuler le paiement", without a reason | A message on the field |
+| 2 | With a reason | "Annulé"; the months are due again; the payment stays in the list and in "Annulés et remboursements" |
+| 3 | Print its receipt | "ANNULÉ" across the page, without the reason |
+| 4 | A family with credit → "Utiliser l'avoir" | The months it pays are shown first; no new receipt |
+| 5 | The payment → undo this use | The money is credit again |
+| 6 | "Rembourser", more than the credit, then a right amount | Refused, then recorded with its reason |
+| 7 | Cancel the payment that gave this credit | Refused: cancel the refund first |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F105-05 — Caisse du jour
+**Covers:** AC-53…AC-56 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Paiements → "Caisse du jour" | Totals per person and per method; the net cash is what should be in the drawer |
+| 2 | Record a payment with yesterday's date | It is in today's page, with its own date |
+| 3 | Cancel today a cash payment of another day | Today's net cash goes down; the page of the other day keeps its total, with a mark |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F105-06 — A student who paid ahead leaves
+**Covers:** AC-28…AC-34 · **As:** `owner.a@`, a student whose next months are paid
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Archiver" | The months already paid are listed; "Décider plus tard" is chosen |
+| 2 | Archive with "Décider plus tard" | The student is archived; "À vérifier" has a line with the amount |
+| 3 | "Libérer" there | The effect is shown; then the money is credit of the family |
+| 4 | Another student: change of level with "Garder" | The paid months keep their price |
+| 5 | Tarifs: change a price | The number of paid months that keep their amount is shown |
+| 6 | A paid month → "Corriger", a lower amount | The difference becomes credit |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F105-07 — Arabic and phone
+**Covers:** AC-60 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Record a payment in Arabic | Right to left; `252,000 د.ت` reads left to right |
+| 2 | The same on a phone (375 px) | Nothing goes out of the screen; every button is easy to touch |
+| 3 | Open the receipt on a phone | The whole page, then "Agrandir" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F105-08 — Tax ID or Arabic name missing
+**Covers:** AC-51, AC-52 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Empty the tax ID in the settings, record a payment | A warning; the payment and the receipt exist, without the tax line |
+| 2 | Empty the Arabic name of the school, print in Arabic | Refused, with a link to the setting; French works |
+| 3 | Fill in the Arabic name, print the same receipt in Arabic | It works |
+
+**Result:** ☐ pass ☐ fail —
+
 ---
 
 ## Not testable by hand yet
+- **F-105 as DIRECTOR, SECRETARY or ACCOUNTANT, and with several establishments (AC-2, AC-31, AC-32, AC-56, AC-57):** the local seed has one establishment and no such account until F-107; covered by the backend tests and the stub e2e.
+- **F-105 Arabic texts of the screens:** proofreading by a native speaker before the first sale. The Arabic receipt was read and accepted by the user on 2026-12-25.
 - **F-104 with several establishments or as DIRECTOR, SECRETARY, ACCOUNTANT (AC-35, AC-41, AC-42, and "Donner la remise" for a mark set by another school):** the local seed has one establishment and no such account until F-107; covered by the stub e2e `student-fees.spec.ts` and the backend tests.
 - **Move to another establishment with a new class (F-103 AC-12), two people taking the last place together (AC-6):** one establishment in the local seed; covered by `EnrollmentLifecycleIT` and `EnrollmentIT`.
 - **Director, secretary and accountant scoped to one establishment (F-102 AC-17, AC-28, AC-30):** the local seed has one establishment and no scoped staff account until F-107; covered by the stub e2e `students-scope.spec.ts` and the backend `RecordScopeSecurityIT`.
