@@ -10,7 +10,7 @@ test.use({ actionTimeout: 15_000 });
 
 /** `"1 420,000 DT"` → 1420000 millimes. */
 const millimes = (text: string | null) => {
-  const m = /(-|−)?([\d\s\u202f]+),(\d{3})/.exec(text ?? '');
+  const m = /(-|−)?([\d\s\u00a0\u202f]+),(\d{3})/.exec(text ?? '');
   if (!m) throw new Error(`No amount in "${text}"`);
   return Number(m[2].replace(/\D/g, '') + m[3]) * (m[1] ? -1 : 1);
 };

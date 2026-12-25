@@ -9,6 +9,7 @@ import { ClassTable } from './ClassTable';
 import { DocumentHeaderPreview } from './DocumentHeaderPreview';
 import { InUseDialog } from '@/components/InUseDialog';
 import { LevelsPicker } from './LevelsPicker';
+import { OrganizationProfileForm } from './OrganizationProfileForm';
 import { ResumeSetupCard } from './ResumeSetupCard';
 import { ServicesChecklist } from './ServicesChecklist';
 import { SetupSummary } from './SetupSummary';
@@ -536,6 +537,35 @@ describe('ClassTable (AC-7, AC-8)', () => {
       schoolClassId: 'c1',
       patch: { version: 2, active: false },
     });
+  });
+});
+
+describe('OrganizationProfileForm: the receipts (F-105 AC-51)', () => {
+  const form = (taxId: string | null, mode: 'wizard' | 'settings', locale: 'fr' | 'ar' = 'fr') =>
+    renderWithIntl(
+      <OrganizationProfileForm
+        profile={{ legalNameFr: 'Les Oliviers', phone: '+21671000000', taxId, version: 1 } as never}
+        tenantId={TENANT}
+        mode={mode}
+        action={vi.fn()}
+      />,
+      locale,
+    );
+
+  it('warns in the settings until a tax ID is typed', async () => {
+    const user = userEvent.setup();
+    form(null, 'settings');
+    expect(screen.getByTestId('warning-tax-id')).toHaveTextContent('la ligne n’est pas imprimée');
+    await user.type(screen.getByLabelText(/Matricule fiscal/), '0000000/X/A/M/000');
+    expect(screen.queryByTestId('warning-tax-id')).not.toBeInTheDocument();
+  });
+
+  it('in Arabic; not in the wizard', () => {
+    const { unmount } = form(null, 'settings', 'ar');
+    expect(screen.getByTestId('warning-tax-id')).toHaveTextContent('دون معرف جبائي');
+    unmount();
+    form(null, 'wizard');
+    expect(screen.queryByTestId('warning-tax-id')).not.toBeInTheDocument();
   });
 });
 

@@ -134,6 +134,12 @@ export function StudentEffectBox({
               {effect.correctedKept}
             </Row>
           )}
+          {/* With a choice to make, they are listed next to it (F-105 AC-30). */}
+          {!!effect.paidKept && !effect.paidInstallments?.length && (
+            <Row label={t('effect.paid')} testId={`${testId}-paid`}>
+              <strong className="font-semibold">{effect.paidKept}</strong>
+            </Row>
+          )}
           {effect.dueKept > 0 && (
             <Row label={t('effect.due')} testId={`${testId}-due`}>
               {effect.dueKept}
@@ -188,7 +194,9 @@ export function FeeFormDialog({
   dirty,
   failure = null,
   knownFields,
+  noAnswer,
   extra,
+  dismissLabel,
   onSubmit,
   onClose,
   children,
@@ -206,8 +214,12 @@ export function FeeFormDialog({
   failure?: Omit<ActionFailure, 'ok'> | null;
   /** Fields that show their own message. */
   knownFields?: readonly string[];
+  /** Words for a lost answer (F-105). */
+  noAnswer?: string;
   /** At the start of the footer. */
   extra?: ReactNode;
+  /** Instead of "Annuler", where that word means cancelling money (F-105). */
+  dismissLabel?: string;
   onSubmit?: () => void;
   onClose: () => void;
   children?: ReactNode;
@@ -219,9 +231,11 @@ export function FeeFormDialog({
     if (!pending && !blocked && confirmLabel) onSubmit?.();
   }
   return (
-    <Dialog open onOpenChange={(open) => !open && guard.close()}>
+    // While the request runs, closing would hide its answer.
+    <Dialog open onOpenChange={(open) => !open && !pending && guard.close()}>
       <DialogContent
         closeLabel={t('close')}
+        showCloseButton={!pending}
         className={cn('max-h-[90dvh] overflow-y-auto sm:max-w-xl', SHEET_CONTENT)}
         data-testid={testId}
       >
@@ -230,13 +244,13 @@ export function FeeFormDialog({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <Failure failure={failure} known={knownFields} />
+          <Failure failure={failure} known={knownFields} noAnswer={noAnswer} />
           {children}
-          <LeaveBar guard={guard} />
+          {!pending && <LeaveBar guard={guard} />}
           <DialogFooter className={SHEET_FOOTER}>
             {extra}
-            <Button type="button" variant="outline" onClick={guard.close}>
-              {confirmLabel ? t('cancel') : t('close')}
+            <Button type="button" variant="outline" disabled={pending} onClick={guard.close}>
+              {dismissLabel ?? (confirmLabel ? t('cancel') : t('close'))}
             </Button>
             {confirmLabel && (
               <Button

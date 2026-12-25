@@ -72,7 +72,7 @@ function DialogContent({
                   'rounded-full text-gray-400 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white',
                   fullScreen
                     ? 'absolute inset-e-4 top-4 size-11 bg-gray-100 hover:bg-gray-200 sm:inset-e-6 sm:top-6 dark:bg-gray-800 dark:hover:bg-gray-700'
-                    : 'absolute inset-e-3 top-3',
+                    : 'absolute inset-e-3 top-3 max-md:inset-e-2 max-md:top-2 max-md:size-11',
                 )}
                 size={fullScreen ? 'icon-lg' : 'icon-sm'}
               >

@@ -210,7 +210,11 @@ export function EffectBox({ state }: { state: EffectState }) {
               {effect.correctedKept}
             </Row>
           )}
-          {effect.paidKept > 0 && <Row label={t('effect.paid')}>{effect.paidKept}</Row>}
+          {effect.paidKept > 0 && (
+            <Row label={t('effect.paid')} testId="effect-paid-kept">
+              <strong className="font-semibold">{effect.paidKept}</strong>
+            </Row>
+          )}
         </dl>
       )}
     </section>
@@ -298,12 +302,26 @@ export function LeaveBar({ guard }: { guard: ReturnType<typeof useLeaveGuard> })
 export function Failure({
   failure,
   known = [],
+  noAnswer,
 }: {
   failure: { code?: string; fieldErrors?: Record<string, string> } | null;
   /** Fields that show their own message. */
   known?: readonly string[];
+  /** Instead of the usual words when nobody knows whether it was done (money, F-105). */
+  noAnswer?: string;
 }) {
   if (!failure) return null;
+  if (noAnswer && failure.code === 'server.error') {
+    return (
+      <p
+        role="alert"
+        data-testid="fee-plan-error"
+        className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+      >
+        {noAnswer}
+      </p>
+    );
+  }
   const other = Object.entries(failure.fieldErrors ?? {}).find(([field]) => !known.includes(field));
   return (
     <>

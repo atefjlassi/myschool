@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import type { EffectAnswer } from '@/features/fees/types';
+import { type EffectAnswer, PAID_CHOICES } from '@/features/fees/types';
 import { bffBody, bffContext, bffFailure, bffJson, bffProblem } from '@/features/students/bff';
 import { uuid } from '@/features/students/schemas';
 import { fieldErrorsOf } from '@/lib/api/problem';
@@ -37,6 +37,7 @@ const schema = z.object({
     studentDiscountId: uuid.optional(),
     value: z.object({ rate: z.string().optional(), amount: z.string().optional() }).optional(),
     amount: z.string().optional(),
+    paidInstallmentsChoice: z.enum(PAID_CHOICES).optional(),
   }),
 });
 

@@ -3,6 +3,8 @@ import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
 import { FamilyFeesCard } from '@/features/fees/components/FamilyFeesCard';
 import { markStaff, unmarkStaff } from '@/features/fees/student-actions';
 import { loadFamilyFees } from '@/features/fees/student-data';
+import { recordRefund, spendCredit } from '@/features/payments/actions';
+import { loadFamilyMoney } from '@/features/payments/data';
 import {
   addGuardian,
   deleteFamily,
@@ -15,6 +17,7 @@ import { FamilyDetailView } from '@/features/students/components/FamilyDetailVie
 import { HistoryTable } from '@/features/students/components/HistoryTable';
 import { pageHref } from '@/features/students/components/ListPager';
 import { getFamily, listFamilyHistory, requireStudentsAccess } from '@/features/students/data';
+import { establishmentName } from '@/features/students/names';
 import type { HistoryEventPage } from '@/features/students/types';
 
 /**
@@ -42,11 +45,29 @@ export default async function FamilyPage({
       unstable_rethrow(e);
     }
   }
+  const uiLocale = await getLocale();
+  const fees = await loadFamilyFees(access, family.id, uiLocale);
+  // Also a school the children have left, where the family still has something (AC-2). Without the
+  // balances, the schools of the children.
+  const schools = fees?.fees.balances?.length
+    ? fees.fees.balances.map((b) => ({ ...b.establishment, left: b.left }))
+    : [
+        ...new Map(
+          family.children
+            .filter((c) => c.inScope)
+            .map((c) => [c.establishment.id, { ...c.establishment, left: null }]),
+        ).values(),
+      ];
   return (
     <FamilyDetailView
       tenantId={access.tenantId}
       family={family}
       showEstablishment={access.establishments.length >= 2}
+      payTo={
+        access.suspended
+          ? []
+          : schools.map((s) => ({ id: s.id, name: establishmentName(s, uiLocale), left: s.left }))
+      }
       done={sp.done === 'saved' ? t('fam.saved') : null}
       tab={tab}
       history={
@@ -58,11 +79,20 @@ export default async function FamilyPage({
         ) : undefined
       }
       fees={
-        tab === 'file' && family.studentCount > 0 ? (
+        tab === 'file' ? (
           <FamilyFeesCard
             tenantId={access.tenantId}
             familyId={family.id}
-            data={await loadFamilyFees(access, family.id, await getLocale())}
+            data={fees}
+            money={
+              fees
+                ? {
+                    ...(await loadFamilyMoney(access, family.id, fees.fees.balances ?? [])),
+                    actions: { spendCredit, refund: recordRefund },
+                    readOnly: access.suspended,
+                  }
+                : undefined
+            }
             actions={{ mark: markStaff, unmark: unmarkStaff }}
           />
         ) : undefined

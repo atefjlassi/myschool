@@ -18,8 +18,8 @@ test('AC-21/22: French shell — organization, roles, navigation, backend versio
   await expect(page.getByTestId('tenant-switcher')).toHaveCount(0); // 1 organization
   await expect(page.getByTestId('app-sidebar')).toBeVisible();
   await expect(page.getByTestId('app-sidebar').getByTestId('nav-students')).toBeVisible();
-  // Features that are not built are not announced in the menu.
-  await expect(page.getByTestId('nav-payments')).toHaveCount(0);
+  // F-105: the owner receives money too.
+  await expect(page.getByTestId('app-sidebar').getByTestId('nav-payments')).toBeVisible();
   await expect(page.getByTestId('system-version')).toHaveText('9.9.9-e2e');
 
   await openUserMenu(page);

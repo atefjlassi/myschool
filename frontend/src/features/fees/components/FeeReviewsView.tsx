@@ -4,18 +4,22 @@ import { CheckCircle2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PageTitle } from '@/components/PageTitle';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
+import { useStaffName } from '@/features/payments/components/bits';
+import { MoneyEffectBox, useMoneyEffect } from '@/features/payments/components/effect';
+import { coverText, groupLines, severalYears } from '@/features/payments/format';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import { PersonName } from '@/features/students/components/bits';
 import { ListPager, pageHref } from '@/features/students/components/ListPager';
 import { displayName, establishmentName } from '@/features/students/names';
 import { Link } from '@/i18n/navigation';
 import { formatPlainDate, todayInTunis } from '@/lib/dates';
-import { formatMoney, sumAmounts } from '@/lib/money';
+import { formatMoney, isZero, sumAmounts } from '@/lib/money';
 import { monthName } from '../plan';
-import { addMonths, monthOf, pickMonth } from '../student';
+import { addMonths, moneyOf, monthOf, pickMonth } from '../student';
 import type { decideReview } from '../student-actions';
 import type { FeeReview, FeeReviewPage } from '../types';
 import { feeName, MonthSelect, Row } from './bits';
@@ -28,17 +32,22 @@ type Decision = 'KEEP' | 'END' | 'APPLY' | 'REOPEN';
 /** What was just decided; `KEEP` can be undone while the message is there. */
 type Done = { name: string; undo: { establishmentId: string; id: string; version: number } | null };
 
+/** Later months already paid or covered (F-105 AC-31). */
+const isPaid = (type: FeeReview['type']) => type.startsWith('PAID_AFTER_');
+
 /** The words of the two buttons, by what is to decide. */
 function words(type: FeeReview['type']) {
   if (type === 'STAFF_MARK_ADDED') return { keep: 'noStaff', act: 'apply' } as const;
   if (type === 'DUE_AFTER_LEVEL_CHANGE') return { keep: 'keepPrice', act: 'endPrice' } as const;
+  if (isPaid(type)) return { keep: 'keepPaid', act: 'release' } as const;
   return type.startsWith('DUE_')
     ? ({ keep: 'keepDue', act: 'endDue' } as const)
     : ({ keep: 'keepDiscount', act: 'endDiscount' } as const);
 }
 
 /**
- * "À vérifier" (F-104 AC-30, rule 4; screen 6): discounts whose reason is gone and past amounts.
+ * "À vérifier" (F-104 AC-30, rule 4; screen 6): discounts whose reason is gone, past amounts, and
+ * later months already paid (F-105 AC-31, screen 8c).
  * Nothing changes until OWNER or DIRECTOR decides.
  */
 export function FeeReviewsView({
@@ -85,6 +94,7 @@ export function FeeReviewsView({
           fromMonth,
         }),
       {
+        fresh: true,
         onSuccess: (r) => {
           setOpenedId(null);
           setDone({
@@ -101,6 +111,7 @@ export function FeeReviewsView({
 
   function undo({ establishmentId, id, version }: NonNullable<Done['undo']>) {
     run(() => action({ tenantId, establishmentId, feeReviewId: id, version, decision: 'REOPEN' }), {
+      fresh: true,
       onSuccess: () => setDone(null),
     });
   }
@@ -163,6 +174,11 @@ export function FeeReviewsView({
           ))}
         </ul>
       )}
+      {reviews.content.some((r) => isPaid(r.type)) && (
+        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="review-paid-help">
+          {t('review.paidHelp')}
+        </p>
+      )}
       <ListPager page={reviews.page} hrefFor={(n) => pageHref('/fee-reviews', {}, n)} />
 
       {opened &&
@@ -188,6 +204,13 @@ export function FeeReviewsView({
             name={nameOf(opened)}
             months={months[opened.academicYearId] ?? []}
             onSubmit={(from) => decide(opened, 'END', from)}
+          />
+        ) : isPaid(opened.type) ? (
+          <ReleaseDialog
+            {...dialog}
+            key={opened.id}
+            review={opened}
+            onSubmit={() => decide(opened, 'END')}
           />
         ) : (
           <DueDialog {...dialog} review={opened} onSubmit={() => decide(opened, 'END')} />
@@ -215,6 +238,7 @@ function Item({
   const { keep, act } = words(r.type);
   const name = displayName(r.student, locale, 'natural').text;
   const total = sumAmounts(r.installments.map((i) => i.amount));
+  const paid = isPaid(r.type);
   const button = (word: typeof keep | typeof act, onClick: () => void, red: boolean) => (
     <Button
       variant="outline"
@@ -246,6 +270,11 @@ function Item({
         >
           <PersonName names={r.student} order="natural" context="table" className="font-medium" />
         </Link>
+        {paid && (
+          <Badge color="warning" size="sm" className="ms-2" data-testid="review-paid">
+            {t('review.paidTag')}
+          </Badge>
+        )}
         {(r.student.className || showEstablishment) && (
           <span className="block">
             {r.student.className && <bdi dir="ltr">{r.student.className}</bdi>}
@@ -254,17 +283,22 @@ function Item({
           </span>
         )}
         <span className="block text-gray-800 dark:text-white/90">
-          {t(`review.why.${r.type}`, {
-            date: r.eventDate ? formatPlainDate(r.eventDate, locale) : '—',
-          })}
+          {paid ? (
+            <PaidEvent review={r} />
+          ) : (
+            t(`review.why.${r.type}`, {
+              date: r.eventDate ? formatPlainDate(r.eventDate, locale) : '—',
+            })
+          )}
         </span>
+        {paid && <PaidSummary review={r} />}
         {r.discount && (
           <span className="block" data-testid="review-discount">
             {t(`type.${r.discount.type}`)}{' '}
             <DiscountValueText rate={r.discount.rate} amount={r.discount.amount} />
           </span>
         )}
-        {r.installments.length > 0 && (
+        {!paid && r.installments.length > 0 && (
           <span className="block" data-testid="review-due">
             {[...new Set(r.installments.map(monthOf))]
               .sort()
@@ -277,10 +311,58 @@ function Item({
       {onKeep && (
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
           {button(keep, onKeep, false)}
-          {button(act, onAct, act === 'endDiscount' || act === 'endDue')}
+          {button(act, onAct, act === 'endDiscount' || act === 'endDue' || paid)}
         </div>
       )}
     </li>
+  );
+}
+
+/** "Archivé le 18 décembre 2026 par Hela Zouari." */
+function PaidEvent({ review: r }: { review: FeeReview }) {
+  const t = useTranslations('fees');
+  const locale = useLocale();
+  const staff = useStaffName();
+  const date = r.eventDate ? formatPlainDate(r.eventDate, locale) : '—';
+  const event =
+    r.type === 'PAID_AFTER_DEPARTURE' && r.movedAway
+      ? t('review.movedAway', { date })
+      : t(`review.why.${r.type}`, { date });
+  return r.createdBy
+    ? t('review.eventBy', { event, name: staff(r.createdBy) })
+    : t('review.event', { event });
+}
+
+/** The months with their money. After a rejected cheque, something is due on them again (AC-20). */
+function PaidSummary({ review: r }: { review: FeeReview }) {
+  const t = useTranslations('fees');
+  const locale = useLocale();
+  const list = (of: 'received' | 'left') => {
+    const lines = r.installments
+      .map((i) => ({ ...i, studentId: r.student.id, full: null, amount: moneyOf(i)[of] }))
+      .filter((l) => !isZero(l.amount));
+    return lines.length > 0
+      ? coverText(groupLines(lines, locale), () => '', locale, severalYears(lines))
+      : null;
+  };
+  const received = list('received');
+  const left = list('left');
+  return (
+    <>
+      {received && (
+        <span className="block" data-testid="review-paid-months">
+          {t('review.paidList', { list: received })}{' '}
+          <strong className="font-semibold text-gray-800 dark:text-white/90">
+            {formatMoney(sumAmounts(r.installments.map((i) => moneyOf(i).received)), locale)}
+          </strong>
+        </span>
+      )}
+      {left && (
+        <span className="block" data-testid="review-paid-left">
+          {t('review.leftList', { list: left })}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -339,6 +421,51 @@ function ApplyDialog({
   );
 }
 
+/** "Libérer" (F-105 AC-30, AC-31): what it does to the balance of the family, before confirming. */
+function ReleaseDialog({
+  review,
+  pending,
+  failure,
+  onSubmit,
+  onClose,
+}: DialogProps & { review: FeeReview; onSubmit: () => void }) {
+  const t = useTranslations('fees');
+  const locale = useLocale();
+  const effect = useMoneyEffect(
+    review.establishment.id,
+    { action: 'RELEASE_REVIEW', feeReviewId: review.id },
+    review.version,
+  );
+  return (
+    <FeeFormDialog
+      testId="release-review"
+      title={t('review.releaseTitle')}
+      description={displayName(review.student, locale, 'natural').text}
+      confirmLabel={effect.effect?.blockedBy ? null : t('review.release')}
+      dismissLabel={t('close')}
+      destructive
+      pending={pending}
+      blocked={!effect.ok}
+      dirty={false}
+      failure={failure}
+      onSubmit={onSubmit}
+      onClose={onClose}
+    >
+      <div className="text-sm text-gray-600 dark:text-gray-400">
+        <PaidSummary review={review} />
+      </div>
+      <p className="text-sm">
+        {t(
+          review.type === 'PAID_AFTER_LEVEL_CHANGE'
+            ? 'review.releaseLevelBody'
+            : 'review.releaseBody',
+        )}
+      </p>
+      <MoneyEffectBox state={effect} students={[]} />
+    </FeeFormDialog>
+  );
+}
+
 /** Past amounts: cancelled, or at the price of the new level. Listed before the button. */
 function DueDialog({
   review,
@@ -350,6 +477,13 @@ function DueDialog({
   const t = useTranslations('fees');
   const locale = useLocale();
   const newPrice = review.type === 'DUE_AFTER_LEVEL_CHANGE';
+  // Paid since: the money becomes credit, so its effect is shown as well (F-105 AC-31).
+  const hasMoney = review.installments.some((i) => !isZero(moneyOf(i).received));
+  const effect = useMoneyEffect(
+    review.establishment.id,
+    hasMoney ? { action: 'RELEASE_REVIEW', feeReviewId: review.id } : null,
+    review.version,
+  );
   return (
     <FeeFormDialog
       testId="end-due"
@@ -367,6 +501,7 @@ function DueDialog({
       confirmLabel={newPrice ? t('review.endPrice') : t('review.endDueConfirm')}
       destructive={!newPrice}
       pending={pending}
+      blocked={hasMoney && !effect.ok}
       dirty={false}
       failure={failure}
       onSubmit={onSubmit}
@@ -393,6 +528,7 @@ function DueDialog({
           </Row>
         </dl>
       </section>
+      <MoneyEffectBox state={effect} students={[]} />
     </FeeFormDialog>
   );
 }

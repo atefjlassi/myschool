@@ -8,7 +8,8 @@ import { handleApi, seedInvitation } from './api.mjs';
 import { reset, state } from './data.mjs';
 import { seedPlan } from './fee-plans.mjs';
 import { handleOidc } from './oidc.mjs';
-import { addReview } from './student-fees.mjs';
+import { addPayment } from './payments.mjs';
+import { addReview, subscribeCanteen } from './student-fees.mjs';
 
 const port = Number(process.env.STUB_PORT ?? 4010);
 
@@ -77,9 +78,45 @@ async function handleControl(req, res, url) {
       // F-104: { type, studentId, months?, eventDate? }
       addReview(await readJson(req));
       return send();
+    case 'POST /__stub/payment':
+      // F-105: { establishmentId, familyId, username, means, at?, paymentDate?, share? } → { id }
+      return send(addPayment(await readJson(req)));
+    case 'GET /__stub/payments':
+      // F-105: the PDFs asked and the keys of the payments received.
+      return send({ prints: state.payments.prints, keys: state.payments.keys });
+    case 'POST /__stub/receipt-names': {
+      // F-105: { organizationId?, taxId?, establishmentId?, nameAr? }: what prints on a receipt.
+      const body = await readJson(req);
+      if (body.organizationId) state.organizations.get(body.organizationId).taxId = body.taxId;
+      if (body.establishmentId)
+        state.setup.establishments.get(body.establishmentId).nameAr = body.nameAr;
+      return send();
+    }
+    case 'POST /__stub/canteen': {
+      // F-105: { studentId, from }: the example of the spec has the canteen from October.
+      const body = await readJson(req);
+      subscribeCanteen(body.studentId, body.from);
+      return send();
+    }
+    case 'POST /__stub/former-student': {
+      // F-105: { studentId, establishmentId }: in another school now, the enrollment here stays.
+      const body = await readJson(req);
+      state.students.students.get(body.studentId).establishmentId = body.establishmentId;
+      return send();
+    }
+    case 'POST /__stub/change-family': {
+      // F-105: { studentId, familyId }: what the family of before paid stays paid.
+      const body = await readJson(req);
+      state.students.students.get(body.studentId).familyId = body.familyId;
+      return send();
+    }
     case 'GET /__stub/moves':
-      // F-104: bodies of the last change of class and of establishment.
-      return send({ placement: state.lastPlacement, move: state.lastMove });
+      // F-104, F-105: bodies of the last change of class, change of establishment and archive.
+      return send({
+        placement: state.lastPlacement,
+        move: state.lastMove,
+        archive: state.lastArchive,
+      });
     case 'GET /__stub/platform':
       // F-004: audit rows and request ids seen on platform calls.
       return send({ audit: state.audit, requestIds: state.requestIds });

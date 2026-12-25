@@ -42,6 +42,7 @@ export function LanguageSwitcher() {
         onClick={switchLanguage}
         disabled={pending}
         aria-label={`${t('shell.language')}: ${t(`languages.${target}`)}`}
+        data-leaves-page
         data-testid="language-switcher"
       >
         <LanguagesIcon className="hidden sm:block" />

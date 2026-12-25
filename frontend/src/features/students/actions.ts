@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { PAID_CHOICES, type PaidInstallmentsChoice } from '@/features/fees/types';
 import { apiFor } from '@/lib/api/client';
 import { call, guard, HANDLED, INVALID, isFailure, revalidate } from './action-kit';
 import { requireStudentsAccess } from './data';
@@ -29,6 +30,8 @@ import type { ActionResult } from './types';
  * gate for roles and scope; a `403 auth.forbidden` (e.g. role lost) comes back as an alert.
  * Success returns the page to open with a `?done=` status (no flash store).
  */
+const paidChoice = z.enum(PAID_CHOICES).optional();
+
 /** Changed fields only (merge PATCH, `null` clears): `initial` is what the form was opened with. */
 function changed<T extends Record<string, unknown>>(next: T, initial: Partial<T> | null) {
   const out: Partial<T> = {};
@@ -140,16 +143,23 @@ export async function updateStudent(
 }
 
 export async function archiveStudent(
-  input: StudentRef & { archivedOn: string; reason: string },
+  input: StudentRef & {
+    archivedOn: string;
+    reason: string;
+    /** Later months already paid (F-105 AC-30), OWNER and DIRECTOR. */
+    paidInstallmentsChoice?: PaidInstallmentsChoice;
+  },
 ): Promise<ActionResult> {
   const ref = await studentGuard(input);
   if (isFailure(ref)) return ref;
   const parsed = archiveSchema.safeParse({ archivedOn: input.archivedOn, reason: input.reason });
+  const paid = paidChoice.safeParse(input.paidInstallmentsChoice);
+  if (!paid.success) return INVALID;
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrorsOf(parsed.error) };
   const result = await call('Archive student', () =>
     apiFor(ref.session, HANDLED).POST('/api/v1/students/{studentId}/archive', {
       params: { path: { studentId: ref.studentId } },
-      body: { version: ref.version, ...parsed.data },
+      body: { version: ref.version, ...parsed.data, paidInstallmentsChoice: paid.data },
     }),
   );
   if (!result.ok) return result;
@@ -198,12 +208,16 @@ export async function changeStudentEstablishment(
     confirmOverCapacity?: boolean;
     /** Second registration fee, only when the owner ticks it (F-104 AC-35). */
     chargeRegistrationFee?: boolean;
+    /** Later months already paid in the former establishment (F-105 AC-30). */
+    paidInstallmentsChoice?: PaidInstallmentsChoice;
   },
 ): Promise<ActionResult> {
   const ref = await studentGuard(input);
   if (isFailure(ref)) return ref;
   const est = uuid.safeParse(input.establishmentId);
   if (!est.success) return { ok: false, fieldErrors: { establishmentId: 'validation.required' } };
+  const paid = paidChoice.safeParse(input.paidInstallmentsChoice);
+  if (!paid.success) return INVALID;
   const result = await call('Change student establishment', () =>
     apiFor(ref.session, HANDLED).POST('/api/v1/students/{studentId}/change-establishment', {
       params: { path: { studentId: ref.studentId } },
@@ -213,6 +227,7 @@ export async function changeStudentEstablishment(
         chargeRegistrationFee: input.chargeRegistrationFee === true,
         enrollment: placementOf({ levelId: input.levelId ?? '', classId: input.classId ?? '' }),
         confirmOverCapacity: input.confirmOverCapacity === true,
+        paidInstallmentsChoice: paid.data,
       },
     }),
   );

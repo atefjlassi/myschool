@@ -38,7 +38,11 @@ export function ListPager({
           {hasPrev && (
             <Link
               href={hrefFor(page.number - 1)}
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              className={buttonVariants({
+                variant: 'outline',
+                size: 'sm',
+                className: 'max-md:h-11',
+              })}
               data-testid="pager-prev"
             >
               <ChevronLeftIcon className="rtl:rotate-180" />
@@ -48,7 +52,11 @@ export function ListPager({
           {hasNext && (
             <Link
               href={hrefFor(page.number + 1)}
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              className={buttonVariants({
+                variant: 'outline',
+                size: 'sm',
+                className: 'max-md:h-11',
+              })}
               data-testid="pager-next"
             >
               {t('common.next')}

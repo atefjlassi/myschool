@@ -211,6 +211,28 @@ describe('students Server Actions (spec Design §10.1)', () => {
     ).resolves.toEqual({ ok: false, code: 'resource.conflict' });
   });
 
+  it('the choice on the months already paid goes with the archive and the move (F-105 AC-30)', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ id: STUDENT }));
+    const { archiveStudent, changeStudentEstablishment } = await import('./actions');
+    const ref = { tenantId: TENANT, studentId: STUDENT, version: 1 };
+    const leave = { ...ref, archivedOn: '2026-11-15', reason: 'LEFT' };
+    await archiveStudent({ ...leave, paidInstallmentsChoice: 'RELEASE' });
+    expect(await request(0).json()).toMatchObject({ paidInstallmentsChoice: 'RELEASE' });
+    await archiveStudent(leave);
+    expect(await request(1).json()).not.toHaveProperty('paidInstallmentsChoice');
+    await changeStudentEstablishment({
+      ...ref,
+      establishmentId: E1,
+      paidInstallmentsChoice: 'KEEP',
+    });
+    expect(await request(2).json()).toMatchObject({ paidInstallmentsChoice: 'KEEP' });
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/[locale]/fee-reviews', 'layout');
+    await expect(
+      archiveStudent({ ...leave, paidInstallmentsChoice: 'ALL' as never }),
+    ).resolves.toEqual({ ok: false, code: 'request.invalid' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('delete: 409 student.inUse is returned (the dialog offers Archiver), success → list', async () => {
     fetchMock.mockResolvedValueOnce(problem(409, 'student.inUse'));
     fetchMock.mockResolvedValueOnce(Response.json({ familyDeleted: false }));

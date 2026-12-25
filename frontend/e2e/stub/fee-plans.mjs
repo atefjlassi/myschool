@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { state, tunisDate } from './data.mjs';
 import { serviceSubscribers } from './student-fees-seed.mjs';
+import { ofYear, paidKeptBy, withPaid } from './student-fees.mjs';
 
 const PATH =
   /^\/api\/v1\/establishments\/([^/]+)\/academic-years\/([^/]+)\/fee-plan(?:\/(fees|discount-rules|change-previews|activation-preview|activate)(?:\/([^/]+)(\/stop)?)?)?$/;
@@ -383,13 +384,15 @@ export async function handleFeePlans(req, res, url, auth) {
       students: changed.length,
       difference: money(changed.reduce((a, b) => a + b, 0)),
       correctedKept: 0,
-      paidKept: 0,
+      paidKept: paidKeptBy(copy),
     });
   }
   const version = req.method === 'DELETE' ? Number(url.searchParams.get('version')) : body.version;
   if (version !== plan.version) return problem(res, 409, 'resource.conflict');
 
   let code = null;
+  /** What is already paid keeps its amount (F-105 AC-29). */
+  const change = (body_) => withPaid(ofYear(year.id), () => apply(plan, year, body_));
   if (part === 'activate') {
     const missingPrices = missing(plan, year);
     if (missingPrices.length > 0) return problem(res, 409, 'feePlan.incomplete');
@@ -397,13 +400,13 @@ export async function handleFeePlans(req, res, url, auth) {
     plan.activatedAt = new Date().toISOString();
     state.lastActivation = body;
   } else if (part === 'discount-rules') {
-    code = apply(plan, year, { discountRules: body.rules, fromMonth: body.fromMonth });
+    code = change({ discountRules: body.rules, fromMonth: body.fromMonth });
   } else if (part === 'fees' && stop) {
-    code = apply(plan, year, { stopFeeId: feeId, fromMonth: body.fromMonth });
+    code = change({ stopFeeId: feeId, fromMonth: body.fromMonth });
   } else if (part === 'fees' && req.method === 'DELETE') {
     plan.fees = plan.fees.filter((f) => f.id !== feeId);
   } else if (part === 'fees') {
-    code = apply(plan, year, { feeId, fee: body.fee, fromMonth: body.fromMonth });
+    code = change({ feeId, fee: body.fee, fromMonth: body.fromMonth });
   } else {
     if (body.billingStartMonth) plan.billingStartMonth = body.billingStartMonth;
     plan.dueDay = body.dueDay;

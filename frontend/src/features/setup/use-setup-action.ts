@@ -20,6 +20,8 @@ export function useSetupAction() {
     options: {
       onSuccess?: (result: R) => void;
       onFailure?: (result: ActionFailure) => void;
+      /** The action revalidates, so its answer already holds this page: a refresh would load it twice. */
+      fresh?: boolean;
     } = {},
   ) {
     setSaved(false);
@@ -30,7 +32,7 @@ export function useSetupAction() {
         options.onSuccess?.(result);
         if (result.next) router.push(result.next);
         else {
-          router.refresh();
+          if (!options.fresh) router.refresh();
           setSaved(true);
         }
         return;

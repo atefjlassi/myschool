@@ -29,6 +29,8 @@ import {
   MoveEffect,
   type MoveTarget,
 } from '@/features/fees/components/DialogEffects';
+import { DECIDE_LATER, paidBlocked, paidInput } from '@/features/fees/components/PaidMonths';
+import type { PaidInstallmentsChoice } from '@/features/fees/types';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { todayInTunis } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -236,19 +238,24 @@ export function ArchiveDialog({
   runningFees?: (RunningFees & { studentId: string }) | null;
   pending: boolean;
   failure: ActionFailure | null;
-  onSubmit: (values: { archivedOn: string; reason: string }) => void;
+  onSubmit: (values: {
+    archivedOn: string;
+    reason: string;
+    paidInstallmentsChoice?: PaidInstallmentsChoice;
+  }) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('students');
   const message = useFieldMessage();
   const [archivedOn, setArchivedOn] = useState(() => todayInTunis());
   const [reason, setReason] = useState('');
+  const [paid, setPaid] = useState(DECIDE_LATER);
   const errors = failure?.fieldErrors ?? {};
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         closeLabel={t('common.close')}
-        className={SHEET_CONTENT}
+        className={cn('max-h-[90dvh] overflow-y-auto', SHEET_CONTENT)}
         data-testid="archive-dialog"
       >
         <DialogHeader>
@@ -260,7 +267,7 @@ export function ArchiveDialog({
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            onSubmit({ archivedOn, reason });
+            onSubmit({ archivedOn, reason, ...paidInput(paid) });
           }}
         >
           <RequiredLegend />
@@ -324,7 +331,13 @@ export function ArchiveDialog({
               </p>
             )}
           </fieldset>
-          {runningFees && <ArchiveEffect running={runningFees} date={archivedOn} />}
+          {runningFees && (
+            <ArchiveEffect
+              running={runningFees}
+              date={archivedOn}
+              paid={{ value: paid, onChange: setPaid }}
+            />
+          )}
           <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
@@ -332,7 +345,7 @@ export function ArchiveDialog({
             <Button
               type="submit"
               variant="destructive"
-              disabled={pending}
+              disabled={pending || paidBlocked(paid)}
               data-testid="archive-confirm"
             >
               {pending ? t('common.saving') : t('action.archive')}
@@ -550,6 +563,7 @@ export function ChangeEstablishmentDialog({
     classId: string;
     confirmOverCapacity: boolean;
     chargeRegistrationFee: boolean;
+    paidInstallmentsChoice?: PaidInstallmentsChoice;
   }) => void;
   onClose: () => void;
 }) {
@@ -557,6 +571,7 @@ export function ChangeEstablishmentDialog({
   const [value, setValue] = useState('');
   const [place, setPlace] = useState({ levelId: '', classId: '' });
   const [charge, setCharge] = useState(false);
+  const [paid, setPaid] = useState(DECIDE_LATER);
   const target: MoveTarget | null = value
     ? { establishmentId: value, levelId: place.levelId }
     : null;
@@ -573,7 +588,7 @@ export function ChangeEstablishmentDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         closeLabel={t('common.close')}
-        className={SHEET_CONTENT}
+        className={cn('max-h-[90dvh] overflow-y-auto', SHEET_CONTENT)}
         data-testid="establishment-dialog"
       >
         <DialogHeader>
@@ -594,6 +609,7 @@ export function ChangeEstablishmentDialog({
                 place.classId,
               ),
               chargeRegistrationFee: charge,
+              ...paidInput(paid),
             });
           }}
         >
@@ -616,6 +632,7 @@ export function ChangeEstablishmentDialog({
               setValue(v);
               setPlace({ levelId: '', classId: '' });
               setCharge(false);
+              setPaid(DECIDE_LATER);
             }}
             placeholder={t('common.choose')}
             options={options.map((o) => ({ value: o.id, label: o.label }))}
@@ -643,13 +660,18 @@ export function ChangeEstablishmentDialog({
               target={target}
               chargeRegistration={charge}
               onChargeRegistration={setCharge}
+              paid={{ value: paid, onChange: setPaid }}
             />
           )}
           <DialogFooter className={SHEET_FOOTER}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={pending || inUse} data-testid="establishment-confirm">
+            <Button
+              type="submit"
+              disabled={pending || inUse || paidBlocked(paid)}
+              data-testid="establishment-confirm"
+            >
               {pending ? t('common.saving') : t('action.changeEstablishment')}
             </Button>
           </DialogFooter>

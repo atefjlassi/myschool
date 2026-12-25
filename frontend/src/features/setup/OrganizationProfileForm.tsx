@@ -72,6 +72,10 @@ export function OrganizationProfileForm({
         </WarningCallout>
       )}
 
+      {mode === 'settings' && !values.taxId.trim() && (
+        <WarningCallout testId="warning-tax-id">{t('organization.warnTaxId')}</WarningCallout>
+      )}
+
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 text-base font-semibold text-gray-800 dark:text-white/90">
           {t('organization.legal')}

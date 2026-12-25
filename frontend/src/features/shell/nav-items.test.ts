@@ -11,11 +11,12 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     expect(keys([])).toEqual(['home']);
   });
 
-  it('lists only what is built: no placeholder for payments, classes, marks or absences', () => {
+  it('lists only what is built: no placeholder for marks or absences', () => {
     expect(keys(['OWNER'])).toEqual([
       'home',
       'students',
       'families',
+      'payments',
       'classes',
       'services',
       'feePlan',
@@ -25,6 +26,7 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
       'home',
       'students',
       'families',
+      'payments',
       'classes',
       'services',
       'feePlan',
@@ -34,6 +36,7 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
       'home',
       'students',
       'families',
+      'payments',
       'classes',
       'services',
       'feePlan',
@@ -42,6 +45,7 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
       'home',
       'students',
       'families',
+      'payments',
       'classes',
       'services',
       'feePlan',
@@ -56,6 +60,7 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
       'home',
       'students',
       'families',
+      'payments',
       'classes',
       'services',
       'feePlan',

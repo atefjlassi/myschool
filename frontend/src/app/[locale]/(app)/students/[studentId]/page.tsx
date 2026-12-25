@@ -98,7 +98,7 @@ export default async function StudentPage({
           />
         ) : undefined
       }
-      runningFees={runningFees(student, enrollments)}
+      runningFees={runningFees(access, student, enrollments)}
       fees={
         tab === 'fees' ? (
           <StudentFeesView
@@ -106,6 +106,7 @@ export default async function StudentPage({
             student={{ id: student.id, name, familyId: student.family.id }}
             data={await loadStudentFees(access, student, enrollments, sp.enrollment, uiLocale)}
             today={todayInTunis()}
+            canPay={!access.suspended}
             actions={{
               subscribe,
               endSubscription,

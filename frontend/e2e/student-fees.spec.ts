@@ -57,13 +57,13 @@ test('AC-16, AC-18, AC-21: the fees of a student, a subscription added then ende
   await page.getByTestId('tab-fees').click();
   // 150 + 10 × 280
   await expectDigits(page.getByTestId('fees-total'), '2950,000');
-  await expectDigits(page.getByTestId('fees-month'), '280,000');
-  await expect(page.getByTestId('fees-installments')).not.toContainText(/impayé|solde|retard/i);
-  // The current month is open, the past ones are together.
+  await expectDigits(page.getByTestId('fees-balance-left'), '2950,000');
+  // The current month is open, the past ones are together, open while something is left (F-105).
   await expect(
     page.locator('[data-month="2026-12"]').getByTestId('installment').first(),
   ).toBeVisible();
-  await expect(page.locator('[data-month="2026-10"]')).toBeHidden();
+  await expect(page.getByTestId('fees-past')).toHaveAttribute('open', '');
+  await expect(page.getByTestId('fees-past-late')).toContainText('En retard');
   // A secretary receives the money: no correction, no discount.
   await expect(page.getByTestId('installment-correct')).toHaveCount(0);
   await expect(page.getByTestId('discount-give')).toHaveCount(0);
@@ -199,7 +199,7 @@ test('AC-16, AC-27, AC-30, AC-42: family totals, staff mark, then "À vérifier"
   await expect(page.getByTestId('family-fee-child')).toHaveCount(3);
   // Amine is in another school: a name, no amount, and the total says so.
   await expect(page.getByTestId('family-fee-other')).toHaveText('Autre établissement');
-  await expect(page.getByTestId('family-fees')).toContainText('Total pour votre établissement');
+  await expect(page.getByTestId('family-fees')).toContainText('Reste à payer, votre établissement');
   await expectDigits(page.getByTestId('family-fees-total'), '5620,000');
 
   await openDialog(page, 'staff-mark-open', 'staff-dialog');
@@ -380,7 +380,7 @@ test('AC-37, AC-39: archive shows what stays due; the cancel of an enrollment is
   await page.getByTestId('tab-fees').click();
   await expect(page.getByTestId('fees-ended')).toBeVisible();
   await expectDigits(page.getByTestId('fees-total'), '1360,000');
-  await expect(page.getByTestId('fees-month')).toHaveText(/décembre 2026/i);
+  await expect(page.getByTestId('fees-month-row').last()).toContainText(/décembre 2026/i);
   await expect(page.getByTestId('subscription-add')).toHaveCount(0);
 });
 

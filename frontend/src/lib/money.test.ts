@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { editableAmount, formatAmount, formatDifference, formatMoney, parseAmount } from './money';
+import {
+  editableAmount,
+  formatAmount,
+  formatDifference,
+  formatMoney,
+  parseAmount,
+  compareAmounts,
+  subtractAmounts,
+} from './money';
 
 const plain = (s: string) => s.replace(/[\u2066\u2069]/g, '').replace(/[\u00a0\u202f]/g, ' ');
 
@@ -40,5 +48,16 @@ describe('money (text amounts, 3 decimals)', () => {
   it('gives back what a user would type', () => {
     expect(editableAmount('280.000')).toBe('280');
     expect(editableAmount('280.500')).toBe('280,500');
+  });
+});
+
+describe('differences of amounts (F-105)', () => {
+  it('subtracts and compares in whole millimes', () => {
+    expect(subtractAmounts('0.300', '0.100')).toBe('0.200');
+    expect(subtractAmounts('100.000', '622.500')).toBe('-522.500');
+    expect(subtractAmounts('1.000', '-0.500')).toBe('1.500');
+    expect(compareAmounts('1000.000', '999.999')).toBeGreaterThan(0);
+    expect(compareAmounts('-1.000', '0.000')).toBeLessThan(0);
+    expect(compareAmounts('622.000', '622.000')).toBe(0);
   });
 });

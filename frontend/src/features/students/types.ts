@@ -50,6 +50,8 @@ export type RunningFees = {
   academicYearId: string;
   /** Labels of the later years the student is enrolled in. */
   laterYears: string[];
+  /** OWNER or DIRECTOR there: decides on the months already paid (F-105 AC-30). */
+  canDecide?: boolean;
 };
 
 /**

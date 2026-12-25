@@ -20,7 +20,8 @@ import { todayInTunis } from '@/lib/dates';
 /**
  * Fees of a student in one school and year, from Services, "À vérifier" and the family page (F-104
  * AC-35). A student the user still reads: their own page, tab Frais. One who moved to another
- * school: what is still due here, read-only, with the name and the matricule only.
+ * school: their fees here, with the name and the matricule only; the family can still pay (F-105
+ * AC-2).
  */
 export default async function StudentFeesPage({
   params,
@@ -35,7 +36,7 @@ export default async function StudentFeesPage({
     return redirect({ href: `/students/${studentId}?tab=fees${enrollment}`, locale: uiLocale });
   }
   const { access, data } = found.view;
-  const { student, establishment } = data.view!.fees;
+  const { student, establishment, familyId } = data.view!.fees;
   const name = displayName(student, uiLocale, 'natural').text;
   const t = await getTranslations('fees');
   return (
@@ -49,9 +50,11 @@ export default async function StudentFeesPage({
       <Note testId="former-note">{t('former.note')}</Note>
       <StudentFeesView
         tenantId={access.tenantId}
-        student={{ id: student.id, name, familyId: '' }}
+        student={{ id: student.id, name, familyId: familyId ?? '' }}
         data={data}
         today={todayInTunis()}
+        canPay={!access.suspended && !!familyId}
+        former
         actions={{
           subscribe,
           endSubscription,
