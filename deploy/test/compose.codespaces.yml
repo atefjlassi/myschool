@@ -1,0 +1,23 @@
+# Added to compose.yml in GitHub Codespaces: the two servers trust the certificate made by myschool.sh.
+services:
+  caddy:
+    volumes:
+      - ./generated/tls:/certs:ro
+
+  frontend:
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./generated/tls/ca.crt:/certs/ca.crt:ro
+
+  backend:
+    volumes:
+      - ./generated/tls/ca.crt:/certs/ca.crt:ro
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        rm -f /tmp/trust && cp "$$JAVA_HOME/lib/security/cacerts" /tmp/trust && chmod u+w /tmp/trust &&
+        keytool -importcert -noprompt -keystore /tmp/trust -storepass changeit -alias myschool -file /certs/ca.crt &&
+        exec java -XX:MaxRAMPercentage=70 -Djava.awt.headless=true
+        -Djavax.net.ssl.trustStore=/tmp/trust -jar /app/app.jar

@@ -171,6 +171,10 @@ a key with `node -e "console.log(require('crypto').randomBytes(32).toString('bas
 
 Secure `__Host-` cookies work on `http://localhost` only; testing from another device on the LAN needs HTTPS.
 
+#### Test server
+
+A free test version online: [with GitHub Codespaces](docs/deployment/github-codespaces.md) (no bank card), or [on one small server](docs/deployment/test-server.md).
+
 #### End-to-end tests
 
 - `npm run e2e` (CI): builds, starts `next start` on :3100 against `e2e/stub/server.mjs` on :4010, a small OIDC

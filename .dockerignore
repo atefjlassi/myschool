@@ -1,0 +1,26 @@
+# Secrets and local builds never enter an image build (context = repository root).
+**/.env
+**/.env.*
+**/*.env
+**/application-secrets*.yml
+.git
+.github
+.claude
+.idea
+.vscode
+deploy
+docker
+docs/adr
+docs/architecture
+docs/deployment
+docs/design
+docs/features
+docs/product
+docs/testing
+backend/target
+frontend/node_modules
+frontend/.next
+frontend/.verify-logs
+frontend/test-results
+frontend/playwright-report
+frontend/coverage
