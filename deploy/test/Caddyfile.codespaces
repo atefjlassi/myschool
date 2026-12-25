@@ -1,0 +1,24 @@
+# GitHub Codespaces: GitHub holds the public HTTPS address and passes the requests to port 8000.
+{
+	auto_https off
+}
+import routes.caddy
+
+# For the other containers, that know the site by its public address. Certificate made by myschool.sh.
+https://{$MYSCHOOL_HOST} {
+	tls /certs/site.crt /certs/site.key
+	import routes
+}
+
+# From GitHub. It writes "localhost:8000" in Host and Origin: put the public address back, or the sign-in and the
+# forms are refused. Only this value is changed: a request that comes from another site keeps its Origin.
+http://:8000 {
+	request_header Origin ^https?://localhost:8000$ https://{$MYSCHOOL_HOST}
+	reverse_proxy https://127.0.0.1:443 {
+		header_up Host {$MYSCHOOL_HOST}
+		transport http {
+			tls_server_name {$MYSCHOOL_HOST}
+			tls_trust_pool file /certs/ca.crt
+		}
+	}
+}

@@ -60,7 +60,7 @@ If one of the first five fails: **fallback** to `io.github.openhtmltopdf:openhtm
 | "ملغى" across the page | FOP does not join rotated SVG text. Drawn as an outline made by Java (`Font.layoutGlyphVector`) |
 | 120 installments | 0.5 to 0.7 s warm. The first PDF took 5 to 6 s while another build was running: warm the engine up at start. **Open:** measure again alone (AC-61) |
 | Dependencies | Batik 1.20, xmlgraphics-commons 2.12, fontbox 3.0.3, commons-io 2.17.0, xml-apis 1.4.01: no AGPL or GPL seen. `jakarta.servlet-api`, `commons-logging` and `xml-apis` are excluded; `xml-apis-ext` stays, the SVG of "Annulé" needs it |
-| Docker image without fonts | **Open:** the repository has no Dockerfile for the backend yet. The one who writes it must print a receipt inside it (Java needs `fontconfig` and `freetype` for the outline) |
+| Docker image without fonts | Good (2026-12-25): both receipts and "Annulé" are printed by the image of `backend/Dockerfile`, on x64. It installs `fontconfig` and `freetype`. **Open:** the same on an Arm server |
 | Copying text out of the Arabic PDF | Some letters come out without their dots. The paper is right; search and copy are not |
 
 ## Consequences

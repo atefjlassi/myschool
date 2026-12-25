@@ -1,0 +1,160 @@
+# Test server: everything on one machine, invented data only. See docs/deployment/test-server.md.
+# Started by myschool.sh, which writes server.env (secrets) and generated/ (sign-in realm).
+name: myschool-test
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      MYSCHOOL_HOST: ${MYSCHOOL_HOST:?run ./myschool.sh setup}
+      CADDY_TLS: ${CADDY_TLS:-}
+    ports:
+      - '${PORT_HTTP:-80:80}'
+      - '${PORT_HTTPS:-443:443}'
+    volumes:
+      - ./${CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ./routes.caddy:/etc/caddy/routes.caddy:ro
+      - caddy-data:/data
+    networks:
+      inside:
+        # the backend and the screens reach the sign-in by its public address without leaving the machine
+        aliases: ['${MYSCHOOL_HOST}']
+
+  frontend:
+    image: myschool-test-frontend # built by myschool.sh
+    restart: unless-stopped
+    environment:
+      APP_URL: https://${MYSCHOOL_HOST}
+      BACKEND_URL: http://backend:8080
+      KEYCLOAK_ISSUER: https://${MYSCHOOL_HOST}/realms/myschool
+      KEYCLOAK_CLIENT_ID: myschool-web
+      KEYCLOAK_CLIENT_SECRET: ${WEB_CLIENT_SECRET:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      TRUSTED_PROXY_HOPS: '1'
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [inside]
+
+  backend:
+    image: myschool-test-backend # built by myschool.sh
+    restart: unless-stopped
+    mem_limit: 1600m
+    environment:
+      MYSCHOOL_DB_URL: jdbc:postgresql://postgres:5432/myschool
+      MYSCHOOL_DB_APP_USER: myschool_app
+      MYSCHOOL_DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      MYSCHOOL_DB_OWNER_USER: myschool_owner
+      MYSCHOOL_DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      # invented school, families and users
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/seed/local
+      KEYCLOAK_ISSUER_URI: https://${MYSCHOOL_HOST}/realms/myschool
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${BACKEND_CLIENT_SECRET:?}
+      APP_URL: https://${MYSCHOOL_HOST}
+      MAIL_PROVIDER: smtp
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: '1025'
+      MAIL_FROM: no-reply@myschool.local
+      # readable logs
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ''
+    healthcheck:
+      test: ['CMD-SHELL', "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      inside:
+        ipv4_address: 172.30.5.10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start --import-realm
+    restart: unless-stopped
+    mem_limit: 1400m
+    environment:
+      KC_HOSTNAME: https://${MYSCHOOL_HOST}
+      KC_HTTP_ENABLED: 'true'
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      # needed by the first start; its console is closed from outside (Caddyfile)
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      # ${...} placeholders of the realm file
+      MYSCHOOL_WEB_CLIENT_SECRET: ${WEB_CLIENT_SECRET:?}
+      MYSCHOOL_BACKEND_CLIENT_SECRET: ${BACKEND_CLIENT_SECRET:?}
+      MYSCHOOL_APP_URL: https://${MYSCHOOL_HOST}
+      KC_SMTP_HOST: mailpit
+      KC_SMTP_PORT: '1025'
+      KC_SMTP_STARTTLS: 'false'
+      KC_SMTP_AUTH: 'false'
+      KC_SMTP_USER: ''
+      KC_SMTP_PASSWORD: ''
+      MAIL_FROM: no-reply@myschool.local
+    volumes:
+      - ./generated/keycloak:/opt/keycloak/data/import:ro
+      - ../../docker/keycloak/themes/myschool:/opt/keycloak/themes/myschool:ro
+    healthcheck:
+      test: ['CMD-SHELL', "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"status\": *\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [inside]
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: myschool
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      MYSCHOOL_DB_OWNER_USER: myschool_owner
+      MYSCHOOL_DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      MYSCHOOL_DB_APP_USER: myschool_app
+      MYSCHOOL_DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ../../docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d myschool']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [inside]
+
+  # No e-mail leaves the server: they are read at https://<address>/mail
+  mailpit:
+    image: axllent/mailpit:v1.34
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: mail
+      MP_UI_AUTH: test:${TEST_PASSWORD:?}
+      MP_MAX_MESSAGES: '500'
+    networks: [inside]
+
+networks:
+  inside:
+    ipam:
+      config:
+        - subnet: 172.30.5.0/24
+          # automatic addresses stay away from the fixed one
+          ip_range: 172.30.5.128/25
+
+volumes:
+  caddy-data:
+  postgres-data:

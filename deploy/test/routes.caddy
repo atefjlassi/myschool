@@ -1,0 +1,37 @@
+# Which part of the site answers. Used by Caddyfile (a server) and Caddyfile.codespaces.
+(routes) {
+	encode zstd gzip
+	header {
+		# A test site: search engines must not list it
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	# Keycloak administration: for the backend only, by its fixed address in the Docker network
+	@backend {
+		path /admin/realms/myschool/*
+		remote_ip 172.30.5.10
+	}
+	handle @backend {
+		reverse_proxy keycloak:8080
+	}
+	@closed path /admin /admin/* /realms/master /realms/master/*
+	handle @closed {
+		respond 404
+	}
+
+	# Sign-in pages
+	@keycloak path /realms/* /resources/*
+	handle @keycloak {
+		reverse_proxy keycloak:8080
+	}
+
+	# Test mailbox, with its own password
+	handle /mail* {
+		reverse_proxy mailpit:8025
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

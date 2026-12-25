@@ -1,0 +1,7 @@
+# A server of our own: HTTPS certificates are asked for and renewed by Caddy itself.
+import routes.caddy
+
+{$MYSCHOOL_HOST} {
+	{$CADDY_TLS}
+	import routes
+}

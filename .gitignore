@@ -29,3 +29,7 @@ frontend/.env*.local
 # OS
 Thumbs.db
 .DS_Store
+
+# Test server (deploy/test): secrets and generated realm
+deploy/test/server.env
+deploy/test/generated/
