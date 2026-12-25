@@ -24,7 +24,7 @@ Onboarding is **assisted** (we create the organization); self-serve signup is "L
 | F-109 | Excel import (families + students) with preview and error report | done |
 | F-103 | Enrollment into classes | done |
 | F-104 | Services & fee plans, sibling/staff discounts | done |
-| F-105 | Payments (cash, cheque incl. post-dated, transfer), family receipts PDF | in-progress |
+| F-105 | Payments (cash, cheque incl. post-dated, transfer), family receipts PDF | done |
 | F-110 | Opening balances for mid-year onboarding | idea |
 | F-106 | Unpaid dashboard & cheque due-date tracking | idea |
 | F-107 | Staff invitations & memberships | idea |

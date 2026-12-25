@@ -29,12 +29,21 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Fees of each student by month, created and changed in the same transaction as the enrollment (change of level, archive, restore, change of establishment); canteen and transport subscriptions, up to 100 students at once; individual discounts, corrected amounts with a reason.
   - Totals per child and per family, "À vérifier" list for owners and directors, effect on the fees in the existing windows; every change is audited, without amounts or reasons. Payments come with F-105.
   - **FR :** Tarifs par niveau, remises fratrie et personnel, abonnements, frais de chaque élève et de chaque famille, liste « À vérifier ».
+- **F-105 Payments, cheques and family receipts** ([#31](https://github.com/atefjlassi/myschool/pull/31); ADR-0018, ADR-0019, ADR-0014 §1b (h))
+  - One payment for all the children of a family, in cash, cheques, traites and transfers, shared between the oldest months first or by hand; credit, refunds and cancellation with a reason. Nothing is edited or deleted, and only owners and directors cancel or refund.
+  - Cheques and traites followed from reception to clearing, rejection or return: a month is "covered" until the money arrives.
+  - Receipt PDF in French and Arabic, two copies on one A4 page, numbers without gap per school and school year, "Duplicata" and "Annulé"; daily cash page per person and per method.
+  - What is paid, covered and left on the student and family pages. When a student who paid ahead leaves or changes level or school, the paid months are kept, released as credit, or decided later in "À vérifier".
+  - **FR :** Paiements en espèces, chèques, traites et virements, reçus en français et en arabe, avoirs et remboursements, caisse du jour, reste à payer de chaque famille.
 
 ### Changed
 - A service that still has subscribers can no longer be deactivated ([#29](https://github.com/atefjlassi/myschool/pull/29)).
 - Red buttons are a little darker, for readable text ([#29](https://github.com/atefjlassi/myschool/pull/29)).
+- Archiving or moving a student is no longer refused because a later school year is already paid, and an amount already paid can be corrected ([#31](https://github.com/atefjlassi/myschool/pull/31)).
+- "À vérifier" stays fast with a long list, and the thousands in amounts are easier to read ([#31](https://github.com/atefjlassi/myschool/pull/31)).
 
 ### Fixed
+- "À vérifier" forgets a change that was undone (a service taken again, a level put back): ending such an item could cancel months that were really due ([#31](https://github.com/atefjlassi/myschool/pull/31)).
 - A school that is not set up yet is no longer shown as read-only to staff who can register students, and "Annuler l'import" is fully visible on a phone ([#27](https://github.com/atefjlassi/myschool/pull/27)).
 
 ### Documentation
