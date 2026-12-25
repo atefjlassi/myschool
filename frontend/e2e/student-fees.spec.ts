@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, settled, stub } from './helpers';
 import {
   ACCOUNTANT_E1,
   AHMED,
@@ -509,9 +509,7 @@ test('home: the plan to activate, for OWNER and DIRECTOR', async ({ page }) => {
 /** Nothing wider than the phone, and no accessibility error. */
 async function check(page: Page) {
   // A button that fades in is read with a colour it does not keep.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
-  );
+  await settled(page);
   const wide = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

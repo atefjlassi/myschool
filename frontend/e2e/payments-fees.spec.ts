@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, settled, stub } from './helpers';
 import {
   daysAgo,
   E1,
@@ -11,7 +11,6 @@ import {
   seedSchool,
   switchUser,
   YEAR,
-  settled,
 } from './payments-helpers';
 import {
   DIRECTOR_E1,
@@ -248,9 +247,7 @@ test('Arabic, on a phone: fees, dialog, family, "À vérifier" (AC-60)', async (
   test.slow();
   await page.setViewportSize({ width: 375, height: 740 });
   const check = async (scope: Locator) => {
-    await page.evaluate(() =>
-      Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
-    );
+    await settled(page);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
