@@ -3,14 +3,21 @@ package com.myschool.student.internal.service;
 import com.myschool.shared.security.EstablishmentScope;
 import com.myschool.shared.text.PhoneNumbers;
 import com.myschool.student.EnrolledStudent;
+import com.myschool.student.FamilyChild;
+import com.myschool.student.FamilyGuardian;
 import com.myschool.student.FamilyMember;
 import com.myschool.student.FamilyRef;
+import com.myschool.student.FamilySearchPage;
 import com.myschool.student.GuardianRef;
+import com.myschool.student.LevelPeriod;
+import com.myschool.student.PeopleSearchResult;
+import com.myschool.student.RunningEnrollment;
 import com.myschool.student.StudentApi;
 import com.myschool.student.StudentRef;
 import com.myschool.student.VisibleStudent;
 import com.myschool.student.internal.domain.Enrollment;
 import com.myschool.student.internal.domain.EnrollmentPlacement;
+import com.myschool.student.internal.domain.EnrollmentPlacementRepository;
 import com.myschool.student.internal.domain.EnrollmentRepository;
 import com.myschool.student.internal.domain.FamilyRepository;
 import com.myschool.student.internal.domain.Guardian;
@@ -20,6 +27,7 @@ import com.myschool.student.internal.domain.StudentRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -44,7 +52,9 @@ class StudentApiService implements StudentApi {
     private final FamilyRepository familyRepository;
     private final GuardianRepository guardianRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final EnrollmentPlacementRepository placementRepository;
     private final StudentAccess access;
+    private final PayerDirectory payers;
     private final EntityManager entityManager;
 
     @Override
@@ -89,6 +99,26 @@ class StudentApiService implements StudentApi {
     }
 
     @Override
+    public List<EnrolledStudent> findEnrolled(Collection<UUID> studentIds, UUID academicYearId) {
+        return studentIds.isEmpty()
+                ? List.of()
+                : enrollmentRepository.findWithLastPlacementOf(academicYearId, studentIds).stream()
+                        .map(StudentApiService::enrolled)
+                        .toList();
+    }
+
+    @Override
+    public List<LevelPeriod> levelsOf(UUID studentId, UUID academicYearId) {
+        return enrollmentRepository.findByStudentIdAndAcademicYearId(studentId, academicYearId).stream()
+                .flatMap(enrollment ->
+                        placementRepository.findByEnrollmentIdOrderByFromDateDesc(enrollment.getId()).stream())
+                .map(placement ->
+                        new LevelPeriod(placement.getOfferedLevelId(), placement.getFromDate(), placement.getToDate()))
+                .sorted(Comparator.comparing(LevelPeriod::from))
+                .toList();
+    }
+
+    @Override
     public List<FamilyMember> familyMembersOf(Collection<UUID> studentIds) {
         Set<UUID> families = studentRepository.findAllById(studentIds).stream()
                 .map(Student::getFamilyId)
@@ -125,6 +155,47 @@ class StudentApiService implements StudentApi {
                 enrollment.getEnrolledOn(),
                 placement.getFromDate(),
                 enrollment.getEndedOn());
+    }
+
+    @Override
+    public List<FamilyChild> childrenOf(Collection<UUID> familyIds) {
+        return payers.childrenOf(familyIds);
+    }
+
+    @Override
+    public List<FamilyChild> children(Collection<UUID> studentIds) {
+        return payers.children(studentIds);
+    }
+
+    @Override
+    public List<FamilyGuardian> guardiansOf(Collection<UUID> familyIds) {
+        return payers.guardiansOf(familyIds);
+    }
+
+    @Override
+    public List<RunningEnrollment> runningEnrollments(Collection<UUID> studentIds) {
+        return payers.runningEnrollments(studentIds);
+    }
+
+    @Override
+    public Set<UUID> visibleFamilies(Collection<UUID> familyIds) {
+        return payers.visibleFamilies(familyIds);
+    }
+
+    @Override
+    public FamilySearchPage searchFamilies(
+            String q,
+            UUID establishmentId,
+            Collection<UUID> studentIds,
+            Collection<UUID> familyIds,
+            int page,
+            int size) {
+        return payers.searchFamilies(q, establishmentId, studentIds, familyIds, page, size);
+    }
+
+    @Override
+    public PeopleSearchResult searchPeople(String q) {
+        return payers.searchPeople(q);
     }
 
     @Override

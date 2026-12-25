@@ -10,8 +10,10 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -58,6 +60,13 @@ public class InstallmentStore {
              WHERE id = :id AND tenant_id = :tenantId AND version = :version
             """;
 
+    private static final String OWED = "SELECT i.id, i.student_id, i.academic_year_id, i.fee_id, i.period_key,"
+            + " i.start_date, i.due_date, i.amount, f.kind, f.sort_order, COALESCE(s.name_fr, f.name_fr) AS name_fr,"
+            + " CASE WHEN s.id IS NULL THEN f.name_ar ELSE s.name_ar END AS name_ar"
+            + " FROM installment i JOIN fee f ON f.tenant_id = i.tenant_id AND f.id = i.fee_id"
+            + " LEFT JOIN school_service s ON s.tenant_id = f.tenant_id AND s.id = f.school_service_id"
+            + " WHERE i.tenant_id = :tenantId AND i.establishment_id = :establishmentId AND i.status = 'ACTIVE'";
+
     private final NamedParameterJdbcOperations jdbc;
     private final TenantContext tenantContext;
 
@@ -84,6 +93,62 @@ public class InstallmentStore {
                 .findFirst();
     }
 
+    /**
+     * F-105: what these students were charged by the establishment, in every school year, not cancelled. A former
+     * student keeps their rows here (ADR-0017 point 5).
+     */
+    public List<OwedInstallment> owed(UUID establishmentId, Collection<UUID> studentIds) {
+        return studentIds.isEmpty()
+                ? List.of()
+                : jdbc.query(
+                        OWED + " AND i.student_id = ANY (:ids)",
+                        tenant().addValue("establishmentId", establishmentId)
+                                .addValue("ids", studentIds.toArray(UUID[]::new)),
+                        InstallmentStore::mapOwed);
+    }
+
+    /** Those of these installments that are here and not cancelled, whatever the family (F-105 AC-35). */
+    public List<OwedInstallment> owedById(UUID establishmentId, Collection<UUID> installmentIds) {
+        return installmentIds.isEmpty()
+                ? List.of()
+                : jdbc.query(
+                        OWED + " AND i.id = ANY (:ids)",
+                        tenant().addValue("establishmentId", establishmentId)
+                                .addValue("ids", installmentIds.toArray(UUID[]::new)),
+                        InstallmentStore::mapOwed);
+    }
+
+    /** Those of these students with an installment not cancelled in the establishment (ADR-0014 1b (h)). */
+    public Set<UUID> charged(UUID establishmentId, Collection<UUID> studentIds) {
+        return studentIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(jdbc.queryForList(
+                        "SELECT DISTINCT student_id FROM installment WHERE tenant_id = :tenantId"
+                                + " AND establishment_id = :establishmentId AND student_id = ANY (:ids)"
+                                + " AND status = 'ACTIVE'",
+                        tenant().addValue("establishmentId", establishmentId)
+                                .addValue("ids", studentIds.toArray(UUID[]::new)),
+                        UUID.class));
+    }
+
+    /** Those of these installments that belong to another establishment of the organization. */
+    public Set<UUID> elsewhere(UUID establishmentId, Collection<UUID> installmentIds) {
+        return new HashSet<>(jdbc.queryForList(
+                "SELECT id FROM installment WHERE tenant_id = :tenantId AND establishment_id <> :establishmentId"
+                        + " AND id = ANY (:ids)",
+                tenant().addValue("establishmentId", establishmentId)
+                        .addValue("ids", installmentIds.toArray(UUID[]::new)),
+                UUID.class));
+    }
+
+    /** By id, after the students and the plans (F-105 design, "Locks and concurrency"). */
+    public void lock(Collection<UUID> installmentIds) {
+        jdbc.query(
+                "SELECT id FROM installment WHERE tenant_id = :tenantId AND id = ANY (:ids) ORDER BY id FOR UPDATE",
+                tenant().addValue("ids", installmentIds.toArray(UUID[]::new)),
+                rs -> {});
+    }
+
     /** New ones, or cancelled ones that come back; an active one of the same period is never touched. */
     public void insert(List<Installment> installments) {
         for (int i = 0; i < installments.size(); i += BATCH) {
@@ -100,6 +165,12 @@ public class InstallmentStore {
                 throw ApiProblemException.conflict(ProblemCodes.RESOURCE_CONFLICT);
             }
         }
+    }
+
+    public void delete(Collection<UUID> installmentIds) {
+        jdbc.update(
+                "DELETE FROM installment WHERE tenant_id = :tenantId AND id = ANY (:ids)",
+                tenant().addValue("ids", installmentIds.toArray(UUID[]::new)));
     }
 
     public void delete(Collection<UUID> studentIds, UUID academicYearId) {
@@ -175,6 +246,22 @@ public class InstallmentStore {
 
     private UUID user() {
         return tenantContext.currentUserId().orElse(null);
+    }
+
+    private static OwedInstallment mapOwed(ResultSet rs, int row) throws SQLException {
+        return new OwedInstallment(
+                rs.getObject("id", UUID.class),
+                rs.getObject("student_id", UUID.class),
+                rs.getObject("academic_year_id", UUID.class),
+                rs.getObject("fee_id", UUID.class),
+                FeeKind.valueOf(rs.getString("kind")),
+                rs.getInt("sort_order"),
+                rs.getString("name_fr"),
+                rs.getString("name_ar"),
+                rs.getString("period_key"),
+                rs.getObject("start_date", LocalDate.class),
+                rs.getObject("due_date", LocalDate.class),
+                rs.getBigDecimal("amount"));
     }
 
     private static Installment map(ResultSet rs, int row) throws SQLException {

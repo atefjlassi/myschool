@@ -1,6 +1,6 @@
 package com.myschool.finance;
 
-/** Audit action codes and target types owned by finance (F-104). Ids and codes only, never an amount (AC-44). */
+/** Audit action codes and target types owned by finance (F-104, F-105). Ids and codes only, never an amount (AC-44). */
 public final class FinanceAuditActions {
 
     public static final String TARGET_FEE_PLAN = "FEE_PLAN";
@@ -29,6 +29,24 @@ public final class FinanceAuditActions {
     public static final String FEE_UPDATED = "fee.updated";
     public static final String FEE_DELETED = "fee.deleted";
     public static final String DISCOUNT_RULE_UPDATED = "discountRule.updated";
+
+    // F-105. Context = the family (AC-59)
+    public static final String TARGET_PAYMENT = "PAYMENT";
+    public static final String TARGET_PAYMENT_MEANS = "PAYMENT_MEANS";
+    public static final String TARGET_CREDIT_USE = "CREDIT_USE";
+    public static final String TARGET_REFUND = "REFUND";
+
+    public static final String PAYMENT_RECORDED = "payment.recorded";
+    public static final String PAYMENT_CANCELLED = "payment.cancelled";
+    public static final String CHEQUE_CLEARED = "cheque.cleared";
+    public static final String CHEQUE_REJECTED = "cheque.rejected";
+    public static final String CHEQUE_RETURNED = "cheque.returned";
+    public static final String CHEQUE_PUT_BACK = "cheque.putBack";
+    public static final String CREDIT_USED = "credit.used";
+    public static final String RECEIPT_OPENED = "receipt.opened";
+    public static final String CREDIT_USE_UNDONE = "credit.useUndone";
+    public static final String REFUND_RECORDED = "refund.recorded";
+    public static final String REFUND_CANCELLED = "refund.cancelled";
 
     private FinanceAuditActions() {}
 }

@@ -6,6 +6,7 @@ import com.myschool.finance.internal.domain.FeePlan;
 import com.myschool.finance.internal.domain.FeeReview.Type;
 import com.myschool.finance.internal.domain.FeeReviewRepository;
 import com.myschool.finance.internal.domain.Installment;
+import com.myschool.finance.internal.domain.Installment.CancelReason;
 import com.myschool.finance.internal.domain.Installment.DiscountType;
 import com.myschool.finance.internal.domain.InstallmentStore;
 import com.myschool.finance.internal.domain.StaffFamily;
@@ -16,6 +17,7 @@ import com.myschool.finance.internal.domain.StudentFeeFileRepository;
 import com.myschool.finance.internal.domain.Subscription;
 import com.myschool.finance.internal.domain.SubscriptionRepository;
 import com.myschool.finance.internal.service.InstallmentPlanner.Change;
+import com.myschool.finance.internal.service.InstallmentPlanner.Paid;
 import com.myschool.finance.internal.service.InstallmentPlanner.Result;
 import com.myschool.finance.internal.service.StudentFeeEngine.Account;
 import com.myschool.shared.web.ApiProblemException;
@@ -23,10 +25,14 @@ import com.myschool.shared.web.ProblemCodes;
 import com.myschool.student.EnrolledStudent;
 import com.myschool.student.EnrollmentLifecycle;
 import com.myschool.student.FamilyMember;
+import com.myschool.student.PaidInstallments;
 import com.myschool.student.StudentApi;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +40,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +61,7 @@ class EnrollmentFees implements EnrollmentLifecycle {
     private final AcademicStructureApi academic;
     private final StudentApi studentApi;
     private final FeePlanViews views;
+    private final InstallmentMoney money;
 
     @Override
     public void enrolled(Collection<Arrival> arrivals) {
@@ -84,19 +92,27 @@ class EnrollmentFees implements EnrollmentLifecycle {
         List<Installment> rows = store.ofStudents(studentIds, first.academicYearId());
         Map<UUID, List<Installment>> byStudent = rows.stream().collect(Collectors.groupingBy(Installment::studentId));
         InstallmentPlanner planner = engine.planner(prices, rows);
-        engine.write(arrivals.stream()
-                .map(arrival -> planner.plan(
-                        StudentFeeEngine.subject(
-                                files.get(arrival.key().studentId()),
-                                arrival.offeredLevelId(),
-                                rights.get(arrival.key().studentId())),
-                        byStudent.getOrDefault(arrival.key().studentId(), List.of()),
-                        new Change.Arrival(arrival.from(), arrival.leftOn(), arrival.chargeRegistration(), true)))
-                .toList());
+        Map<UUID, Result> results = new LinkedHashMap<>();
+        for (Arrival arrival : arrivals) {
+            UUID studentId = arrival.key().studentId();
+            results.put(
+                    studentId,
+                    planner.plan(
+                            StudentFeeEngine.subject(
+                                    files.get(studentId), arrival.offeredLevelId(), rights.get(studentId)),
+                            byStudent.getOrDefault(studentId, List.of()),
+                            new Change.Arrival(arrival.from(), arrival.leftOn(), arrival.chargeRegistration(), true)));
+        }
+        engine.write(results.values());
         for (Arrival arrival : arrivals) {
             List<Installment> known = byStudent.get(arrival.key().studentId());
             if (known != null) {
-                reviews.back(arrival.key().studentId(), prices, known, arrival.from());
+                // the periods from that day are owed again; the services are not
+                UUID studentId = arrival.key().studentId();
+                Account account = new Account(
+                        prices, files.get(studentId), arrival.offeredLevelId(), rights.get(studentId), known);
+                reviews.recheck(account);
+                reviews.backAtAnotherLevel(account, results.get(studentId).paid(), arrival.from());
             }
         }
         reviews.siblingsBack(studentIds);
@@ -133,15 +149,26 @@ class EnrollmentFees implements EnrollmentLifecycle {
     }
 
     @Override
-    public void levelChanged(LevelChange change) {
+    public void levelChanged(LevelChange change, PaidInstallments paid) {
         Optional<EnrolledStudent> student =
                 studentApi.findEnrolled(change.key().studentId(), change.key().academicYearId());
         student.flatMap(known -> engine.account(known, change.key().academicYearId(), true))
                 .ifPresent(account -> {
-                    Result result = engine.plan(
-                            account.at(change.offeredLevelId()),
-                            newLevel(student.get().enrolledOn(), change));
-                    engine.write(List.of(result));
+                    Account after = account.at(change.offeredLevelId());
+                    Change.NewLevel newLevel = newLevel(student.get().enrolledOn(), change);
+                    Result result = engine.plan(after, newLevel);
+                    engine.write(List.of(chosen(result, paid)));
+                    // before the new items: the month can have been put back in the past (AC-34)
+                    reviews.levelReplaced(
+                            after, engine.planner(after.prices(), after.rows()).covered(after.rows(), newLevel));
+                    reviews.recheck(after);
+                    reviews.paid(
+                            Type.PAID_AFTER_LEVEL_CHANGE,
+                            account.file(),
+                            result.paid().stream().map(Paid::row).toList(),
+                            change.offeredLevelId(),
+                            change.from(),
+                            paid);
                     reviews.stillDue(
                             Type.DUE_AFTER_LEVEL_CHANGE,
                             account.file(),
@@ -149,6 +176,11 @@ class EnrollmentFees implements EnrollmentLifecycle {
                             change.offeredLevelId(),
                             change.from());
                 });
+    }
+
+    /** F-105 AC-30. */
+    static Result chosen(Result result, PaidInstallments paid) {
+        return paid == PaidInstallments.RELEASE ? result.releasing() : result;
     }
 
     private Optional<Account> account(Key key) {
@@ -171,19 +203,37 @@ class EnrollmentFees implements EnrollmentLifecycle {
     }
 
     @Override
-    public void ended(Key key, LocalDate lastDay) {
+    public void ended(Key key, LocalDate lastDay, PaidInstallments paid) {
         // the plan stays active once it is: its lock keeps price changes out meanwhile
         Optional<Account> account = account(key);
+        lockRanksBeforeMoney(paid);
         Optional<Result> result = account.map(known -> departure(known, lastDay));
         endSubscriptions(key, lastDay);
         account.ifPresent(known -> {
             known.file().setEndedOn(lastDay);
             fileRepository.saveAndFlush(known.file());
-            engine.write(List.of(result.orElseThrow()));
+            engine.write(List.of(chosen(result.orElseThrow(), paid)));
+            reviews.paid(
+                    Type.PAID_AFTER_DEPARTURE,
+                    known.file(),
+                    result.get().paid().stream().map(Paid::row).toList(),
+                    null,
+                    lastDay,
+                    paid);
             reviews.stillDue(
                     Type.DUE_AFTER_DEPARTURE, known.file(), result.get().stillDue(), null, lastDay);
             reviews.siblingsChanged(List.of(key.studentId()));
         });
+    }
+
+    /**
+     * Ranks come before installments and means (F-105 design, "Locks and concurrency"), and the brothers and sisters
+     * are looked at last: two of them who leave at the same time can have one payment on both.
+     */
+    private void lockRanksBeforeMoney(PaidInstallments paid) {
+        if (paid == PaidInstallments.RELEASE) {
+            store.lockRanks();
+        }
     }
 
     /** AC-37: the month of the departure is the last one; a subscription that had not started goes away. */
@@ -250,45 +300,110 @@ class EnrollmentFees implements EnrollmentLifecycle {
     }
 
     @Override
-    public void beforeRemoved(Collection<Key> keys, boolean leaving) {
+    public void beforeRemoved(Collection<Key> keys, @Nullable LocalDate leftOn, PaidInstallments paid) {
         keys.stream()
                 .collect(Collectors.groupingBy(key -> new Key(ANY, key.establishmentId(), key.academicYearId())))
                 .forEach((year, group) -> {
                     engine.activePlan(year.establishmentId(), year.academicYearId(), true);
                     List<UUID> studentIds = group.stream().map(Key::studentId).toList();
                     List<Installment> rows = store.ofStudents(studentIds, year.academicYearId());
-                    Collection<StudentFeeFile> files =
-                            engine.files(studentIds, year.academicYearId()).values();
-                    refusal(year.establishmentId(), year.academicYearId(), studentIds, rows, leaving)
-                            .ifPresent(code -> {
-                                throw ApiProblemException.conflict(code);
-                            });
-                    reviewRepository.deleteOf(studentIds, year.academicYearId());
-                    subscriptionRepository.deleteOf(studentIds, year.academicYearId());
-                    store.delete(studentIds, year.academicYearId());
-                    if (!files.isEmpty()) {
-                        discountRepository.deleteOf(
-                                files.stream().map(StudentFeeFile::getId).toList());
-                        fileRepository.deleteAllInBatch(files);
-                        reviews.siblingsChanged(studentIds);
+                    if (leftOn == null) {
+                        refusal(year.establishmentId(), year.academicYearId(), studentIds, rows)
+                                .ifPresent(code -> {
+                                    throw ApiProblemException.conflict(code);
+                                });
+                        remove(studentIds, year.academicYearId());
+                        return;
+                    }
+                    lockRanksBeforeMoney(paid);
+                    // F-105 AC-31: never refused; what is paid stays, with its fee file
+                    Set<UUID> withMoney = engine.paid(rows);
+                    Map<UUID, List<Installment>> kept = rows.stream()
+                            .filter(row -> withMoney.contains(row.id()))
+                            .collect(Collectors.groupingBy(Installment::studentId));
+                    remove(
+                            studentIds.stream()
+                                    .filter(id -> !kept.containsKey(id))
+                                    .toList(),
+                            year.academicYearId());
+                    if (!kept.isEmpty()) {
+                        reviews.removeOpen(kept.keySet(), year.academicYearId());
+                        subscriptionRepository.deleteOf(kept.keySet(), year.academicYearId());
+                        store.delete(rows.stream()
+                                .filter(row -> kept.containsKey(row.studentId()) && !withMoney.contains(row.id()))
+                                .map(Installment::id)
+                                .toList());
+                        Map<UUID, StudentFeeFile> files = engine.files(kept.keySet(), year.academicYearId());
+                        kept.forEach((studentId, paidRows) -> leave(files.get(studentId), paidRows, leftOn, paid));
+                        reviews.siblingsChanged(kept.keySet());
                     }
                 });
+    }
+
+    /** What {@link #beforeRemoved} does to these fees when the student leaves, for its preview. */
+    Result removal(List<Installment> rows) {
+        List<Installment> active = rows.stream().filter(Installment::active).toList();
+        Set<UUID> withMoney = engine.paid(active);
+        List<Installment> gone = active.stream()
+                .filter(row -> !withMoney.contains(row.id()))
+                .map(row -> row.cancelled(CancelReason.DEPARTURE))
+                .toList();
+        BigDecimal before = InstallmentPlanner.total(active);
+        return new Result(
+                List.of(),
+                List.of(),
+                gone,
+                before,
+                before.subtract(InstallmentPlanner.sum(gone)),
+                0,
+                active.stream()
+                        .filter(row -> withMoney.contains(row.id()))
+                        .map(row -> new Paid(row, row.cancelled(CancelReason.DEPARTURE)))
+                        .toList(),
+                Set.of(),
+                List.of());
+    }
+
+    private void leave(StudentFeeFile file, List<Installment> paidRows, LocalDate leftOn, PaidInstallments paid) {
+        file.setEndedOn(leftOn);
+        fileRepository.saveAndFlush(file);
+        if (paid == PaidInstallments.RELEASE) {
+            store.update(paidRows.stream()
+                    .map(row -> row.cancelled(CancelReason.DEPARTURE))
+                    .toList());
+            Map<UUID, BigDecimal> amounts = new HashMap<>();
+            paidRows.forEach(row -> amounts.put(row.id(), null));
+            money.release(file.getEstablishmentId(), amounts, InstallmentMoney.RELEASED);
+        }
+        reviews.paid(Type.PAID_AFTER_DEPARTURE, file, paidRows, null, leftOn, paid);
+    }
+
+    private void remove(List<UUID> studentIds, UUID academicYearId) {
+        if (studentIds.isEmpty()) {
+            return;
+        }
+        Collection<StudentFeeFile> files =
+                engine.files(studentIds, academicYearId).values();
+        reviewRepository.deleteOf(studentIds, academicYearId);
+        subscriptionRepository.deleteOf(studentIds, academicYearId);
+        store.delete(studentIds, academicYearId);
+        if (!files.isEmpty()) {
+            discountRepository.deleteOf(
+                    files.stream().map(StudentFeeFile::getId).toList());
+            fileRepository.deleteAllInBatch(files);
+            reviews.siblingsChanged(studentIds);
+        }
     }
 
     private static final UUID ANY = new UUID(0, 0);
 
     /**
-     * AC-39: why these fees cannot be removed with their enrollment.
-     *
-     * @param leaving a later school year, removed because the student leaves: only a payment stops it (AC-37)
+     * AC-39, F-105 AC-34: why these fees cannot be removed with an enrollment made by mistake. Only a live amount counts
+     * as paid.
      */
-    Optional<String> refusal(
-            UUID establishmentId, UUID academicYearId, List<UUID> studentIds, List<Installment> rows, boolean leaving) {
+    Optional<String> refusal(UUID establishmentId, UUID academicYearId, List<UUID> studentIds, List<Installment> rows) {
         if (!engine.paid(rows).isEmpty()) {
             return Optional.of(ProblemCodes.ENROLLMENT_IN_USE);
-        }
-        if (leaving) {
-            return Optional.empty();
         }
         boolean touched = rows.stream().anyMatch(Installment::corrected)
                 || !engine.subscriptions(studentIds, academicYearId).isEmpty()

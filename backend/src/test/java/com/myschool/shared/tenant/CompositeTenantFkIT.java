@@ -76,7 +76,15 @@ class CompositeTenantFkIT {
                         // F-102
                         "fk_guardian_family",
                         "fk_student_family",
-                        "fk_student_establishment");
+                        "fk_student_establishment",
+                        // F-105
+                        "fk_payment_family",
+                        "fk_payment_payer",
+                        "fk_payment_means_payment",
+                        "fk_payment_allocation_means",
+                        "fk_payment_allocation_installment",
+                        "fk_refund_line_means",
+                        "fk_receipt_payment");
         assertThat(foreignKeys)
                 .allSatisfy(row -> assertThat(row)
                         .as(row.get("conname") + " " + row.get("child") + " -> " + row.get("parent"))

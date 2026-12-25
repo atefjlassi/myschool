@@ -1,0 +1,6 @@
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:th="http://www.thymeleaf.org" font-family="NotoSans" font-selection-strategy="character-by-character" font-size="9pt" writing-mode="lr-tb">
+  <fo:layout-master-set><fo:simple-page-master master-name="page" page-width="210mm" page-height="297mm"><fo:region-body margin="10mm"/></fo:simple-page-master></fo:layout-master-set>
+  <fo:page-sequence master-reference="page"><fo:flow flow-name="xsl-region-body">
+    <fo:block><fo:not-an-object th:text="${value.runs()[0].text()}">x</fo:not-an-object></fo:block>
+  </fo:flow></fo:page-sequence>
+</fo:root>

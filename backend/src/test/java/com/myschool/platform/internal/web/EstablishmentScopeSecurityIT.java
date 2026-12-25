@@ -57,6 +57,9 @@ class EstablishmentScopeSecurityIT {
             "prices",
             List.of());
 
+    private static final Map<String, Object> SHARING =
+            Map.of("installmentId", UUID.randomUUID(), "amount", "1.000", "left", "1.000");
+
     /** A body that passes bean validation, per operation. */
     private static final Map<String, Object> BODIES = Map.ofEntries(
             Map.entry("createEstablishment", Map.of("nameFr", "École Z", "cycles", List.of("PRIMARY"))),
@@ -108,6 +111,47 @@ class EstablishmentScopeSecurityIT {
                             0,
                             "rules",
                             Map.of("sibling", List.of(), "siblingFeeIds", List.of(), "staffFeeIds", List.of()))),
+            // F-105
+            Map.entry("proposeSharing", Map.of("means", List.of(Map.of("method", "CASH", "amount", "1.000")))),
+            Map.entry(
+                    "previewPaymentEffect",
+                    Map.of("action", "USE_CREDIT", "familyId", UUID.randomUUID(), "amount", "1.000")),
+            Map.entry("printReceipt", Map.of("language", "fr")),
+            Map.entry("cancelPayment", Map.of("version", 0, "reason", "Test")),
+            Map.entry("clearPaymentMeans", Map.of("version", 0, "date", "2026-10-01")),
+            Map.entry("rejectPaymentMeans", Map.of("version", 0, "date", "2026-10-01", "reason", "OTHER")),
+            Map.entry("returnPaymentMeans", Map.of("version", 0, "date", "2026-10-01", "reason", "Test")),
+            Map.entry("putBackPaymentMeans", Map.of("version", 0)),
+            Map.entry("cancelRefund", Map.of("version", 0, "reason", "Test")),
+            Map.entry(
+                    "recordRefund",
+                    Map.of(
+                            "idempotencyKey",
+                            UUID.randomUUID(),
+                            "amount",
+                            "1.000",
+                            "method",
+                            "CASH",
+                            "refundDate",
+                            "2026-10-01",
+                            "reason",
+                            "Test")),
+            Map.entry("useCredit", Map.of("idempotencyKey", UUID.randomUUID(), "sharing", List.of(SHARING))),
+            Map.entry(
+                    "recordPayment",
+                    Map.of(
+                            "idempotencyKey",
+                            UUID.randomUUID(),
+                            "familyId",
+                            UUID.randomUUID(),
+                            "payerGuardianId",
+                            UUID.randomUUID(),
+                            "paymentDate",
+                            "2026-10-01",
+                            "means",
+                            List.of(Map.of("method", "CASH", "amount", "1.000")),
+                            "sharing",
+                            List.of(SHARING))),
             // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
             Map.entry(
                     "changeStudentEstablishment",
@@ -133,10 +177,10 @@ class EstablishmentScopeSecurityIT {
     }
 
     // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7, the 2 of F-103, the 4 of
-    // F-109 and the 21 of F-104
+    // F-109, the 21 of F-104 and the 19 of F-105
     @Test
-    void contract_flaggedOperations_fortySeven() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(47);
+    void contract_flaggedOperations_sixtySix() {
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(66);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",
@@ -217,6 +261,9 @@ class EstablishmentScopeSecurityIT {
 
     private MvcTestResult call(Operation operation, String path, TestUser user, UUID tenant) {
         String uri = operation.method().equals("delete") ? path + "?version=0" : path;
+        if (operation.operationId().equals("listFamilyAccounts")) {
+            uri += "?q=test";
+        }
         if (operation.operationId().equals("previewStudentImport")) {
             return mvc.post()
                     .uri(uri)

@@ -160,6 +160,30 @@ public final class ProblemCodes {
     public static final String SUBSCRIPTION_NOT_ENROLLED = "subscription.notEnrolled";
     public static final String DISCOUNT_RATE_OR_AMOUNT = "discount.rateOrAmount";
 
+    // F-105 payments
+    public static final String PAYMENT_NOT_FOUND = "payment.notFound";
+    public static final String PAYMENT_EXCEEDS_INSTALLMENT = "payment.exceedsInstallment";
+    public static final String PAYMENT_POSSIBLE_DUPLICATE = "payment.possibleDuplicate";
+    public static final String PAYMENT_KEY_REUSED = "payment.keyReused";
+    public static final String PAYMENT_ACADEMIC_YEAR_MISSING = "payment.academicYearMissing";
+    public static final String RECEIPT_ARABIC_NAME_MISSING = "receipt.arabicNameMissing";
+    public static final String PAYMENT_CANCELLED = "payment.cancelled";
+    public static final String PAYMENT_REFUNDED = "payment.refunded";
+    public static final String PAYMENT_MEANS_NOT_FOUND = "paymentMeans.notFound";
+    public static final String CHEQUE_INVALID_STATUS = "cheque.invalidStatus";
+    public static final String CHEQUE_REFUNDED = "cheque.refunded";
+    public static final String CREDIT_USE_NOT_FOUND = "creditUse.notFound";
+    public static final String CREDIT_USE_UNDONE = "creditUse.undone";
+    public static final String REFUND_NOT_FOUND = "refund.notFound";
+    public static final String REFUND_EXCEEDS_CREDIT = "refund.exceedsCredit";
+    public static final String REFUND_CANCELLED = "refund.cancelled";
+    public static final String CREDIT_USE_EXCEEDS_CREDIT = "creditUse.exceedsCredit";
+
+    // F-105 field codes (errors[].code)
+    public static final String PAYMENT_DATE_NOT_ALLOWED = "payment.dateNotAllowed";
+    public static final String PAYMENT_OTHER_ESTABLISHMENT = "payment.otherEstablishment";
+    public static final String PAYMENT_SHARING_MISMATCH = "payment.sharingMismatch";
+
     // F-109 import: field codes of `file`, then conflicts
     public static final String IMPORT_NOT_XLSX = "import.notXlsx";
     public static final String IMPORT_EMPTY = "import.empty";

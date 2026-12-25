@@ -461,7 +461,7 @@ public class StudentSearchService {
         return tokens == null ? "FALSE" : tokens;
     }
 
-    private static @Nullable String tokenConditions(String column, String q, Map<String, Object> params) {
+    static @Nullable String tokenConditions(String column, String q, Map<String, Object> params) {
         List<String> tokens = NameNormalizer.searchTokens(q);
         if (tokens.isEmpty()) {
             return null;

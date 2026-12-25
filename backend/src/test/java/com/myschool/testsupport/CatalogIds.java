@@ -5,6 +5,7 @@ public final class CatalogIds {
 
     public static final String PRIMARY_1 = "0f101000-0000-7000-8001-000000000004";
     public static final String PRIMARY_2 = "0f101000-0000-7000-8001-000000000005";
+    public static final String PRIMARY_3 = "0f101000-0000-7000-8001-000000000006";
     public static final String PREPARATORY_7 = "0f101000-0000-7000-8001-000000000010";
     public static final String SECONDARY_2 = "0f101000-0000-7000-8001-000000000014";
     public static final String SECONDARY_3 = "0f101000-0000-7000-8001-000000000015";

@@ -1,0 +1,17 @@
+<!-- Made at the start of the application, for nobody: loads the fonts and the engine (PdfRenderer). -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:th="http://www.thymeleaf.org" font-family="NotoNaskhArabic,NotoSans" font-selection-strategy="character-by-character" font-size="9pt" writing-mode="rl-tb">
+  <fo:layout-master-set><fo:simple-page-master master-name="page" page-width="210mm" page-height="297mm" writing-mode="rl-tb"><fo:region-body margin="10mm"/></fo:simple-page-master></fo:layout-master-set>
+  <fo:page-sequence master-reference="page"><fo:flow flow-name="xsl-region-body">
+    <fo:table table-layout="fixed" width="100%">
+      <fo:table-column column-width="proportional-column-width(1)"/>
+      <fo:table-column column-width="30mm"/>
+      <fo:table-body>
+        <fo:table-row th:each="line : ${lines}" keep-together.within-page="always">
+          <fo:table-cell><fo:block><th:block th:each="run : ${line.runs()}"><fo:bidi-override th:if="${run.ltr()}" direction="ltr" unicode-bidi="embed" th:text="${run.text()}">x</fo:bidi-override><th:block th:unless="${run.ltr()}" th:text="${run.text()}">x</th:block></th:block></fo:block></fo:table-cell>
+          <fo:table-cell text-align="end" font-family="NotoSans" font-weight="bold"><fo:block>280,000</fo:block></fo:table-cell>
+        </fo:table-row>
+      </fo:table-body>
+    </fo:table>
+    <fo:block><fo:instream-foreign-object><svg xmlns="http://www.w3.org/2000/svg" width="10mm" height="10mm" viewBox="0 0 10 10"><path d="M0 0L5 5Z"/></svg></fo:instream-foreign-object></fo:block>
+  </fo:flow></fo:page-sequence>
+</fo:root>

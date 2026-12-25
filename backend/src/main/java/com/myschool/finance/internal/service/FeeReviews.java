@@ -1,5 +1,8 @@
 package com.myschool.finance.internal.service;
 
+import static com.myschool.finance.FinanceAuditActions.FEE_REVIEW_DECIDED;
+import static com.myschool.student.StudentAuditActions.TARGET_STUDENT;
+
 import com.myschool.academic.AcademicStructureApi;
 import com.myschool.academic.AcademicYearRef;
 import com.myschool.finance.internal.domain.FeePlanRepository;
@@ -14,8 +17,16 @@ import com.myschool.finance.internal.domain.StudentDiscount;
 import com.myschool.finance.internal.domain.StudentDiscountRepository;
 import com.myschool.finance.internal.domain.StudentFeeFile;
 import com.myschool.finance.internal.domain.StudentFeeFileRepository;
+import com.myschool.finance.internal.service.InstallmentPlanner.Paid;
+import com.myschool.finance.internal.service.StudentFeeEngine.Account;
+import com.myschool.shared.audit.AuditEntry;
+import com.myschool.shared.audit.AuditLog;
+import com.myschool.shared.tenant.TenantContext;
 import com.myschool.student.FamilyMember;
+import com.myschool.student.LevelPeriod;
+import com.myschool.student.PaidInstallments;
 import com.myschool.student.StudentApi;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
@@ -46,6 +57,9 @@ class FeeReviews {
     private final FeePlanViews views;
     private final AcademicStructureApi academic;
     private final StudentApi studentApi;
+    private final TenantContext tenantContext;
+    private final AuditLog auditLog;
+    private final Clock clock;
 
     // ------------------------------------------------------------------------------------- amounts
 
@@ -72,18 +86,137 @@ class FeeReviews {
                 .build());
     }
 
-    /** Back in the year: the periods from that day are owed again; their services are not. */
-    void back(UUID studentId, PlanPrices prices, List<Installment> rows, LocalDate from) {
-        Set<UUID> services = prices.fees().stream()
-                .filter(fee -> fee.getSchoolServiceId() != null)
-                .map(fee -> fee.getId())
+    /**
+     * F-105 AC-30, AC-31: later installments already paid or covered. An item is always written: open, or already
+     * decided when the choice came with the action, so that it keeps who and when.
+     *
+     * @param offeredLevelId the new level, for {@code PAID_AFTER_LEVEL_CHANGE} only
+     */
+    void paid(
+            Type type,
+            StudentFeeFile file,
+            List<Installment> installments,
+            @Nullable UUID offeredLevelId,
+            LocalDate eventDate,
+            PaidInstallments choice) {
+        if (installments.isEmpty()) {
+            return;
+        }
+        List<UUID> ids = installments.stream().map(Installment::id).toList();
+        engine.removeFromReviews(List.of(file.getStudentId()), Set.copyOf(ids));
+        boolean later = choice == PaidInstallments.LATER;
+        repository.saveAndFlush(of(type, file)
+                .installmentIds(ids)
+                .offeredLevelId(offeredLevelId)
+                .eventDate(eventDate)
+                .status(later ? Status.OPEN : choice == PaidInstallments.KEEP ? Status.KEPT : Status.ENDED)
+                .decidedAt(later ? null : clock.instant())
+                .decidedBy(later ? null : tenantContext.currentUserId().orElse(null))
+                .build());
+        if (!later) {
+            auditLog.record(AuditEntry.builder(FEE_REVIEW_DECIDED)
+                    .tenantId(tenantContext.requireTenant())
+                    .target(TARGET_STUDENT, file.getStudentId())
+                    .reason(choice == PaidInstallments.KEEP ? "KEEP" : "END")
+                    .build());
+        }
+    }
+
+    /** What waits for a decision about this year goes: the student left before it began. */
+    void removeOpen(Collection<UUID> studentIds, UUID academicYearId) {
+        repository.deleteAll(repository.findByStudentIdInAndStatus(studentIds, Status.OPEN).stream()
+                .filter(review -> review.getAcademicYearId().equals(academicYearId))
+                .toList());
+        repository.flush();
+    }
+
+    /**
+     * After a change that can reverse another one: subscribed again, back in the year, another level. The installments
+     * that are owed again leave the items of the year. A kept item loses them too, because it can be opened again; it
+     * stays, with who decided and when.
+     *
+     * @param account as it is after the change
+     */
+    void recheck(Account account) {
+        List<FeeReview> items = undecided(account);
+        if (items.isEmpty()) {
+            return;
+        }
+        List<LevelPeriod> levels = studentApi.levelsOf(
+                account.file().getStudentId(), account.file().getAcademicYearId());
+        items.forEach(review -> withdraw(review, ReviewReasons.gone(review, account, levels)));
+        repository.flush();
+    }
+
+    /**
+     * Back in the same year at another level (F-105, gap 13): the return is never blocked and has no choice, so the
+     * later months already paid at another price wait here, like after a level change. Not those already decided
+     * "keep" for this level before the student left.
+     *
+     * @param paid what the return left alone because it is paid
+     */
+    void backAtAnotherLevel(Account account, List<Paid> paid, LocalDate from) {
+        List<Installment> months = paid.stream()
+                .filter(item -> laterMonthAtAnotherPrice(item, account.offeredLevelId(), from))
+                .map(Paid::row)
+                .toList();
+        if (months.isEmpty()) {
+            return;
+        }
+        Set<UUID> kept = undecided(account).stream()
+                .filter(review -> review.getStatus() == Status.KEPT
+                        && account.offeredLevelId().equals(review.getOfferedLevelId()))
+                .flatMap(review -> review.getInstallmentIds().stream())
                 .collect(Collectors.toSet());
-        engine.removeFromReviews(
-                List.of(studentId),
-                rows.stream()
-                        .filter(row -> !row.endDate().isBefore(from) && !services.contains(row.feeId()))
-                        .map(Installment::id)
-                        .collect(Collectors.toSet()));
+        paid(
+                Type.PAID_AFTER_LEVEL_CHANGE,
+                account.file(),
+                months.stream().filter(row -> !kept.contains(row.id())).toList(),
+                account.offeredLevelId(),
+                from,
+                PaidInstallments.LATER);
+    }
+
+    private static boolean laterMonthAtAnotherPrice(Paid item, UUID offeredLevelId, LocalDate from) {
+        Installment row = item.row();
+        return !row.offeredLevelId().equals(offeredLevelId)
+                && !row.periodKey().equals(FeePeriods.ONCE)
+                && !row.startDate().isBefore(from)
+                // without a price at the new level, nothing would be owed
+                && (!item.after().active()
+                        || row.amount().compareTo(item.after().amount()) != 0);
+    }
+
+    /** These installments follow a newer level change: the older ones have no say on them any more. */
+    void levelReplaced(Account account, Set<UUID> installmentIds) {
+        undecided(account).stream()
+                .filter(review -> review.getType().newLevel())
+                .forEach(review -> withdraw(review, installmentIds));
+        repository.flush();
+    }
+
+    /** Open or kept, about amounts. */
+    private List<FeeReview> undecided(Account account) {
+        return repository
+                .findByStudentIdAndAcademicYearIdAndStatusNot(
+                        account.file().getStudentId(), account.file().getAcademicYearId(), Status.ENDED)
+                .stream()
+                .filter(review -> review.getType().amounts())
+                .toList();
+    }
+
+    private void withdraw(FeeReview review, Set<UUID> installmentIds) {
+        List<UUID> left = review.getInstallmentIds().stream()
+                .filter(id -> !installmentIds.contains(id))
+                .toList();
+        if (left.size() == review.getInstallmentIds().size()) {
+            return;
+        }
+        if (left.isEmpty() && review.getStatus() == Status.OPEN) {
+            repository.delete(review);
+        } else {
+            review.setInstallmentIds(left);
+        }
     }
 
     // ------------------------------------------------------------------------------------- discounts

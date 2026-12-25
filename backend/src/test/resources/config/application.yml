@@ -25,6 +25,11 @@ spring:
 
 myschool:
   app-url: http://localhost:3000
+  pdf:
+    # a missing glyph or font fails the test
+    strict: true
+    # the start of a test context does not wait for the engine
+    warm-up: false
   mail:
     provider: smtp
 

@@ -81,10 +81,13 @@ class ReferenceProbeIT {
                         org.assertj.core.groups.Tuple.tuple("student_fee_file", "student_id"),
                         org.assertj.core.groups.Tuple.tuple("subscription", "student_id"),
                         org.assertj.core.groups.Tuple.tuple("test_enrollment", "student_id"));
-        assertThat(toFamily).isEmpty();
+        // F-105 AC-36: a family with a payment cannot be deleted
+        assertThat(toFamily)
+                .extracting(ReferenceProbe.Reference::table)
+                .containsExactlyInAnyOrder("credit_use", "payment", "refund");
         assertThat(fixture.asTenant(ORG_A, OWNER_A, () -> probe.references("family", Set.of())))
                 .extracting(ReferenceProbe.Reference::table)
-                .containsExactlyInAnyOrder("guardian", "staff_family", "student");
+                .containsExactlyInAnyOrder("credit_use", "guardian", "payment", "refund", "staff_family", "student");
     }
 
     // AC-23: a referenced student is in use, an unreferenced one is not; another tenant never sees A's rows
@@ -97,6 +100,11 @@ class ReferenceProbeIT {
 
         assertThat(inA(() -> probe.isReferenced("student", enrolled, Set.of()))).isTrue();
         assertThat(inA(() -> probe.isReferenced("student", free, Set.of()))).isFalse();
+        // the same answer for several at once
+        assertThat(inA(() -> probe.referenced("student", List.of(enrolled, free), Set.of())))
+                .containsExactly(enrolled);
+        assertThat(fixture.asTenant(ORG_B, OWNER_B, () -> probe.referenced("student", List.of(enrolled), Set.of())))
+                .isEmpty();
         assertThat(inA(() -> probe.isReferenced("student", enrolled, Set.of("test_enrollment"))))
                 .isFalse();
         assertThat(fixture.asTenant(ORG_B, OWNER_B, () -> probe.isReferenced("student", enrolled, Set.of())))

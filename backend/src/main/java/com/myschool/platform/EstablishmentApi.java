@@ -13,6 +13,9 @@ public interface EstablishmentApi {
 
     Optional<EstablishmentSummary> findSummary(UUID establishmentId);
 
+    /** Header of the documents of this establishment (F-105). Read at each call, not cached. */
+    Optional<DocumentHeader> documentHeader(UUID establishmentId);
+
     /** Every establishment of the tenant, oldest first. */
     List<EstablishmentSummary> findAll();
 

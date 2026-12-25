@@ -97,6 +97,9 @@ management:
 # Structured (ECS JSON) console logs outside local development; `platform_access` events carry
 # key-value fields (event, userId, reason, outcome). The local profile and tests use plain text.
 logging:
+  level:
+    # its messages can quote a document; PdfRenderer reports the problems, without their content (ADR-0018)
+    org.apache.fop: "OFF"
   structured:
     format:
       console: ecs

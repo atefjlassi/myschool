@@ -8,8 +8,12 @@ import com.myschool.api.model.EstablishmentRef;
 import com.myschool.api.model.FeeKind;
 import com.myschool.api.model.FeeStudentRef;
 import com.myschool.api.model.InstallmentAction;
+import com.myschool.api.model.InstallmentLabel;
+import com.myschool.api.model.PaymentMethod;
 import com.myschool.api.model.StudentFees;
 import com.myschool.api.model.StudentFeesState;
+import com.myschool.finance.internal.domain.AllocationStore;
+import com.myschool.finance.internal.domain.AllocationStore.Received;
 import com.myschool.finance.internal.domain.DiscountRule;
 import com.myschool.finance.internal.domain.Fee;
 import com.myschool.finance.internal.domain.Installment;
@@ -38,10 +42,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -61,6 +65,7 @@ class StudentFeeViews {
     private final SchoolServiceRepository serviceRepository;
     private final InstallmentCorrectionRepository correctionRepository;
     private final StudentFeeEngine engine;
+    private final AllocationStore allocations;
     private final StaffDirectory staffDirectory;
     private final EstablishmentAccess access;
     private final FeePlanViews planViews;
@@ -121,6 +126,7 @@ class StudentFeeViews {
             List<StudentDiscount> discounts,
             List<Subscription> subscriptions) {
         List<Installment> active = rows.stream().filter(Installment::active).toList();
+        Received sum = received(active);
         FeeStudentRef ref = refs(List.of(student), year).get(student.studentId());
         return new StudentFees()
                 .version(file == null ? null : file.getVersion())
@@ -131,6 +137,13 @@ class StudentFeeViews {
                 .state(state(prices, file, student.offeredLevelId()))
                 .firstMonth(file == null ? null : FeePlanViews.month(file.getChargedFrom()))
                 .total(FeePlanViews.money(InstallmentPlanner.total(active)))
+                .paid(FeePlanViews.money(sum.paid()))
+                .covered(FeePlanViews.money(sum.covered()))
+                .left(FeePlanViews.money(InstallmentPlanner.total(active).subtract(sum.total())))
+                .familyId(student.familyId())
+                .familyCredit(FeePlanViews.money(FamilyMoney.sum(
+                        allocations.sources(year.establishmentId(), List.of(student.familyId())).stream(),
+                        AllocationStore.Source::free)))
                 .installments(prices == null ? List.of() : installments(prices, active))
                 .subscriptions(subscriptions.stream()
                         .sorted(Comparator.comparing(Subscription::getFromMonth))
@@ -144,6 +157,25 @@ class StudentFeeViews {
                                         .map(item -> discount(item, file, prices))
                                         .toList())
                 .canManage(access.can(year.establishmentId(), "OWNER", "DIRECTOR"));
+    }
+
+    /** What these installments received, together (F-105 AC-17). */
+    Received received(List<Installment> rows) {
+        return allocations.received(rows.stream().map(Installment::id).toList()).values().stream()
+                .reduce(
+                        Received.NOTHING,
+                        (a, b) -> new Received(
+                                a.paid().add(b.paid()),
+                                a.byCheque().add(b.byCheque()),
+                                a.byBill().add(b.byBill())));
+    }
+
+    private static List<PaymentMethod> coveredBy(Received received) {
+        return Stream.of(
+                        received.byCheque().signum() > 0 ? PaymentMethod.CHEQUE : null,
+                        received.byBill().signum() > 0 ? PaymentMethod.BILL_OF_EXCHANGE : null)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     // ------------------------------------------------------------------------------------- subscriptions
@@ -224,7 +256,8 @@ class StudentFeeViews {
                         rows);
     }
 
-    private List<com.myschool.api.model.Installment> installments(PlanPrices prices, List<Installment> rows) {
+    /** All of the plan of {@code prices}, in the order given. */
+    List<com.myschool.api.model.Installment> installments(PlanPrices prices, List<Installment> rows) {
         UUID establishmentId = prices.plan().getEstablishmentId();
         Map<UUID, Fee> fees = prices.fees().stream().collect(Collectors.toMap(Fee::getId, Function.identity()));
         Map<UUID, SchoolService> services =
@@ -244,12 +277,15 @@ class StudentFeeViews {
                         .filter(Objects::nonNull)
                         .distinct()
                         .toList());
-        Set<UUID> paid = engine.paid(rows);
+        Map<UUID, Received> amounts =
+                allocations.received(rows.stream().map(Installment::id).toList());
         boolean canManage = access.can(establishmentId, "OWNER", "DIRECTOR");
         return rows.stream()
                 .map(row -> {
                     Fee fee = fees.get(row.feeId());
                     SchoolService service = services.get(fee.getSchoolServiceId());
+                    Received received = amounts.getOrDefault(row.id(), Received.NOTHING);
+                    AccountRow.Label label = AccountRow.label(row.amount(), received, row.dueDate(), planViews.today());
                     return new com.myschool.api.model.Installment()
                             .id(row.id())
                             .version(row.version())
@@ -261,16 +297,18 @@ class StudentFeeViews {
                             .startDate(row.startDate())
                             .dueDate(row.dueDate())
                             .alreadyDue(!row.dueDate().isAfter(planViews.today()))
+                            .paid(FeePlanViews.money(received.paid()))
+                            .covered(FeePlanViews.money(received.covered()))
+                            .left(FeePlanViews.money(row.amount().subtract(received.total())))
+                            .coveredBy(coveredBy(received))
+                            .label(label == null ? null : InstallmentLabel.fromValue(label.name()))
                             .listAmount(FeePlanViews.money(row.listAmount()))
                             .discount(discount(row))
                             .amount(FeePlanViews.money(row.amount()))
                             .corrections(corrections.getOrDefault(row.id(), List.of()).stream()
                                     .map(item -> correction(item, staff))
                                     .toList())
-                            .allowedActions(
-                                    canManage && row.active() && !paid.contains(row.id())
-                                            ? List.of(InstallmentAction.CORRECT)
-                                            : List.of());
+                            .allowedActions(canManage && row.active() ? List.of(InstallmentAction.CORRECT) : List.of());
                 })
                 .toList();
     }

@@ -7,6 +7,7 @@ import static com.myschool.student.StudentAuditActions.TARGET_STUDENT;
 
 import com.myschool.academic.AcademicYearRef;
 import com.myschool.api.model.FeeStudentRef;
+import com.myschool.api.model.PaidInstallmentsChoice;
 import com.myschool.api.model.SubscriptionCreateRequest;
 import com.myschool.api.model.SubscriptionEndRequest;
 import com.myschool.api.model.SubscriptionList;
@@ -16,6 +17,7 @@ import com.myschool.finance.internal.domain.SchoolServiceRepository;
 import com.myschool.finance.internal.domain.Subscription;
 import com.myschool.finance.internal.domain.SubscriptionRepository;
 import com.myschool.finance.internal.service.InstallmentPlanner.Change;
+import com.myschool.finance.internal.service.InstallmentPlanner.Paid;
 import com.myschool.finance.internal.service.InstallmentPlanner.Result;
 import com.myschool.finance.internal.service.StudentFeeEngine.Account;
 import com.myschool.shared.audit.AuditEntry;
@@ -28,6 +30,7 @@ import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
 import com.myschool.student.EnrolledStudent;
+import com.myschool.student.PaidInstallments;
 import com.myschool.student.StudentApi;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
@@ -128,6 +131,13 @@ public class SubscriptionService {
                             .filter(item -> accounts.containsKey(item.getStudentId()))
                             .map(item -> planAdd(accounts.get(item.getStudentId()), item))
                             .toList());
+                    // months of a subscription ended before that are owed again have nothing left to decide
+                    added.stream()
+                            .filter(item -> accounts.containsKey(item.getStudentId()))
+                            .forEach(item -> {
+                                Account account = accounts.get(item.getStudentId());
+                                reviews.recheck(account.with(account.rights().with(item)));
+                            });
                     ids.forEach(id -> auditLog.record(entry(SUBSCRIPTION_CREATED, id)));
                     return view(year, added);
                 }));
@@ -136,6 +146,7 @@ public class SubscriptionService {
     /** AC-21, rule 4: later periods are cancelled; what a SECRETARY may not lower is to be decided. */
     public com.myschool.api.model.Subscription end(
             UUID establishmentId, UUID subscriptionId, SubscriptionEndRequest request) {
+        PaidInstallments paid = paidChoice(request.getPaidInstallmentsChoice(), establishmentId);
         return change(establishmentId, subscriptionId, request.getVersion(), SUBSCRIPTION_ENDED, (year, item) -> {
             LocalDate last =
                     lastMonth(year, request.getLastMonth(), item.getFromMonth(), item.getToMonth(), "lastMonth");
@@ -144,7 +155,14 @@ public class SubscriptionService {
             item.setToMonth(last);
             repository.saveAndFlush(item);
             account.ifPresent(known -> {
-                engine.write(List.of(result.orElseThrow()));
+                engine.write(List.of(EnrollmentFees.chosen(result.orElseThrow(), paid)));
+                reviews.paid(
+                        Type.PAID_AFTER_SUBSCRIPTION_END,
+                        known.file(),
+                        result.get().paid().stream().map(Paid::row).toList(),
+                        null,
+                        Subscription.lastDay(last),
+                        paid);
                 reviews.stillDue(
                         Type.DUE_AFTER_SUBSCRIPTION_END,
                         known.file(),
@@ -154,6 +172,15 @@ public class SubscriptionService {
             });
             return view(year, List.of(item)).getContent().getFirst();
         });
+    }
+
+    /** F-105 AC-30: LATER by default; the two others are for OWNER and DIRECTOR. */
+    PaidInstallments paidChoice(@Nullable PaidInstallmentsChoice choice, UUID establishmentId) {
+        PaidInstallments paid = choice == null ? PaidInstallments.LATER : PaidInstallments.valueOf(choice.name());
+        if (paid != PaidInstallments.LATER && !access.can(establishmentId, "OWNER", "DIRECTOR")) {
+            throw new AccessDeniedException("Paid installments are for OWNER and DIRECTOR");
+        }
+        return paid;
     }
 
     /** AC-21: made by mistake; its installments are cancelled with it. */

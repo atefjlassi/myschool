@@ -63,7 +63,17 @@ class RlsCoverageIT {
                         "guardian",
                         "student",
                         "student_numbering",
-                        USED_MATRICULE);
+                        USED_MATRICULE,
+                        // F-105
+                        "payment",
+                        "payment_means",
+                        "payment_means_status",
+                        "payment_allocation",
+                        "credit_use",
+                        "refund",
+                        "refund_line",
+                        "receipt_counter",
+                        "receipt");
 
         for (String table : tenantTables) {
             if (table.equals(ACCOUNT_BINDING_TENANT)) {
@@ -196,6 +206,9 @@ class RlsCoverageIT {
             }
             if (table.equals("installment")) {
                 continue; // written in batches by InstallmentStore, which filters tenant_id itself (ADR-0017)
+            }
+            if (table.equals("payment_allocation")) {
+                continue; // written in batches by AllocationStore, which filters tenant_id itself (ADR-0019)
             }
             assertThat(entitiesByTable).as("entity for " + table).containsKey(table);
             assertThat(TenantAwareEntity.class).as(table).isAssignableFrom(entitiesByTable.get(table));

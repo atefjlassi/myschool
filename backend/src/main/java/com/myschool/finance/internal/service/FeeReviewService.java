@@ -8,15 +8,11 @@ import com.myschool.academic.AcademicYearRef;
 import com.myschool.api.model.FeeReviewDecision;
 import com.myschool.api.model.FeeReviewDecisionRequest;
 import com.myschool.api.model.FeeReviewPage;
-import com.myschool.api.model.FeeReviewStatus;
-import com.myschool.api.model.FeeReviewType;
 import com.myschool.api.model.PageMetadata;
 import com.myschool.finance.internal.domain.FeeReview;
 import com.myschool.finance.internal.domain.FeeReview.Status;
 import com.myschool.finance.internal.domain.FeeReview.Type;
 import com.myschool.finance.internal.domain.FeeReviewRepository;
-import com.myschool.finance.internal.domain.Installment;
-import com.myschool.finance.internal.domain.InstallmentStore;
 import com.myschool.finance.internal.domain.StudentDiscount;
 import com.myschool.finance.internal.domain.StudentDiscountRepository;
 import com.myschool.finance.internal.domain.StudentFeeFile;
@@ -33,16 +29,16 @@ import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
-import com.myschool.student.EnrolledStudent;
 import com.myschool.student.StudentApi;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -56,17 +52,18 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class FeeReviewService {
 
-    private static final List<Type> DUE_TYPES =
-            Arrays.stream(Type.values()).filter(Type::due).toList();
+    private static final List<Type> AMOUNTS =
+            Arrays.stream(Type.values()).filter(Type::amounts).toList();
 
     private final FeeReviewRepository repository;
     private final StudentDiscountRepository discountRepository;
     private final StudentFeeFileRepository fileRepository;
-    private final InstallmentStore store;
     private final FeeAdjustmentService adjustments;
     private final FeePlanService plans;
     private final StudentFeeEngine engine;
-    private final StudentFeeViews views;
+    private final FeeReviewViews views;
+    private final ReviewReasons reasons;
+    private final InstallmentMoney money;
     private final AcademicStructureApi academic;
     private final StudentApi studentApi;
     private final EstablishmentAccess access;
@@ -84,9 +81,9 @@ public class FeeReviewService {
                 ? scope.includes(establishmentId) ? Set.of(establishmentId) : Set.of()
                 : scope instanceof EstablishmentScope.Only(Set<UUID> ids) ? ids : Set.of();
         return transactions.readOnly(() -> {
-            Page<FeeReview> found = repository.findOpen(everywhere, only, DUE_TYPES, PageRequest.of(page, size));
+            Page<FeeReview> found = repository.findOpen(everywhere, only, AMOUNTS, PageRequest.of(page, size));
             return new FeeReviewPage()
-                    .content(found.getContent().stream().map(this::view).toList())
+                    .content(views.views(found.getContent()))
                     .page(new PageMetadata()
                             .number(page)
                             .size(size)
@@ -124,7 +121,7 @@ public class FeeReviewService {
                         case END -> end(review, request.getFromMonth());
                     }
                     auditLog.record(entry(review.getStudentId(), decision));
-                    return view(review);
+                    return views.view(review);
                 }));
     }
 
@@ -146,7 +143,7 @@ public class FeeReviewService {
         if (review.getType() == Type.STAFF_MARK_ADDED) {
             throw new FieldValidationException("decision", ProblemCodes.VALIDATION_INVALID); // nothing to end
         }
-        if (!review.getType().due()) {
+        if (!review.getType().amounts()) {
             AcademicYearRef year = plans.requireOpenYear(review.getEstablishmentId(), review.getAcademicYearId());
             LocalDate first = FeePeriods.monthOf(year, fromMonth, "fromMonth");
             StudentDiscount discount =
@@ -156,16 +153,61 @@ public class FeeReviewService {
             adjustments.end(discount, file(review), year, first.minusMonths(1), "fromMonth");
             return;
         }
-        Account account = adjustments.account(file(review));
-        boolean newLevel = review.getType() == Type.DUE_AFTER_LEVEL_CHANGE;
-        Result result = engine.plan(
-                newLevel ? account.at(review.getOfferedLevelId()) : account,
-                new Change.Decision(Set.copyOf(review.getInstallmentIds()), !newLevel));
-        if (result.paidKept() > 0) {
-            throw ApiProblemException.conflict(ProblemCodes.INSTALLMENT_PAID);
-        }
+        Release release =
+                release(review, true).orElseThrow(() -> ApiProblemException.conflict(ProblemCodes.FEE_REVIEW_DECIDED));
+        // the others are owed again: this decision was not about them
+        review.setInstallmentIds(review.getInstallmentIds().stream()
+                .filter(release.installmentIds()::contains)
+                .toList());
         close(review, Status.ENDED);
-        engine.write(List.of(result));
+        engine.write(List.of(release.result()));
+    }
+
+    /** @param installmentIds those of the item whose reason still holds */
+    private record Release(Set<UUID> installmentIds, Result result) {}
+
+    /**
+     * {@code END} of an item about amounts (F-105 AC-31): cancelled, or at the price of the new level. The money beyond
+     * becomes credit, for paid installments and for those paid since. Empty when every installment is owed again: the
+     * change was reversed, so nothing is left to decide.
+     */
+    private Optional<Release> release(FeeReview review, boolean lock) {
+        Account account = adjustments.account(file(review), lock);
+        Set<UUID> holding = reasons.holding(review, account);
+        if (holding.isEmpty()) {
+            return Optional.empty();
+        }
+        boolean newLevel = review.getType().newLevel();
+        return Optional.of(new Release(
+                holding,
+                engine.plan(
+                                newLevel ? account.at(review.getOfferedLevelId()) : account,
+                                new Change.Decision(holding, !newLevel))
+                        .releasing()));
+    }
+
+    /** The effect of {@code END} before confirming ({@code RELEASE_REVIEW} of {@code previewPaymentEffect}). */
+    InstallmentMoney.Change releaseEffect(UUID establishmentId, UUID feeReviewId) {
+        FeeReview review = repository
+                .findByIdAndEstablishmentId(feeReviewId, establishmentId)
+                .orElseThrow(FeeReviewService::notFound);
+        if (!review.getType().amounts()) {
+            throw new FieldValidationException("feeReviewId", ProblemCodes.VALIDATION_INVALID); // a discount
+        }
+        AcademicYearRef year = academic.findYear(review.getAcademicYearId()).orElseThrow();
+        UUID familyId =
+                studentApi.findStudent(review.getStudentId()).orElseThrow().familyId();
+        Release release = review.getStatus() == Status.ENDED
+                ? null
+                : release(review, false).orElse(null);
+        if (release == null) {
+            InstallmentMoney.Change nothing =
+                    money.preview(establishmentId, familyId, new HashMap<>(), List.of(), year);
+            return new InstallmentMoney.Change(
+                    nothing.before(), MoneyPlanner.refused(nothing.before(), ProblemCodes.FEE_REVIEW_DECIDED));
+        }
+        Result result = release.result();
+        return money.preview(establishmentId, familyId, InstallmentMoney.amounts(result), result.created(), year);
     }
 
     private void close(FeeReview review, Status status) {
@@ -186,40 +228,6 @@ public class FeeReviewService {
         return fileRepository
                 .findByStudentIdAndAcademicYearId(review.getStudentId(), review.getAcademicYearId())
                 .orElseThrow();
-    }
-
-    private com.myschool.api.model.FeeReview view(FeeReview review) {
-        AcademicYearRef year = academic.findYear(review.getAcademicYearId()).orElseThrow();
-        EnrolledStudent student =
-                studentApi.findEnrolled(review.getStudentId(), year.id()).orElseThrow();
-        StudentDiscount discount = review.getStudentDiscountId() == null
-                ? null
-                : discountRepository.findById(review.getStudentDiscountId()).orElseThrow();
-        List<Installment> rows = review.getInstallmentIds().isEmpty()
-                ? List.of()
-                : store.ofStudents(List.of(review.getStudentId()), year.id()).stream()
-                        .filter(row -> review.getInstallmentIds().contains(row.id()) && row.active())
-                        .toList();
-        return new com.myschool.api.model.FeeReview()
-                .id(review.getId())
-                .version(review.getVersion())
-                .type(FeeReviewType.fromValue(review.getType().name()))
-                .status(FeeReviewStatus.fromValue(review.getStatus().name()))
-                .student(views.refs(List.of(student), year).get(student.studentId()))
-                .establishment(views.establishment(review.getEstablishmentId()))
-                .academicYearId(year.id())
-                .createdAt(review.getCreatedAt().atOffset(ZoneOffset.UTC))
-                .discount(
-                        discount == null
-                                ? null
-                                : views.discount(
-                                        discount,
-                                        file(review),
-                                        engine.activePlan(review.getEstablishmentId(), year.id(), false)
-                                                .map(engine::prices)
-                                                .orElseThrow()))
-                .installments(views.installments(review.getEstablishmentId(), year.id(), rows))
-                .eventDate(review.getEventDate());
     }
 
     private static ApiProblemException notFound() {

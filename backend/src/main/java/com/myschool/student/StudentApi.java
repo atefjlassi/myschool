@@ -3,6 +3,7 @@ package com.myschool.student;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -28,6 +29,12 @@ public interface StudentApi {
 
     Optional<EnrolledStudent> findEnrolled(UUID studentId, UUID academicYearId);
 
+    /** Those of these students with an enrollment in the year, ended ones included (F-105). */
+    List<EnrolledStudent> findEnrolled(Collection<UUID> studentIds, UUID academicYearId);
+
+    /** The placements of a student in a school year, oldest first; none when not enrolled (F-105). */
+    List<LevelPeriod> levelsOf(UUID studentId, UUID academicYearId);
+
     /** Every child of the families of these students, archived ones included (F-104). */
     List<FamilyMember> familyMembersOf(Collection<UUID> studentIds);
 
@@ -36,6 +43,43 @@ public interface StudentApi {
      * not visible (F-102 rule, ADR-0014 1b).
      */
     Optional<List<VisibleStudent>> visibleFamily(UUID familyId);
+
+    // F-105: names only, never a phone. Read from the database at each call, never from the persistence context: call
+    // them again after a lock.
+
+    /** Every child of these families, archived ones included, by matricule. */
+    List<FamilyChild> childrenOf(Collection<UUID> familyIds);
+
+    /** These students; one that was deleted is missing. */
+    List<FamilyChild> children(Collection<UUID> studentIds);
+
+    /** Guardians of these families, the primary one first. */
+    List<FamilyGuardian> guardiansOf(Collection<UUID> familyIds);
+
+    /** Enrollments of these students that have not ended, in every school year and establishment. */
+    List<RunningEnrollment> runningEnrollments(Collection<UUID> studentIds);
+
+    /** Those of these families that the current caller may open (F-102 rule, ADR-0014 1b (c)). */
+    Set<UUID> visibleFamilies(Collection<UUID> familyIds);
+
+    /**
+     * Families by the name of a guardian, or the name or matricule of a student (ADR-0014 1b (h)). Only families with
+     * a student in the establishment, plus those given. A student outside both is never compared, so that a search
+     * cannot tell that another child exists.
+     *
+     * @param studentIds students who left the establishment and still have something there
+     * @param familyIds families with something there, whatever their students
+     */
+    FamilySearchPage searchFamilies(
+            String q,
+            UUID establishmentId,
+            Collection<UUID> studentIds,
+            Collection<UUID> familyIds,
+            int page,
+            int size);
+
+    /** Guardians and students by name, students by matricule too, in the whole organization. */
+    PeopleSearchResult searchPeople(String q);
 
     /** E.164 form of a raw phone (same rules as the API, design 4.1), empty when invalid. */
     Optional<String> normalizePhone(String raw);
