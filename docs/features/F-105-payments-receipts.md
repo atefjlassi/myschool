@@ -1,7 +1,7 @@
 # F-105 — Payments and family receipts
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-23), with every recommendation · screens approved (Gate 1b, 2026-12-23) in [`docs/design/F-105-payments-receipts/`](../design/F-105-payments-receipts/README.md) · design approved (Gate 2, 2026-12-23) · in progress on `feature/f-105-payments-receipts`
+- **Status:** done, merged 2026-12-25 ([#31](https://github.com/atefjlassi/myschool/pull/31)) · approved (Gate 1, 2026-12-23), with every recommendation · screens approved (Gate 1b, 2026-12-23) in [`docs/design/F-105-payments-receipts/`](../design/F-105-payments-receipts/README.md) · design approved (Gate 2, 2026-12-23)
 - **Modules:** `finance` (payments, cheques, credit, receipts, cash desk); `student` (names of the payer and the children)
 - **Roles:** OWNER, DIRECTOR, ACCOUNTANT, SECRETARY (record a payment); OWNER, DIRECTOR (cancel, refund); TEACHER, PARENT, STUDENT none in R1
 - **Depends on:** F-101 (establishment, school year), F-102 (families, guardians), F-104 (installments)
