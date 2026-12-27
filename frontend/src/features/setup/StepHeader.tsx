@@ -19,7 +19,7 @@ export function StepHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
+    <header className="flex flex-wrap items-center justify-between gap-3 page-banner">
       <div className="flex min-w-0 flex-col gap-1">
         {context && (
           <p

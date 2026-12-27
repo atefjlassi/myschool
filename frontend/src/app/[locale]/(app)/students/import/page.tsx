@@ -72,7 +72,7 @@ export default async function StudentImportPage({
       </Link>
       {report && asked ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
             <PageTitle focusKey={report.id} testId="import-title">
               {report.undoneAt ? t('report.undone') : t('report.title', { n: report.studentCount })}
             </PageTitle>

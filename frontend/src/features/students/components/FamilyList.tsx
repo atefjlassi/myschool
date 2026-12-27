@@ -59,7 +59,7 @@ export function FamilyList({
     !!counts && !filtered && counts.withActiveStudents + counts.withoutActiveStudent === 0;
   return (
     <div className="flex flex-col gap-5" data-testid="families-page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
             <PageTitle focusKey={focusKey} testId="families-title">
@@ -162,7 +162,7 @@ export function FamilyList({
               ) : (
                 <>
                   <Table data-testid="families-table">
-                    <TableHeader className="bg-gray-50 dark:bg-white/3">
+                    <TableHeader>
                       <TableRow>
                         <TableHead>{t('families.colFamily')}</TableHead>
                         <TableHead className="hidden lg:table-cell">

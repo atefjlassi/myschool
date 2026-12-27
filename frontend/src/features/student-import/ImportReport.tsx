@@ -137,7 +137,7 @@ export function ImportHistory({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-red-600 hover:text-red-700 dark:text-red-400"
+                      className="text-red-700 hover:text-red-800 dark:text-red-400"
                       onClick={() => {
                         action.setFailure(null);
                         setTarget(item);

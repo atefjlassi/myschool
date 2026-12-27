@@ -68,12 +68,12 @@ export function ListTabs({
   );
 }
 
-/** One card holding a list's tabs, filters and rows; the table inside loses its own frame. */
+/** One card holding a list's tabs, filters and rows; the table keeps its frame, set in from the edge. */
 export function ListCard({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
     <section
       data-testid={testId}
-      className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0 [&_[data-slot=table-container]]:bg-transparent"
+      className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 [&_[data-slot=table-container]]:mx-3 [&_[data-slot=table-container]]:my-3 [&_[data-slot=table-container]]:w-auto sm:[&_[data-slot=table-container]]:mx-5 sm:[&_[data-slot=table-container]]:my-4"
     >
       {children}
     </section>

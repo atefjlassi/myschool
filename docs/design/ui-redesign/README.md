@@ -1,5 +1,7 @@
 # UI redesign of the existing screens
 
+> **2026-12-27:** newer designs were approved on a [Claude Design canvas](https://claude.ai/artifact/LQf3e6TLTYS9QQRk83uCyW) (private to the owner): home page with charts and 12 other screens. Where they differ from this page, the canvas wins. Built so far: colours, title banner, table style and yellow payment buttons (ADR-0020).
+
 - **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell), step 2 (student page, family page, registration form) step 3 (student list, family list, home) step 4 (settings, setup wizard) and step 5 (classes, F-103; branch `feature/f-103-enrollment`). The rest is not built.
 - **Screens:** open [`index.html`](index.html) in a browser (62 screens: desktop, Arabic, phone, other states). They load Outfit and Noto Sans Arabic from Google Fonts; everything else is self-contained.
 - **Editable canvas (private to the owner):** https://claude.ai/artifact/GesGowdW8BeZ5rQ4XRo8Nw. If the two differ, export again; the canvas also holds "today" versions and the rejected sidebars A and B.

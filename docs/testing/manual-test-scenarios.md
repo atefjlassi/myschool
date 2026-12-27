@@ -413,6 +413,20 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 **Result:** ☐ pass ☐ fail —
 
+### MT-F102-01d — Look of the app (ADR-0020)
+Any staff account, on a computer, on a phone and in Arabic.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Open the home page | Violet menu, current item white; the title is on a blue banner |
+| 2 | Open Élèves, Familles, Paiements, Services, Tarifs, Classes | Same blue banner on each; every table has a line around each row and column, a violet header and a light tint on every second row |
+| 3 | On a phone, open Élèves | Columns are hidden as before; no double line on the edges, nothing cut off |
+| 4 | Open a family, then Paiements | "Nouveau paiement" is yellow; no other button is |
+| 5 | Record a payment | The save button is yellow |
+| 6 | Tarifs, scroll the prices sideways | The first column stays and hides what passes under it |
+| 7 | Switch to العربية | Menu on the right, column lines in place |
+| 8 | Sign out | The login page uses the same violet |
+
 ### MT-F102-02 — New registration with two guardians
 **Covers:** AC-1…AC-7, AC-25, design §3.3 · **As:** `owner.a@`
 

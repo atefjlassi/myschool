@@ -351,7 +351,7 @@ export function RegistrationForm({
           <ArrowLeftIcon className="size-4 rtl:rotate-180" />
           {t('detail.back')}
         </Link>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 page-banner">
           <PageTitle testId="registration-title">
             {sibling ? t('reg.titleSibling', { family: siblingName }) : t('reg.title')}
           </PageTitle>
@@ -386,9 +386,9 @@ export function RegistrationForm({
                   {sibling.guardians.map((g, i) => (
                     <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
                       <PersonName names={g} withOther className="font-medium" />
-                      <span className="text-gray-500">· {t(`rel.${g.relationship}`)}</span>
+                      <span className="text-gray-600">· {t(`rel.${g.relationship}`)}</span>
                       {g.phone && (
-                        <span className="text-gray-500">
+                        <span className="text-gray-600">
                           · <PhoneText phone={g.phone} />
                         </span>
                       )}
@@ -472,14 +472,14 @@ export function RegistrationForm({
                           />
                           <p
                             role="status"
-                            className="text-xs text-gray-500"
+                            className="text-xs text-gray-600"
                             data-testid={`g${i}-lookup-status`}
                           >
                             {l?.status === 'checking' ? t('f.phoneChecking') : ''}
                             {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
                             {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
                             {l?.status === 'none' && isPrimary && (
-                              <span className="flex items-center gap-1.5 text-sm text-green-700 dark:text-green-500">
+                              <span className="flex items-center gap-1.5 text-sm text-green-800 dark:text-green-500">
                                 <CircleCheckIcon aria-hidden className="size-4 shrink-0" />
                                 {t('reg.phoneFree')}
                               </span>

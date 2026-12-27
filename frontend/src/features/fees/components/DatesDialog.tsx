@@ -103,7 +103,7 @@ export function DatesDialog({
               data-testid="dates-day"
             />
             {wrong && (
-              <p id="dates-day-range" className="text-sm text-red-600 dark:text-red-400">
+              <p id="dates-day-range" className="text-sm text-red-700 dark:text-red-400">
                 {t('dates.dayError')}
               </p>
             )}

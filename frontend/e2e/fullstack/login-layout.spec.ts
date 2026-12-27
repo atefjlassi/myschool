@@ -102,7 +102,7 @@ test('AC-37: 2 px solid brand-500 focus outline on keyboard focus', async ({ pag
     id: 'username',
     width: '2px',
     style: 'solid',
-    color: 'rgb(70, 95, 255)',
+    color: 'rgb(91, 43, 224)',
     offset: '2px',
   });
 });

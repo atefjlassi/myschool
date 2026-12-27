@@ -438,7 +438,7 @@ export function FeeDialog({
                       </Button>
                     </div>
                     {sameWrong && (
-                      <p id="fee-same-error" className="text-sm text-red-600 dark:text-red-400">
+                      <p id="fee-same-error" className="text-sm text-red-700 dark:text-red-400">
                         {t('fee.amountError')}
                       </p>
                     )}
@@ -482,7 +482,7 @@ export function FeeDialog({
                           </p>
                         )}
                         {error && (
-                          <p id={`${id}-error`} className="text-sm text-red-600 dark:text-red-400">
+                          <p id={`${id}-error`} className="text-sm text-red-700 dark:text-red-400">
                             {error}
                           </p>
                         )}
@@ -510,7 +510,7 @@ export function FeeDialog({
               <Button
                 type="button"
                 variant="ghost"
-                className="text-red-600 hover:text-red-700 md:me-auto dark:text-red-400"
+                className="text-red-700 hover:text-red-800 md:me-auto dark:text-red-400"
                 onClick={() => setMode(fee.deletable ? 'delete' : 'stop')}
                 data-testid={fee.deletable ? 'fee-delete' : 'fee-stop'}
               >

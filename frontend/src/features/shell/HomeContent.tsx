@@ -43,9 +43,11 @@ export function HomeContent({
   return (
     <section className="flex max-w-2xl flex-col gap-6">
       {notice}
-      <h1 data-testid="home-welcome" className={pageTitleClass}>
-        {t('home.welcome', { name: me.user.displayName })}
-      </h1>
+      <div className="page-banner">
+        <h1 data-testid="home-welcome" className={pageTitleClass}>
+          {t('home.welcome', { name: me.user.displayName })}
+        </h1>
+      </div>
       {org ? (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border bg-card p-4 sm:grid-cols-[auto_1fr]">
           <dt className="font-medium text-muted-foreground">{t('home.organization')}</dt>

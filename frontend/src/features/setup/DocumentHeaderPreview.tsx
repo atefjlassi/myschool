@@ -30,7 +30,7 @@ export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
       data-testid="document-header-preview"
       className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3"
     >
-      <figcaption className="mb-3 text-xs font-medium text-gray-500 dark:text-gray-400">
+      <figcaption className="mb-3 text-xs font-medium text-gray-600 dark:text-gray-400">
         {t('preview.title')}
       </figcaption>
       <div dir="ltr" className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -42,12 +42,12 @@ export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
         >
           <strong className="text-gray-800 dark:text-white/90">{data.organizationNameFr}</strong>
           {data.nameFr !== undefined && <span>{data.nameFr || '—'}</span>}
-          {data.addressFr && <span className="text-gray-500">{data.addressFr}</span>}
-          {data.phone && <span className="text-gray-500 tabular-nums">{data.phone}</span>}
+          {data.addressFr && <span className="text-gray-600">{data.addressFr}</span>}
+          {data.phone && <span className="text-gray-600 tabular-nums">{data.phone}</span>}
           {data.authorizationNumber && (
-            <span className="text-xs text-gray-500">{data.authorizationNumber}</span>
+            <span className="text-xs text-gray-600">{data.authorizationNumber}</span>
           )}
-          {data.taxId && <span className="text-xs text-gray-500">MF {data.taxId}</span>}
+          {data.taxId && <span className="text-xs text-gray-600">MF {data.taxId}</span>}
         </div>
         <div
           aria-hidden
@@ -65,9 +65,9 @@ export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
             {data.organizationNameAr || missing}
           </strong>
           {data.nameFr !== undefined && <span>{data.nameAr || missing}</span>}
-          {data.addressAr && <span className="text-gray-500">{data.addressAr}</span>}
+          {data.addressAr && <span className="text-gray-600">{data.addressAr}</span>}
           {data.phone && (
-            <span dir="ltr" className="text-gray-500 tabular-nums">
+            <span dir="ltr" className="text-gray-600 tabular-nums">
               {data.phone}
             </span>
           )}

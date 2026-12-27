@@ -22,20 +22,20 @@ export function OrganizationTable({
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table data-testid="organization-table" className="w-full text-sm">
-        <thead className="bg-muted/50 text-start">
+    <div className="overflow-x-auto rounded-xl border border-table-line dark:border-gray-700">
+      <table data-testid="organization-table" className="data-table w-full text-sm">
+        <thead>
           <tr>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.name')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.status')}</th>
-            <th className="px-3 py-2 text-end font-medium">{t('columns.students')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.expiresOn')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.createdAt')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.name')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.status')}</th>
+            <th className="px-3 py-2 text-end">{t('columns.students')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.expiresOn')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.createdAt')}</th>
           </tr>
         </thead>
         <tbody>
           {organizations.map((org) => (
-            <tr key={org.id} data-testid={`organization-row-${org.slug}`} className="border-t">
+            <tr key={org.id} data-testid={`organization-row-${org.slug}`}>
               <td className="px-3 py-2">
                 <NextLink
                   href={`${basePath}/${org.id}`}

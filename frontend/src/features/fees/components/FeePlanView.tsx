@@ -113,7 +113,7 @@ export function FeePlanView({
 
   return (
     <div className="flex flex-col gap-5" data-testid="fee-plan-page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <div className="flex flex-wrap items-center gap-3">
           <PageTitle testId="fee-plan-title">{t('title')}</PageTitle>
           {status && (
@@ -150,7 +150,7 @@ export function FeePlanView({
         )}
       </div>
       {filters}
-      <p role="status" className="text-sm text-green-700 empty:hidden dark:text-green-500">
+      <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-500">
         {saved && t('saved')}
       </p>
       {notCopied.length > 0 && (
@@ -344,9 +344,9 @@ function PriceTable({
           className="border-t border-gray-200 outline-none focus-visible:ring-3 focus-visible:ring-brand-500/20 dark:border-gray-800"
         >
           <Table>
-            <TableHeader className="bg-gray-50 dark:bg-white/3">
+            <TableHeader>
               <TableRow>
-                <TableHead scope="col" className={cn0(STICKY, 'bg-gray-50 dark:bg-[#1b2231]')}>
+                <TableHead scope="col" className={STICKY}>
                   {t('table.fee')}
                 </TableHead>
                 {levels.map((l) => (
@@ -367,7 +367,7 @@ function PriceTable({
                     scope="row"
                     className={cn0(
                       STICKY,
-                      'bg-white px-4 py-3 text-start align-middle font-normal dark:bg-[#171f2f]',
+                      'bg-inherit px-4 py-3 text-start align-middle font-normal',
                     )}
                   >
                     <span className="block font-medium text-gray-800 dark:text-white/90">

@@ -100,7 +100,7 @@ export function StudentEffectBox({
       </h3>
       {state.status === 'loading' && <p>{t('effect.loading')}</p>}
       {state.status === 'expired' && (
-        <p role="alert" className="text-red-600 dark:text-red-400">
+        <p role="alert" className="text-red-700 dark:text-red-400">
           {t('service.expired')}
         </p>
       )}
@@ -109,7 +109,7 @@ export function StudentEffectBox({
       )}
       {state.status === 'failed' && (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-red-600 dark:text-red-400">
+          <p role="alert" className="text-red-700 dark:text-red-400">
             {t('effect.failed')}
           </p>
           <Button

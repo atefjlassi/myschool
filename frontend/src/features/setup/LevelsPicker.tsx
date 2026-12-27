@@ -255,7 +255,7 @@ export function LevelsPicker({
   function renderCycle(cycle: CatalogCycle) {
     return (
       <Table data-testid={`cycle-levels-${cycle.code}`}>
-        <TableHeader className="bg-gray-50 dark:bg-white/3">
+        <TableHeader>
           <TableRow>
             <TableHead>{t('levels.open')}</TableHead>
             <TableHead>{t('levels.level')}</TableHead>

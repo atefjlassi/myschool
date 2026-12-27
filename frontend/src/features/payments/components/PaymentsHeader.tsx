@@ -28,7 +28,7 @@ export function SchoolSelect({
   const router = useRouter();
   const hydrated = useHydrated();
   if (schools.length < 2) {
-    return <span className="text-gray-600 dark:text-gray-400">{schools[0]?.label}</span>;
+    return <span>{schools[0]?.label}</span>;
   }
   return (
     <NativeSelect
@@ -66,7 +66,7 @@ export function PaymentsHeader({
   const hrefOf = (id: string, to: PaymentsTab) => pageHref('/payments', paymentsParams(id, to), 0);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <PageTitle testId="payments-title">{t('title')}</PageTitle>
         <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
           <SchoolSelect schools={schools} schoolId={schoolId} hrefOf={(id) => hrefOf(id, tab)} />
@@ -74,7 +74,7 @@ export function PaymentsHeader({
             <Link
               href={newPaymentHref(schoolId)}
               prefetch={false}
-              className={buttonVariants({ className: 'h-11 max-sm:w-full' })}
+              className={buttonVariants({ variant: 'pay', className: 'h-11 max-sm:w-full' })}
               data-testid="payment-new"
             >
               <PlusIcon />

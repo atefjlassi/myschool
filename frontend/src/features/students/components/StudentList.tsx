@@ -79,7 +79,7 @@ export function StudentList({
 
   return (
     <div className="flex flex-col gap-5" data-testid="students-page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <div className="flex flex-wrap items-center gap-3">
           <PageTitle focusKey={focusKey} testId="students-title">
             {t('list.title')}
@@ -235,7 +235,7 @@ export function StudentList({
               ) : (
                 <>
                   <Table data-testid="students-table">
-                    <TableHeader className="bg-gray-50 dark:bg-white/3">
+                    <TableHeader>
                       <TableRow>
                         <TableHead>{t('list.colName')}</TableHead>
                         <TableHead className="hidden md:table-cell">{t('list.colClass')}</TableHead>

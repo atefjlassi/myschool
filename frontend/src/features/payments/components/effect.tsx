@@ -261,13 +261,13 @@ export function MoneyEffectBox({
       <Box title={t('effect.title')} testId="money-effect" status={state.status}>
         {state.status === 'loading' && <p className="py-2">{t('effect.loading')}</p>}
         {state.status === 'expired' && (
-          <p role="alert" className="py-2 text-red-600 dark:text-red-400">
+          <p role="alert" className="py-2 text-red-700 dark:text-red-400">
             {t('effect.expired')}
           </p>
         )}
         {state.status === 'failed' && (
           <div className="flex flex-wrap items-center gap-3 py-2">
-            <p role="alert" className="text-red-600 dark:text-red-400">
+            <p role="alert" className="text-red-700 dark:text-red-400">
               {t('effect.failed')}
             </p>
             <Button

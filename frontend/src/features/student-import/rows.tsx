@@ -177,7 +177,7 @@ export function CheckRow({
         </div>
       )}
       {!row.excluded && (problems.length > 0 || errors.length > 0) && (
-        <ul className="flex flex-col gap-0.5 text-sm text-red-600 dark:text-red-400" role="alert">
+        <ul className="flex flex-col gap-0.5 text-sm text-red-700 dark:text-red-400" role="alert">
           {problems.map((p) => (
             <li key={p} data-testid={`row-problem-${p}`}>
               {t(`problem.${p}`)}

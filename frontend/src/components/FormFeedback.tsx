@@ -38,7 +38,7 @@ export function FormFeedback({
         <p
           role="status"
           data-testid={`${testId}-saved`}
-          className="flex items-center gap-2 text-sm text-green-700 dark:text-green-500"
+          className="flex items-center gap-2 text-sm text-green-800 dark:text-green-500"
         >
           <CheckCircle2Icon className="size-4" />
           {t('common.saved')}

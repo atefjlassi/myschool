@@ -34,7 +34,7 @@ export function ImportWizard({
   const current = draft && place ? draft : null;
   return (
     <div className="flex flex-col gap-5" data-testid="import-wizard">
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-0.5 page-banner">
         <PageTitle testId="import-title">{current ? t('review.title') : t('file.title')}</PageTitle>
         {current && (
           <p className="text-sm text-gray-600 dark:text-gray-400">

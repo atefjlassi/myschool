@@ -100,7 +100,7 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
     amounts.find((a) => a.method === method)?.amount;
   const cell = 'px-3.5 py-2.5 text-end';
   const rowHead =
-    'sticky inset-s-0 bg-white px-3.5 py-2.5 text-start font-medium text-gray-800 dark:bg-gray-900 dark:text-white/90';
+    'sticky inset-s-0 bg-inherit px-3.5 py-2.5 text-start font-medium text-gray-800 dark:text-white/90';
   const linkOf = (paymentId: string) => paymentHref({ establishmentId, paymentId });
   const linkClass =
     'inline-flex items-center font-medium text-brand-600 hover:underline max-md:min-h-11 dark:text-brand-400';
@@ -147,31 +147,28 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
           <p className="px-5 pb-5 text-gray-600 dark:text-gray-400">{t('desk.none')}</p>
         ) : (
           <div
-            className="overflow-x-auto outline-none focus-visible:shadow-focus-ring"
+            className="mx-3 mb-3 overflow-x-auto rounded-xl border border-table-line outline-none focus-visible:shadow-focus-ring sm:mx-5 sm:mb-5 dark:border-gray-700"
             tabIndex={0}
             role="region"
             aria-labelledby="desk-by-person"
           >
-            <table className="w-full min-w-150 text-sm" data-testid="desk-people">
-              <thead className="border-y border-gray-200 bg-gray-50 text-xs text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+            <table className="data-table w-full min-w-150 text-sm" data-testid="desk-people">
+              <thead>
                 <tr>
-                  <th
-                    scope="col"
-                    className="sticky inset-s-0 bg-gray-50 px-3.5 py-2.5 text-start font-medium dark:bg-gray-900"
-                  >
+                  <th scope="col" className="sticky inset-s-0 px-3.5 py-2.5 text-start">
                     {t('desk.person')}
                   </th>
                   {METHODS.map((m) => (
-                    <th key={m} scope="col" className={cn(cell, 'font-medium')}>
+                    <th key={m} scope="col" className={cell}>
                       {t(`method.${m}`)}
                     </th>
                   ))}
-                  <th scope="col" className={cn(cell, 'font-medium')}>
+                  <th scope="col" className={cell}>
                     {t('desk.total')}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+              <tbody>
                 {desk.people.map((p) => (
                   <tr key={p.person.userId}>
                     <th scope="row" className={rowHead}>
@@ -191,7 +188,7 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="border-t border-gray-200 font-semibold dark:border-gray-800">
+              <tfoot>
                 <tr data-testid="desk-totals">
                   <th scope="row" className={cn(rowHead, 'font-semibold')}>
                     {t('desk.total')}

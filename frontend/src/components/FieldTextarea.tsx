@@ -49,7 +49,7 @@ export function FieldTextarea({
         {label}
         {required && <RequiredMark />}
         {optional && (
-          <span className="text-xs font-normal text-gray-500">({t('common.optional')})</span>
+          <span className="text-xs font-normal text-gray-600">({t('common.optional')})</span>
         )}
       </Label>
       <textarea
@@ -68,7 +68,7 @@ export function FieldTextarea({
       />
       <div className="flex items-start justify-between gap-3">
         {hint ? (
-          <p id={`${id}-hint`} className="text-xs text-gray-500 dark:text-gray-400">
+          <p id={`${id}-hint`} className="text-xs text-gray-600 dark:text-gray-400">
             {hint}
           </p>
         ) : (
@@ -79,7 +79,7 @@ export function FieldTextarea({
             data-testid={`${id}-counter`}
             className={cn(
               'shrink-0 text-xs tabular-nums',
-              value.length > maxLength ? 'text-red-600' : 'text-gray-500',
+              value.length > maxLength ? 'text-red-700' : 'text-gray-600',
             )}
           >
             <bdi dir="ltr">
@@ -89,7 +89,7 @@ export function FieldTextarea({
         )}
       </div>
       {errorMessage && error ? (
-        <p id={`${id}-error`} data-testid={`${id}-error`} className="text-sm text-red-600">
+        <p id={`${id}-error`} data-testid={`${id}-error`} className="text-sm text-red-700">
           {errorMessage}
         </p>
       ) : (

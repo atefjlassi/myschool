@@ -34,17 +34,28 @@
   --text-title-sm: 18px;
   --text-title-sm--line-height: 28px;
 
-  --color-brand-50: rgba(236, 243, 255, 1);
-  --color-brand-100: rgba(221, 233, 255, 1);
-  --color-brand-200: rgba(194, 214, 255, 1);
-  --color-brand-300: rgba(156, 185, 255, 1);
-  --color-brand-400: rgba(117, 146, 255, 1);
-  --color-brand-500: rgba(70, 95, 255, 1);
-  --color-brand-600: rgba(54, 65, 245, 1);
-  --color-brand-700: rgba(42, 49, 216, 1);
-  --color-brand-800: rgba(37, 45, 174, 1);
-  --color-brand-900: rgba(38, 46, 137, 1);
-  --color-brand-950: rgba(22, 25, 80, 1);
+  --color-brand-50: rgba(241, 236, 255, 1);
+  --color-brand-100: rgba(231, 223, 255, 1);
+  --color-brand-200: rgba(203, 188, 243, 1);
+  --color-brand-300: rgba(179, 157, 245, 1);
+  --color-brand-400: rgba(167, 139, 250, 1);
+  --color-brand-500: rgba(91, 43, 224, 1);
+  --color-brand-600: rgba(84, 16, 201, 1);
+  --color-brand-700: rgba(58, 23, 168, 1);
+  --color-brand-800: rgba(47, 18, 137, 1);
+  --color-brand-900: rgba(29, 17, 71, 1);
+  --color-brand-950: rgba(18, 10, 48, 1);
+
+  /* ADR-0020: title banner, payment buttons (nothing else is yellow) and table lines. */
+  --color-banner: #123fae;
+  --color-banner-muted: #e6e1ff;
+  --color-banner-line: #a9c0f5;
+  --color-pay: #ffc93c;
+  --color-pay-hover: #f7b90f;
+  --color-pay-ink: #1d1147;
+  --color-table-line: #b9aee6;
+  --color-table-head: #e7dfff;
+  --color-table-stripe: #f7f5ff;
 
   --shadow-theme-xs: 0px 1px 2px 0px rgba(16, 24, 40, 0.05);
   --shadow-theme-sm: 0px 1px 3px 0px rgba(16, 24, 40, 0.1), 0px 1px 2px 0px rgba(16, 24, 40, 0.06);
@@ -54,7 +65,7 @@
     0px 12px 16px -4px rgba(16, 24, 40, 0.08), 0px 4px 6px -2px rgba(16, 24, 40, 0.03);
   --shadow-theme-xl:
     0px 20px 24px -4px rgba(16, 24, 40, 0.08), 0px 8px 8px -4px rgba(16, 24, 40, 0.03);
-  --shadow-focus-ring: 0px 0px 0px 4px rgba(70, 95, 255, 0.12);
+  --shadow-focus-ring: 0px 0px 0px 4px rgba(91, 43, 224, 0.2);
   --shadow-tooltip:
     0px 4px 6px -2px rgba(16, 24, 40, 0.05), -8px 0px 20px 8px rgba(16, 24, 40, 0.05);
 
@@ -105,7 +116,7 @@
 
 :root {
   --radius: 0.625rem;
-  --background: var(--color-gray-50);
+  --background: #f4f2ff;
   --foreground: var(--color-gray-800);
   --card: var(--color-white);
   --card-foreground: var(--color-gray-800);
@@ -116,20 +127,20 @@
   --secondary: var(--color-gray-100);
   --secondary-foreground: var(--color-gray-700);
   --muted: var(--color-gray-100);
-  --muted-foreground: var(--color-gray-500);
+  --muted-foreground: var(--color-gray-600);
   --accent: var(--color-brand-50);
   --accent-foreground: var(--color-brand-500);
   --destructive: var(--color-red-500);
   --border: var(--color-gray-200);
   --input: var(--color-gray-300);
   --ring: var(--color-brand-300);
-  --sidebar: var(--color-white);
-  --sidebar-foreground: var(--color-gray-700);
+  --sidebar: var(--color-brand-700);
+  --sidebar-foreground: var(--color-banner-muted);
   --sidebar-primary: var(--color-brand-500);
   --sidebar-primary-foreground: var(--color-white);
   --sidebar-accent: var(--color-brand-50);
   --sidebar-accent-foreground: var(--color-brand-500);
-  --sidebar-border: var(--color-gray-200);
+  --sidebar-border: var(--color-brand-600);
   --sidebar-ring: var(--color-brand-300);
 }
 
@@ -146,20 +157,20 @@
   --secondary-foreground: var(--color-gray-300);
   --muted: var(--color-gray-800);
   --muted-foreground: var(--color-gray-400);
-  --accent: rgb(70 95 255 / 0.12);
+  --accent: rgb(91 43 224 / 0.12);
   --accent-foreground: var(--color-brand-400);
   --destructive: var(--color-red-500);
   --border: var(--color-gray-800);
   --input: var(--color-gray-700);
-  --ring: rgb(70 95 255 / 0.4);
+  --ring: rgb(91 43 224 / 0.4);
   --sidebar: var(--color-gray-900);
   --sidebar-foreground: var(--color-gray-300);
   --sidebar-primary: var(--color-brand-500);
   --sidebar-primary-foreground: var(--color-white);
-  --sidebar-accent: rgb(70 95 255 / 0.12);
+  --sidebar-accent: rgb(91 43 224 / 0.12);
   --sidebar-accent-foreground: var(--color-brand-400);
   --sidebar-border: var(--color-gray-800);
-  --sidebar-ring: rgb(70 95 255 / 0.4);
+  --sidebar-ring: rgb(91 43 224 / 0.4);
 }
 
 @layer base {
@@ -184,15 +195,106 @@
   @apply relative flex min-h-10.5 w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm font-medium outline-none focus-visible:shadow-focus-ring;
 }
 @utility menu-item-active {
-  /* White on brand-500: 4.8:1 (AA). */
-  @apply bg-brand-500 text-white;
+  /* The menu is brand-700. White ground: 11:1. */
+  @apply bg-white text-brand-700;
 }
-/* Closed submenu that contains the current page. brand-600 on brand-50: 5.8:1. */
+/* Closed submenu that contains the current page. */
 @utility menu-item-section {
-  @apply bg-brand-50 text-brand-600 dark:bg-brand-500/12 dark:text-brand-400;
+  @apply bg-white/15 text-white;
 }
 @utility menu-item-inactive {
-  @apply text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5;
+  @apply text-sidebar-foreground hover:bg-white/10 hover:text-white;
+}
+
+/*
+ * Title banner of a page (ADR-0020): put it on the element that holds the <h1>, its subtitle and its
+ * actions. Texts, links and buttons inside take the banner colours by themselves; a payment button
+ * stays yellow.
+ */
+@utility page-banner {
+  @apply rounded-2xl bg-banner px-4 py-4 text-white sm:px-5.5;
+  & :is(h1, label) {
+    color: var(--color-white);
+  }
+  & p {
+    color: var(--color-banner-muted);
+  }
+  & a:not(.btn-default, .btn-outline, .btn-pay) {
+    color: var(--color-white);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  & .btn-default {
+    background-color: var(--color-white);
+    color: var(--color-banner);
+  }
+  & .btn-default:hover {
+    background-color: var(--color-brand-50);
+  }
+  & .btn-outline {
+    border-color: var(--color-banner-line);
+    background-color: transparent;
+    color: var(--color-white);
+  }
+  & .btn-outline:hover {
+    background-color: rgb(255 255 255 / 0.12);
+  }
+  & :is(.btn-default, .btn-outline):disabled {
+    opacity: 0.6;
+  }
+  & :is(a, button, h1):focus-visible {
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.5);
+  }
+}
+
+/*
+ * The one table style (ADR-0020): a line around every row and column, violet header, light tint on every
+ * second row. In the components layer, so a utility class on a cell or row still wins. Lines are on the
+ * start side of a cell: the last column may be hidden on a phone.
+ */
+@layer components {
+  .data-table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .data-table :is(th, td) {
+    border-block-start: 1px solid var(--color-table-line);
+    border-inline-start: 1px solid var(--color-table-line);
+  }
+  .data-table :is(th, td):first-child {
+    border-inline-start: 0;
+  }
+  .data-table > :first-child > tr:first-child > :is(th, td) {
+    border-block-start: 0;
+  }
+  .data-table > thead > tr > :is(th, td) {
+    background-color: var(--color-table-head);
+    color: var(--color-brand-700);
+    font-weight: 600;
+  }
+  .data-table > tbody > tr {
+    background-color: var(--color-white);
+  }
+  .data-table > tbody > tr:nth-child(even) {
+    background-color: var(--color-table-stripe);
+  }
+  .data-table > tbody > tr:hover {
+    background-color: var(--color-brand-50);
+  }
+  .data-table > tfoot > tr {
+    background-color: var(--color-table-head);
+    font-weight: 600;
+  }
+  .dark .data-table :is(th, td) {
+    border-color: var(--color-gray-700);
+  }
+  .dark .data-table > :is(thead, tfoot) > tr > :is(th, td) {
+    background-color: var(--color-gray-800);
+    color: var(--color-gray-300);
+  }
+  .dark .data-table > tbody > tr {
+    background-color: var(--color-gray-900);
+  }
 }
 
 /*

@@ -209,7 +209,7 @@ export function ChangeClassDialog({
           </DialogDescription>
         </DialogHeader>
         {load.status === 'error' || load.status === 'expired' ? (
-          <p role="alert" className="text-sm text-red-600" data-testid="change-class-load-error">
+          <p role="alert" className="text-sm text-red-700" data-testid="change-class-load-error">
             {load.status === 'expired' ? t('sessionExpired') : t('loadError')}
           </p>
         ) : !ready ? (
@@ -290,7 +290,7 @@ export function ChangeClassDialog({
                   </label>
                 )}
                 {(missing === 'class' || fieldErrors.schoolClassId) && (
-                  <p role="alert" className="text-sm text-red-600" data-testid="cc-class-error">
+                  <p role="alert" className="text-sm text-red-700" data-testid="cc-class-error">
                     {missing === 'class' ? t('change.pick') : t('change.classClosed')}
                   </p>
                 )}
@@ -361,7 +361,7 @@ export function ChangeClassDialog({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="text-red-600 hover:text-red-700 md:me-auto dark:text-red-400"
+                  className="text-red-700 hover:text-red-800 md:me-auto dark:text-red-400"
                   onClick={() => {
                     action.setFailure(null);
                     setCancelling(true);

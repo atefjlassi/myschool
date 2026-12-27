@@ -33,7 +33,7 @@ export function PlaceStudentsButton({
   const [added, setAdded] = useState(0);
   return (
     <>
-      <span role="status" className="text-sm text-green-700 dark:text-green-400">
+      <span role="status" className="text-sm text-green-800 dark:text-green-400">
         {added > 0 && t('add.done', { n: added })}
       </span>
       {fixedClassId ? (

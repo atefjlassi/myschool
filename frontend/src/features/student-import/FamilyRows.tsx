@@ -72,7 +72,7 @@ export function FamilyRows({
               title={t('row.separate')}
               onClick={() => onSeparate(r)}
               data-testid="family-separate"
-              className="inline-flex size-8 items-center justify-center rounded-md text-gray-500 outline-none hover:text-gray-800 focus-visible:shadow-focus-ring dark:hover:text-white"
+              className="inline-flex size-8 items-center justify-center rounded-md text-gray-600 outline-none hover:text-gray-800 focus-visible:shadow-focus-ring dark:hover:text-white"
             >
               <XIcon aria-hidden className="size-4" />
             </button>

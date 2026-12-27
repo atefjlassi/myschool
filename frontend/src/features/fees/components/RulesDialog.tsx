@@ -203,7 +203,7 @@ export function RulesDialog({
                     </NativeSelect>
                   </div>
                   {bad && (
-                    <p id={`${id}-error`} className="text-sm text-red-600 dark:text-red-400">
+                    <p id={`${id}-error`} className="text-sm text-red-700 dark:text-red-400">
                       {unit === 'RATE' ? t('rules.rateError') : t('fee.amountError')}
                     </p>
                   )}

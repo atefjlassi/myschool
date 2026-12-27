@@ -35,17 +35,17 @@
 
 /* ----- Tokens ----- */
 :root {
-  --brand-50: #ecf3ff;
-  --brand-100: #dde9ff;
-  --brand-200: #c2d6ff;
-  --brand-300: #9cb9ff;
-  --brand-400: #7592ff;
-  --brand-500: #465fff;
-  --brand-600: #3641f5;
-  --brand-700: #2a31d8;
-  --brand-800: #252dae;
-  --brand-900: #262e89;
-  --brand-950: #161950;
+  --brand-50: #f1ecff;
+  --brand-100: #e7dfff;
+  --brand-200: #cbbcf3;
+  --brand-300: #b39df5;
+  --brand-400: #a78bfa;
+  --brand-500: #5b2be0;
+  --brand-600: #5410c9;
+  --brand-700: #3a17a8;
+  --brand-800: #2f1289;
+  --brand-900: #1d1147;
+  --brand-950: #120a30;
   --gray-50: #f9fafb;
   --gray-100: #f3f4f6;
   --gray-200: #e5e7eb;

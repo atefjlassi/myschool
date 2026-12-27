@@ -90,7 +90,7 @@ export function OrganizationProfileForm({
           >
             {profile.legalNameFr}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-gray-600 dark:text-gray-400">
             {t('organization.legalNameFrHint')}
           </p>
         </div>

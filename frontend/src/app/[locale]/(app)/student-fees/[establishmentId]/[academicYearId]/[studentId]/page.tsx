@@ -41,7 +41,7 @@ export default async function StudentFeesPage({
   const t = await getTranslations('fees');
   return (
     <div className="flex flex-col gap-5" data-testid="former-fees">
-      <div>
+      <div className="page-banner">
         <PageTitle testId="former-title">{t('former.title', { name })}</PageTitle>
         <p className="text-sm text-gray-600 dark:text-gray-400">
           <bdi dir="ltr">{student.matricule}</bdi> · {establishmentName(establishment, uiLocale)}

@@ -63,10 +63,7 @@ export function FamilyFacts({ family, primary }: { family: FamilyDetail; primary
     ],
   ];
   return (
-    <dl
-      data-testid="family-facts"
-      className="grid gap-x-5 gap-y-3 border-t border-gray-200 pt-4 sm:grid-cols-3 dark:border-gray-800"
-    >
+    <dl data-testid="family-facts" className="grid gap-x-5 gap-y-3 p-4 sm:grid-cols-3 sm:px-5.5">
       {facts.map(([key, label, value]) => (
         <div key={key} className="min-w-0">
           <dt className="text-sm text-gray-600 dark:text-gray-400">{label}</dt>
@@ -291,7 +288,7 @@ function MenuAction({
     >
       <Icon />
       <span className="flex flex-col gap-0.5">
-        <span className={cn(refused && 'text-gray-500 dark:text-gray-400')}>{label}</span>
+        <span className={cn(refused && 'text-gray-600 dark:text-gray-400')}>{label}</span>
         {refused && (
           <span className="text-xs font-normal text-gray-600 dark:text-gray-400">{refused}</span>
         )}
@@ -359,7 +356,7 @@ export function ChildrenCard({
                     {text}
                     <ChevronRightIcon
                       aria-hidden
-                      className="size-5 shrink-0 text-gray-500 rtl:rotate-180"
+                      className="size-5 shrink-0 text-gray-600 rtl:rotate-180"
                     />
                   </Link>
                 ) : (
