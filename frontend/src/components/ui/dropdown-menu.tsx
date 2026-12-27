@@ -130,7 +130,7 @@ function DropdownMenuSubTrigger({
     >
       {children}
       {showIcon && (
-        <ChevronRightIcon className="ms-auto size-4 text-gray-500 rtl:rotate-180 dark:text-gray-400" />
+        <ChevronRightIcon className="ms-auto size-4 text-gray-600 rtl:rotate-180 dark:text-gray-400" />
       )}
     </MenuPrimitive.SubmenuTrigger>
   );

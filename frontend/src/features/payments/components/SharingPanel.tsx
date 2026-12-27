@@ -120,13 +120,13 @@ export function SharingPanel({
         <ActionErrorMessage code={state.code} testId="sharing-refused" />
       )}
       {state?.status === 'expired' && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
           {t('effect.expired')}
         </p>
       )}
       {state?.status === 'failed' && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <p role="alert" className="text-red-600 dark:text-red-400">
+          <p role="alert" className="text-red-700 dark:text-red-400">
             {t('sharing.failed')}
           </p>
           <Button
@@ -191,7 +191,7 @@ function Sum({
         'flex justify-between gap-3 py-0.5',
         strong && 'text-base font-semibold text-gray-800 dark:text-white/90',
         bold && 'font-semibold',
-        wrong && 'text-red-600 dark:text-red-400',
+        wrong && 'text-red-700 dark:text-red-400',
       )}
     >
       <dt>{label}</dt>

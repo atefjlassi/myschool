@@ -130,8 +130,8 @@ export function FamilyDetailView({
         <ArrowLeftIcon className="size-4 rtl:rotate-180" />
         {t('fam.back')}
       </Link>
-      <section className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs sm:p-5.5 dark:border-gray-800 dark:bg-white/3">
-        <div className="flex flex-wrap items-start justify-between gap-3.5">
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-white/3">
+        <div className="flex flex-wrap items-center justify-between gap-3.5 page-banner rounded-none">
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <PageTitle testId="family-title">{familyName}</PageTitle>

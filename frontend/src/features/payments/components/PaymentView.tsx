@@ -166,7 +166,7 @@ export function PaymentView({
       <BackLink href={`/payments?${new URLSearchParams({ establishment: establishment.id })}`}>
         {t('back')}
       </BackLink>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 page-banner">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             <PageTitle testId="payment-title">
@@ -375,7 +375,7 @@ export function PaymentView({
                   </span>
                 </div>
                 {r.cancellation ? (
-                  <s className="text-gray-500">
+                  <s className="text-gray-600">
                     <Amount value={r.amount} />
                   </s>
                 ) : (

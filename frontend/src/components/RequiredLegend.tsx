@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  */
 export function RequiredMark() {
   return (
-    <span aria-hidden className="text-red-600 dark:text-red-400" data-slot="required-mark">
+    <span aria-hidden className="text-red-700 dark:text-red-400" data-slot="required-mark">
       *
     </span>
   );

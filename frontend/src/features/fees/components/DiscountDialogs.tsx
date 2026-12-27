@@ -280,7 +280,7 @@ export function IndividualDiscountDialog({
             <p
               id="discount-value-wrong"
               data-testid="discount-value-wrong"
-              className="text-sm text-red-600 dark:text-red-400"
+              className="text-sm text-red-700 dark:text-red-400"
             >
               {typed.unit === 'RATE' ? t('rateError') : t('amountError')}
             </p>

@@ -112,7 +112,7 @@ export function OfferedLevelsTable({
 
   return (
     <section className="flex flex-col gap-3" data-testid="offered-levels-table">
-      <p className="text-sm text-gray-500 dark:text-gray-400">{t('levels.customizeHint')}</p>
+      <p className="text-sm text-gray-600 dark:text-gray-400">{t('levels.customizeHint')}</p>
       <FormFeedback
         failure={action.failure?.code === 'offeredLevel.inUse' ? null : action.failure}
         saved={action.saved}

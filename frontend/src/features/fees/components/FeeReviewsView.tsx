@@ -124,7 +124,7 @@ export function FeeReviewsView({
 
   return (
     <div className="flex flex-col gap-5" data-testid="reviews-page">
-      <div>
+      <div className="page-banner">
         <PageTitle testId="reviews-title">{t('review.title')}</PageTitle>
         <p className="text-sm text-gray-600 dark:text-gray-400">{t('review.intro')}</p>
       </div>

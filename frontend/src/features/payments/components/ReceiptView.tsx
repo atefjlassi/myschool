@@ -87,7 +87,7 @@ export function ReceiptView({
   return (
     <div className="flex flex-col gap-4" data-testid="receipt-page">
       <BackLink href={paymentHref(ref)}>{t('receipt.back')}</BackLink>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <div>
           <PageTitle testId="receipt-title">{t('receipt.title', { number })}</PageTitle>
           <p role="status" className="text-sm text-gray-600 dark:text-gray-400">

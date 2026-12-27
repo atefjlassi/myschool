@@ -186,7 +186,7 @@ export function EditStudentDialog({
                   {t('f.matricule')}
                 </span>
                 <MatriculeText value={student.matricule} />
-                <span className="text-xs text-gray-500">{t('f.matriculeLocked')}</span>
+                <span className="text-xs text-gray-600">{t('f.matriculeLocked')}</span>
               </div>
             )}
           </div>
@@ -294,7 +294,7 @@ export function ArchiveDialog({
               <p
                 id="archive-date-error"
                 data-testid="archive-date-error"
-                className="text-sm text-red-600"
+                className="text-sm text-red-700"
               >
                 {message('archivedOn', errors.archivedOn)}
               </p>
@@ -325,7 +325,7 @@ export function ArchiveDialog({
               <p
                 id="archive-reason-error"
                 data-testid="archive-reason-error"
-                className="text-sm text-red-600"
+                className="text-sm text-red-700"
               >
                 {message('reason', errors.reason)}
               </p>
@@ -466,9 +466,9 @@ export function MoveFamilyDialog({
             />
           </div>
           <div aria-live="polite" className="flex flex-col gap-2">
-            {searching && <p className="text-sm text-gray-500">{t('move.searching')}</p>}
+            {searching && <p className="text-sm text-gray-600">{t('move.searching')}</p>}
             {!searching && sessionExpired && (
-              <p role="alert" className="text-sm text-red-600" data-testid="move-session-expired">
+              <p role="alert" className="text-sm text-red-700" data-testid="move-session-expired">
                 {t('common.sessionExpired')}
               </p>
             )}
@@ -511,7 +511,7 @@ export function MoveFamilyDialog({
                       </strong>
                       <PersonName names={f.primaryGuardian} />
                       <PhoneText phone={f.primaryGuardian.phone} />
-                      <span className="text-gray-500">
+                      <span className="text-gray-600">
                         {t('move.children', { n: f.activeStudentCount })}
                       </span>
                     </span>
@@ -519,7 +519,7 @@ export function MoveFamilyDialog({
                 );
               })}
             {(missingPick || fieldError) && (
-              <p className="text-sm text-red-600" data-testid="move-pick-error">
+              <p className="text-sm text-red-700" data-testid="move-pick-error">
                 {fieldError ? message('targetFamilyId', fieldError) : t('move.pick')}
               </p>
             )}

@@ -21,14 +21,14 @@ export function RelatedChildren({ items }: { items: RelatedStudent[] }) {
           <PersonName names={c} />
           {c.inScope ? (
             <>
-              <span className="text-gray-500">
+              <span className="text-gray-600">
                 · <MatriculeText value={c.matricule} />
               </span>
               {c.status === 'ARCHIVED' && <StatusBadge status="ARCHIVED" />}
             </>
           ) : (
             <>
-              <span className="text-gray-500">· {establishmentName(c.establishment, locale)}</span>
+              <span className="text-gray-600">· {establishmentName(c.establishment, locale)}</span>
               <OtherEstablishmentBadge />
             </>
           )}

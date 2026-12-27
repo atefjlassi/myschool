@@ -57,7 +57,7 @@ export function HomeDashboard({
   const failed = !counts || !latest || !incomplete || data.familyCount === null;
   return (
     <div className="flex flex-col gap-5" data-testid="home-dashboard">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <div>
           <h1 data-testid="home-welcome" className={pageTitleClass}>
             {t('welcome', { name })}

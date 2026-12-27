@@ -87,7 +87,7 @@ export function EnrollmentsCard({
       }
     >
       {!enrollments ? (
-        <p role="alert" className="text-sm text-red-600" data-testid="enrollments-error">
+        <p role="alert" className="text-sm text-red-700" data-testid="enrollments-error">
           {t('loadError')}
         </p>
       ) : content.length === 0 ? (
@@ -117,7 +117,7 @@ export function EnrollmentsCard({
                 const until = end ? (
                   <bdi dir="ltr">{day(end)}</bdi>
                 ) : (
-                  <span className="font-medium text-green-700 dark:text-green-400">
+                  <span className="font-medium text-green-800 dark:text-green-400">
                     {p.fromDate > today ? t('card.future') : t('card.current')}
                   </span>
                 );

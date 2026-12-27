@@ -21,7 +21,7 @@ export function useErrorText(earliest?: string) {
 export function ErrorText({ id, children }: { id: string; children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p id={id} data-testid={id} className="text-sm text-red-600 dark:text-red-400">
+    <p id={id} data-testid={id} className="text-sm text-red-700 dark:text-red-400">
       {children}
     </p>
   );

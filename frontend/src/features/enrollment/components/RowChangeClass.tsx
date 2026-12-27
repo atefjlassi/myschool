@@ -57,7 +57,7 @@ export function RowChangeClass({
         {t('change.title')}
       </Button>
       {open && failed && (
-        <span role="alert" className="block text-sm text-red-600">
+        <span role="alert" className="block text-sm text-red-700">
           {load.status === 'expired' ? t('sessionExpired') : t('loadError')}
         </span>
       )}

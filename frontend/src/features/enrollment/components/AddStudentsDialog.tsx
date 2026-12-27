@@ -169,7 +169,7 @@ export function AddStudentsDialog({
             <ActionErrorMessage code={action.failure.code} testId="add-students-error" />
           )}
           {lostCandidate && (
-            <p role="alert" className="text-sm text-red-600" data-testid="add-students-changed">
+            <p role="alert" className="text-sm text-red-700" data-testid="add-students-changed">
               {t('add.changed')}
             </p>
           )}
@@ -241,7 +241,7 @@ export function AddStudentsDialog({
           </div>
           <CandidateChoices list={list} picked={picked} onToggle={toggle} filtered={!!query} />
           {missing === 'students' && (
-            <p role="alert" className="text-sm text-red-600" data-testid="add-none">
+            <p role="alert" className="text-sm text-red-700" data-testid="add-none">
               {t('add.none')}
             </p>
           )}

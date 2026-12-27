@@ -55,7 +55,7 @@ export function EstablishmentTabs({
         <ChevronLeftIcon aria-hidden className="size-4 rtl:rotate-180" />
         {t('establishments')}
       </Link>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <h1 className={pageTitleClass} data-testid="settings-establishment-name">
           <bdi>{name}</bdi>
         </h1>

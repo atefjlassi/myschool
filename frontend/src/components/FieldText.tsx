@@ -42,7 +42,7 @@ export function FieldText({
         {label}
         {required && <RequiredMark />}
         {optional && (
-          <span className="text-xs font-normal text-gray-500">({t('common.optional')})</span>
+          <span className="text-xs font-normal text-gray-600">({t('common.optional')})</span>
         )}
       </Label>
       <Input
@@ -55,7 +55,7 @@ export function FieldText({
         {...input}
       />
       {hint && (
-        <p id={`${id}-hint`} className="text-xs text-gray-500 dark:text-gray-400">
+        <p id={`${id}-hint`} className="text-xs text-gray-600 dark:text-gray-400">
           {hint}
         </p>
       )}
@@ -77,7 +77,7 @@ export function FieldErrorText({
   const tf = useTranslations('errors.fields');
   if (!code) return null;
   return (
-    <p id={id} data-testid={testId} className="text-sm text-red-600 dark:text-red-400">
+    <p id={id} data-testid={testId} className="text-sm text-red-700 dark:text-red-400">
       {tf.has(code) ? tf(code as 'validation.invalid') : tf('validation.invalid')}
     </p>
   );

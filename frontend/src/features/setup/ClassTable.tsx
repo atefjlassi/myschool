@@ -132,7 +132,7 @@ export function ClassTable({
             <p className="text-sm text-gray-600 dark:text-gray-400">{t('classes.none')}</p>
           ) : (
             <Table>
-              <TableHeader className="bg-gray-50 dark:bg-white/3">
+              <TableHeader>
                 <TableRow>
                   <TableHead>{t('classes.class')}</TableHead>
                   <TableHead>{t('classes.students')}</TableHead>

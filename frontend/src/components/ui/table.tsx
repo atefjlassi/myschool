@@ -1,16 +1,16 @@
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
-/** TailAdmin table (ADR-0012 §5, F-101): scrolls horizontally on narrow screens. */
+/** Table of the app, in the one table style (`data-table`, ADR-0020): scrolls horizontally on narrow screens. */
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
+      className="relative w-full overflow-x-auto rounded-xl border border-table-line bg-white dark:border-gray-700 dark:bg-white/3"
     >
       <table
         data-slot="table"
-        className={cn('w-full caption-bottom text-sm', className)}
+        className={cn('data-table w-full caption-bottom text-sm', className)}
         {...props}
       />
     </div>
@@ -18,33 +18,15 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
-  return (
-    <thead
-      data-slot="table-header"
-      className={cn('border-b border-gray-100 dark:border-gray-800', className)}
-      {...props}
-    />
-  );
+  return <thead data-slot="table-header" className={className} {...props} />;
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
-  return (
-    <tbody
-      data-slot="table-body"
-      className={cn('divide-y divide-gray-100 dark:divide-gray-800', className)}
-      {...props}
-    />
-  );
+  return <tbody data-slot="table-body" className={className} {...props} />;
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
-  return (
-    <tr
-      data-slot="table-row"
-      className={cn('transition-colors hover:bg-gray-50/60 dark:hover:bg-white/2', className)}
-      {...props}
-    />
-  );
+  return <tr data-slot="table-row" className={cn('transition-colors', className)} {...props} />;
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
@@ -52,7 +34,7 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'h-11 px-4 text-start align-middle text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400',
+        'h-11 px-4 text-start align-middle text-sm font-semibold whitespace-nowrap',
         className,
       )}
       {...props}

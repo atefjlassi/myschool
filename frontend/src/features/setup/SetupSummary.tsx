@@ -109,7 +109,7 @@ export function SetupSummary({
 
       {rows.length > 0 && (
         <Table data-testid="summary-table">
-          <TableHeader className="bg-gray-50 dark:bg-white/3">
+          <TableHeader>
             <TableRow>
               <TableHead>{t('done.establishment')}</TableHead>
               <TableHead>{t('done.year')}</TableHead>

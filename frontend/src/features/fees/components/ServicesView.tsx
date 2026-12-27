@@ -128,7 +128,7 @@ export function ServicesView({
 
   return (
     <div className="flex flex-col gap-5" data-testid="services-page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <div>
           <PageTitle testId="services-title">
             {service ? feeName(service, locale) : t('service.title')}

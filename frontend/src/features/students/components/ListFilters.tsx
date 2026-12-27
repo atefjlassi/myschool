@@ -231,7 +231,7 @@ export function ListFilters({
           )}
         </div>
         {tooShort && (
-          <p id={`${searchId}-hint`} className="text-xs text-gray-500" data-testid="search-min">
+          <p id={`${searchId}-hint`} className="text-xs text-gray-600" data-testid="search-min">
             {t('list.searchMin')}
           </p>
         )}

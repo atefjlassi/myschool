@@ -258,7 +258,7 @@ export function NewPaymentForm({
 
   return (
     <div className="flex flex-col gap-3" data-testid="new-payment">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 page-banner">
         <PageTitle testId="new-payment-title">{t('new')}</PageTitle>
         <Link
           href={newPaymentHref(establishment.id)}
@@ -447,6 +447,7 @@ export function NewPaymentForm({
             <ErrorText id="payment-form-error">{errors.form && errorText('form')}</ErrorText>
             <Button
               type="submit"
+              variant="pay"
               className="h-11 w-full"
               disabled={!hydrated || busy}
               data-testid="payment-save"

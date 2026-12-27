@@ -36,7 +36,7 @@ export function AppSidebar({
       data-testid="app-sidebar"
       data-collapsed={collapsed}
       className={cn(
-        'sticky top-0 z-50 hidden h-dvh shrink-0 border-e border-dashed border-brand-300 bg-sidebar text-sidebar-foreground md:block dark:border-gray-700',
+        'sticky top-0 z-50 hidden h-dvh shrink-0 bg-sidebar text-sidebar-foreground md:block',
         collapsed ? 'w-18' : 'w-66',
       )}
     >
@@ -57,7 +57,7 @@ export function AppSidebar({
         <div
           className={cn('flex h-16 shrink-0 items-center', collapsed ? 'justify-center' : 'px-3')}
         >
-          <BrandMark compact={collapsed} />
+          <BrandMark compact={collapsed} onDark />
         </div>
         <nav aria-label={t('navigation')}>
           <NavList items={items} collapsed={collapsed} />

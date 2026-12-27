@@ -53,7 +53,7 @@ export function ClassesView({
   const sum = totals(overview?.levels ?? []);
   return (
     <div className="flex flex-col gap-5" data-testid="classes-page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <div className="flex flex-col gap-0.5">
           <PageTitle testId="classes-title">{t('classes.title')}</PageTitle>
           {overview && (
@@ -162,7 +162,7 @@ function LevelCard({
       ) : (
         <div className="border-t border-gray-200 dark:border-gray-800">
           <Table>
-            <TableHeader className="bg-gray-50 dark:bg-white/3">
+            <TableHeader>
               <TableRow>
                 <TableHead>{t('fields.class')}</TableHead>
                 <TableHead>{t('classes.students')}</TableHead>
@@ -194,7 +194,7 @@ function LevelCard({
                   <TableCell className="hidden w-12 sm:table-cell">
                     <ChevronRightIcon
                       aria-hidden
-                      className="ms-auto size-5 text-gray-500 rtl:rotate-180"
+                      className="ms-auto size-5 text-gray-600 rtl:rotate-180"
                     />
                   </TableCell>
                 </ClickableRow>

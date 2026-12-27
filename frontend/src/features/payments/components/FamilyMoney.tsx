@@ -55,7 +55,7 @@ export function NewPaymentButton({
       <Link
         href={newPaymentHref(schools[0].id, familyId)}
         prefetch={false}
-        className={buttonVariants({ className: 'h-11 w-full sm:w-auto' })}
+        className={buttonVariants({ variant: 'pay', className: 'h-11 w-full sm:w-auto' })}
         data-testid="family-new-payment"
       >
         {t('new')}
@@ -65,6 +65,7 @@ export function NewPaymentButton({
   return (
     <>
       <Button
+        variant="pay"
         className="h-11 w-full sm:w-auto"
         disabled={!hydrated}
         onClick={() => setOpen(true)}
@@ -261,7 +262,7 @@ export function LastPayments({
   return (
     <Card title={t('family.last')} testId="family-payments">
       {payments === null ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
           {t('loadError')}
         </p>
       ) : payments.length + refunds.length === 0 ? (
@@ -296,7 +297,7 @@ export function LastPayments({
                   </span>
                 </span>
                 {cancelled ? (
-                  <s className="text-gray-500">
+                  <s className="text-gray-600">
                     <Amount value={p.total} />
                   </s>
                 ) : (

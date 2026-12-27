@@ -252,7 +252,7 @@ export function EndSubscriptionDialog({
         <Button
           type="button"
           variant="ghost"
-          className="text-red-600 hover:text-red-700 md:me-auto dark:text-red-400"
+          className="text-red-700 hover:text-red-800 md:me-auto dark:text-red-400"
           onClick={() => {
             setFailure(null);
             setRemoving(true);

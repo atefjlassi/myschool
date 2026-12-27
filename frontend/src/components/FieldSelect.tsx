@@ -46,7 +46,7 @@ export function FieldSelect({
         {label}
         {required && <RequiredMark />}
         {optional && (
-          <span className="text-xs font-normal text-gray-500">({t('common.optional')})</span>
+          <span className="text-xs font-normal text-gray-600">({t('common.optional')})</span>
         )}
       </Label>
       <NativeSelect
@@ -66,12 +66,12 @@ export function FieldSelect({
         ))}
       </NativeSelect>
       {hint && (
-        <p id={`${id}-hint`} className="text-xs text-gray-500 dark:text-gray-400">
+        <p id={`${id}-hint`} className="text-xs text-gray-600 dark:text-gray-400">
           {hint}
         </p>
       )}
       {errorMessage && error ? (
-        <p id={`${id}-error`} data-testid={`${id}-error`} className="text-sm text-red-600">
+        <p id={`${id}-error`} data-testid={`${id}-error`} className="text-sm text-red-700">
           {errorMessage}
         </p>
       ) : (

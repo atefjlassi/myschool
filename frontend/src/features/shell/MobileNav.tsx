@@ -33,10 +33,11 @@ export function MobileNav({ items }: { items: NavItem[] }) {
         closeLabel={t('shell.closeNavigation')}
         aria-describedby={undefined}
         data-testid="mobile-nav"
+        className="bg-sidebar text-sidebar-foreground"
       >
         <SheetHeader>
           <SheetTitle>
-            <BrandMark />
+            <BrandMark onDark />
           </SheetTitle>
         </SheetHeader>
         <nav aria-label={t('shell.navigation')}>

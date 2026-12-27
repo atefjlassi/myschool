@@ -464,7 +464,7 @@ function Identity({
       e.authorizationNumber ? <bdi dir="ltr">{e.authorizationNumber}</bdi> : null,
     ],
   ];
-  const missing = <span className="text-gray-500">{t('establishments.notProvided')}</span>;
+  const missing = <span className="text-gray-600">{t('establishments.notProvided')}</span>;
   return (
     <section className="flex flex-col gap-4" data-testid="establishment-identity">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -474,7 +474,7 @@ function Identity({
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
       <Table>
-        <TableHeader className="bg-gray-50 dark:bg-white/3">
+        <TableHeader>
           <TableRow>
             <TableHead>
               <span className="sr-only">{t('establishments.identity')}</span>

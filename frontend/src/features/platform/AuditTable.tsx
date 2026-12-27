@@ -28,22 +28,22 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table data-testid="audit-table" className="w-full text-sm">
-        <thead className="bg-muted/50">
+    <div className="overflow-x-auto rounded-xl border border-table-line dark:border-gray-700">
+      <table data-testid="audit-table" className="data-table w-full text-sm">
+        <thead>
           <tr>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.occurredAt')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.action')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.outcome')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.organization')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.actor')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.target')}</th>
-            <th className="px-3 py-2 text-start font-medium">{t('columns.details')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.occurredAt')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.action')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.outcome')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.organization')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.actor')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.target')}</th>
+            <th className="px-3 py-2 text-start">{t('columns.details')}</th>
           </tr>
         </thead>
         <tbody>
           {events.map((e) => (
-            <tr key={e.id} data-testid="audit-row" data-action={e.action} className="border-t">
+            <tr key={e.id} data-testid="audit-row" data-action={e.action}>
               <td className="px-3 py-2 whitespace-nowrap">
                 {formatDateTime(e.occurredAt, locale)}
               </td>

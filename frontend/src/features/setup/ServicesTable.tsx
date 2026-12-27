@@ -78,7 +78,7 @@ export function ServicesTable({
         </p>
       ) : (
         <Table>
-          <TableHeader className="bg-gray-50 dark:bg-white/3">
+          <TableHeader>
             <TableRow>
               <TableHead>{t('services.service')}</TableHead>
               <TableHead className="hidden sm:table-cell">{t('services.inArabic')}</TableHead>

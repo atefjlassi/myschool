@@ -50,7 +50,7 @@ export function StudentFacts({ student, today }: { student: StudentDetail; today
   return (
     <dl
       data-testid="student-facts"
-      className="grid grid-cols-2 gap-x-5 gap-y-3 border-t border-gray-200 pt-4 sm:grid-cols-4 dark:border-gray-800"
+      className="grid grid-cols-2 gap-x-5 gap-y-3 p-4 sm:grid-cols-4 sm:px-5.5"
     >
       {facts.map(([key, label, value]) => (
         <div key={key} className="min-w-0">
@@ -225,9 +225,9 @@ export function StudentIdentityCard({ student }: { student: StudentDetail }) {
   const head = 'px-3 py-2 text-start text-xs font-medium text-gray-600 dark:text-gray-400';
   return (
     <Card title={t('detail.identity')} testId="identity-card">
-      <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
-        <table className="w-full table-fixed text-sm">
-          <thead className="bg-gray-50 dark:bg-white/3">
+      <div className="overflow-hidden rounded-xl border border-table-line dark:border-gray-700">
+        <table className="data-table w-full table-fixed text-sm">
+          <thead>
             <tr>
               <td className="w-1/4" />
               <th scope="col" className={head}>
@@ -240,7 +240,7 @@ export function StudentIdentityCard({ student }: { student: StudentDetail }) {
           </thead>
           <tbody>
             {rows.map(([label, fr, ar]) => (
-              <tr key={label} className="border-t border-gray-200 dark:border-gray-800">
+              <tr key={label}>
                 <th scope="row" className={head}>
                   {label}
                 </th>

@@ -233,7 +233,7 @@ function Fees({
             <Link
               href={newPaymentHref(fees.establishment.id, student.familyId)}
               prefetch={false}
-              className={buttonVariants({ className: 'h-11' })}
+              className={buttonVariants({ variant: 'pay', className: 'h-11' })}
               data-testid="student-new-payment"
             >
               {tp('new')}
@@ -741,7 +741,7 @@ function Summary({
     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm outline-none focus-visible:shadow-focus-ring sm:px-5 [&::-webkit-details-marker]:hidden">
       <ChevronDownIcon
         aria-hidden
-        className="size-4 shrink-0 text-gray-500 transition-transform [details[open]>summary>&]:rotate-180"
+        className="size-4 shrink-0 text-gray-600 transition-transform [details[open]>summary>&]:rotate-180"
       />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2 font-semibold text-gray-800 dark:text-white/90">

@@ -171,7 +171,7 @@ export function GroupRow({
         </span>
       </span>
       {struck ? (
-        <s className="text-gray-500">
+        <s className="text-gray-600">
           <Amount value={group.amount} />
         </s>
       ) : (

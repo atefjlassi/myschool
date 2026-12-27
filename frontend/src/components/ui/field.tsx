@@ -160,7 +160,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
     <p
       data-slot="field-description"
       className={cn(
-        'text-start text-sm leading-normal font-normal text-gray-500 group-has-data-horizontal/field:text-balance dark:text-gray-400 [[data-variant=legend]+&]:-mt-1.5',
+        'text-start text-sm leading-normal font-normal text-gray-600 group-has-data-horizontal/field:text-balance dark:text-gray-400 [[data-variant=legend]+&]:-mt-1.5',
         'last:mt-0 nth-last-2:-mt-1',
         '[&>a]:text-gray-700 [&>a]:underline [&>a]:underline-offset-4 dark:[&>a]:text-gray-300 [&>a:hover]:text-brand-500 dark:[&>a:hover]:text-brand-400',
         className,
@@ -190,7 +190,7 @@ function FieldSeparator({
       <Separator className="absolute inset-0 top-1/2" />
       {children && (
         <span
-          className="relative mx-auto block w-fit bg-white px-2 text-gray-500 dark:bg-gray-900 dark:text-gray-400"
+          className="relative mx-auto block w-fit bg-white px-2 text-gray-600 dark:bg-gray-900 dark:text-gray-400"
           data-slot="field-separator-content"
         >
           {children}

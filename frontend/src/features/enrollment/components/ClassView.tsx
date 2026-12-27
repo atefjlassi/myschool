@@ -80,7 +80,7 @@ export function ClassView({
         <ArrowLeftIcon className="size-4 rtl:rotate-180" />
         {t('classes.title')}
       </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <div className="flex flex-col gap-0.5">
           <PageTitle testId="class-title">
             <ClassName name={schoolClass.name} />
@@ -137,7 +137,7 @@ export function ClassView({
         </form>
         <div className="border-t border-gray-200 dark:border-gray-800">
           {!data ? (
-            <p role="alert" className="p-5 text-sm text-red-600" data-testid="class-error">
+            <p role="alert" className="p-5 text-sm text-red-700" data-testid="class-error">
               {t('loadError')}
             </p>
           ) : data.content.length === 0 ? (
@@ -150,7 +150,7 @@ export function ClassView({
           ) : (
             <>
               <Table data-testid="class-table">
-                <TableHeader className="bg-gray-50 dark:bg-white/3">
+                <TableHeader>
                   <TableRow>
                     <TableHead>{t('class.student')}</TableHead>
                     <TableHead className="hidden md:table-cell">{t('class.age')}</TableHead>

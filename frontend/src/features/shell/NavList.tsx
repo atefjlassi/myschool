@@ -109,7 +109,7 @@ function NavSection({ item, onNavigate }: { item: NavItem; onNavigate?: () => vo
       {open && (
         <ul
           id={listId}
-          className="ms-5.5 mt-1 flex flex-col gap-0.5 border-s border-gray-200 ps-2.5 dark:border-gray-800"
+          className="ms-5.5 mt-1 flex flex-col gap-0.5 border-s border-white/25 ps-2.5"
         >
           {item.children?.map((child) => {
             const current = isNavItemActive(child.href, pathname);

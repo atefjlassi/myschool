@@ -48,7 +48,7 @@ export function FamilyFinder({
       <BackLink href={`/payments?${new URLSearchParams({ establishment: schoolId })}`}>
         {t('back')}
       </BackLink>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
         <PageTitle testId="new-payment-title">{t('new')}</PageTitle>
         <SchoolSelect schools={schools} schoolId={schoolId} hrefOf={(id) => newPaymentHref(id)} />
       </div>
@@ -81,12 +81,12 @@ export function FamilyFinder({
           {found.status === 'idle' && <p className={hint}>{t('list.min')}</p>}
           {found.status === 'loading' && <p className={hint}>{t('loading')}</p>}
           {found.status === 'error' && (
-            <p role="alert" className="px-5 py-4 text-red-600 dark:text-red-400">
+            <p role="alert" className="px-5 py-4 text-red-700 dark:text-red-400">
               {t('loadError')}
             </p>
           )}
           {found.status === 'expired' && (
-            <p role="alert" className="px-5 py-4 text-red-600 dark:text-red-400">
+            <p role="alert" className="px-5 py-4 text-red-700 dark:text-red-400">
               {t('effect.expired')}
             </p>
           )}

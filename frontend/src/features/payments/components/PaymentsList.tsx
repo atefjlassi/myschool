@@ -120,7 +120,7 @@ export function PaymentsList(props: Props) {
             <Link
               href={newPaymentHref(establishmentId)}
               prefetch={false}
-              className={buttonVariants({ className: 'h-11' })}
+              className={buttonVariants({ variant: 'pay', className: 'h-11' })}
             >
               {t('new')}
             </Link>
@@ -358,7 +358,7 @@ function Payments({
   const staffName = useStaffName();
   return (
     <Table data-testid="payments-table">
-      <TableHeader className="bg-gray-50 max-md:sr-only dark:bg-white/3">
+      <TableHeader className="max-md:sr-only">
         <TableRow>
           <TableHead className="max-md:hidden">{t('list.date')}</TableHead>
           <TableHead className="max-md:hidden">{t('list.receipt')}</TableHead>
@@ -416,7 +416,7 @@ function Payments({
               <TableCell className="hidden lg:table-cell">{staffName(p.recordedBy)}</TableCell>
               <TableCell className="text-end align-top font-semibold text-gray-800 md:align-middle dark:text-white/90">
                 {p.status === 'CANCELLED' ? (
-                  <s className="font-normal text-gray-500">
+                  <s className="font-normal text-gray-600">
                     <Amount value={p.total} />
                   </s>
                 ) : (

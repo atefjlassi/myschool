@@ -97,10 +97,10 @@ export function ChipGroup({
           </label>
         ))}
       </div>
-      {hint && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs text-gray-600 dark:text-gray-400">{hint}</p>}
       {error && (
         <p
-          className="mt-1.5 text-sm text-red-600 dark:text-red-400"
+          className="mt-1.5 text-sm text-red-700 dark:text-red-400"
           data-testid={`${testId}-error`}
         >
           {error}
@@ -182,7 +182,7 @@ export function EffectBox({ state }: { state: EffectState }) {
       {state.status === 'loading' && <p>{t('effect.loading')}</p>}
       {state.status === 'failed' && (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-red-600 dark:text-red-400">
+          <p role="alert" className="text-red-700 dark:text-red-400">
             {t('effect.failed')}
           </p>
           <Button

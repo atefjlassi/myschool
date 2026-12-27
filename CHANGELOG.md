@@ -37,6 +37,8 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - **FR :** Paiements en espèces, chèques, traites et virements, reçus en français et en arabe, avoirs et remboursements, caisse du jour, reste à payer de chaque famille.
 
 ### Changed
+- **New look** (ADR-0020): violet menu, blue title banner on every page, one table style with a line around every row and column, yellow buttons for payments only; the login page follows.
+  - **FR :** Nouvelle apparence : menu violet, titre sur bandeau bleu, tableaux avec bordures, boutons de paiement en jaune.
 - A service that still has subscribers can no longer be deactivated ([#29](https://github.com/atefjlassi/myschool/pull/29)).
 - Red buttons are a little darker, for readable text ([#29](https://github.com/atefjlassi/myschool/pull/29)).
 - Archiving or moving a student is no longer refused because a later school year is already paid, and an amount already paid can be corrected ([#31](https://github.com/atefjlassi/myschool/pull/31)).

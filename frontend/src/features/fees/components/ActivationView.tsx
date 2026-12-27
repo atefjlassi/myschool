@@ -162,8 +162,10 @@ export function ActivationView({
     <div className="flex flex-col gap-5" data-testid="activate-page">
       <div className="flex flex-col">
         <BackLink planRef={planRef} />
-        <PageTitle testId="activate-title">{tp('review')}</PageTitle>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{subtitle}</p>
+        <div className="page-banner">
+          <PageTitle testId="activate-title">{tp('review')}</PageTitle>
+          <p className="text-sm">{subtitle}</p>
+        </div>
       </div>
 
       {preview.missingPrices.length > 0 ? (
