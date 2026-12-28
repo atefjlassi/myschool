@@ -1,0 +1,51 @@
+# Bugs to fix
+
+Found during the manual tests. They are collected here first and fixed later. No real name, e-mail or phone number in this file.
+
+**Status:** `open` → `fixing` → `fixed` (with the pull request).
+
+| ID | Title | Feature | Found | Status |
+|---|---|---|---|---|
+| [BUG-001](#bug-001--a-person-who-accepted-an-invitation-can-be-invited-again) | A person who accepted an invitation can be invited again | F-004 | 2026-12-25 | open |
+| [BUG-002](#bug-002--invitation-form-the-fields-are-not-on-one-line-when-there-is-an-error) | Invitation form: the fields are not on one line when there is an error | F-004 | 2026-12-25 | open |
+
+---
+
+## BUG-001 — A person who accepted an invitation can be invited again
+
+**Screen:** platform console → organization → invitations · **As:** platform administrator
+
+**Steps**
+1. Invite a person to an organization.
+2. The person accepts the invitation.
+3. Invite the same e-mail to the same organization again.
+
+**Today:** the second invitation is created and sent.
+
+**Expected:** it is refused, no e-mail is sent, and a clear message says that this person is already a member of the organization.
+
+**Notes for the fix**
+- Cause: `PlatformInvitationService.create` refuses only when an invitation with the same e-mail and role is still `PENDING`. It never checks for an active membership in the same organization. `resend` must follow the same rule.
+- Check the **active membership**, not the old `ACCEPTED` invitation: a person whose access was removed must be able to come back with a new invitation (F-004 design: a `REVOKED` membership is reactivated).
+- Needs a new error code in `docs/api/openapi.yaml`, a FR and AR message (Arabic [VERIFY]), and a new acceptance criterion in F-004.
+- F-107 (staff invitations) needs the same rule. To decide there: a member who is invited with **another role**.
+
+---
+
+## BUG-002 — Invitation form: the fields are not on one line when there is an error
+
+**Screen:** platform console → organization → "Invitation du promoteur" · **As:** platform administrator
+
+**Steps**
+1. On a computer screen, type an e-mail that belongs to another organization, for example `parent@myschool.local`.
+2. Click "Envoyer l'invitation".
+
+**Today:** the error appears under the e-mail field. The language list and the button move down: they are no longer on the same line as the e-mail field.
+
+**Expected:** the e-mail field, the language list and the button stay on one line, with or without an error. Only the error text is below. On a phone, the fields stay one under the other.
+
+**Notes for the fix**
+- Cause: `frontend/src/features/platform/InviteOwnerForm.tsx` aligns the three columns at the bottom (`sm:items-end`). The error makes the first column taller, so the two others go down.
+- Align at the top instead, and keep the room of the label above the button. The button is also a little smaller than the fields (`h-10`, fields `h-11`): use the size `lg`.
+- Check with a short error, a long error on two lines, and in Arabic.
+- Other forms use the same alignment, look at them with an error too: `MeansFields.tsx` (payments), `student-import/rows.tsx`, `DiscountDialogs.tsx`, `AuditFilters.tsx`, `OrganizationFilters.tsx`.
