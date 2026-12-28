@@ -2,7 +2,6 @@
 
 import {
   ArchiveIcon,
-  ArrowLeftIcon,
   ArrowRightLeftIcon,
   BuildingIcon,
   ChevronDownIcon,
@@ -10,6 +9,7 @@ import {
   RotateCcwIcon,
   Trash2Icon,
 } from 'lucide-react';
+import { LevelDisc } from '@/features/enrollment/components/LevelDisc';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ import {
 import { InUseDialog } from '@/components/InUseDialog';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { PageTitle } from '@/components/PageTitle';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { formatPlainDate } from '@/lib/dates';
 import type {
   archiveStudent,
@@ -33,7 +33,7 @@ import type {
   restoreStudent,
   updateStudent,
 } from '../actions';
-import { displayName, familyLastName, otherName, scriptAttrs } from '../names';
+import { displayName, familyLastName, initials, otherName, scriptAttrs } from '../names';
 import type { RunningFees, StudentDetail } from '../types';
 import { useStudentAction } from '../use-student-action';
 import { DoneStatus, ReadOnlyBadge, RecordTabs, StatusBadge } from './bits';
@@ -45,6 +45,10 @@ import {
   EditStudentDialog,
   MoveFamilyDialog,
 } from './StudentDialogs';
+import { PageHeader } from '@/components/PageHeader';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
+import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/Notice';
 
 type DialogKind = 'edit' | 'archive' | 'restore' | 'move' | 'establishment' | 'delete' | 'inUse';
 
@@ -158,19 +162,19 @@ export function StudentDetailView({
   const gaps = student.documentGaps;
 
   return (
-    <div className="flex flex-col gap-5" data-testid="student-detail">
-      <Link
-        href="/students"
-        className="inline-flex items-center gap-1 self-start text-sm text-gray-600 hover:text-brand-600 dark:text-gray-400"
-      >
-        <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-        {t('detail.back')}
-      </Link>
+    <div className="flex flex-col gap-6" data-testid="student-detail">
+      <PageBreadcrumb
+        parents={[{ href: '/students', label: t('detail.back') }]}
+        current={<bdi {...scriptAttrs(title.script)}>{title.text}</bdi>}
+      />
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-white/3">
-        <div className="flex flex-wrap items-center justify-between gap-3.5 page-banner rounded-none">
+      <PageHeader>
+        <div className="flex min-w-0 items-center gap-4">
+          <LevelDisc large level={student.currentEnrollment?.level.shortCode}>
+            {initials(student, locale)}
+          </LevelDisc>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <PageTitle focusKey={focusKey} testId="student-title">
                 <bdi {...scriptAttrs(title.script)}>{title.text}</bdi>
               </PageTitle>
@@ -180,63 +184,65 @@ export function StudentDetailView({
             {subtitle && (
               // Isolated inline run in a start-aligned line: an Arabic name on an FR page sits
               // under the French one instead of floating as a full-width RTL block (and vice versa).
-              <p
-                className="text-start text-base text-gray-600 dark:text-gray-400"
-                data-testid="student-subtitle"
-              >
+              <p className="text-start text-muted-foreground" data-testid="student-subtitle">
                 <bdi {...scriptAttrs(subtitle.script)}>{subtitle.text}</bdi>
               </p>
             )}
           </div>
-          <div className="flex w-full gap-2.5 *:flex-1 sm:w-auto sm:*:flex-none">
-            {can('RESTORE') && (
-              <Button
-                className="h-11"
-                onClick={() => open('restore')}
-                data-testid="student-restore"
-              >
-                <RotateCcwIcon />
-                {t('action.restore')}
-              </Button>
-            )}
-            {can('EDIT') && !archived && (
-              <Button className="h-11" onClick={() => open('edit')} data-testid="student-edit">
-                <PencilIcon />
-                {t('common.edit')}
-              </Button>
-            )}
-            {(moreItems.length > 0 || can('DELETE')) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button variant="outline" className="h-11" data-testid="student-more">
-                      {t('detail.more')}
-                      <ChevronDownIcon />
-                    </Button>
-                  }
-                />
-                <DropdownMenuContent align="end">
-                  {moreItems}
-                  {can('DELETE') && (
-                    <>
-                      {moreItems.length > 0 && <DropdownMenuSeparator />}
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => open('delete')}
-                        data-testid="action-delete"
-                      >
-                        <Trash2Icon />
-                        {t('action.delete')}
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
         </div>
-        <StudentFacts student={student} today={today} />
-      </section>
+        <div className="flex w-full gap-2 *:flex-1 sm:w-auto sm:*:flex-none">
+          {can('RESTORE') && (
+            <Button onClick={() => open('restore')} data-testid="student-restore">
+              <RotateCcwIcon data-icon="inline-start" />
+              {t('action.restore')}
+            </Button>
+          )}
+          {can('EDIT') && !archived && (
+            <Button
+              // The main action of the "Frais" tab is the payment.
+              variant={tab === 'fees' ? 'outline' : 'default'}
+              onClick={() => open('edit')}
+              data-testid="student-edit"
+            >
+              <PencilIcon data-icon="inline-start" />
+              {t('common.edit')}
+            </Button>
+          )}
+          {(moreItems.length > 0 || can('DELETE')) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="outline" data-testid="student-more">
+                    {t('detail.more')}
+                    <ChevronDownIcon data-icon="inline-end" />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-64">
+                {moreItems}
+                {can('DELETE') && (
+                  <>
+                    {moreItems.length > 0 && <DropdownMenuSeparator />}
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => open('delete')}
+                      data-testid="action-delete"
+                    >
+                      <Trash2Icon />
+                      {t('action.delete')}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+      </PageHeader>
+      <Card>
+        <CardContent>
+          <StudentFacts student={student} today={today} />
+        </CardContent>
+      </Card>
 
       <DoneStatus message={done} />
       {action.failure?.code && !dialog && (
@@ -244,21 +250,16 @@ export function StudentDetailView({
       )}
 
       {archived && (
-        <div
-          data-testid="archived-banner"
-          className="flex items-start gap-3 rounded-xl bg-gray-100 px-4 py-3.5 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300"
+        <Notice
+          testId="archived-banner"
+          icon={ArchiveIcon}
+          title={t('detail.archivedBanner', {
+            date: student.archivedOn ? formatPlainDate(student.archivedOn, locale) : '—',
+            reason: student.archiveReason ? t(`reason.${student.archiveReason}`) : '—',
+          })}
         >
-          <ArchiveIcon aria-hidden className="size-5 shrink-0" />
-          <div className="flex flex-col gap-0.5">
-            <strong className="font-semibold">
-              {t('detail.archivedBanner', {
-                date: student.archivedOn ? formatPlainDate(student.archivedOn, locale) : '—',
-                reason: student.archiveReason ? t(`reason.${student.archiveReason}`) : '—',
-              })}
-            </strong>
-            <span>{t('detail.archivedHelp')}</span>
-          </div>
-        </div>
+          {t('detail.archivedHelp')}
+        </Notice>
       )}
 
       {tab === 'file' && gaps.length > 0 && (
@@ -268,11 +269,10 @@ export function StudentDetailView({
             can('EDIT') && (
               <Button
                 variant="outline"
-                className="h-11"
                 onClick={() => open('edit')}
                 data-testid="incomplete-complete"
               >
-                <PencilIcon />
+                <PencilIcon data-icon="inline-start" />
                 {t('warn.complete')}
               </Button>
             )
@@ -296,7 +296,7 @@ export function StudentDetailView({
       ) : (
         <>
           {enrollments}
-          <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+          <div className="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
             <StudentFamilyCard
               student={student}
               familyName={familyName}
@@ -366,7 +366,7 @@ export function StudentDetailView({
         onConfirm={() => action.run(() => actions.restore(ref), done_)}
         testId="restore-dialog"
       >
-        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="restore-subscriptions">
+        <p className="text-sm text-muted-foreground" data-testid="restore-subscriptions">
           {t('restore.subscriptions')}
         </p>
       </ConfirmDialog>
@@ -420,7 +420,7 @@ export function StudentDetailView({
       >
         {family.siblings.length === 0 && (
           <p
-            className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+            className="rounded-xl border border-warning-border bg-warning-ground p-3 text-sm text-warning"
             data-testid="delete-family-note"
           >
             {t('delete.bodyFamily')}

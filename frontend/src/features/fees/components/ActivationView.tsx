@@ -1,17 +1,24 @@
 'use client';
 
-import { ChevronLeftIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Notice } from '@/components/Notice';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
+import { SectionCard } from '@/components/SectionCard';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { NativeSelect } from '@/components/ui/native-select';
+import { Card, CardContent } from '@/components/ui/card';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
+import { Label } from '@/components/ui/label';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useHydrated } from '@/components/use-hydrated';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { label } from '@/features/setup/catalog-label';
 import { useSetupAction } from '@/features/setup/use-setup-action';
-import { Card } from '@/features/students/components/bits';
 import { displayName } from '@/features/students/names';
 import { Link } from '@/i18n/navigation';
 import { formatPlainDate } from '@/lib/dates';
@@ -24,32 +31,27 @@ import { Note } from './FeePlanView';
 
 type Late = 'START' | 'MONTH' | 'EACH';
 
-function BackLink({ planRef }: { planRef: PlanRef }) {
+function Trail({ planRef, current }: { planRef: PlanRef; current: string }) {
   const t = useTranslations('feePlan.activate');
   return (
-    <Link
-      href={planHref(planRef)}
-      className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-medium text-brand-600 hover:underline dark:text-brand-400"
-      data-testid="activate-back"
-    >
-      <ChevronLeftIcon aria-hidden className="size-4 rtl:rotate-180" />
-      {t('back')}
-    </Link>
+    <PageBreadcrumb
+      parents={[{ href: planHref(planRef), label: t('back'), testId: 'activate-back' }]}
+      current={current}
+    />
   );
 }
 
 /** SECRETARY and ACCOUNTANT read the prices; they do not activate them. */
 export function ActivationRestricted({ planRef }: { planRef: PlanRef }) {
-  const t = useTranslations('feePlan.activate');
+  const tp = useTranslations('feePlan');
   return (
-    <div className="flex flex-col gap-4">
-      <BackLink planRef={planRef} />
-      <p
-        data-testid="activate-restricted"
-        className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm dark:border-gray-700"
-      >
-        {t('restricted')}
-      </p>
+    <div className="flex flex-col gap-6">
+      <Trail planRef={planRef} current={tp('review')} />
+      <EmptyState
+        testId="activate-restricted"
+        className="border"
+        title={tp('activate.restricted')}
+      />
     </div>
   );
 }
@@ -65,30 +67,22 @@ export function ActivationDone({
 }) {
   const t = useTranslations('feePlan.activate');
   return (
-    <div className="flex flex-col gap-4">
-      <BackLink planRef={planRef} />
-      <section
-        data-testid="activate-done"
-        className="flex flex-col items-center gap-4 rounded-2xl border border-gray-200 bg-white p-8 text-center dark:border-gray-800 dark:bg-white/3"
-      >
-        <PageTitle focusKey="done">{t('doneTitle')}</PageTitle>
-        {students !== null && (
-          <p role="status" className="text-sm">
-            {t('done', { n: students })}
-          </p>
-        )}
-        <div className="flex w-full flex-col justify-center gap-2 sm:flex-row">
-          <Link href="/students" className={buttonVariants({ className: 'h-11' })}>
-            {t('seeStudents')}
-          </Link>
-          <Link
-            href={planHref(planRef)}
-            className={buttonVariants({ variant: 'outline', className: 'h-11' })}
-          >
-            {t('seePlan')}
-          </Link>
-        </div>
-      </section>
+    <div className="flex flex-col gap-6">
+      <Trail planRef={planRef} current={t('doneTitle')} />
+      <Card data-testid="activate-done">
+        <CardContent className="flex flex-col items-center gap-4 py-4 text-center">
+          <PageTitle focusKey="done">{t('doneTitle')}</PageTitle>
+          {students !== null && <p role="status">{t('done', { n: students })}</p>}
+          <div className="flex w-full flex-col justify-center gap-2 sm:flex-row">
+            <Link href="/students" className={buttonVariants()}>
+              {t('seeStudents')}
+            </Link>
+            <Link href={planHref(planRef)} className={buttonVariants({ variant: 'outline' })}>
+              {t('seePlan')}
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -159,106 +153,89 @@ export function ActivationView({
     );
 
   return (
-    <div className="flex flex-col gap-5" data-testid="activate-page">
-      <div className="flex flex-col">
-        <BackLink planRef={planRef} />
-        <div className="page-banner">
-          <PageTitle testId="activate-title">{tp('review')}</PageTitle>
-          <p className="text-sm">{subtitle}</p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-6" data-testid="activate-page">
+      <Trail planRef={planRef} current={tp('review')} />
+      <PageHeader>
+        <PageTitle testId="activate-title">{tp('review')}</PageTitle>
+        <p className="text-sm text-muted-foreground">{subtitle}</p>
+      </PageHeader>
 
       {preview.missingPrices.length > 0 ? (
-        <div
+        <Notice
+          tone="destructive"
           role="alert"
-          data-testid="activate-missing"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+          testId="activate-missing"
+          title={t('missingTitle')}
+          action={
+            <Link href={planHref(planRef)} className={buttonVariants({ variant: 'outline' })}>
+              {t('fix')}
+            </Link>
+          }
         >
-          <div className="flex flex-col gap-1">
-            <p className="font-semibold">{t('missingTitle')}</p>
-            <ul className="flex flex-col gap-1">
-              {preview.missingPrices.map((m) => {
-                const level = levels.find((l) => l.id === m.offeredLevelId);
-                const service =
-                  services.find((s) => s.id === m.schoolServiceId) ??
-                  plan.fees.find((f) => f.schoolServiceId === m.schoolServiceId);
-                return (
-                  <li key={m.offeredLevelId ?? m.schoolServiceId}>
-                    {m.offeredLevelId
-                      ? t('missingLevel', {
-                          level: level ? label(level, locale) : '?',
-                          n: m.students,
-                        })
-                      : t('missingService', {
-                          service: service ? feeName(service, locale) : '?',
-                          n: m.students,
-                        })}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <Link
-            href={planHref(planRef)}
-            className={buttonVariants({ variant: 'outline', className: 'h-11' })}
-          >
-            {t('fix')}
-          </Link>
-        </div>
+          <ul className="flex flex-col gap-1">
+            {preview.missingPrices.map((m) => {
+              const level = levels.find((l) => l.id === m.offeredLevelId);
+              const service =
+                services.find((s) => s.id === m.schoolServiceId) ??
+                plan.fees.find((f) => f.schoolServiceId === m.schoolServiceId);
+              return (
+                <li key={m.offeredLevelId ?? m.schoolServiceId}>
+                  {m.offeredLevelId
+                    ? t('missingLevel', {
+                        level: level ? label(level, locale) : '?',
+                        n: m.students,
+                      })
+                    : t('missingService', {
+                        service: service ? feeName(service, locale) : '?',
+                        n: m.students,
+                      })}
+                </li>
+              );
+            })}
+          </ul>
+        </Notice>
       ) : (
         <Note testId="activate-complete">{t('complete')}</Note>
       )}
 
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map(({ key, value }) => (
-          <div
-            key={key}
-            className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3"
-          >
-            <dt className="text-sm text-gray-600 dark:text-gray-400">{t(key)}</dt>
+          <Card key={key} className="gap-1 px-4">
+            <dt className="text-muted-foreground">{t(key)}</dt>
             <dd
-              className="text-lg font-semibold whitespace-nowrap text-gray-800 tabular-nums dark:text-white/90"
+              className="text-xl font-semibold whitespace-nowrap tabular-nums"
               data-testid={`activate-${key}`}
             >
               {value}
             </dd>
-          </div>
+          </Card>
         ))}
       </dl>
       {preview.registrationFeeSkipped && <Note testId="activate-skipped">{t('skipped')}</Note>}
 
       {preview.lateStudents.length > 0 && (
-        <Card
+        <SectionCard
           title={t('lateTitle', { month: startName, n: preview.lateStudents.length })}
           testId="activate-late"
         >
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-2 text-sm text-gray-600 dark:text-gray-400">
-              {t('lateHelp')}
-            </legend>
-            {(
-              [
-                ['START', t('lateStart', { month: startName })],
-                ['MONTH', t('lateMonth')],
-                ['EACH', t('lateEach')],
-              ] as const
-            ).map(([value, text]) => (
-              <label
-                key={value}
-                className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
-              >
-                <input
-                  type="radio"
-                  name="late"
-                  checked={late === value}
-                  onChange={() => setLate(value)}
-                  data-testid={`late-${value}`}
-                />
-                {text}
-              </label>
-            ))}
-          </fieldset>
-          <ul className="flex max-h-96 flex-col divide-y divide-gray-100 overflow-y-auto border-t border-gray-100 dark:divide-gray-800 dark:border-gray-800">
+          <FieldSet>
+            <FieldLegend variant="label">{t('lateHelp')}</FieldLegend>
+            <RadioGroup name="late" value={late} onValueChange={(value) => setLate(value as Late)}>
+              {(
+                [
+                  ['START', t('lateStart', { month: startName })],
+                  ['MONTH', t('lateMonth')],
+                  ['EACH', t('lateEach')],
+                ] as const
+              ).map(([value, text]) => (
+                <Label key={value} className="leading-snug font-normal max-md:min-h-11">
+                  <RadioGroupItem value={value} data-testid={`late-${value}`} />
+                  {text}
+                </Label>
+              ))}
+            </RadioGroup>
+          </FieldSet>
+          <ul className="flex max-h-96 flex-col divide-y overflow-y-auto border-t">
             {preview.lateStudents.map(({ student, enrolledOn }) => {
               const name = displayName(student, locale).text;
               return (
@@ -268,8 +245,8 @@ export function ActivationView({
                   data-testid="late-student"
                 >
                   <span className="flex min-w-0 flex-col">
-                    <bdi className="font-medium text-gray-800 dark:text-white/90">{name}</bdi>
-                    <span className="text-gray-600 dark:text-gray-400">
+                    <bdi className="font-medium">{name}</bdi>
+                    <span className="text-muted-foreground">
                       {student.className && (
                         <>
                           <bdi>{student.className}</bdi> ·{' '}
@@ -287,9 +264,9 @@ export function ActivationView({
                       data-testid="late-month"
                     >
                       {billed.map((m) => (
-                        <option key={m} value={m}>
+                        <NativeSelectOption key={m} value={m}>
                           {monthName(m, locale)}
-                        </option>
+                        </NativeSelectOption>
                       ))}
                     </NativeSelect>
                   )}
@@ -297,7 +274,7 @@ export function ActivationView({
               );
             })}
           </ul>
-        </Card>
+        </SectionCard>
       )}
 
       {preview.canActivate && <WarningCallout>{t('final')}</WarningCallout>}
@@ -309,14 +286,10 @@ export function ActivationView({
         {pending && t('pending')}
       </p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Link
-          href={planHref(planRef)}
-          className={buttonVariants({ variant: 'outline', className: 'h-11' })}
-        >
+        <Link href={planHref(planRef)} className={buttonVariants({ variant: 'outline' })}>
           {tp('actions.back')}
         </Link>
         <Button
-          className="h-11"
           disabled={!hydrated || pending || !preview.canActivate}
           onClick={activate}
           data-testid="activate-save"

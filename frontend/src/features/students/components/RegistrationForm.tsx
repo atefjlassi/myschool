@@ -1,7 +1,7 @@
 'use client';
 
 import { useHydrated } from '@/components/use-hydrated';
-import { ArrowLeftIcon, CircleCheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { CircleCheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { isOverCapacity, usePlacementData } from '@/features/enrollment/components/PlacementFields';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import type { addStudentToFamily, registerFamily } from '../actions';
 import { familyLastName, nameGaps } from '../names';
@@ -29,13 +29,18 @@ import {
 import type { ActionFailure, DocumentGap, DuplicateStudent, FamilyLookupFamily } from '../types';
 import { MAX_GUARDIANS, RELATIONSHIPS } from '../types';
 import { useStudentAction } from '../use-student-action';
-import { Card, PersonName, PhoneText, PrimaryBadge } from './bits';
+import { PersonName, PhoneText, PrimaryBadge } from './bits';
 import { DuplicateDialog } from './DuplicateDialog';
 import { ErrorSummary, errorsUnder, NamePairs, useFieldMessage } from './form-bits';
 import type { GapGroup } from './IncompleteCallout';
 import { KnownPhoneCallout, RelatedChildren } from './KnownPhoneCallout';
 import { RegistrationStudentFields } from './RegistrationStudentFields';
 import { RegistrationSummary, typedLastName } from './RegistrationSummary';
+import { SectionCard } from '@/components/SectionCard';
+import { PageHeader } from '@/components/PageHeader';
+import { Notice } from '@/components/Notice';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
 
 /** A family the new student joins (sibling mode): from the phone lookup or `?familyId=`. */
 export type SiblingFamily = Pick<FamilyLookupFamily, 'id' | 'guardians' | 'children'>;
@@ -325,6 +330,7 @@ export function RegistrationForm({
     });
   const siblingName = sibling ? familyNameOf(sibling) : '';
   const newLastName = typedLastName(values.guardians[0], locale);
+  const title = sibling ? t('reg.titleSibling', { family: siblingName }) : t('reg.title');
   const failureCode = action.failure?.code;
   const showCode =
     failureCode &&
@@ -335,7 +341,7 @@ export function RegistrationForm({
   return (
     <form
       noValidate
-      className="mx-auto flex w-full max-w-6xl flex-col gap-5"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-6"
       data-testid="registration-form"
       onSubmit={(e) => {
         e.preventDefault();
@@ -344,51 +350,43 @@ export function RegistrationForm({
     >
       {/* Disabled until hydrated: a value typed earlier (slow computer) would be wiped. */}
       <fieldset disabled={!hydrated} className="contents" data-testid="registration-fields">
-        <Link
-          href="/students"
-          className="inline-flex items-center gap-1 self-start text-sm text-gray-600 hover:text-brand-600 dark:text-gray-400"
-        >
-          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-          {t('detail.back')}
-        </Link>
-        <div className="flex flex-col gap-1 page-banner">
-          <PageTitle testId="registration-title">
-            {sibling ? t('reg.titleSibling', { family: siblingName }) : t('reg.title')}
-          </PageTitle>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+        <PageBreadcrumb
+          parents={[{ href: '/students', label: t('detail.back') }]}
+          current={title}
+        />
+        <PageHeader className="flex-col items-start gap-1">
+          <PageTitle testId="registration-title">{title}</PageTitle>
+          <p className="text-sm text-muted-foreground">
             {sibling ? t('reg.subtitleSibling') : t('reg.sectionGuardiansHelp')}
           </p>
           {(!sibling ||
             establishments.length > 1 ||
             (canSetMatricule && values.student.matriculeMode === 'manual')) && <RequiredLegend />}
-        </div>
+        </PageHeader>
 
         <ErrorSummary errors={errors} who={who} fieldLabel={fieldLabel} focusKey={attempt} />
         {failureCode === 'server.error' && (
-          <p
-            role="alert"
-            data-testid="registration-server-error"
-            className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-          >
+          <Notice tone="destructive" role="alert" testId="registration-server-error">
             {t('reg.serverError')}
-          </p>
+          </Notice>
         )}
         {showCode && <ActionErrorMessage code={failureCode} testId="registration-error" />}
 
-        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
             {sibling ? (
-              <Card title={t('reg.step', { n: 1, title: siblingName })} testId="sibling-family">
-                <p className="text-sm text-gray-700 dark:text-gray-300">
-                  {t('sib.banner', { family: siblingName })}
-                </p>
+              <SectionCard
+                title={t('reg.step', { n: 1, title: siblingName })}
+                testId="sibling-family"
+              >
+                <p>{t('sib.banner', { family: siblingName })}</p>
                 <ul className="flex flex-col gap-2">
                   {sibling.guardians.map((g, i) => (
-                    <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                    <li key={i} className="flex flex-wrap items-center gap-2">
                       <PersonName names={g} withOther className="font-medium" />
-                      <span className="text-gray-600">· {t(`rel.${g.relationship}`)}</span>
+                      <span className="text-muted-foreground">· {t(`rel.${g.relationship}`)}</span>
                       {g.phone && (
-                        <span className="text-gray-600">
+                        <span className="text-muted-foreground">
                           · <PhoneText phone={g.phone} />
                         </span>
                       )}
@@ -397,7 +395,7 @@ export function RegistrationForm({
                   ))}
                 </ul>
                 {sibling.children.length > 0 && (
-                  <div className="flex flex-col gap-1 text-sm">
+                  <div className="flex flex-col gap-1">
                     <span className="font-medium">{t('known.children')}</span>
                     <RelatedChildren items={sibling.children} />
                   </div>
@@ -411,13 +409,13 @@ export function RegistrationForm({
                 >
                   {t('sib.leave')}
                 </Button>
-              </Card>
+              </SectionCard>
             ) : (
-              <Card
+              <SectionCard
                 title={t('reg.step', { n: 1, title: t('reg.primary') })}
                 testId="guardians-section"
               >
-                <p className="text-sm text-gray-600 dark:text-gray-400">{t('reg.primaryHelp')}</p>
+                <p className="text-muted-foreground">{t('reg.primaryHelp')}</p>
                 {values.guardians.map((g, i) => {
                   const ge = errorsUnder(errors, `guardians[${i}].`);
                   const l = lookups[i];
@@ -434,25 +432,15 @@ export function RegistrationForm({
                           o.email)),
                   );
                   return (
-                    <fieldset
+                    <FieldSet
                       key={i}
                       data-testid={`guardian-card-${i}`}
-                      className={cn(
-                        'flex min-w-0 flex-col gap-4',
-                        !isPrimary &&
-                          'rounded-xl border border-gray-200 p-3 sm:p-4 dark:border-gray-800',
-                      )}
+                      className={cn('min-w-0', !isPrimary && 'rounded-lg border p-4')}
                     >
-                      <legend
-                        className={
-                          isPrimary
-                            ? 'sr-only'
-                            : 'px-1 text-sm font-semibold text-gray-800 dark:text-white/90'
-                        }
-                      >
+                      <FieldLegend variant="label" className={isPrimary ? 'sr-only' : 'mb-0 px-1'}>
                         {guardianTitle(i)}
-                      </legend>
-                      <div className="grid items-start gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                      </FieldLegend>
+                      <div className="grid items-start gap-4 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
                           <FieldText
                             id={`g${i}-phone`}
@@ -472,14 +460,14 @@ export function RegistrationForm({
                           />
                           <p
                             role="status"
-                            className="text-xs text-gray-600"
+                            className="text-muted-foreground"
                             data-testid={`g${i}-lookup-status`}
                           >
                             {l?.status === 'checking' ? t('f.phoneChecking') : ''}
                             {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
                             {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
                             {l?.status === 'none' && isPrimary && (
-                              <span className="flex items-center gap-1.5 text-sm text-green-800 dark:text-green-500">
+                              <span className="flex items-center gap-1.5 text-success">
                                 <CircleCheckIcon aria-hidden className="size-4 shrink-0" />
                                 {t('reg.phoneFree')}
                               </span>
@@ -516,7 +504,7 @@ export function RegistrationForm({
                         onChange={(field, v) => setGuardian(i, field, v)}
                         errors={ge}
                       />
-                      <div className="grid items-start gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                      <div className="grid items-start gap-4 sm:grid-cols-2">
                         <FieldText
                           id={`g${i}-secondPhone`}
                           label={t('f.secondPhone')}
@@ -548,37 +536,37 @@ export function RegistrationForm({
                         <Button
                           type="button"
                           variant="ghost"
-                          className="h-11 self-start"
+                          className="self-start"
                           onClick={() => removeGuardian(i)}
                           data-testid={`g${i}-remove`}
                         >
-                          <Trash2Icon />
+                          <Trash2Icon data-icon="inline-start" />
                           {t('reg.removeGuardian')}
                         </Button>
                       )}
-                    </fieldset>
+                    </FieldSet>
                   );
                 })}
                 {values.guardians.length < MAX_GUARDIANS ? (
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 self-start"
+                    className="self-start"
                     onClick={addGuardian}
                     data-testid="guardian-add"
                   >
-                    <PlusIcon />
+                    <PlusIcon data-icon="inline-start" />
                     {t('reg.addOther')}
                   </Button>
                 ) : (
-                  <p className="text-sm text-gray-600" data-testid="guardian-limit">
+                  <p className="text-muted-foreground" data-testid="guardian-limit">
                     {t('reg.limit')}
                   </p>
                 )}
-              </Card>
+              </SectionCard>
             )}
 
-            <Card
+            <SectionCard
               title={t('reg.step', { n: 2, title: t('reg.sectionStudent') })}
               testId="student-section"
             >
@@ -592,10 +580,10 @@ export function RegistrationForm({
                 placement={placement}
                 onPlace={setPlace}
               />
-            </Card>
+            </SectionCard>
 
             {!sibling && (
-              <Card title={t('reg.step', { n: 3, title: t('f.address') })}>
+              <SectionCard title={t('reg.step', { n: 3, title: t('f.address') })}>
                 <FieldTextarea
                   id="addressText"
                   label={t('f.address')}
@@ -607,7 +595,7 @@ export function RegistrationForm({
                   error={errors.addressText}
                   data-testid="addressText"
                 />
-              </Card>
+              </SectionCard>
             )}
           </div>
 

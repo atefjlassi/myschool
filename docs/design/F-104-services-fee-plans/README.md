@@ -116,7 +116,7 @@ The other texts are in the prototype, in both languages.
 - **A past amount after a change of level** has "Garder l'ancien prix / Appliquer le nouveau prix" instead of "Laisser dû / Annuler".
 - With a plan not active, or a price missing, the subscriptions and the amounts that exist stay visible under the message.
 - A student enrolled in several school years or schools has one button per year above the fees.
-- Family page: the level of each child is in the card "Enfants", not repeated beside the amount.
+- Family page: the class of each child is beside the name, in the money card. The card "Enfants" is shown only when the fees do not load (ADR-0023).
 - Red buttons of the whole app are a little darker (`red-600`): white on `red-500` was hard to read (WCAG AA).
 
 ## Added after the review (2026-12-23)

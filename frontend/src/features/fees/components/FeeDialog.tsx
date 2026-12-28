@@ -14,8 +14,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { label } from '@/features/setup/catalog-label';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import { ConfirmDialog } from '@/features/students/components/ConfirmDialog';
@@ -273,7 +281,7 @@ export function FeeDialog({
           </DialogTitle>
           {mode === 'stop' && <DialogDescription>{t('fee.stopHelp')}</DialogDescription>}
         </DialogHeader>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <Failure failure={failure} known={['fromMonth']} />
           {mode === 'edit' && (
             <>
@@ -330,25 +338,23 @@ export function FeeDialog({
                 </div>
               )}
               {locked && <Note testId="fee-locked">{t('fee.locked')}</Note>}
-              <fieldset disabled={locked}>
-                <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-400">
-                  {t('fee.rhythm')}
-                </legend>
-                <div className="flex flex-wrap gap-2">
+              <FieldSet disabled={locked}>
+                <FieldLegend variant="label">{t('fee.rhythm')}</FieldLegend>
+                <RadioGroup
+                  name="fee-rhythm"
+                  className="flex flex-wrap"
+                  value={form.rhythm}
+                  onValueChange={(rhythm) => set({ rhythm: rhythm as FeeRhythm })}
+                  disabled={locked}
+                >
                   {RHYTHMS.map((r) => (
                     <label key={r} className={chipClass}>
-                      <input
-                        type="radio"
-                        name="fee-rhythm"
-                        checked={form.rhythm === r}
-                        onChange={() => set({ rhythm: r })}
-                        data-testid={`fee-rhythm-${r}`}
-                      />
+                      <RadioGroupItem value={r} data-testid={`fee-rhythm-${r}`} />
                       {t(`rhythm.${r}`)}
                     </label>
                   ))}
-                </div>
-              </fieldset>
+                </RadioGroup>
+              </FieldSet>
               {form.rhythm === 'MONTH' && (
                 <ChipGroup
                   legend={t('fee.months')}
@@ -402,14 +408,12 @@ export function FeeDialog({
                 />
               )}
 
-              <fieldset className="flex flex-col gap-3">
-                <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-400">
-                  {t('fee.prices')}
-                </legend>
-                <p className="text-xs text-gray-600 dark:text-gray-400">{t('fee.pricesHelp')}</p>
+              <FieldSet>
+                <FieldLegend variant="label">{t('fee.prices')}</FieldLegend>
+                <FieldDescription>{t('fee.pricesHelp')}</FieldDescription>
                 {levels.length > 1 && (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="fee-same">{t('fee.same')}</Label>
+                  <Field data-invalid={sameWrong || undefined}>
+                    <FieldLabel htmlFor="fee-same">{t('fee.same')}</FieldLabel>
                     <div className="flex gap-2">
                       <Input
                         id="fee-same"
@@ -425,7 +429,6 @@ export function FeeDialog({
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-11"
                         disabled={parseAmount(same) === null}
                         onClick={() =>
                           set({
@@ -438,20 +441,24 @@ export function FeeDialog({
                       </Button>
                     </div>
                     {sameWrong && (
-                      <p id="fee-same-error" className="text-sm text-red-700 dark:text-red-400">
+                      <FieldError id="fee-same-error" role={undefined}>
                         {t('fee.amountError')}
-                      </p>
+                      </FieldError>
                     )}
-                  </div>
+                  </Field>
                 )}
-                <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                   {levels.map((l) => {
                     const id = `fee-price-${l.id}`;
                     const error = touched ? priceError(l.id) : null;
                     const planned = locked ? plannedPrice(fee, l.id, from) : null;
                     return (
-                      <div key={l.id} className="flex min-w-0 flex-col justify-end gap-1.5">
-                        <Label htmlFor={id}>{label(l, locale)}</Label>
+                      <Field
+                        key={l.id}
+                        className="min-w-0 justify-end"
+                        data-invalid={error ? true : undefined}
+                      >
+                        <FieldLabel htmlFor={id}>{label(l, locale)}</FieldLabel>
                         <Input
                           id={id}
                           dir="ltr"
@@ -470,27 +477,23 @@ export function FeeDialog({
                           data-testid="fee-price-input"
                         />
                         {planned && (
-                          <p
-                            id={`${id}-planned`}
-                            className="text-xs text-gray-600 dark:text-gray-400"
-                            data-testid="fee-price-planned"
-                          >
+                          <FieldDescription id={`${id}-planned`} data-testid="fee-price-planned">
                             {t(priceTouched(l.id) ? 'fee.plannedReplaced' : 'fee.planned', {
                               month: monthName(planned.fromMonth, locale, false),
                               amount: `\u2066${formatAmount(planned.amount)}\u2069`,
                             })}
-                          </p>
+                          </FieldDescription>
                         )}
                         {error && (
-                          <p id={`${id}-error`} className="text-sm text-red-700 dark:text-red-400">
+                          <FieldError id={`${id}-error`} role={undefined}>
                             {error}
-                          </p>
+                          </FieldError>
                         )}
-                      </div>
+                      </Field>
                     );
                   })}
                 </div>
-              </fieldset>
+              </FieldSet>
             </>
           )}
           {(mode === 'stop' || active) && (
@@ -509,8 +512,8 @@ export function FeeDialog({
             {mode === 'edit' && fee && !dirty && (fee.deletable || active) && (
               <Button
                 type="button"
-                variant="ghost"
-                className="text-red-700 hover:text-red-800 md:me-auto dark:text-red-400"
+                variant="destructive"
+                className="md:me-auto"
                 onClick={() => setMode(fee.deletable ? 'delete' : 'stop')}
                 data-testid={fee.deletable ? 'fee-delete' : 'fee-stop'}
               >

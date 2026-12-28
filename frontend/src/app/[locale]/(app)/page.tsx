@@ -1,5 +1,7 @@
+import { cookies } from 'next/headers';
 import { unstable_rethrow } from 'next/navigation';
 import { getFeeTodo } from '@/features/fees/student-data';
+import { BOARD_COOKIE } from '@/features/home/board-cookie';
 import { getHomeData } from '@/features/home/data';
 import { HomeDashboard } from '@/features/home/HomeDashboard';
 import { getMe } from '@/features/me/data';
@@ -12,6 +14,7 @@ import { READ_ROLES, requireStudentsAccess } from '@/features/students/data';
 import { getSystemInfo, type SystemInfo } from '@/features/system/data';
 import { SystemInfoCard } from '@/features/system/SystemInfoCard';
 import { requireSession } from '@/lib/auth/get-session';
+import { todayInTunis } from '@/lib/dates';
 
 /**
  * Home: the staff dashboard (F-102 AC-37) or, for the other users, the welcome of F-002 AC-22; then
@@ -34,6 +37,8 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     }
   }
   const next = resumeStep(progress);
+  const today = todayInTunis();
+  const boardWrites = (await cookies()).get(BOARD_COOKIE)?.value !== today;
   let dashboard: React.ReactNode = null;
   if (me.activeTenant && me.roles.some((role) => READ_ROLES.includes(role))) {
     const access = await requireStudentsAccess();
@@ -48,8 +53,11 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
         data={data}
         fees={fees}
         canWrite={access.canWrite}
+        canPay={!access.suspended && access.establishments.length > 0}
         awaitingSetup={access.awaitingSetup}
         showEstablishment={access.establishments.length >= 2}
+        today={today}
+        boardWrites={boardWrites}
       />
     );
   }
@@ -62,7 +70,13 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
 
   return (
     <div className="flex flex-col gap-10">
-      <HomeContent me={me} tenantChanged={tenantChanged === '1'} dashboard={dashboard} />
+      <HomeContent
+        me={me}
+        tenantChanged={tenantChanged === '1'}
+        dashboard={dashboard}
+        today={today}
+        boardWrites={boardWrites}
+      />
       <footer className="border-t pt-3">
         {info ? <SystemInfoCard info={info} /> : <SystemInfoCard error />}
       </footer>

@@ -2,11 +2,14 @@ import { PencilIcon } from 'lucide-react';
 import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { pageTitleClass } from '@/components/page-title-class';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
+import { PageHeader } from '@/components/PageHeader';
 import { buttonVariants } from '@/components/ui/button';
 import { getOrganization, listInvitations, requirePlatformAdmin } from '@/features/platform/data';
 import { InvitationsPanel } from '@/features/platform/InvitationsPanel';
 import { OrganizationDetails } from '@/features/platform/OrganizationDetails';
-import { CONSOLE_AUDIT, CONSOLE_ORGANIZATIONS, organizationPath } from '@/features/platform/paths';
+import { CONSOLE_AUDIT, organizationPath, ORGANIZATIONS_PATH } from '@/features/platform/paths';
 import { StatusActions } from '@/features/platform/StatusActions';
 import {
   changeOrganizationStatus,
@@ -27,48 +30,48 @@ export default async function OrganizationPage({
   const organization = await getOrganization(session, organizationId);
   if (!organization) notFound();
   const invitations = await listInvitations(session, organizationId);
-  const t = await getTranslations('platform.detail');
+  const [t, tList] = await Promise.all([
+    getTranslations('platform.detail'),
+    getTranslations('platform.organizations'),
+  ]);
   const readOnly = organization.status === 'ARCHIVED';
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <NextLink
-          href={CONSOLE_ORGANIZATIONS}
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          {t('back')}
-        </NextLink>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold" data-testid="organization-title">
+        <PageBreadcrumb
+          parents={[{ href: ORGANIZATIONS_PATH, label: tList('title') }]}
+          current={organization.legalNameFr}
+        />
+        <PageHeader>
+          <h1 className={pageTitleClass} data-testid="organization-title">
             {organization.legalNameFr}
           </h1>
           <span className="flex gap-2">
             <NextLink
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              className={buttonVariants({ variant: 'outline' })}
               href={`${CONSOLE_AUDIT}?organizationId=${organization.id}`}
             >
               {t('audit')}
             </NextLink>
-
             {!readOnly && (
               <NextLink
-                className={buttonVariants({ size: 'sm' })}
+                className={buttonVariants()}
                 href={`${organizationPath(organization.id)}/edit`}
                 data-testid="organization-edit"
               >
-                <PencilIcon />
+                <PencilIcon data-icon="inline-start" />
                 {t('edit')}
               </NextLink>
             )}
           </span>
-        </div>
+        </PageHeader>
       </div>
 
       <OrganizationDetails organization={organization} />
 
       <section className="flex flex-col gap-3" aria-labelledby="status-heading">
-        <h2 id="status-heading" className="text-lg font-semibold">
+        <h2 id="status-heading" className="text-base font-medium">
           {t('statusSection')}
         </h2>
         <StatusActions
@@ -81,7 +84,7 @@ export default async function OrganizationPage({
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="invitations-heading">
-        <h2 id="invitations-heading" className="text-lg font-semibold">
+        <h2 id="invitations-heading" className="text-base font-medium">
           {t('invitationsSection')}
         </h2>
         <InvitationsPanel

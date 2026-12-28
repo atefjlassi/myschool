@@ -1,6 +1,6 @@
 # ADR-0020 — Violet look: one title banner, one table style, yellow for payments
 
-**Status:** accepted · 2026-12-27 · amends ADR-0012 §2 (colours) and docs/design/ui-redesign §1 (sidebar colours)
+**Status:** superseded by [ADR-0021](0021-shadcn-neutral-theme.md) (2026-12-28) · accepted 2026-12-27 · amends ADR-0012 §2 (colours) and docs/design/ui-redesign §1 (sidebar colours)
 
 ## Context
 

@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { pageTitleClass } from '@/components/page-title-class';
+import { SectionCard } from '@/components/SectionCard';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { WarningCallout } from '@/components/WarningCallout';
@@ -10,8 +11,9 @@ import { cn } from '@/lib/utils';
 import { paperOf, receiptNumber } from '../format';
 import { newPaymentHref, paymentHref } from '../links';
 import type { Payment } from '../types';
-import { panel, TaxIdWarning, useFamilyText } from './bits';
+import { BackLink, TaxIdWarning, useFamilyText } from './bits';
 import { ReceiptButtons } from './ReceiptButtons';
+import { SavedTick } from './SavedTick';
 
 /** After saving (F-105 screen 3, AC-41, AC-47, AC-51, AC-52): print first, then what the family owes now. */
 export function SavedView({
@@ -31,20 +33,23 @@ export function SavedView({
   const familyText = useFamilyText();
   const { balance, receipt, family, establishment } = payment;
   const ref = { establishmentId: establishment.id, paymentId: payment.id };
-  const outline = buttonVariants({ variant: 'outline', className: 'h-11' });
+  const title = t('savedPage.title', { amount: formatMoney(payment.total, locale) });
+  const outline = buttonVariants({ variant: 'outline' });
   return (
-    <section
-      className={cn(panel, 'mx-auto flex w-full max-w-190 flex-col gap-4 p-5')}
-      data-testid="payment-saved"
-    >
+    <section className="mx-auto flex w-full max-w-3xl flex-col gap-6" data-testid="payment-saved">
+      <BackLink
+        href={`/payments?${new URLSearchParams({ establishment: establishment.id })}`}
+        current={title}
+      >
+        {t('back')}
+      </BackLink>
       <div role="status" className="flex flex-col items-start gap-1">
-        <Badge color="success" size="sm">
-          {t('savedPage.badge')}
-        </Badge>
+        <SavedTick />
+        <Badge variant="success">{t('savedPage.badge')}</Badge>
         <h1 className={pageTitleClass} data-testid="saved-title">
-          {t('savedPage.title', { amount: formatMoney(payment.total, locale) })}
+          {title}
         </h1>
-        <p className="text-gray-600 dark:text-gray-400" data-testid="saved-receipt">
+        <p className="text-muted-foreground" data-testid="saved-receipt">
           {familyText(family)} · {t('receiptNo', { number: receiptNumber(receipt) })}
         </p>
       </div>
@@ -63,7 +68,7 @@ export function SavedView({
               <Link
                 href={`/settings/establishments/${establishment.id}`}
                 prefetch={false}
-                className={buttonVariants({ variant: 'link', className: 'max-md:min-h-11' })}
+                className={buttonVariants({ variant: 'link' })}
               >
                 {t('receipt.addName')}
               </Link>
@@ -77,24 +82,18 @@ export function SavedView({
       {payment.receiptWarnings.includes('TAX_ID_MISSING') && (
         <TaxIdWarning canOpen={canOpenTaxId} />
       )}
-      <section className="overflow-hidden rounded-xl border border-gray-200 text-sm dark:border-gray-800">
-        <h2 className="border-b border-gray-200 bg-gray-50 px-3.5 py-2 font-semibold text-gray-800 dark:border-gray-800 dark:bg-white/3 dark:text-white/90">
-          {t('balance.now')}
-        </h2>
-        <dl className="px-3.5 py-1">
+      <SectionCard title={t('balance.now')}>
+        <dl className="divide-y">
           {(['paid', 'covered', 'left', 'credit'] as const).map(
             (key) =>
               (key !== 'credit' || !isZero(balance.credit)) && (
                 <div
                   key={key}
-                  className="flex flex-wrap justify-between gap-x-3 border-b border-gray-100 py-2 last:border-0 dark:border-gray-800"
+                  className="flex flex-wrap justify-between gap-x-3 py-2 first:pt-0 last:pb-0"
                 >
-                  <dt className="text-gray-600 dark:text-gray-400">{t(`balance.${key}`)}</dt>
+                  <dt className="text-muted-foreground">{t(`balance.${key}`)}</dt>
                   <dd
-                    className={cn(
-                      'text-gray-800 dark:text-white/90',
-                      key === 'left' && 'font-semibold',
-                    )}
+                    className={cn(key === 'left' && 'font-semibold')}
                     data-testid={`saved-${key}`}
                   >
                     <Amount value={balance[key]} />
@@ -103,8 +102,8 @@ export function SavedView({
               ),
           )}
         </dl>
-      </section>
-      <div className="flex flex-wrap gap-2.5 max-sm:*:w-full">
+      </SectionCard>
+      <div className="flex flex-wrap gap-2 max-sm:*:w-full">
         <Link href={paymentHref(ref)} prefetch={false} className={outline} data-testid="saved-view">
           {t('savedPage.view')}
         </Link>

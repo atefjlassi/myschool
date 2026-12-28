@@ -1,11 +1,11 @@
 'use client';
 
-import { InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { establishmentName, familyLastName } from '../names';
 import type { FamilyLookupFamily, RelatedStudent } from '../types';
 import { MatriculeText, OtherEstablishmentBadge, PersonName, StatusBadge } from './bits';
+import { Notice } from '@/components/Notice';
 
 /** Children of a family as the lookup/sibling card show them (AC-8, AC-28 projection). */
 export function RelatedChildren({ items }: { items: RelatedStudent[] }) {
@@ -21,14 +21,16 @@ export function RelatedChildren({ items }: { items: RelatedStudent[] }) {
           <PersonName names={c} />
           {c.inScope ? (
             <>
-              <span className="text-gray-600">
+              <span className="text-muted-foreground">
                 · <MatriculeText value={c.matricule} />
               </span>
               {c.status === 'ARCHIVED' && <StatusBadge status="ARCHIVED" />}
             </>
           ) : (
             <>
-              <span className="text-gray-600">· {establishmentName(c.establishment, locale)}</span>
+              <span className="text-muted-foreground">
+                · {establishmentName(c.establishment, locale)}
+              </span>
               <OtherEstablishmentBadge />
             </>
           )}
@@ -41,7 +43,7 @@ export function RelatedChildren({ items }: { items: RelatedStudent[] }) {
 /**
  * Callout under a known phone (design §3.3, AC-8): "Ce numéro appartient à la Famille X", the
  * children visible to the caller (others as name + establishment), "Ajouter l'élève à cette
- * famille" / "Ce n'est pas cette famille". Dismissed, it turns amber with the one-phone rule.
+ * famille" / "Ce n'est pas cette famille". Dismissed, it warns with the one-phone rule.
  * Polite live region; it never moves focus.
  */
 export function KnownPhoneCallout({
@@ -65,26 +67,13 @@ export function KnownPhoneCallout({
   const name = t('familyName', { name: familyLastName(primary, locale) });
   if (dismissed) {
     return (
-      <div
-        role="status"
-        data-testid={`${testId}-dismissed`}
-        className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
-      >
-        <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
-        <p>{t('known.notThisHelp')}</p>
-      </div>
+      <Notice tone="warning" role="status" testId={`${testId}-dismissed`}>
+        {t('known.notThisHelp')}
+      </Notice>
     );
   }
   return (
-    <div
-      role="status"
-      data-testid={testId}
-      className="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
-    >
-      <p className="flex items-start gap-2 font-medium">
-        <InfoIcon className="mt-0.5 size-4 shrink-0" />
-        {t('known.title', { family: name })}
-      </p>
+    <Notice tone="info" role="status" testId={testId} title={t('known.title', { family: name })}>
       <div className="flex flex-col gap-1">
         <span>{t('known.children')}</span>
         {family.children.length > 0 ? (
@@ -94,7 +83,7 @@ export function KnownPhoneCallout({
         )}
       </div>
       {otherGuardiansTyped && <p data-testid={`${testId}-discard`}>{t('known.discard')}</p>}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="mt-1 flex flex-col gap-2 sm:flex-row">
         <Button type="button" onClick={onAdd} data-testid={`${testId}-add`}>
           {t('known.add')}
         </Button>
@@ -107,6 +96,6 @@ export function KnownPhoneCallout({
           {t('known.notThis')}
         </Button>
       </div>
-    </div>
+    </Notice>
   );
 }

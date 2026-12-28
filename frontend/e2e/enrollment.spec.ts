@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, openFilters, stub } from './helpers';
 import {
   ACCOUNTANT_E1,
   DIRECTOR_E1,
@@ -39,10 +39,12 @@ test('AC-14/AC-16: classes of the year, then the students without a class are pl
 
   await openDialog(page, 'place-2B', 'add-students-dialog');
   await page.getByTestId('add-class').selectOption({ index: 1 });
+  await expect(page.getByTestId('add-candidate')).toHaveCount(2);
   for (const box of await page.getByTestId('add-candidate').all()) await box.check();
   await expect(page.getByTestId('add-after')).toContainText('2 élèves · 28 places libres');
   await page.getByTestId('add-save').click();
-  await expect(page.getByTestId('level-2B')).toContainText('Tous les élèves ont une classe');
+  await expect(page.getByTestId('level-without-class')).toHaveCount(0);
+  await expect(page.getByTestId('place-2B')).toHaveCount(0);
   await openClass(page, '2B1');
   await expect(page.getByTestId('class-student')).toHaveCount(2);
 });
@@ -153,6 +155,7 @@ test('AC-18/AC-19: the student list by level and class, class next to each name'
   await login(page, OWNER, '/fr/students');
   const yassine = page.getByTestId('student-row').filter({ hasText: 'Yassine' });
   await expect(yassine.getByTestId('student-class')).toHaveText('5B2');
+  await openFilters(page);
   await page.getByTestId('students-level').selectOption({ label: '2ème année de base' });
   await expect(page.getByTestId('student-row')).toHaveCount(2);
   await page.getByTestId('students-class').selectOption('without');

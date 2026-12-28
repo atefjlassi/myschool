@@ -5,6 +5,7 @@ import { type FormEvent, useState } from 'react';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,6 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { FieldError, FieldLegend, FieldSet } from '@/components/ui/field';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   CancelEffect,
   LevelEffect,
@@ -209,11 +212,11 @@ export function ChangeClassDialog({
           </DialogDescription>
         </DialogHeader>
         {load.status === 'error' || load.status === 'expired' ? (
-          <p role="alert" className="text-sm text-red-700" data-testid="change-class-load-error">
+          <Notice tone="destructive" role="alert" testId="change-class-load-error">
             {load.status === 'expired' ? t('sessionExpired') : t('loadError')}
-          </p>
+          </Notice>
         ) : !ready ? (
-          <p className="text-sm text-gray-600 dark:text-gray-400" role="status">
+          <p className="text-sm text-muted-foreground" role="status">
             {load.status === 'loading' ? t('loading') : t('noYear')}
           </p>
         ) : (
@@ -256,49 +259,39 @@ export function ChangeClassDialog({
               data-testid="cc-level"
             />
             {level && (
-              <fieldset className="flex flex-col gap-2" data-testid="cc-classes">
-                <legend className="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">
-                  {t('fields.class')}
-                </legend>
-                {choices.map((c) => (
-                  <ClassChoice
-                    key={c.id}
-                    schoolClass={c}
-                    checked={classId === c.id}
-                    onChange={() => {
-                      setClassId(c.id);
-                      setMissing(null);
-                    }}
-                  />
-                ))}
-                {canBeWithoutClass && (
-                  <label className={choiceClass(classId === '')}>
-                    <input
-                      type="radio"
-                      name="cc-class"
-                      checked={classId === ''}
-                      onChange={() => {
-                        setClassId('');
-                        setMissing(null);
-                      }}
-                      data-testid="cc-class-none"
-                    />
-                    <span className="flex flex-col">
-                      <span className="font-medium">{t('withoutClass')}</span>
-                      <span className="text-gray-600 dark:text-gray-400">{t('change.later')}</span>
-                    </span>
-                  </label>
-                )}
+              <FieldSet className="gap-2" data-testid="cc-classes">
+                <FieldLegend variant="label">{t('fields.class')}</FieldLegend>
+                <RadioGroup
+                  name="cc-class"
+                  value={classId}
+                  onValueChange={(value) => {
+                    setClassId(value as string);
+                    setMissing(null);
+                  }}
+                >
+                  {choices.map((c) => (
+                    <ClassChoice key={c.id} schoolClass={c} />
+                  ))}
+                  {canBeWithoutClass && (
+                    <label className={choiceClass}>
+                      <RadioGroupItem value="" data-testid="cc-class-none" />
+                      <span className="flex flex-col">
+                        <span className="font-medium">{t('withoutClass')}</span>
+                        <span className="text-muted-foreground">{t('change.later')}</span>
+                      </span>
+                    </label>
+                  )}
+                </RadioGroup>
                 {(missing === 'class' || fieldErrors.schoolClassId) && (
-                  <p role="alert" className="text-sm text-red-700" data-testid="cc-class-error">
+                  <FieldError data-testid="cc-class-error">
                     {missing === 'class' ? t('change.pick') : t('change.classClosed')}
-                  </p>
+                  </FieldError>
                 )}
-              </fieldset>
+              </FieldSet>
             )}
             {classId && <CapacityWarning level={level} classId={classId} />}
             {notStarted ? (
-              <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="cc-not-started">
+              <p className="text-sm text-muted-foreground" data-testid="cc-not-started">
                 {t('fields.fromStart', { date: formatPlainDate(year.startDate, locale) })}
               </p>
             ) : (
@@ -322,7 +315,7 @@ export function ChangeClassDialog({
               />
             )}
             {current?.schoolClass && lastDay && (
-              <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="cc-history">
+              <p className="text-sm text-muted-foreground" data-testid="cc-history">
                 {t('change.history', {
                   class: `\u2066${current.schoolClass.name}\u2069`,
                   from: formatPlainDate(current.fromDate, locale),
@@ -349,7 +342,7 @@ export function ChangeClassDialog({
               />
             )}
             {planStatus === 'error' && !sameLevel && (
-              <p role="status" className="text-sm text-gray-600 dark:text-gray-400">
+              <p role="status" className="text-sm text-muted-foreground">
                 {tFees('effect.planFailed')}
               </p>
             )}
@@ -360,8 +353,8 @@ export function ChangeClassDialog({
               {enrollment?.allowedActions.includes('CANCEL') && (
                 <Button
                   type="button"
-                  variant="ghost"
-                  className="text-red-700 hover:text-red-800 md:me-auto dark:text-red-400"
+                  variant="destructive"
+                  className="md:me-auto"
                   onClick={() => {
                     action.setFailure(null);
                     setCancelling(true);
@@ -395,30 +388,17 @@ export function ChangeClassDialog({
   );
 }
 
-const choiceClass = (checked: boolean) =>
-  cn(
-    'flex min-h-11 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm',
-    checked
-      ? 'border-brand-300 bg-brand-50 dark:border-brand-500/50 dark:bg-brand-500/12'
-      : 'border-gray-200 dark:border-gray-800',
-  );
+const choiceClass =
+  'relative flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm has-data-checked:border-primary has-data-checked:bg-accent';
 
-function ClassChoice({
-  schoolClass,
-  checked,
-  onChange,
-}: {
-  schoolClass: ClassOverviewClass;
-  checked: boolean;
-  onChange: () => void;
-}) {
+function ClassChoice({ schoolClass }: { schoolClass: ClassOverviewClass }) {
   const t = useTranslations('enrollment');
   return (
-    <label className={choiceClass(checked)} data-testid={`cc-class-${schoolClass.name}`}>
-      <input type="radio" name="cc-class" checked={checked} onChange={onChange} />
+    <label className={choiceClass} data-testid={`cc-class-${schoolClass.name}`}>
+      <RadioGroupItem value={schoolClass.id} />
       <span className="flex min-w-0 flex-1 flex-col">
         <ClassName name={schoolClass.name} className="self-start font-medium" />
-        <span className="text-gray-600 dark:text-gray-400">
+        <span className="text-muted-foreground">
           {t('studentCount', { n: schoolClass.studentCount })}
         </span>
       </span>

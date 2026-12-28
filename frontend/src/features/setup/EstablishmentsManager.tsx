@@ -3,8 +3,19 @@
 import { CheckIcon, PencilIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { FormFeedback } from '@/components/FormFeedback';
+import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -21,8 +32,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { draftKey, useFormDraft } from '@/components/use-form-draft';
+import { WarningCallout } from '@/components/WarningCallout';
 import { Link, useRouter } from '@/i18n/navigation';
-import { type EstablishmentStep, stepHref } from './steps';
 import type {
   completeStep,
   createEstablishments,
@@ -32,12 +44,10 @@ import type {
 import { label } from './catalog-label';
 import { EMPTY_ESTABLISHMENT, EstablishmentForm, type SplitChoice } from './EstablishmentForm';
 import { establishmentItems, remainingCycles } from './establishment-split';
-import { FormFeedback } from '@/components/FormFeedback';
 import type { EstablishmentValues } from './schemas';
+import { type EstablishmentStep, stepHref } from './steps';
 import type { ActionFailure, CatalogCycle, Establishment } from './types';
-import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { useSetupAction } from './use-setup-action';
-import { WarningCallout } from '@/components/WarningCallout';
 import { WizardNav } from './WizardNav';
 
 function valuesOf(e: Establishment): EstablishmentValues {
@@ -196,7 +206,7 @@ export function EstablishmentsManager({
           aria-label={`${t('common.edit')} ${e.nameFr}`}
           data-testid="establishment-edit"
         >
-          <PencilIcon />
+          <PencilIcon data-icon="inline-start" />
           {t('common.edit')}
         </Button>
         <Button
@@ -206,7 +216,7 @@ export function EstablishmentsManager({
           aria-label={`${t('common.delete')} ${e.nameFr}`}
           data-testid="establishment-delete"
         >
-          <Trash2Icon />
+          <Trash2Icon data-icon="inline-start" />
           {t('common.delete')}
         </Button>
       </>
@@ -223,21 +233,16 @@ export function EstablishmentsManager({
       )}
       {canManage && view === 'list' && (
         <Button
-          className="h-11 w-full sm:w-auto sm:self-start"
+          className="w-full sm:w-auto sm:self-start"
           onClick={openCreate}
           data-testid="establishment-add"
         >
-          <PlusIcon />
+          <PlusIcon data-icon="inline-start" />
           {t('establishments.add')}
         </Button>
       )}
       {establishments.length === 0 ? (
-        <p
-          data-testid="establishments-empty"
-          className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-600 dark:border-gray-700 dark:text-gray-400"
-        >
-          {t('establishments.empty')}
-        </p>
+        <EmptyState testId="establishments-empty" title={t('establishments.empty')} />
       ) : view === 'detail' ? (
         establishments.map((e) => (
           <Identity
@@ -249,54 +254,24 @@ export function EstablishmentsManager({
         ))
       ) : (
         <ul className="grid gap-4 md:grid-cols-2" data-testid="establishment-list">
-          {establishments.map((e) => (
-            <li
-              key={e.id}
-              data-testid="establishment-card"
-              className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs sm:p-5 dark:border-gray-800 dark:bg-white/3"
-            >
-              <div className="flex flex-col gap-0.5">
-                <h2
-                  data-testid="establishment-name"
-                  className="font-semibold text-gray-800 dark:text-white/90"
-                >
-                  {e.nameFr}
-                </h2>
-                {e.nameAr && (
-                  <span lang="ar" className="text-start text-sm text-gray-600 dark:text-gray-400">
-                    <bdi>{e.nameAr}</bdi>
-                  </span>
-                )}
-              </div>
-              {view === 'list' ? (
-                <SummaryDetails
-                  summary={summaries?.[e.id]}
-                  cycles={e.cycles.map(cycleLabel).join(', ')}
-                />
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {e.cycles.map((c) => (
-                    <li key={c}>
-                      <Badge color="info" size="sm">
-                        {cycleLabel(c)}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {view === 'wizard' && (!e.nameAr || !e.directorNameAr) && (
-                <WarningCallout testId="establishment-card-warning">
-                  {!e.nameAr && <span>{t('establishments.warnNameAr')}</span>}
-                  {!e.directorNameAr && <span>{t('establishments.warnDirectorNameAr')}</span>}
-                </WarningCallout>
-              )}
-              <div className="mt-auto flex flex-wrap gap-2">
-                {view === 'list' ? (
-                  <>
+          {establishments.map((e) =>
+            view === 'list' ? (
+              <li key={e.id} data-testid="establishment-card" className="flex min-w-0">
+                <Card className="w-full">
+                  <CardHeader>
+                    <EstablishmentNames establishment={e} />
+                  </CardHeader>
+                  <CardContent className="flex flex-1 flex-col gap-4">
+                    <SummaryDetails
+                      summary={summaries?.[e.id]}
+                      cycles={e.cycles.map(cycleLabel).join(', ')}
+                    />
+                  </CardContent>
+                  <CardFooter className="flex-wrap gap-2">
                     <Link
                       href={`/settings/establishments/${e.id}`}
                       aria-label={`${t('establishments.open')} ${e.nameFr}`}
-                      className={buttonVariants({ variant: 'outline', className: 'h-11' })}
+                      className={buttonVariants({ variant: 'outline' })}
                       data-testid="establishment-open"
                     >
                       {t('establishments.open')}
@@ -307,26 +282,48 @@ export function EstablishmentsManager({
                           step: summaries[e.id].missing[0],
                           establishmentId: e.id,
                         })}
-                        className={buttonVariants({ className: 'h-11' })}
+                        className={buttonVariants()}
                         data-testid="establishment-finish"
                       >
                         {t('establishments.finish')}
                       </Link>
                     )}
-                  </>
-                ) : (
-                  canManage && manageButtons(e)
+                  </CardFooter>
+                </Card>
+              </li>
+            ) : (
+              <li
+                key={e.id}
+                data-testid="establishment-card"
+                className="flex min-w-0 flex-col gap-3 rounded-lg border p-3"
+              >
+                <EstablishmentNames establishment={e} />
+                <ul className="flex flex-wrap gap-1.5">
+                  {e.cycles.map((c) => (
+                    <li key={c}>
+                      <Badge variant="info">{cycleLabel(c)}</Badge>
+                    </li>
+                  ))}
+                </ul>
+                {(!e.nameAr || !e.directorNameAr) && (
+                  <WarningCallout testId="establishment-card-warning">
+                    {!e.nameAr && <span>{t('establishments.warnNameAr')}</span>}
+                    {!e.directorNameAr && <span>{t('establishments.warnDirectorNameAr')}</span>}
+                  </WarningCallout>
                 )}
-              </div>
-            </li>
-          ))}
+                {canManage && (
+                  <div className="mt-auto flex flex-wrap gap-2">{manageButtons(e)}</div>
+                )}
+              </li>
+            ),
+          )}
         </ul>
       )}
 
       {canManage && view === 'wizard' && (
         <div>
           <Button variant="outline" onClick={openCreate} data-testid="establishment-add">
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" />
             {t('establishments.add')}
           </Button>
         </div>
@@ -397,6 +394,21 @@ export function EstablishmentsManager({
   );
 }
 
+function EstablishmentNames({ establishment: e }: { establishment: Establishment }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <CardTitle>
+        <h2 data-testid="establishment-name">{e.nameFr}</h2>
+      </CardTitle>
+      {e.nameAr && (
+        <CardDescription lang="ar" className="text-start">
+          <bdi>{e.nameAr}</bdi>
+        </CardDescription>
+      )}
+    </div>
+  );
+}
+
 /** Settings card: is the setup finished, and the year, classes and students of the establishment. */
 function SummaryDetails({ summary, cycles }: { summary?: EstablishmentSummary; cycles: string }) {
   const t = useTranslations('setup');
@@ -415,13 +427,18 @@ function SummaryDetails({ summary, cycles }: { summary?: EstablishmentSummary; c
     <>
       {summary &&
         (summary.missing.length === 0 ? (
-          <Badge color="success" size="sm" data-testid="establishment-ready">
-            <CheckIcon aria-hidden className="size-3.5" />
+          <Badge variant="success" data-testid="establishment-ready">
+            <CheckIcon data-icon="inline-start" aria-hidden />
             {t('establishments.ready')}
           </Badge>
         ) : (
-          <Badge color="warning" size="sm" data-testid="establishment-missing">
-            <TriangleAlertIcon aria-hidden className="size-3.5" />
+          // The list of steps is longer than a phone is wide: this badge wraps.
+          <Badge
+            variant="warning"
+            className="h-auto max-w-full shrink justify-start text-start whitespace-normal"
+            data-testid="establishment-missing"
+          >
+            <TriangleAlertIcon data-icon="inline-start" aria-hidden />
             {t('establishments.missing', {
               count: summary.missing.length,
               steps: summary.missing.map((step) => t(`steps.${step}`)).join(', '),
@@ -431,8 +448,8 @@ function SummaryDetails({ summary, cycles }: { summary?: EstablishmentSummary; c
       <dl className="grid grid-cols-2 gap-3 text-sm">
         {facts.map(([term, value]) => (
           <div key={term}>
-            <dt className="text-gray-600 dark:text-gray-400">{term}</dt>
-            <dd className="font-medium text-gray-800 tabular-nums dark:text-white/90">{value}</dd>
+            <dt className="text-muted-foreground">{term}</dt>
+            <dd className="font-medium tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
@@ -464,48 +481,48 @@ function Identity({
       e.authorizationNumber ? <bdi dir="ltr">{e.authorizationNumber}</bdi> : null,
     ],
   ];
-  const missing = <span className="text-gray-600">{t('establishments.notProvided')}</span>;
+  const missing = <span className="text-muted-foreground">{t('establishments.notProvided')}</span>;
   return (
     <section className="flex flex-col gap-4" data-testid="establishment-identity">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-gray-800 dark:text-white/90">
-          {t('establishments.identity')}
-        </h2>
+        <h2 className="text-base font-medium">{t('establishments.identity')}</h2>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>
-              <span className="sr-only">{t('establishments.identity')}</span>
-            </TableHead>
-            <TableHead>{t('establishments.french')}</TableHead>
-            <TableHead>{t('establishments.arabic')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {bilingual.map(([key, term, french, arabic]) => (
-            <TableRow key={key}>
-              <TableHead scope="row">{term}</TableHead>
-              <TableCell>
-                {french ? (
-                  <bdi lang="fr" data-testid={key === 'name' ? 'establishment-name' : undefined}>
-                    {french}
-                  </bdi>
-                ) : (
-                  missing
-                )}
-              </TableCell>
-              <TableCell>{arabic ? <bdi lang="ar">{arabic}</bdi> : missing}</TableCell>
+      <TableFrame>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>
+                <span className="sr-only">{t('establishments.identity')}</span>
+              </TableHead>
+              <TableHead>{t('establishments.french')}</TableHead>
+              <TableHead>{t('establishments.arabic')}</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {bilingual.map(([key, term, french, arabic]) => (
+              <TableRow key={key}>
+                <TableHead scope="row">{term}</TableHead>
+                <TableCell>
+                  {french ? (
+                    <bdi lang="fr" data-testid={key === 'name' ? 'establishment-name' : undefined}>
+                      {french}
+                    </bdi>
+                  ) : (
+                    missing
+                  )}
+                </TableCell>
+                <TableCell>{arabic ? <bdi lang="ar">{arabic}</bdi> : missing}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableFrame>
       <dl className="grid gap-4 text-sm sm:grid-cols-3">
         {details.map(([term, value]) => (
           <div key={term}>
-            <dt className="text-gray-600 dark:text-gray-400">{term}</dt>
-            <dd className="font-medium text-gray-800 dark:text-white/90">{value ?? missing}</dd>
+            <dt className="text-muted-foreground">{term}</dt>
+            <dd className="font-medium">{value ?? missing}</dd>
           </div>
         ))}
       </dl>

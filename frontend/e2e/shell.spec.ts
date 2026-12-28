@@ -29,16 +29,46 @@ test('AC-21/22: French shell — organization, roles, navigation, backend versio
 test('the sidebar collapses to icons and stays collapsed after a reload', async ({ page }) => {
   await login(page, 'owner.a@myschool.local');
   const sidebar = page.getByTestId('app-sidebar');
-  await expect(sidebar).toHaveCSS('width', '264px');
+  await expect(sidebar).toHaveCSS('width', '256px');
   await page.getByTestId('sidebar-toggle').click();
-  await expect(sidebar).toHaveCSS('width', '72px');
+  await expect(sidebar).toHaveCSS('width', '48px');
 
   await page.reload();
-  await expect(sidebar).toHaveCSS('width', '72px');
+  await expect(sidebar).toHaveCSS('width', '48px');
   await sidebar.getByRole('link', { name: 'Élèves' }).click();
   await expect(page).toHaveURL('/fr/students');
   await page.getByTestId('sidebar-toggle').click();
-  await expect(sidebar).toHaveCSS('width', '264px');
+  await expect(sidebar).toHaveCSS('width', '256px');
+});
+
+test('dark theme: applied at once, kept after a reload, in Arabic and on the public pages', async ({
+  page,
+  context,
+}) => {
+  await login(page, 'owner.a@myschool.local');
+  const html = page.locator('html');
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await openUserMenu(page);
+  await page.getByTestId('theme-dark').click();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.keyboard.press('Escape');
+
+  await page.reload();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await switchLanguage(page, '/ar');
+  await expect(html).toHaveAttribute('dir', 'rtl');
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  await openUserMenu(page);
+  await page.getByTestId('theme-light').click();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+
+  // An unknown value in the cookie is the light theme.
+  const { origin } = new URL(page.url());
+  await context.addCookies([{ name: 'myschool_theme', value: '%3Cdark', url: origin }]);
+  await page.reload();
+  await expect(page.getByTestId('home-dashboard')).toBeVisible();
+  await expect(html).not.toHaveClass(/\bdark\b/);
 });
 
 test('AC-20: switching to Arabic renders RTL with the Arabic font and is remembered', async ({

@@ -25,17 +25,17 @@ export function WizardShell({
   return (
     <div
       data-testid="setup-page"
-      className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:grid-rows-[4rem_1fr]"
+      className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:grid-rows-[3.5rem_1fr]"
     >
       <AppHeader
         me={me}
         activeTenantId={activeTenantId}
         navItems={[]}
-        className="lg:col-start-2 lg:row-start-1"
+        className="ps-4 lg:col-start-2 lg:row-start-1"
       />
       <WizardSidebar groups={stepperGroups(progress)} summary={setupSummary(progress)} />
-      <main id="main" className="min-w-0 flex-1 p-4 sm:p-6 lg:col-start-2 lg:row-start-2 lg:p-8">
-        <div className="mx-auto flex max-w-4xl flex-col gap-5">
+      <main id="main" className="min-w-0 flex-1 p-4 md:p-6 lg:col-start-2 lg:row-start-2">
+        <div className="mx-auto flex max-w-4xl flex-col gap-6">
           {banners}
           {children}
         </div>

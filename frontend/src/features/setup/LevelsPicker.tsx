@@ -4,8 +4,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, Fragment, useMemo, useState } from 'react';
 import { FieldErrorText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
+import { InUseDialog } from '@/components/InUseDialog';
+import { TableFrame } from '@/components/TableFrame';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Table,
   TableBody,
@@ -14,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { InUseDialog } from '@/components/InUseDialog';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import type { saveOfferedLevels } from './actions';
 import { ActiveBadge } from './ActiveBadge';
@@ -198,16 +200,16 @@ export function LevelsPicker({
             <Checkbox
               id={checkId}
               checked={ticked}
-              onChange={(e) => toggleLevel(level.id, e.target.checked)}
+              onCheckedChange={(checked) => toggleLevel(level.id, checked)}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? `${checkId}-error` : undefined}
               data-testid={`level-check-${level.code}`}
             />
           </TableCell>
           <TableCell>
-            <label htmlFor={checkId} className="font-medium text-gray-800 dark:text-white/90">
+            <Label htmlFor={checkId} className="leading-snug">
               {label(level, locale)}
-            </label>
+            </Label>
             <FieldErrorText
               id={`${checkId}-error`}
               code={error}
@@ -228,17 +230,17 @@ export function LevelsPicker({
             const key = pairKey(level.id, section.id);
             const on = state.sections.includes(key);
             return (
-              <TableRow key={key} className="bg-gray-50/60 dark:bg-white/2">
+              <TableRow key={key} className="bg-muted/50">
                 <TableCell />
                 <TableCell>
-                  <label className="flex items-center gap-2.5">
+                  <Label className="font-normal">
                     <Checkbox
                       checked={on}
-                      onChange={(e) => toggleSection(key, e.target.checked)}
+                      onCheckedChange={(checked) => toggleSection(key, checked)}
                       data-testid={`section-check-${level.code}-${section.code}`}
                     />
                     {label(section, locale)}
-                  </label>
+                  </Label>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   <bdi lang={otherLocale}>{label(section, otherLocale)}</bdi>
@@ -254,18 +256,20 @@ export function LevelsPicker({
 
   function renderCycle(cycle: CatalogCycle) {
     return (
-      <Table data-testid={`cycle-levels-${cycle.code}`}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('levels.open')}</TableHead>
-            <TableHead>{t('levels.level')}</TableHead>
-            <TableHead className="hidden md:table-cell">{t('levels.otherLanguage')}</TableHead>
-            <TableHead>{t('levels.shortCode')}</TableHead>
-            {mode === 'settings' && <TableHead>{t('steps.CLASSES')}</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>{cycle.levels.map(renderLevel)}</TableBody>
-      </Table>
+      <TableFrame>
+        <Table data-testid={`cycle-levels-${cycle.code}`}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('levels.open')}</TableHead>
+              <TableHead>{t('levels.level')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('levels.otherLanguage')}</TableHead>
+              <TableHead>{t('levels.shortCode')}</TableHead>
+              {mode === 'settings' && <TableHead>{t('steps.CLASSES')}</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>{cycle.levels.map(renderLevel)}</TableBody>
+        </Table>
+      </TableFrame>
     );
   }
 
@@ -277,29 +281,25 @@ export function LevelsPicker({
     <form onSubmit={submit} noValidate data-testid="levels-form" className="flex flex-col gap-6">
       <FormFeedback failure={failure} saved={saved} testId="levels" />
       {own.map((cycle) => (
-        <section key={cycle.code} className="flex flex-col gap-2.5">
-          {own.length > 1 && (
-            <h2 className="font-semibold text-gray-800 dark:text-white/90">
-              {label(cycle, locale)}
-            </h2>
-          )}
+        <section key={cycle.code} className="flex flex-col gap-3">
+          {own.length > 1 && <h2 className="text-base font-medium">{label(cycle, locale)}</h2>}
           {renderCycle(cycle)}
         </section>
       ))}
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('levels.codeHint')}</p>
+      <p className="text-sm text-muted-foreground">{t('levels.codeHint')}</p>
       {mode === 'settings' && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('levels.deactivateHint')}</p>
+        <p className="text-sm text-muted-foreground">{t('levels.deactivateHint')}</p>
       )}
       {others.map((cycle) => (
         <details
           key={cycle.code}
-          className="rounded-xl border border-gray-200 p-4 dark:border-gray-800"
+          className="rounded-lg border px-4"
           data-testid={`other-cycle-${cycle.code}`}
         >
-          <summary className="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">
+          <summary className="cursor-pointer py-3 text-sm font-medium">
             {t('levels.otherCycle', { cycle: label(cycle, locale) })}
           </summary>
-          <div className="mt-3">{renderCycle(cycle)}</div>
+          <div className="pb-4">{renderCycle(cycle)}</div>
         </details>
       ))}
 

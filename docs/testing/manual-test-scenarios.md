@@ -64,7 +64,7 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Log in | Sidebar with the logo, "Tableau de bord" (solid blue), Élèves, Familles, Paramètres; no item for a feature that is not built. Top bar: school name, language, name with role |
+| 1 | Log in | Sidebar with the logo, "Tableau de bord" (current item, gray ground), Élèves, Familles, Paramètres; no item for a feature that is not built. Top bar: school name, language, name with role |
 | 2 | Click "Paramètres" | Submenu opens: Organisation, Établissements, Matricules; no page change |
 | 3 | Open "Matricules", then close the submenu | The page stays; "Paramètres" is tinted because the current page is inside |
 | 4 | Click the round handle on the sidebar edge, then reload | Icons only, with a tooltip on each; still collapsed after the reload |
@@ -98,9 +98,9 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 | # | Action | Expected result |
 |---|---|---|
 | 1 | As `owner.a@`, open the home page | Plan-expiry banner (owner only), FR and AR |
-| 2 | As `teacher.a@` | No expiry banner |
+| 2 | As `owner.a@`, open Élèves; then as `teacher.a@`, the home page | No expiry banner |
 | 3 | As `admin@`, suspend Les Oliviers | Only allowed transitions offered |
-| 4 | As `owner.a@` or `teacher.a@`, reload | "Suspended" banner, read-only |
+| 4 | As `owner.a@` or `teacher.a@`, reload | "Suspended" banner on every page, read-only |
 | 5 | As `admin@`, reactivate Les Oliviers | Banner gone |
 | 6 | Archive "École Test" (only a test organization): type the slug to confirm | Archived; no transition out |
 
@@ -269,7 +269,7 @@ Precondition for every F-007 scenario: the stack was recreated once after F-007 
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Open http://localhost:3000/fr on a desktop-width window | MySchool login page: form on the left, dark blue panel on the right with "M", "MySchool", "Bienvenue sur MySchool" **and** "مرحبًا بكم في MySchool", tagline in French. Tab title "Connexion · MySchool". Focus in the e-mail field |
+| 1 | Open http://localhost:3000/fr on a desktop-width window | MySchool login page: form on the left, black panel on the right with "M", "MySchool", "Bienvenue sur MySchool" **and** "مرحبًا بكم في MySchool", tagline in French. Tab title "Connexion · MySchool". Focus in the e-mail field |
 | 2 | Check the form | "Adresse e-mail", "Mot de passe" with an eye button, "Mot de passe oublié ?" under the password, "Se connecter", line "Les comptes MySchool sont créés sur invitation." No "remember me", no "create account" |
 | 3 | Click "العربية" (top corner) | Same page in Arabic, right to left: form on the right, panel on the left. E-mail and password text still typed left to right |
 | 4 | Open http://localhost:3000/ar in a fresh private window | The login page opens directly in Arabic |
@@ -354,7 +354,7 @@ Precondition for every F-007 scenario: the stack was recreated once after F-007 
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | On the login page press Tab repeatedly | Order: Français, العربية, e-mail, password, eye button, "Mot de passe oublié ?", "Se connecter"; a clear blue outline on each |
+| 1 | On the login page press Tab repeatedly | Order: Français, العربية, e-mail, password, eye button, "Mot de passe oublié ?", "Se connecter"; a clear black outline on each |
 | 2 | Eye button with Enter | Password shown, the button label changes to "Masquer le mot de passe"; again to hide |
 | 3 | DevTools → disable JavaScript; sign in, request a reset, follow an activation link to the end | Everything works; only the eye button and the "Connexion en cours…" state are missing |
 
@@ -377,7 +377,7 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 | 4 | Search `Zzzz` | "Aucun élève trouvé" with "Effacer la recherche"; with `Dridi` (archived) there is also "Chercher aussi parmi les archivés" |
 | 5 | Tab "Archivés" | Gray note about archived students; Nour and Malek (the "Archivé" badge shows only on the tab "Tous"); the URL keeps `status=ARCHIVED`; Back restores the previous result |
 | 6 | Switch to العربية | RTL; Arabic names first, sorted by Arabic last name; Adam Mansouri shows his French name with the tag "بالفرنسية"; phones and matricules stay left-to-right |
-| 7 | Phone width (375 px, or DevTools) | Tabs and search visible at the top; Âge and Sexe are behind a "Filtres" button; open it, pick "Fille": the button shows `1`; no horizontal scroll |
+| 7 | On a computer, then at phone width (375 px, or DevTools) | Tabs and search visible at the top; the filters are behind a "Filtres" button at both widths; open it, pick "Fille": the button shows `1`; no horizontal scroll |
 | 8 | Tab "À compléter", then Sexe "Fille", then Âge "6 à 11 ans" | The tab stays selected and every total follows the filters; each filter shows as a chip; a student without a birth date is in no age group |
 | 9 | Remove one chip, then "Tout effacer" | The filter, then all filters, are gone; the tab and the search stay |
 | 10 | Search `Zzzz`, then "Effacer la recherche" | The list is back and the search box is empty |
@@ -403,29 +403,39 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Open the home page | Date and school year; Élèves actifs, Familles, Classes, Fiches incomplètes; the 5 latest registrations, newest first; up to 3 files to complete with what is missing |
-| 2 | Compare with the lists | Élèves actifs and Fiches incomplètes equal the tabs of the student list; Familles equals "Avec élèves actifs" |
+| 1 | Open the home page | On the board: date, greeting, student search, "Nouvelle inscription" and "Nouveau paiement". "À faire": students without a class, then incomplete files with up to 3 of them and what is missing. "L'école": school year, Élèves actifs, Familles, Classes. The 5 latest registrations, newest first |
+| 2 | Compare with the lists | Élèves actifs and the incomplete files equal the tabs of the student list; Familles equals "Avec élèves actifs" |
 | 3 | Type `yassine` in "Trouver un élève", Enter | The student list with the result, on the tab "Tous" |
-| 4 | "Voir les … fiches" | The student list on "À compléter" |
+| 4 | "À faire" → "Compléter" | The student list on "À compléter" |
 | 5 | Switch to العربية, then phone width | RTL, Arabic names first; no horizontal scroll |
-| 6 | As the accountant | Same page for their establishment, without "Nouvelle inscription" and "Voir les classes" |
-| 7 | As the teacher | Welcome with the organization and the role, no figures |
+| 6 | As the accountant | Same page for their establishment, with "Nouveau paiement" but without "Nouvelle inscription"; the classes can be opened, not filled |
+| 7 | As the teacher | The board with the date and the greeting only, then the organization and the role, no figures |
 
 **Result:** ☐ pass ☐ fail —
 
-### MT-F102-01d — Look of the app (ADR-0020)
+### MT-F102-01d — Look of the app (ADR-0021 to ADR-0023)
 Any staff account, on a computer, on a phone and in Arabic.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Open the home page | Violet menu, current item white; the title is on a blue banner |
-| 2 | Open Élèves, Familles, Paiements, Services, Tarifs, Classes | Same blue banner on each; every table has a line around each row and column, a violet header and a light tint on every second row |
-| 3 | On a phone, open Élèves | Columns are hidden as before; no double line on the edges, nothing cut off |
-| 4 | Open a family, then Paiements | "Nouveau paiement" is yellow; no other button is |
-| 5 | Record a payment | The save button is yellow |
-| 6 | Tarifs, scroll the prices sideways | The first column stays and hides what passes under it |
-| 7 | Switch to العربية | Menu on the right, column lines in place |
-| 8 | Sign out | The login page uses the same violet |
+| 1 | Open the home page for the first time today, then reload | The chalk writes the date and the greeting in under 2 seconds; after the reload the board is already written. Pale green page, one colour per menu icon, dark green main button |
+| 2 | Open Élèves, Familles, Paiements, Services, Tarifs, Classes | The menu highlight slides to the current item; the line under the title has the colour of the menu icon; same title row, tables and tabs on each |
+| 3 | User menu (your name), "Affichage" → "Sombre" | The page turns dark at once and stays dark after a reload, on every page and after changing the language |
+| 4 | Still in dark, open a student with missing data, then Paiements | Green, amber and red labels are easy to read; no white block |
+| 5 | Open a receipt and print it, in dark | Black on white on paper |
+| 6 | "Affichage" → "Clair" | Back to light |
+| 7 | Click the button before the school name, or press Ctrl + B (Cmd + B on a Mac) | The menu becomes a row of icons with their name on hover; the choice stays after a reload |
+| 8 | Open a student, then a family, a class and a payment | A trail above the title ("Élèves > name"); its first part goes back to the list |
+| 9 | On a phone, open Élèves | Columns are hidden as before; nothing cut off; no sideways scroll of the page |
+| 10 | Tarifs, scroll the prices sideways | The first column stays and hides what passes under it |
+| 11 | Switch to العربية | Menu on the right, arrows of the trail reversed |
+| 12 | Compare a student in the list, on the student page and in Classes | Same colour for the level everywhere (initials, class label, class bars); a student without a class level has a plain ring |
+| 13 | Save a payment | A green tick is drawn above "Enregistré" |
+| 14 | Turn on "reduce motion" in the system settings, delete the cookie `myschool_board`, open the home page | Everything is shown at once, nothing moves |
+| 15 | Sign out | The login page has the same green button, and its side panel is the chalkboard (always light) |
+| 16 | On a computer, open a class, press Ctrl + K (Cmd + K on a Mac), type a name, Enter | The cursor goes to the search of the top bar; the student list opens with the result, archived students included |
+| 17 | Press the same keys on the home page, then on Élèves | The cursor goes to the search of the page; there is no second field in the top bar |
+| 18 | On a phone, touch the magnifier in the top bar | The student list opens |
 
 ### MT-F102-02 — New registration with two guardians
 **Covers:** AC-1…AC-7, AC-25, design §3.3 · **As:** `owner.a@`
@@ -475,7 +485,7 @@ Any staff account, on a computer, on a phone and in Arabic.
 | # | Action | Expected result |
 |---|---|---|
 | 1 | Open Yassine Ben Salah (`00001`) | Name in both scripts, then age, matricule and establishment; the family comes before the identity |
-| 2 | Look at "Tuteurs" | Each guardian with a phone has a blue button with the number (a call link); no button without a phone |
+| 2 | Look at "Tuteurs" | Each guardian with a phone has a button with the number (a call link); no button without a phone |
 | 3 | Look at "Identité" | Last and first names in one table, French and Arabic side by side; birth date, gender and remarks below |
 | 4 | Open a student without a birth date | Age and birth date say "Non renseigné"; the amber callout says "Date de naissance manquante." |
 | 5 | Same page in العربية, then at 375 px | Right-to-left; on the narrow screen one column, buttons across the width, nothing cut off |
@@ -568,8 +578,9 @@ Before: the school year 2026-2027 has levels and classes (Paramètres → Classe
 |---|---|---|
 | 1 | "Nouvelle inscription"; fill a guardian and a student, choose "Niveau" 5ème année, leave "Classe" on "Sans classe"; save | Student page: Classe = "5ème année de base" + "Sans classe"; "Scolarité" has one line "En cours" |
 | 2 | Tableau de bord | "Élèves sans classe" counts the student; "Les placer" opens Classes |
-| 3 | On 5ème année, "Les placer"; choose 5B1, tick the student, save | The class shows 1 / 1 "Complète"; the level says "Tous les élèves ont une classe" |
+| 3 | On 5ème année, "Les placer"; choose 5B1, tick the student, save | The class shows 1 / 1 "Complète"; "élève sans classe" and "Les placer" are gone from the level |
 | 4 | Open 5B1 | The student is listed; numbers of girls and boys match |
+| 5 | Classes, on a computer | One row per level, its classes side by side; nine levels fit on about one screen |
 
 **Result:** ☐ pass ☐ fail —
 
@@ -704,7 +715,8 @@ Start with a school year that has levels and a few enrolled students, and no pri
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Élèves → a student → tab "Frais" | Total of the year, amount of next month, one line per month; the current month is open, past months are together. No word about unpaid or late amounts |
+| 1 | Élèves → a student → tab "Frais" | First what is late today, or "Rien en retard"; then one box per month with its amount, and the total of the year. The oldest late month is open |
+| 1b | Choose another month, with the mouse then with Tab and Enter | Its fees are shown under the boxes: due date, price, paid, covered, left |
 | 2 | Abonnements → "Ajouter": canteen, from next month | What it adds in DT is shown before the button; then the canteen is in the months |
 | 3 | "Arrêter", choose the last month | The amount taken away is shown; later months lose the canteen |
 | 4 | "Arrêter" → "Saisi par erreur : tout supprimer" | Asks again, then the subscription is gone |
@@ -730,7 +742,7 @@ Start with a school year that has levels and a few enrolled students, and no pri
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Familles → a family | One amount per child and the total |
+| 1 | Familles → a family | What is late today; per child: class, what is left and the months, on the same columns. Each child is listed once |
 | 2 | "Marquer la famille", from next month | The staff discount of the plan is shown; the total changes after saving when it is the better discount |
 | 3 | "Retirer" | Nothing changes in the amounts; the home page shows "Frais à vérifier" |
 | 4 | "Voir" → "Garder la remise", then "Annuler" | The student leaves the list, then comes back |
@@ -788,7 +800,7 @@ Start with an active fee plan and a family with two children (F-104). Amounts de
 | # | Action | Expected result |
 |---|---|---|
 | 1 | Paiements → "Nouveau paiement" → type a name, choose the family | What is left to pay; the cursor is in "Espèces" |
-| 2 | Type an amount | The oldest months are paid first, for both children; the new "Reste à payer" is shown |
+| 2 | Type an amount | The oldest months are paid first, for both children: their boxes turn green, a month paid in part gets a green line, and "En retard après ce paiement" goes down; the new "Reste à payer" is shown |
 | 3 | Press Enter | "Paiement enregistré" with a receipt number |
 | 4 | "Imprimer le reçu en français" | Two copies on one A4 page; the amount in words is right; no "DUPLICATA" |
 | 5 | Print it on paper | Nothing is cut; the two copies are the same, except "Exemplaire de…" |
@@ -803,7 +815,7 @@ Start with an active fee plan and a family with two children (F-104). Amounts de
 |---|---|---|
 | 1 | New payment: cash, then "+ Chèque" with bank, number, date | Under the cheque: the months it covers |
 | 2 | "Ajouter un autre chèque" | Same bank, date one month later; amount and number are empty |
-| 3 | "Modifier" the sharing: put too much on one month | A message on this line; saving is not possible |
+| 3 | "Modifier" the sharing: put too much on one month | A message on this line; saving is not possible. The month boxes follow the amounts typed by hand |
 | 4 | "Revenir à la proposition", save | One payment, one receipt with every cheque |
 | 5 | Record the same cheque again | "Ce paiement existe peut-être déjà"; it is saved only after you confirm |
 | 6 | Pay more than everything that is left | The rest becomes "Avoir", said before saving |
@@ -815,7 +827,7 @@ Start with an active fee plan and a family with two children (F-104). Amounts de
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Student → "Frais" | The months of the cheques say "Couvert par chèque", apart from "Payé" |
+| 1 | Student → "Frais" | The months of the cheques are dashed with an hourglass, "Couvert par chèque", apart from "Payé" |
 | 2 | Payment → "Encaissé" on one cheque | Before and after are shown; the months become "Payé" |
 | 3 | "Rejeté" on another one, with a reason | The months due again are listed; after saving, the past ones say "En retard" |
 | 4 | Print the receipt | "REJETÉ le…" under this cheque; the total does not change |

@@ -22,7 +22,7 @@ export function ListPager({
   return (
     <nav
       aria-label={t('common.pagination')}
-      className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-400"
+      className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground"
     >
       <span data-testid="pager-range">
         {t.rich('common.range', {
@@ -38,29 +38,21 @@ export function ListPager({
           {hasPrev && (
             <Link
               href={hrefFor(page.number - 1)}
-              className={buttonVariants({
-                variant: 'outline',
-                size: 'sm',
-                className: 'max-md:h-11',
-              })}
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
               data-testid="pager-prev"
             >
-              <ChevronLeftIcon className="rtl:rotate-180" />
+              <ChevronLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
               {t('common.prev')}
             </Link>
           )}
           {hasNext && (
             <Link
               href={hrefFor(page.number + 1)}
-              className={buttonVariants({
-                variant: 'outline',
-                size: 'sm',
-                className: 'max-md:h-11',
-              })}
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
               data-testid="pager-next"
             >
               {t('common.next')}
-              <ChevronRightIcon className="rtl:rotate-180" />
+              <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" />
             </Link>
           )}
         </span>

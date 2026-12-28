@@ -10,7 +10,7 @@ import type { updateStudentNumbering } from '../actions';
 import { formatMatricule, PREFIX_PATTERN } from '../schemas';
 import type { StudentNumbering } from '../types';
 import { useStudentAction } from '../use-student-action';
-import { Card } from './bits';
+import { SectionCard } from '@/components/SectionCard';
 
 const WIDTHS = [4, 5, 6, 7, 8];
 
@@ -45,7 +45,7 @@ export function MatriculeSettingsForm({
   const prefixError = !valid ? 'studentNumbering.prefixFormat' : errors.prefix;
 
   return (
-    <Card testId="matricule-settings">
+    <SectionCard testId="matricule-settings">
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -59,7 +59,7 @@ export function MatriculeSettingsForm({
         }}
       >
         <FormFeedback failure={save.failure} saved={saved} testId="matricules" />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <FieldText
             id="mat-prefix"
             label={t('mat.prefix')}
@@ -94,23 +94,23 @@ export function MatriculeSettingsForm({
         <div
           aria-live="polite"
           data-testid="mat-preview"
-          className="flex flex-col gap-1 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
+          className="flex flex-col gap-1 rounded-lg bg-muted p-3"
         >
-          <span>{t('mat.preview')}</span>
-          <bdi
-            dir="ltr"
-            className="text-title-sm font-semibold tabular-nums"
-            data-testid="mat-next"
-          >
+          <span className="text-muted-foreground">{t('mat.preview')}</span>
+          <bdi dir="ltr" className="text-lg font-semibold tabular-nums" data-testid="mat-next">
             {!valid
               ? '—'
               : unchanged
                 ? numbering.nextMatricule
                 : formatMatricule(prefix, n, serverNumber)}
           </bdi>
-          {valid && !unchanged && <span data-testid="mat-format-note">{t('mat.formatOnly')}</span>}
+          {valid && !unchanged && (
+            <span className="text-muted-foreground" data-testid="mat-format-note">
+              {t('mat.formatOnly')}
+            </span>
+          )}
         </div>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('mat.existing')}</p>
+        <p className="text-muted-foreground">{t('mat.existing')}</p>
         {!readOnly && (
           <Button
             type="submit"
@@ -122,7 +122,7 @@ export function MatriculeSettingsForm({
           </Button>
         )}
       </form>
-    </Card>
+    </SectionCard>
   );
 }
 

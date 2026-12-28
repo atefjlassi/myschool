@@ -138,6 +138,31 @@ describe('Nouveau paiement (F-105 screen 2)', () => {
     expect(nav.replace).toHaveBeenCalledWith(`/payments/${E1}/${PAYMENT}/saved`);
   });
 
+  it('the months fill in with what the typed amount pays, and say what stays late', async () => {
+    answers['/bff/sharing-proposals'] = () =>
+      Response.json({
+        proposal: {
+          ...PROPOSAL,
+          lines: [
+            { installment: OCTOBER_M, amount: '212.000' },
+            { installment: OCTOBER_Y, amount: '100.000' },
+          ],
+        },
+      });
+    form();
+    const [meriem, yassine] = screen.getAllByTestId('year-strip');
+    expect(plain(screen.getByTestId('payment-late'))).toBe('En retard aujourd’hui : 622,000 DT');
+    expect(plain(meriem)).toContain('octobre 2026 : En retard, reste 212,000 sur 212,000');
+    await userEvent.type(amountField(), '312');
+    await waitFor(() =>
+      expect(plain(meriem)).toContain('octobre 2026 : Réglé par ce paiement, 212,000'),
+    );
+    expect(plain(yassine)).toContain('octobre 2026 : En retard, reste 242,000 sur 342,000');
+    expect(plain(screen.getByTestId('payment-late'))).toBe(
+      'En retard après ce paiement : 310,000 DT',
+    );
+  });
+
   it('"Dû à ce jour" fills the field; Enter before the answer waits for it', async () => {
     answers['/bff/sharing-proposals'] = () => Response.json({ proposal: oneCash() });
     const { record } = form();

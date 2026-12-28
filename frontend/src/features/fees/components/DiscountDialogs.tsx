@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldTextarea } from '@/components/FieldTextarea';
 import { FieldText } from '@/components/FieldText';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FieldError } from '@/components/ui/field';
+import { Label } from '@/components/ui/label';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import { todayInTunis } from '@/lib/dates';
 import { parseAmount } from '@/lib/money';
@@ -244,7 +247,7 @@ export function IndividualDiscountDialog({
           options={fees.map((f) => ({ value: f.id, label: feeName(f, locale) }))}
           data-testid="discount-fee"
         />
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <div className="grid grid-cols-[1fr_5.5rem] items-end gap-2">
             <FieldText
               id="discount-value"
@@ -277,13 +280,13 @@ export function IndividualDiscountDialog({
             />
           </div>
           {touched && !value && (
-            <p
+            <FieldError
               id="discount-value-wrong"
+              role={undefined}
               data-testid="discount-value-wrong"
-              className="text-sm text-red-700 dark:text-red-400"
             >
               {typed.unit === 'RATE' ? t('rateError') : t('amountError')}
-            </p>
+            </FieldError>
           )}
         </div>
         <MonthSelect
@@ -302,12 +305,11 @@ export function IndividualDiscountDialog({
         />
       </div>
       {offered.map((c) => (
-        <label key={c.studentId} className="flex min-h-11 items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="size-4.5 shrink-0"
+        <Label key={c.studentId} className="relative leading-snug font-normal max-md:min-h-11">
+          <Checkbox
+            name="discount-sibling"
             checked={also.has(c.studentId)}
-            onChange={() => {
+            onCheckedChange={() => {
               setDirty(true);
               setAlso((x) => {
                 const next = new Set(x);
@@ -318,7 +320,7 @@ export function IndividualDiscountDialog({
             data-testid="discount-sibling"
           />
           {t('individual.also', { name: c.name })}
-        </label>
+        </Label>
       ))}
       <ReasonField
         id="discount-reason"

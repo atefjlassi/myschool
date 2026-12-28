@@ -6,7 +6,10 @@ import { type FormEvent, useState } from 'react';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
+import { Notice } from '@/components/Notice';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -15,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { label } from '@/features/setup/catalog-label';
@@ -169,9 +173,9 @@ export function AddStudentsDialog({
             <ActionErrorMessage code={action.failure.code} testId="add-students-error" />
           )}
           {lostCandidate && (
-            <p role="alert" className="text-sm text-red-700" data-testid="add-students-changed">
+            <Notice tone="destructive" role="alert" testId="add-students-changed">
               {t('add.changed')}
-            </p>
+            </Notice>
           )}
           {!fixedClassId && (
             <FieldSelect
@@ -190,34 +194,25 @@ export function AddStudentsDialog({
             />
           )}
           {fixedClassId && (
-            <div
-              role="group"
-              aria-label={t('add.which')}
-              className="flex gap-1 border-b border-gray-200 dark:border-gray-800"
-            >
+            <div role="group" aria-label={t('add.which')} className="flex flex-wrap gap-2">
               {KINDS.map((k) => {
                 const total = (k === 'WITHOUT_CLASS' ? withoutClass : notEnrolled).data?.total;
                 return (
-                  <button
+                  <Button
                     key={k}
                     type="button"
+                    variant={kind === k ? 'secondary' : 'ghost'}
                     aria-pressed={kind === k}
                     onClick={() => setKind(k)}
                     data-testid={`add-tab-${k}`}
-                    className={cn(
-                      '-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 px-2.5 text-sm font-medium outline-none focus-visible:shadow-focus-ring',
-                      kind === k
-                        ? 'border-brand-500 text-brand-600 dark:text-brand-400'
-                        : 'border-transparent text-gray-600 dark:text-gray-400',
-                    )}
                   >
                     {k === 'WITHOUT_CLASS' ? t('withoutClass') : t('notEnrolledYear')}
                     {total !== undefined && (
-                      <span className="rounded-md bg-gray-100 px-1.5 text-xs leading-5 text-gray-700 tabular-nums dark:bg-white/10 dark:text-gray-300">
+                      <Badge variant="outline" className="tabular-nums">
                         {total}
-                      </span>
+                      </Badge>
                     )}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -225,7 +220,7 @@ export function AddStudentsDialog({
           <div className="relative">
             <SearchIcon
               aria-hidden
-              className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-gray-400"
+              className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               type="search"
@@ -233,7 +228,7 @@ export function AddStudentsDialog({
               autoComplete="off"
               aria-label={t('add.search')}
               placeholder={t('add.search')}
-              className="ps-9"
+              className="ps-8"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               data-testid="add-search"
@@ -241,12 +236,10 @@ export function AddStudentsDialog({
           </div>
           <CandidateChoices list={list} picked={picked} onToggle={toggle} filtered={!!query} />
           {missing === 'students' && (
-            <p role="alert" className="text-sm text-red-700" data-testid="add-none">
-              {t('add.none')}
-            </p>
+            <FieldError data-testid="add-none">{t('add.none')}</FieldError>
           )}
           {notStarted ? (
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-muted-foreground">
               {t('fields.fromStart', { date: formatPlainDate(yearStart, locale) })}
             </p>
           ) : (
@@ -266,11 +259,7 @@ export function AddStudentsDialog({
           )}
           {n > 0 && classId && <CapacityWarning level={level} classId={classId} added={n} />}
           {n > 0 && schoolClass && !over && (
-            <p
-              role="status"
-              className="text-sm text-gray-600 dark:text-gray-400"
-              data-testid="add-after"
-            >
+            <p role="status" className="text-sm text-muted-foreground" data-testid="add-after">
               {t('add.after', { n: schoolClass.studentCount + n })}
               {after?.kind === 'free' && ` · ${t('places.free', { n: after.n })}`}
               {after?.kind === 'full' && ` · ${t('places.full')}`}
@@ -312,7 +301,7 @@ function CandidateChoices({
     return (
       <p
         role={list.status === 'loading' ? 'status' : 'alert'}
-        className="text-sm text-gray-600 dark:text-gray-400"
+        className="text-sm text-muted-foreground"
       >
         {list.status === 'loading'
           ? t('loading')
@@ -325,7 +314,7 @@ function CandidateChoices({
   const { students, total } = list.data;
   if (students.length === 0) {
     return (
-      <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="add-empty">
+      <p className="text-sm text-muted-foreground" data-testid="add-empty">
         {filtered ? t('add.noMatch') : t('add.empty')}
       </p>
     );
@@ -334,22 +323,21 @@ function CandidateChoices({
     <div className="flex flex-col gap-2">
       <ul
         aria-label={t('add.students')}
-        className="max-h-72 divide-y divide-gray-200 overflow-y-auto rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800"
+        className="max-h-72 divide-y overflow-y-auto rounded-lg border"
         data-testid="add-candidates"
       >
         {students.map((s) => (
           <li key={s.id}>
-            <label className="flex min-h-13 items-center gap-3 px-3.5 py-2 text-sm">
-              <input
-                type="checkbox"
-                className="size-4.5 shrink-0"
+            <label className="relative flex min-h-10 items-center gap-3 px-3 py-2 text-sm has-data-checked:bg-accent max-md:min-h-11">
+              <Checkbox
+                name="add-candidate"
                 checked={picked.has(s.id)}
-                onChange={() => onToggle(s)}
+                onCheckedChange={() => onToggle(s)}
                 data-testid="add-candidate"
               />
               <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
                 <PersonName names={s} withOther context="table" className="font-medium" />
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-muted-foreground">
                   {[
                     typeof s.age === 'number' && t('age', { n: s.age }),
                     s.gender && t(`gender.${s.gender}`),
@@ -363,7 +351,7 @@ function CandidateChoices({
         ))}
       </ul>
       {total > students.length && (
-        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="add-more">
+        <p className="text-sm text-muted-foreground" data-testid="add-more">
           {t('add.more', { shown: students.length, total })}
         </p>
       )}

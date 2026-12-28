@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, settled, stub } from './helpers';
 import {
   AHMED,
   DIRECTOR_E1,
@@ -110,7 +110,7 @@ test('AC-12/AC-23: move the last child to another family, then delete the empty 
   await dialog.getByTestId('move-search').fill('zzzz');
   await expect(dialog.getByTestId('move-no-match')).toBeVisible();
   await dialog.getByTestId('move-search').fill('20 000 101');
-  await dialog.getByTestId('move-option').first().locator('input').check();
+  await dialog.getByTestId('move-option').first().getByRole('radio').check();
   await dialog.getByTestId('move-confirm').click();
   await expect(page.getByTestId('done-status')).toHaveText(
     'Élève déplacé vers la Famille Ben Salah.',
@@ -184,6 +184,7 @@ test('375 px: dialogs are bottom sheets with full-width buttons (design §2, §6
     expect(Math.round(box.width)).toBe(375);
     expect(Math.round(box.y + box.height)).toBe(812);
   }).toPass({ timeout: 5_000 });
+  await settled(page);
   const confirm = (await dialog.getByTestId('archive-confirm').boundingBox())!;
   expect(confirm.width).toBeGreaterThan(300);
   expect(confirm.height).toBeGreaterThanOrEqual(44);

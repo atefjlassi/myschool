@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { Notice } from '@/components/Notice';
 import { todayInTunis } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { monthName, plannedPrice, startedPrice } from '../plan';
@@ -41,9 +42,9 @@ export function LevelPricesBox({
   const locale = useLocale();
   if (plan?.status !== 'ACTIVE') {
     return (
-      <p role="note" className={note} data-testid="level-draft">
+      <Notice tone="warning" role="note" testId="level-draft">
         {t('level.draft')}
-      </p>
+      </Notice>
     );
   }
   // The period that contains today is charged in full, never before the first month billed.
@@ -62,16 +63,16 @@ export function LevelPricesBox({
   return (
     <>
       {missing && (
-        <p role="note" className={note} data-testid="level-missing">
+        <Notice tone="warning" role="note" testId="level-missing">
           {t('level.missing')}
-        </p>
+        </Notice>
       )}
       {lines.length > 0 && (
         <section
           data-testid="level-prices"
-          className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-800 dark:bg-white/3"
+          className="flex flex-col gap-2 rounded-lg border p-3 text-sm"
         >
-          <h3 className="font-semibold text-gray-800 dark:text-white/90">{t('level.title')}</h3>
+          <h3 className="font-medium">{t('level.title')}</h3>
           <dl className="flex flex-col gap-1.5">
             {lines.map(({ fee, amount, month }) => (
               <Row
@@ -92,10 +93,7 @@ export function LevelPricesBox({
           </dl>
         </section>
       )}
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('level.help')}</p>
+      <p className="text-sm text-muted-foreground">{t('level.help')}</p>
     </>
   );
 }
-
-const note =
-  'rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300';

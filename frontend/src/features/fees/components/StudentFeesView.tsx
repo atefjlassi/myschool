@@ -1,33 +1,23 @@
 'use client';
 
-import { ChevronDownIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { NavTabs } from '@/components/NavTabs';
+import { Notice } from '@/components/Notice';
+import { SectionCard } from '@/components/SectionCard';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { useSetupAction } from '@/features/setup/use-setup-action';
-import { Card, DoneStatus } from '@/features/students/components/bits';
+import { DoneStatus } from '@/features/students/components/bits';
 import { BalanceStats } from '@/features/payments/components/BalanceStats';
-import { LabelBadge } from '@/features/payments/components/bits';
-import { amountText } from '@/features/payments/format';
 import { newPaymentHref } from '@/features/payments/links';
 import { Link } from '@/i18n/navigation';
-import { formatDay, formatPlainDate } from '@/lib/dates';
-import { compareAmounts, formatAmount, formatMoney, isZero } from '@/lib/money';
+import { formatMoney, isZero } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { monthName, planHref } from '../plan';
-import {
-  addMonths,
-  discountedFees,
-  groupByMonth,
-  type MonthGroup,
-  moneyOf,
-  monthOf,
-  chargedPrice,
-  sumMoney,
-} from '../student';
+import { addMonths, chargedPrice, discountedFees, sumMoney } from '../student';
 import type {
   cancelSubscription,
   correctInstallment,
@@ -40,9 +30,12 @@ import type {
 import type { StudentFeesData } from '../student-data';
 import type { DiscountType, StudentFeeRef } from '../types';
 import { CorrectDialog, FirstMonthDialog } from './AmountDialogs';
-import { Amount, feeName } from './bits';
+import { feeName } from './bits';
 import { EndDiscountDialog, IndividualDiscountDialog } from './DiscountDialogs';
 import { Empty, Note } from './FeePlanView';
+import { LateFigure } from './LateFigure';
+import { LineButton } from './LineButton';
+import { SchoolYearCard } from './SchoolYearCard';
 import { AddSubscriptionDialog, EndSubscriptionDialog } from './SubscriptionDialogs';
 
 export type StudentFeeActions = {
@@ -76,42 +69,33 @@ type Props = {
 /**
  * Tab "Frais" of the student page (F-104 AC-14 to AC-21, AC-28, AC-29, AC-40;
  * docs/design/F-104-services-fee-plans, screen 3) with what is paid, covered and left (F-105 AC-16,
- * AC-17, screen 8a): totals, subscriptions, discounts and the installments by month.
+ * AC-17, screen 8a): what is late, the months of the year, then subscriptions and discounts.
  */
 export function StudentFeesView(props: Props) {
   const t = useTranslations('fees');
   const { data, student } = props;
   return (
-    <div className="flex flex-col gap-5" data-testid="student-fees">
+    <div className="flex flex-col gap-6" data-testid="student-fees">
       {data.choices.length > 1 && (
-        <nav aria-label={t('student.year')} className="flex flex-wrap gap-2">
-          {data.choices.map((c) => (
-            <Link
-              key={c.id}
-              href={`/students/${student.id}?tab=fees&enrollment=${c.id}`}
-              prefetch={false}
-              aria-current={c.id === data.chosenId ? 'page' : undefined}
-              data-testid="fees-year"
-              className={cn(
-                'inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm',
-                c.id === data.chosenId
-                  ? 'border-brand-300 bg-brand-50 font-medium text-brand-600 dark:bg-brand-500/12 dark:text-brand-400'
-                  : 'border-gray-300 text-gray-700 dark:border-gray-700 dark:text-gray-300',
-              )}
-            >
-              <bdi dir="ltr">{c.year}</bdi> · {c.establishment}
-            </Link>
-          ))}
-        </nav>
+        <NavTabs
+          label={t('student.year')}
+          prefetch={false}
+          tabs={data.choices.map((c) => ({
+            href: `/students/${student.id}?tab=fees&enrollment=${c.id}`,
+            testId: 'fees-year',
+            current: c.id === data.chosenId,
+            label: (
+              <>
+                <bdi dir="ltr">{c.year}</bdi> · {c.establishment}
+              </>
+            ),
+          }))}
+        />
       )}
       {data.failed ? (
-        <p
-          role="alert"
-          data-testid="fees-error"
-          className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-        >
+        <Notice tone="destructive" role="alert" testId="fees-error">
           {t('loadError')}
-        </p>
+        </Notice>
       ) : data.view ? (
         <Fees key={data.chosenId} {...props} view={data.view} />
       ) : (
@@ -146,7 +130,7 @@ function Fees({
   const charged = state !== 'PLAN_NOT_ACTIVE';
   const ended = state === 'ENDED';
   const now = today.slice(0, 7);
-  const groups = groupByMonth(fees.installments);
+  const money = sumMoney(fees.installments, today);
   const feeRef: StudentFeeRef = {
     establishmentId: fees.establishment.id,
     academicYearId: fees.academicYearId,
@@ -178,7 +162,32 @@ function Fees({
     type === 'SIBLING' && rank ? t('siblingRank', { n: rank }) : t(`type.${type}`);
 
   const credit = fees.familyCredit ?? '0.000';
+  const hasMoney = fees.installments.length > 0 || !isZero(credit);
   const planLink = plan && planHref(feeRef);
+  const actionLinks = (canPay || !former) && (
+    <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:w-full">
+      {!former && (
+        <Link
+          href={`/families/${student.familyId}`}
+          prefetch={false}
+          className={buttonVariants({ variant: 'outline' })}
+          data-testid="student-family-page"
+        >
+          {tp('savedPage.family')}
+        </Link>
+      )}
+      {canPay && (
+        <Link
+          href={newPaymentHref(fees.establishment.id, student.familyId)}
+          prefetch={false}
+          className={buttonVariants({ className: 'max-sm:order-first' })}
+          data-testid="student-new-payment"
+        >
+          {tp('new')}
+        </Link>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -186,7 +195,7 @@ function Fees({
       {state === 'PLAN_NOT_ACTIVE' && (
         <Empty testId="fees-draft" title={t('student.draftTitle')} text={t('student.draft')}>
           {canManage && (
-            <Link href={planHref(feeRef)} className={buttonVariants({ className: 'h-11' })}>
+            <Link href={planHref(feeRef)} className={buttonVariants()}>
               {t('student.openPlan')}
             </Link>
           )}
@@ -198,69 +207,65 @@ function Fees({
           action={
             canManage &&
             planLink && (
-              <Link
-                href={planLink}
-                className={buttonVariants({ variant: 'outline', className: 'h-11' })}
-              >
+              <Link href={planLink} className={buttonVariants({ variant: 'outline' })}>
                 {t('student.addPrice')}
               </Link>
             )
           }
         >
           <span>
-            <strong className="font-semibold">{t('student.missingTitle')}</strong>{' '}
+            <strong className="font-medium">{t('student.missingTitle')}</strong>{' '}
             {t('student.missing')}
           </span>
         </WarningCallout>
       )}
       {ended && <Note testId="fees-ended">{t('student.ended')}</Note>}
 
-      {charged && (groups.length > 0 || !isZero(credit)) && (
-        <BalanceStats
-          testId="fees-balance"
-          balance={{
-            paid: fees.paid ?? '0.000',
-            covered: fees.covered ?? '0.000',
-            left: fees.left ?? fees.total,
-            credit,
-          }}
+      {charged ? (
+        <SchoolYearCard
+          installments={fees.installments}
+          student={student.name}
+          year={fees.academicYearLabel}
+          total={fees.total}
+          today={today}
+          canCorrect={view.canCorrect}
+          typeName={typeName}
+          disabled={!hydrated}
+          onCorrect={(id) => open({ kind: 'correct', id })}
+          summary={
+            hasMoney ? (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <LateFigure late={money.late} left={money.left} testId="fees-late" />
+                  {actionLinks}
+                </div>
+                <BalanceStats
+                  testId="fees-balance"
+                  balance={{
+                    paid: fees.paid ?? '0.000',
+                    covered: fees.covered ?? '0.000',
+                    left: fees.left ?? fees.total,
+                    credit,
+                  }}
+                />
+              </>
+            ) : (
+              actionLinks
+            )
+          }
         />
+      ) : (
+        actionLinks
       )}
 
-      {(canPay || !former) && (
-        <div className="flex flex-wrap gap-2.5 max-sm:*:w-full">
-          {canPay && (
-            <Link
-              href={newPaymentHref(fees.establishment.id, student.familyId)}
-              prefetch={false}
-              className={buttonVariants({ variant: 'pay', className: 'h-11' })}
-              data-testid="student-new-payment"
-            >
-              {tp('new')}
-            </Link>
-          )}
-          {!former && (
-            <Link
-              href={`/families/${student.familyId}`}
-              prefetch={false}
-              className={buttonVariants({ variant: 'outline', className: 'h-11' })}
-              data-testid="student-family-page"
-            >
-              {tp('savedPage.family')}
-            </Link>
-          )}
-        </div>
-      )}
-
-      <div className={cn('grid items-start gap-5', charged && 'lg:grid-cols-2')}>
-        <Card
+      <div className={cn('grid items-start gap-4', charged && 'lg:grid-cols-2')}>
+        <SectionCard
           title={t('student.subscriptions')}
           testId="fees-subscriptions"
           actions={
             canSubscribe && (
               <Button
                 variant="outline"
-                className="max-md:h-11"
                 disabled={!hydrated}
                 aria-label={t('student.addNamed')}
                 onClick={() => open({ kind: 'subscribe' })}
@@ -272,11 +277,9 @@ function Fees({
           }
         >
           {fees.subscriptions.length === 0 ? (
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {t('student.noSubscription')}
-            </p>
+            <p className="text-sm text-muted-foreground">{t('student.noSubscription')}</p>
           ) : (
-            <ul className="divide-y divide-gray-200 dark:divide-gray-800">
+            <ul className="divide-y">
               {fees.subscriptions.map((s) => {
                 const fee = plan?.fees.find((f) => f.schoolServiceId === s.schoolServiceId);
                 const price =
@@ -292,15 +295,11 @@ function Fees({
                     badges={
                       <>
                         {s.priceMissing && (
-                          <Badge color="warning" size="sm" data-testid="subscription-no-price">
+                          <Badge variant="warning" data-testid="subscription-no-price">
                             {t('student.priceMissing')}
                           </Badge>
                         )}
-                        {over && (
-                          <Badge color="light" size="sm">
-                            {t('student.over')}
-                          </Badge>
-                        )}
+                        {over && <Badge variant="outline">{t('student.over')}</Badge>}
                       </>
                     }
                     action={
@@ -328,10 +327,10 @@ function Fees({
               })}
             </ul>
           )}
-        </Card>
+        </SectionCard>
 
         {charged && plan && (
-          <Card
+          <SectionCard
             title={t('student.discount')}
             testId="fees-discounts"
             actions={
@@ -340,7 +339,6 @@ function Fees({
               fees.installments.length > 0 && (
                 <Button
                   variant="outline"
-                  className="max-md:h-11"
                   disabled={!hydrated}
                   onClick={() => open({ kind: 'give' })}
                   data-testid="discount-give"
@@ -351,10 +349,10 @@ function Fees({
             }
           >
             {fees.discounts.length === 0 ? (
-              <p className="text-sm text-gray-600 dark:text-gray-400">{t('student.noDiscount')}</p>
+              <p className="text-sm text-muted-foreground">{t('student.noDiscount')}</p>
             ) : (
               <>
-                <ul className="divide-y divide-gray-200 dark:divide-gray-800">
+                <ul className="divide-y">
                   {fees.discounts.map((d) => {
                     const name = typeName(d.type, d.childRank);
                     const over = !!d.toMonth && d.toMonth < now;
@@ -371,13 +369,7 @@ function Fees({
                             {name}
                           </>
                         }
-                        badges={
-                          over && (
-                            <Badge color="light" size="sm">
-                              {t('student.over')}
-                            </Badge>
-                          )
-                        }
+                        badges={over && <Badge variant="outline">{t('student.over')}</Badge>}
                         action={
                           canManage &&
                           !ended &&
@@ -404,20 +396,18 @@ function Fees({
                   })}
                 </ul>
                 {fees.discounts.some((d) => d.type !== 'INDIVIDUAL') && (
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {t('student.automatic')}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t('student.automatic')}</p>
                 )}
               </>
             )}
-          </Card>
+          </SectionCard>
         )}
       </div>
 
       {canManage && charged && !ended && fees.firstMonth && typeof fees.version === 'number' && (
         <p className="flex flex-wrap items-center gap-x-2 text-sm" data-testid="fees-first-month">
           {t('student.firstMonth')} :
-          <strong className="font-semibold">{monthName(fees.firstMonth, locale)}</strong>
+          <strong className="font-medium">{monthName(fees.firstMonth, locale)}</strong>
           <LineButton
             label={t('edit')}
             name={`${t('edit')} : ${t('student.firstMonth')}`}
@@ -426,19 +416,6 @@ function Fees({
             testId="first-month-edit"
           />
         </p>
-      )}
-
-      {charged && (
-        <Installments
-          groups={groups}
-          today={today}
-          year={fees.academicYearLabel}
-          total={fees.total}
-          canCorrect={view.canCorrect}
-          typeName={typeName}
-          disabled={!hydrated}
-          onCorrect={(id) => open({ kind: 'correct', id })}
-        />
       )}
 
       {opened?.kind === 'subscribe' && (
@@ -582,8 +559,8 @@ function Line({
 }) {
   return (
     <li className="flex items-center justify-between gap-3 py-2.5" data-testid={testId}>
-      <div className="min-w-0 text-sm text-gray-600 dark:text-gray-400">
-        <span className="flex flex-wrap items-center gap-2 font-medium text-gray-800 dark:text-white/90">
+      <div className="min-w-0 text-sm text-muted-foreground">
+        <span className="flex flex-wrap items-center gap-2 font-medium text-foreground">
           <span>{title}</span>
           {badges}
         </span>
@@ -591,287 +568,5 @@ function Line({
       </div>
       {action}
     </li>
-  );
-}
-
-function LineButton({
-  label,
-  name,
-  disabled,
-  onClick,
-  testId,
-}: {
-  label: string;
-  /** For screen readers: the same word is on several lines. */
-  name: string;
-  disabled: boolean;
-  onClick: () => void;
-  testId: string;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="shrink-0 text-brand-600 max-md:h-11 dark:text-brand-400"
-      aria-label={name}
-      disabled={disabled}
-      onClick={onClick}
-      data-testid={testId}
-    >
-      {label}
-    </Button>
-  );
-}
-
-// ------------------------------------------------------------------ installments (AC-16)
-
-type InstallmentsProps = {
-  groups: MonthGroup[];
-  today: string;
-  canCorrect: boolean;
-  typeName: (type: DiscountType, rank?: number | null) => string;
-  disabled: boolean;
-  onCorrect: (id: string) => void;
-};
-
-/** One line per month; the current one is open and the past ones are together (design v2, 6). */
-function Installments({
-  year,
-  total,
-  ...props
-}: InstallmentsProps & { year: string; total: string }) {
-  const t = useTranslations('fees');
-  const locale = useLocale();
-  const now = props.today.slice(0, 7);
-  const past = props.groups.filter((g) => g.month < now);
-  const rest = props.groups.filter((g) => g.month >= now);
-  const pastSums = sumMoney(
-    past.flatMap((g) => g.items),
-    props.today,
-  );
-  return (
-    <section
-      data-testid="fees-installments"
-      className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-white/3"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
-        <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-          {t('student.installments')} <bdi dir="ltr">{year}</bdi>
-        </h2>
-        {props.groups.length > 0 && (
-          <span className="text-sm text-gray-600 dark:text-gray-400">{t('student.openMonth')}</span>
-        )}
-      </div>
-      {props.groups.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-gray-600 sm:px-5 dark:text-gray-400">
-          {t('student.none')}
-        </p>
-      ) : (
-        <>
-          {past.length > 0 && (
-            <details
-              className={detailsClass}
-              open={!isZero(pastSums.left) || undefined}
-              data-testid="fees-past"
-            >
-              <Summary
-                title={t('student.past')}
-                badge={
-                  isZero(pastSums.late) ? (
-                    pastSums.label && <LabelBadge label={pastSums.label} />
-                  ) : (
-                    <Badge color="error" size="sm" data-testid="fees-past-late">
-                      {t('student.late', { amount: amountText(pastSums.late) })}
-                    </Badge>
-                  )
-                }
-                text={
-                  past.length > 1
-                    ? t('range', {
-                        from: monthName(past[0].month, locale, false),
-                        to: monthName(past.at(-1)!.month, locale, false),
-                      })
-                    : monthName(past[0].month, locale, false)
-                }
-                total={pastSums.total}
-              />
-              <div className="border-t border-gray-200 ps-3 dark:border-gray-800">
-                {past.map((g) => (
-                  <Month key={g.month} group={g} {...props} />
-                ))}
-              </div>
-            </details>
-          )}
-          {rest.map((g) => (
-            <Month key={g.month} group={g} {...props} />
-          ))}
-          <p className="flex flex-wrap justify-between gap-2 border-t border-gray-200 bg-gray-50 px-4 py-3.5 font-semibold text-gray-800 sm:px-5 dark:border-gray-800 dark:bg-white/3 dark:text-white/90">
-            <span>{t('student.total')}</span>
-            <span>
-              <span data-testid="fees-total">
-                <Amount value={total} />
-              </span>{' '}
-              {t('dinars')}
-            </span>
-          </p>
-        </>
-      )}
-    </section>
-  );
-}
-
-const detailsClass = 'group/d border-t border-gray-200 dark:border-gray-800';
-
-function Summary({
-  title,
-  badge,
-  text,
-  total,
-  left,
-}: {
-  title: string;
-  badge?: ReactNode;
-  text?: string | null;
-  total: string;
-  /** Said when only a part is left. */
-  left?: string;
-}) {
-  const t = useTranslations('fees');
-  return (
-    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm outline-none focus-visible:shadow-focus-ring sm:px-5 [&::-webkit-details-marker]:hidden">
-      <ChevronDownIcon
-        aria-hidden
-        className="size-4 shrink-0 text-gray-600 transition-transform [details[open]>summary>&]:rotate-180"
-      />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2 font-semibold text-gray-800 dark:text-white/90">
-          <span className="first-letter:uppercase">{title}</span>
-          {badge}
-        </span>
-        {text && <span className="text-gray-600 dark:text-gray-400">{text}</span>}
-      </span>
-      <span className="shrink-0 text-end">
-        <strong className="font-semibold text-gray-800 dark:text-white/90">
-          <Amount value={total} />
-        </strong>
-        {left && !isZero(left) && compareAmounts(left, total) < 0 && (
-          <span className="block meta-line" data-testid="month-left">
-            {t('student.left', { amount: amountText(left) })}
-          </span>
-        )}
-      </span>
-    </summary>
-  );
-}
-
-function Month({
-  group,
-  today,
-  canCorrect,
-  typeName,
-  disabled,
-  onCorrect,
-}: InstallmentsProps & { group: MonthGroup }) {
-  const t = useTranslations('fees');
-  const locale = useLocale();
-  const due = (date: string) => t('student.dueBefore', { date: formatPlainDate(date, locale) });
-  const sums = sumMoney(group.items, today);
-  return (
-    <details
-      className={detailsClass}
-      open={group.month === today.slice(0, 7) || undefined}
-      data-testid="fees-month-row"
-      data-month={group.month}
-    >
-      <Summary
-        title={monthName(group.month, locale)}
-        badge={sums.label && <LabelBadge label={sums.label} />}
-        text={group.dueDate && due(group.dueDate)}
-        total={group.total}
-        left={sums.left}
-      />
-      <ul className="divide-y divide-gray-200 border-t border-gray-200 px-4 sm:px-5 dark:divide-gray-800 dark:border-gray-800">
-        {group.items.map((i) => {
-          const name = feeName({ nameFr: i.feeNameFr, nameAr: i.feeNameAr }, locale);
-          const [latest] = i.corrections;
-          const money = moneyOf(i);
-          return (
-            <li
-              key={i.id}
-              className="flex items-center gap-3 py-2.5 text-sm"
-              data-testid="installment"
-            >
-              <span className="min-w-0 flex-1 text-gray-800 dark:text-white/90">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {name}
-                  {i.label && <LabelBadge label={i.label} />}
-                </span>
-                {!isZero(i.amount) && (
-                  <span
-                    className="block text-gray-600 dark:text-gray-400"
-                    data-testid="installment-money"
-                  >
-                    {t('student.money', {
-                      paid: amountText(money.paid),
-                      covered: amountText(money.covered),
-                      left: amountText(money.left),
-                    })}
-                  </span>
-                )}
-                <span className="block text-gray-600 dark:text-gray-400">
-                  {latest ? (
-                    <>
-                      {t('student.corrected', {
-                        amount: `\u2066${formatAmount(i.corrections.at(-1)!.before)}\u2069`,
-                      })}
-                      <span className="block">
-                        <bdi>{t('student.correctedWhy', { reason: latest.reason })}</bdi>
-                        {latest.correctedBy && (
-                          <>
-                            {' · '}
-                            {t('student.correctedBy', {
-                              name: latest.correctedBy,
-                              date: `\u2066${formatDay(latest.correctedAt)}\u2069`,
-                            })}
-                          </>
-                        )}
-                      </span>
-                    </>
-                  ) : i.discount ? (
-                    <>
-                      <bdi dir="ltr">
-                        {formatAmount(i.listAmount)} −{' '}
-                        {i.discount.rate
-                          ? `${i.discount.rate.replace('.', ',')} %`
-                          : formatAmount(i.discount.amount)}
-                      </bdi>{' '}
-                      ({typeName(i.discount.type)})
-                    </>
-                  ) : (
-                    t('student.listPrice')
-                  )}
-                </span>
-                {!group.dueDate && (
-                  <span className="block text-gray-600 dark:text-gray-400">{due(i.dueDate)}</span>
-                )}
-              </span>
-              <Amount value={i.amount} />
-              {canCorrect && i.allowedActions.includes('CORRECT') && (
-                <LineButton
-                  label={t('student.correct')}
-                  name={t('student.correctNamed', {
-                    fee: name,
-                    month: monthName(monthOf(i), locale),
-                  })}
-                  disabled={disabled}
-                  onClick={() => onCorrect(i.id)}
-                  testId="installment-correct"
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </details>
   );
 }

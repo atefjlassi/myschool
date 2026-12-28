@@ -82,7 +82,9 @@ for (const locale of ['fr', 'ar'] as const) {
   });
 }
 
-test('AC-37: 2 px solid brand-500 focus outline on keyboard focus', async ({ page }) => {
+test('AC-37: 2 px solid focus outline in the primary colour on keyboard focus', async ({
+  page,
+}) => {
   await page.setViewportSize(DESKTOP);
   await openLogin(page, 'fr');
   await page.locator('a[hreflang="fr"]').focus();
@@ -102,7 +104,7 @@ test('AC-37: 2 px solid brand-500 focus outline on keyboard focus', async ({ pag
     id: 'username',
     width: '2px',
     style: 'solid',
-    color: 'rgb(91, 43, 224)',
+    color: 'rgb(40, 88, 69)',
     offset: '2px',
   });
 });

@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -114,13 +114,16 @@ export function PaymentsList(props: Props) {
   if (nothingYet) {
     return (
       <ListCard>
-        <Centered title={t('list.emptyTitle')} testId="payments-empty">
-          <p className="text-gray-600 dark:text-gray-400">{t('list.empty')}</p>
+        <Centered
+          title={t('list.emptyTitle')}
+          description={t('list.empty')}
+          testId="payments-empty"
+        >
           {canRecord && (
             <Link
               href={newPaymentHref(establishmentId)}
               prefetch={false}
-              className={buttonVariants({ variant: 'pay', className: 'h-11' })}
+              className={buttonVariants()}
             >
               {t('new')}
             </Link>
@@ -152,11 +155,11 @@ export function PaymentsList(props: Props) {
         onChange={(e) => filter({ [name]: e.target.value || undefined })}
         data-testid={`payments-${name}`}
       >
-        <option value="">{t('list.all')}</option>
+        <NativeSelectOption value="">{t('list.all')}</NativeSelectOption>
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <NativeSelectOption key={o.value} value={o.value}>
             {o.label}
-          </option>
+          </NativeSelectOption>
         ))}
       </NativeSelect>
     </Filter>
@@ -164,14 +167,14 @@ export function PaymentsList(props: Props) {
 
   return (
     <ListCard testId="payments-card">
-      <div role="search" className="flex flex-col gap-3.5 p-4 sm:p-5">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="payments-search">{t('list.search')}</Label>
+      <div role="search" className="flex flex-col gap-4 p-4">
+        <Field>
+          <FieldLabel htmlFor="payments-search">{t('list.search')}</FieldLabel>
           <div className="flex gap-2">
             <div className="relative min-w-0 flex-1">
               <SearchIcon
                 aria-hidden
-                className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-gray-400"
+                className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               />
               <Input
                 id="payments-search"
@@ -193,29 +196,27 @@ export function PaymentsList(props: Props) {
             </div>
             <Button
               variant="outline"
-              className="h-11 md:hidden"
+              className="md:hidden"
               aria-expanded={unfolded}
               aria-controls="payments-filters"
               disabled={!hydrated}
               onClick={() => setUnfolded((o) => !o)}
               data-testid="payments-filters-toggle"
             >
-              <SlidersHorizontalIcon aria-hidden />
+              <SlidersHorizontalIcon data-icon="inline-start" aria-hidden />
               {active > 0
                 ? t('pieces', { name: t('list.filters'), count: active })
                 : t('list.filters')}
             </Button>
           </div>
           {text.length === 1 && (
-            <p id="payments-search-min" className="meta-line">
-              {t('list.min')}
-            </p>
+            <FieldDescription id="payments-search-min">{t('list.min')}</FieldDescription>
           )}
-        </div>
+        </Field>
         <div
           id="payments-filters"
           className={cn(
-            'grid-cols-2 gap-3 md:grid md:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]',
+            'grid-cols-2 gap-4 md:grid md:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]',
             unfolded ? 'grid' : 'hidden',
           )}
         >
@@ -246,18 +247,20 @@ export function PaymentsList(props: Props) {
       <div
         aria-live="polite"
         aria-busy={searching && search.status === 'loading'}
-        className="border-t border-gray-200 dark:border-gray-800"
+        className="border-t"
       >
         {failed ? (
-          <LoadError
-            testId="payments-error"
-            expired={searching && search.status === 'expired'}
-            {...(searching
-              ? { onRetry: () => setAttempt((n) => n + 1) }
-              : { href: hrefOf(applied, urlPage) })}
-          />
+          <div className="p-4">
+            <LoadError
+              testId="payments-error"
+              expired={searching && search.status === 'expired'}
+              {...(searching
+                ? { onRetry: () => setAttempt((n) => n + 1) }
+                : { href: hrefOf(applied, urlPage) })}
+            />
+          </div>
         ) : !shown ? (
-          <p role="status" className="p-8 text-center text-gray-600 dark:text-gray-400">
+          <p role="status" className="p-8 text-center text-muted-foreground">
             {t('loading')}
           </p>
         ) : shown.content.length === 0 ? (
@@ -266,12 +269,7 @@ export function PaymentsList(props: Props) {
             testId="payments-no-result"
           >
             {(searching || active > 0) && (
-              <Button
-                variant="outline"
-                className="h-11"
-                onClick={clear}
-                data-testid="payments-clear"
-              >
+              <Button variant="outline" onClick={clear} data-testid="payments-clear">
                 {t('list.clear')}
               </Button>
             )}
@@ -289,7 +287,7 @@ export function PaymentsList(props: Props) {
                 items={shown.content as PaymentReversal[]}
               />
             )}
-            <div className="border-t border-gray-200 px-4 py-3 sm:px-5 dark:border-gray-800">
+            <div className="border-t px-4 py-3">
               {searching ? (
                 <SearchPager page={shown.page} onPage={setSearchPage} />
               ) : (
@@ -305,10 +303,10 @@ export function PaymentsList(props: Props) {
 
 function Filter({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <Field className="min-w-0">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children}
-    </div>
+    </Field>
   );
 }
 
@@ -320,13 +318,12 @@ function SearchPager({ page, onPage }: { page: PageMetadata; onPage: (page: numb
   }
   return (
     <nav aria-label={ts('common.pagination')} className="flex items-center justify-between gap-2">
-      <bdi dir="ltr" className="text-gray-600 tabular-nums dark:text-gray-400">
+      <bdi dir="ltr" className="text-muted-foreground tabular-nums">
         {page.number + 1} / {page.totalPages}
       </bdi>
       <span className="flex gap-2">
         <Button
           variant="outline"
-          className="h-11"
           disabled={page.number === 0}
           onClick={() => onPage(page.number - 1)}
         >
@@ -334,7 +331,6 @@ function SearchPager({ page, onPage }: { page: PageMetadata; onPage: (page: numb
         </Button>
         <Button
           variant="outline"
-          className="h-11"
           disabled={page.number + 1 >= page.totalPages}
           onClick={() => onPage(page.number + 1)}
           data-testid="search-next"
@@ -388,18 +384,14 @@ function Payments({
                 <Link
                   href={href}
                   prefetch={false}
-                  className="font-medium text-brand-600 hover:underline dark:text-brand-400"
+                  className="font-medium underline-offset-4 hover:underline"
                 >
                   <ReceiptNumber receipt={p.receipt} />
                 </Link>
               </TableCell>
-              <TableCell className="align-top font-medium text-gray-800 md:align-middle dark:text-white/90">
+              <TableCell className="font-medium max-md:ps-4 max-md:align-top">
                 {/* On a phone the family is the link, 44 px high with the lines below it. */}
-                <Link
-                  href={href}
-                  prefetch={false}
-                  className="flex flex-col gap-1 text-brand-600 md:hidden dark:text-brand-400"
-                >
+                <Link href={href} prefetch={false} className="flex flex-col gap-1 md:hidden">
                   {familyText(p.family)}
                   <span className="meta-line">
                     {dayText(p.paymentDate)} · <ReceiptNumber receipt={p.receipt} />
@@ -414,9 +406,9 @@ function Payments({
                 <PaymentStatusBadge status={p.status} />
               </TableCell>
               <TableCell className="hidden lg:table-cell">{staffName(p.recordedBy)}</TableCell>
-              <TableCell className="text-end align-top font-semibold text-gray-800 md:align-middle dark:text-white/90">
+              <TableCell className="text-end font-medium max-md:align-top">
                 {p.status === 'CANCELLED' ? (
-                  <s className="font-normal text-gray-600">
+                  <s className="font-normal text-muted-foreground">
                     <Amount value={p.total} />
                   </s>
                 ) : (
@@ -442,10 +434,7 @@ function Reversals({
   const familyText = useFamilyText();
   const staffName = useStaffName();
   return (
-    <ul
-      className="divide-y divide-gray-200 px-4 sm:px-5 dark:divide-gray-800"
-      data-testid="reversals"
-    >
+    <ul className="divide-y px-4" data-testid="reversals">
       {items.map((r) => {
         const refund = r.type === 'REFUND';
         return (
@@ -456,17 +445,13 @@ function Reversals({
           >
             <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
               <span className="flex flex-wrap items-center gap-2">
-                <Badge color={refund ? 'warning' : 'error'} size="sm">
+                <Badge variant={refund ? 'warning' : 'destructive'}>
                   {refund ? t('list.refund') : t('list.cancelled')}
                 </Badge>
                 {r.refundCancelled && (
-                  <Badge color="gray" size="sm">
-                    {t('list.refundCancelled')}
-                  </Badge>
+                  <Badge variant="secondary">{t('list.refundCancelled')}</Badge>
                 )}
-                <strong className="font-medium text-gray-800 dark:text-white/90">
-                  {familyText(r.family)}
-                </strong>
+                <strong className="font-medium">{familyText(r.family)}</strong>
               </span>
               <span className="meta-line">
                 {[
@@ -485,8 +470,7 @@ function Reversals({
                   </span>
                   {r.samePerson && (
                     <Badge
-                      color="warning"
-                      size="sm"
+                      variant="warning"
                       className="h-auto text-start whitespace-normal"
                       data-testid="same-person"
                     >
@@ -496,17 +480,14 @@ function Reversals({
                 </span>
               )}
             </div>
-            <strong className="font-semibold text-gray-800 dark:text-white/90">
+            <strong className="font-medium">
               <Amount value={r.amount} />
             </strong>
             <Link
               href={paymentHref({ establishmentId, paymentId: r.paymentId })}
               prefetch={false}
               aria-label={t('list.viewNamed', { name: familyText(r.family) })}
-              className={buttonVariants({
-                variant: 'link',
-                className: 'max-md:min-h-11 max-md:min-w-11',
-              })}
+              className={buttonVariants({ variant: 'link' })}
             >
               {t('list.view')}
             </Link>

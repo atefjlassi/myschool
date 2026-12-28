@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { Note } from '@/features/fees/components/FeePlanView';
 import { StudentFeesView } from '@/features/fees/components/StudentFeesView';
@@ -39,14 +41,17 @@ export default async function StudentFeesPage({
   const { student, establishment, familyId } = data.view!.fees;
   const name = displayName(student, uiLocale, 'natural').text;
   const t = await getTranslations('fees');
+  const nav = await getTranslations('nav');
+  const title = t('former.title', { name });
   return (
-    <div className="flex flex-col gap-5" data-testid="former-fees">
-      <div className="page-banner">
-        <PageTitle testId="former-title">{t('former.title', { name })}</PageTitle>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+    <div className="flex flex-col gap-6" data-testid="former-fees">
+      <PageBreadcrumb parents={[{ href: '/students', label: nav('students') }]} current={title} />
+      <PageHeader>
+        <PageTitle testId="former-title">{title}</PageTitle>
+        <p className="text-sm text-muted-foreground">
           <bdi dir="ltr">{student.matricule}</bdi> · {establishmentName(establishment, uiLocale)}
         </p>
-      </div>
+      </PageHeader>
       <Note testId="former-note">{t('former.note')}</Note>
       <StudentFeesView
         tenantId={access.tenantId}

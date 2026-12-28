@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { nameOf } from './catalog-label';
 import { SetupProgressBar } from './SetupProgressBar';
@@ -16,29 +17,28 @@ export function ResumeSetupCard({ progress, next }: { progress: SetupProgress; n
   );
   const step = t(`steps.${next.step}`);
   return (
-    <section
-      data-testid="resume-setup"
-      className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl border border-brand-200 bg-brand-50 p-5 dark:border-brand-500/30 dark:bg-brand-500/10"
-    >
-      <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1.5">
-        <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-          {t('resume.title')}
-        </h2>
-        <p className="text-sm text-gray-700 dark:text-gray-300">
-          {t('resume.progress', { done, total })}{' '}
-          {establishment
-            ? t('resume.nextIn', { step, establishment: nameOf(establishment, locale) })
-            : t('resume.next', { step })}
-        </p>
-        <SetupProgressBar label={t('progress.label')} percent={percent} />
-      </div>
-      <Link
-        href={stepHref(next)}
-        className={buttonVariants({ className: 'h-11 w-full sm:w-auto' })}
-        data-testid="resume-setup-link"
-      >
-        {t('resume.action')}
-      </Link>
-    </section>
+    <Card data-testid="resume-setup">
+      <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-2">
+          <CardTitle>
+            <h2>{t('resume.title')}</h2>
+          </CardTitle>
+          <CardDescription>
+            {t('resume.progress', { done, total })}{' '}
+            {establishment
+              ? t('resume.nextIn', { step, establishment: nameOf(establishment, locale) })
+              : t('resume.next', { step })}
+          </CardDescription>
+          <SetupProgressBar label={t('progress.label')} percent={percent} />
+        </div>
+        <Link
+          href={stepHref(next)}
+          className={buttonVariants({ className: 'w-full sm:w-auto' })}
+          data-testid="resume-setup-link"
+        >
+          {t('resume.action')}
+        </Link>
+      </CardContent>
+    </Card>
   );
 }

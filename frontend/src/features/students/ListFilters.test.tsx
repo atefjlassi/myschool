@@ -25,16 +25,15 @@ beforeEach(() => {
   nav.replace.mockClear();
 });
 
-describe.each(['fr', 'ar'] as const)('ListFilters mobile toggle (%s)', (locale) => {
-  it('search stays visible; filters fold behind an accessible toggle (hidden from md)', async () => {
+describe.each(['fr', 'ar'] as const)('ListFilters toggle (%s)', (locale) => {
+  it('search stays visible; filters fold behind an accessible toggle', async () => {
     renderWithIntl(<ListFilters kind="students" establishments={ESTABLISHMENTS} />, locale);
     const toggle = screen.getByTestId('filters-toggle');
     const panel = screen.getByTestId('filters-panel');
     expect(screen.getByTestId('students-search')).toBeVisible();
-    expect(toggle).toHaveClass('md:hidden');
     expect(toggle).toHaveAttribute('aria-controls', panel.id);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(panel).toHaveClass('hidden', 'md:flex');
+    expect(panel).toHaveClass('hidden');
     expect(screen.queryByTestId('filters-count')).not.toBeInTheDocument();
     expect(screen.queryByTestId('filter-chips')).not.toBeInTheDocument();
 
@@ -111,6 +110,8 @@ describe('ListFilters', () => {
       <ListFilters kind="families" establishments={ESTABLISHMENTS} />,
     );
     expect(screen.getByTestId('families-establishment')).toBeInTheDocument();
+    expect(screen.getByTestId('filters-panel')).toHaveClass('flex');
+    expect(screen.queryByTestId('filters-toggle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('families-age')).not.toBeInTheDocument();
     unmount();
     renderWithIntl(<ListFilters kind="families" establishments={[ESTABLISHMENTS[0]]} />);

@@ -10,7 +10,8 @@ import { RequiredLegend, RequiredMark } from '@/components/RequiredLegend';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   Dialog,
   DialogContent,
@@ -47,6 +48,7 @@ import { ARCHIVE_REASONS, GENDERS } from '../types';
 import { MatriculeText, PersonName, PhoneText } from './bits';
 import { NamePairs, useFieldMessage } from './form-bits';
 import { IncompleteCallout } from './IncompleteCallout';
+import { Notice } from '@/components/Notice';
 
 /** Form values of the edit dialog (strings, as typed). */
 export function editValuesOf(s: StudentDetail): Record<string, string> {
@@ -69,13 +71,9 @@ function FailureAlert({ failure, testId }: { failure: ActionFailure | null; test
   if (failure.code) return <ActionErrorMessage code={failure.code} testId={`${testId}-error`} />;
   if (!hasFields) return null;
   return (
-    <p
-      role="alert"
-      data-testid={`${testId}-field-errors`}
-      className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-    >
+    <Notice tone="destructive" role="alert" testId={`${testId}-field-errors`}>
       {t('common.fixErrors')}
-    </p>
+    </Notice>
   );
 }
 
@@ -133,7 +131,7 @@ export function EditStudentDialog({
         >
           {canEditMatricule && <RequiredLegend />}
           <FailureAlert failure={failure} testId="edit" />
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t('f.namesHelp')}</p>
+          <p className="text-sm text-muted-foreground">{t('f.namesHelp')}</p>
           <NamePairs
             idPrefix="e"
             values={{
@@ -145,7 +143,7 @@ export function EditStudentDialog({
             onChange={set}
             errors={errors}
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <FieldText
               id="e-birthDate"
               type="date"
@@ -181,12 +179,10 @@ export function EditStudentDialog({
                 data-testid="e-matricule"
               />
             ) : (
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-400">
-                  {t('f.matricule')}
-                </span>
+              <div className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium">{t('f.matricule')}</span>
                 <MatriculeText value={student.matricule} />
-                <span className="text-xs text-gray-600">{t('f.matriculeLocked')}</span>
+                <span className="text-muted-foreground">{t('f.matriculeLocked')}</span>
               </div>
             )}
           </div>
@@ -272,11 +268,11 @@ export function ArchiveDialog({
         >
           <RequiredLegend />
           <FailureAlert failure={failure?.fieldErrors ? { ok: false } : failure} testId="archive" />
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="archive-date">
+          <Field data-invalid={errors.archivedOn ? true : undefined}>
+            <FieldLabel htmlFor="archive-date">
               {t('archive.date')}
               <RequiredMark />
-            </Label>
+            </FieldLabel>
             <Input
               id="archive-date"
               type="date"
@@ -291,46 +287,50 @@ export function ArchiveDialog({
               data-testid="archive-date"
             />
             {errors.archivedOn && (
-              <p
-                id="archive-date-error"
-                data-testid="archive-date-error"
-                className="text-sm text-red-700"
-              >
+              <FieldError role={undefined} id="archive-date-error" data-testid="archive-date-error">
                 {message('archivedOn', errors.archivedOn)}
-              </p>
+              </FieldError>
             )}
-          </div>
-          <fieldset
-            className="flex flex-col gap-2"
+          </Field>
+          <FieldSet
+            className="gap-2"
             aria-describedby={errors.reason ? 'archive-reason-error' : undefined}
           >
-            <legend className="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">
+            <FieldLegend variant="label" id="archive-reason-label">
               {t('archive.reason')} <RequiredMark />
-            </legend>
-            {ARCHIVE_REASONS.map((r) => (
-              <label key={r} className="flex min-h-11 items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="archive-reason"
-                  value={r}
-                  checked={reason === r}
-                  onChange={() => setReason(r)}
-                  required
-                  data-testid={`archive-reason-${r}`}
-                />
-                {t(`reason.${r}`)}
-              </label>
-            ))}
+            </FieldLegend>
+            <RadioGroup
+              name="archive-reason"
+              aria-labelledby="archive-reason-label"
+              value={reason}
+              onValueChange={(value) => setReason(value as typeof reason)}
+              required
+              className="gap-0"
+            >
+              {ARCHIVE_REASONS.map((r) => (
+                <label
+                  key={r}
+                  className="relative flex min-h-8 items-center gap-2 text-sm max-md:min-h-11"
+                >
+                  <RadioGroupItem
+                    value={r}
+                    aria-invalid={errors.reason ? true : undefined}
+                    data-testid={`archive-reason-${r}`}
+                  />
+                  {t(`reason.${r}`)}
+                </label>
+              ))}
+            </RadioGroup>
             {errors.reason && (
-              <p
+              <FieldError
+                role={undefined}
                 id="archive-reason-error"
                 data-testid="archive-reason-error"
-                className="text-sm text-red-700"
               >
                 {message('reason', errors.reason)}
-              </p>
+              </FieldError>
             )}
-          </fieldset>
+          </FieldSet>
           {runningFees && (
             <ArchiveEffect
               running={runningFees}
@@ -452,8 +452,8 @@ export function MoveFamilyDialog({
             </WarningCallout>
           )}
           <FailureAlert failure={fieldError ? null : failure} testId="move" />
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="move-search">{t('move.search')}</Label>
+          <Field>
+            <FieldLabel htmlFor="move-search">{t('move.search')}</FieldLabel>
             <Input
               id="move-search"
               type="search"
@@ -464,64 +464,58 @@ export function MoveFamilyDialog({
               placeholder={t('move.searchPh')}
               data-testid="move-search"
             />
-          </div>
+          </Field>
           <div aria-live="polite" className="flex flex-col gap-2">
-            {searching && <p className="text-sm text-gray-600">{t('move.searching')}</p>}
+            {searching && <p className="text-sm text-muted-foreground">{t('move.searching')}</p>}
             {!searching && sessionExpired && (
-              <p role="alert" className="text-sm text-red-700" data-testid="move-session-expired">
+              <FieldError data-testid="move-session-expired">
                 {t('common.sessionExpired')}
-              </p>
+              </FieldError>
             )}
             {!searching && results !== null && q.trim().length >= 2 && results.length === 0 && (
-              <p className="text-sm text-gray-600" data-testid="move-no-match">
+              <p className="text-sm text-muted-foreground" data-testid="move-no-match">
                 {t('move.noMatch')}
               </p>
             )}
-            {q.trim().length >= 2 &&
-              (results ?? []).map((f) => {
-                const current = f.id === currentFamilyId;
-                return (
-                  <label
-                    key={f.id}
-                    data-testid="move-option"
-                    className={cn(
-                      'flex min-h-11 items-start gap-3 rounded-xl border p-3 text-sm',
-                      picked === f.id
-                        ? 'border-brand-300 bg-brand-50'
-                        : 'border-gray-200 dark:border-gray-800',
-                      current && 'opacity-60',
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="move-target"
-                      value={f.id}
-                      disabled={current}
-                      checked={picked === f.id}
-                      onChange={() => {
-                        setPicked(f.id);
-                        setMissingPick(false);
-                      }}
-                      className="mt-1"
-                    />
-                    <span className="flex flex-col gap-0.5">
-                      <strong>
-                        {t('familyName', { name: familyLastName(f.primaryGuardian, locale) })}
-                        {current && ` · ${t('move.current')}`}
-                      </strong>
-                      <PersonName names={f.primaryGuardian} />
-                      <PhoneText phone={f.primaryGuardian.phone} />
-                      <span className="text-gray-600">
-                        {t('move.children', { n: f.activeStudentCount })}
+            {q.trim().length >= 2 && results !== null && results.length > 0 && (
+              <RadioGroup
+                name="move-target"
+                aria-label={t('move.search')}
+                value={picked}
+                onValueChange={(value) => {
+                  setPicked(value as string);
+                  setMissingPick(false);
+                }}
+              >
+                {results.map((f) => {
+                  const current = f.id === currentFamilyId;
+                  return (
+                    <label
+                      key={f.id}
+                      data-testid="move-option"
+                      className="relative flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm has-data-checked:border-primary has-data-checked:bg-accent has-data-disabled:opacity-50"
+                    >
+                      <RadioGroupItem value={f.id} disabled={current} className="mt-0.5" />
+                      <span className="flex flex-col gap-0.5">
+                        <strong>
+                          {t('familyName', { name: familyLastName(f.primaryGuardian, locale) })}
+                          {current && ` · ${t('move.current')}`}
+                        </strong>
+                        <PersonName names={f.primaryGuardian} />
+                        <PhoneText phone={f.primaryGuardian.phone} />
+                        <span className="text-muted-foreground">
+                          {t('move.children', { n: f.activeStudentCount })}
+                        </span>
                       </span>
-                    </span>
-                  </label>
-                );
-              })}
+                    </label>
+                  );
+                })}
+              </RadioGroup>
+            )}
             {(missingPick || fieldError) && (
-              <p className="text-sm text-red-700" data-testid="move-pick-error">
+              <FieldError role={undefined} data-testid="move-pick-error">
                 {fieldError ? message('targetFamilyId', fieldError) : t('move.pick')}
-              </p>
+              </FieldError>
             )}
           </div>
           <DialogFooter className={SHEET_FOOTER}>
@@ -614,13 +608,9 @@ export function ChangeEstablishmentDialog({
           }}
         >
           {inUse ? (
-            <p
-              role="alert"
-              data-testid="establishment-in-use"
-              className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-            >
+            <Notice tone="destructive" role="alert" testId="establishment-in-use">
               {t('est.inUse')}
-            </p>
+            </Notice>
           ) : (
             <FailureAlert failure={failure} testId="establishment" />
           )}

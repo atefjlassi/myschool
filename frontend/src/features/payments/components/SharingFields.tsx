@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { Field, FieldContent, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { monthName } from '@/features/fees/plan';
 import { monthOf } from '@/features/fees/student';
@@ -31,44 +32,45 @@ export function SharingFields({
   const errorText = useErrorText();
   const withYear = severalYears(installments);
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <ul className="max-h-82 overflow-y-auto pe-1" data-testid="sharing-fields">
         {installments.map((i) => {
           const id = `share-${i.id}`;
           const error = errors[`share.${i.id}`];
           return (
-            <li
-              key={i.id}
-              className="flex items-center justify-between gap-3 border-b border-gray-100 py-1.5 last:border-0 dark:border-gray-800"
-            >
-              <label htmlFor={id} className="min-w-0 text-sm text-gray-800 dark:text-white/90">
-                <span className="block first-letter:uppercase">
-                  {t('sharing.row', {
-                    month: monthName(monthOf(i), locale, withYear),
-                    student: nameOf(i.studentId),
-                  })}
-                </span>
-                <span className="block meta-line">
-                  {t('sharing.leftOf', {
-                    fee: locale === 'ar' && i.feeNameAr ? i.feeNameAr : i.feeNameFr,
-                    amount: amountText(i.left),
-                  })}
-                </span>
-                <ErrorText id={`${id}-error`}>{error && errorText(error)}</ErrorText>
-              </label>
-              {/* The margin keeps the focus ring inside the scrolling list. */}
-              <Input
-                id={id}
-                dir="ltr"
-                inputMode="decimal"
-                autoComplete="off"
-                value={typed[i.id] ?? ''}
-                onChange={(e) => onChange(i.id, e.target.value)}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${id}-error` : undefined}
-                className="m-1 w-31 shrink-0"
-                data-testid="share-input"
-              />
+            <li key={i.id} className="border-b py-1 last:border-0">
+              <Field orientation="horizontal" data-invalid={error ? true : undefined}>
+                <FieldContent className="min-w-0">
+                  <FieldLabel htmlFor={id} className="flex-col items-start gap-0.5">
+                    <span className="first-letter:uppercase">
+                      {t('sharing.row', {
+                        month: monthName(monthOf(i), locale, withYear),
+                        student: nameOf(i.studentId),
+                      })}
+                    </span>
+                    <span className="meta-line">
+                      {t('sharing.leftOf', {
+                        fee: locale === 'ar' && i.feeNameAr ? i.feeNameAr : i.feeNameFr,
+                        amount: amountText(i.left),
+                      })}
+                    </span>
+                  </FieldLabel>
+                  <ErrorText id={`${id}-error`}>{error && errorText(error)}</ErrorText>
+                </FieldContent>
+                {/* The margin keeps the focus ring inside the scrolling list. */}
+                <Input
+                  id={id}
+                  dir="ltr"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={typed[i.id] ?? ''}
+                  onChange={(e) => onChange(i.id, e.target.value)}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? `${id}-error` : undefined}
+                  className="m-1 w-31 shrink-0"
+                  data-testid="share-input"
+                />
+              </Field>
             </li>
           );
         })}

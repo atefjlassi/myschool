@@ -1,10 +1,5 @@
-import { useTranslations } from 'next-intl';
+import { ListLoading } from '@/components/ListLoading';
 
 export default function Loading() {
-  const t = useTranslations('common');
-  return (
-    <p role="status" className="p-4 text-muted-foreground">
-      {t('loading')}
-    </p>
-  );
+  return <ListLoading testId="page-loading" />;
 }

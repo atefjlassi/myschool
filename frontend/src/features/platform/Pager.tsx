@@ -28,7 +28,7 @@ export function Pager({
             href={hrefs.prev}
             data-testid="pager-prev"
           >
-            <ChevronLeftIcon className="rtl:rotate-180" />
+            <ChevronLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
             {t('previous')}
           </NextLink>
         ) : null}
@@ -39,7 +39,7 @@ export function Pager({
             data-testid="pager-next"
           >
             {t('next')}
-            <ChevronRightIcon className="rtl:rotate-180" />
+            <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" />
           </NextLink>
         ) : null}
       </span>

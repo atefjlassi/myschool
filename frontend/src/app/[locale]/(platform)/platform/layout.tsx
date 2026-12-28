@@ -1,6 +1,7 @@
 import NextLink from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { buttonVariants } from '@/components/ui/button';
 import { getMe } from '@/features/me/data';
 import { CONSOLE_AUDIT, CONSOLE_ORGANIZATIONS } from '@/features/platform/paths';
 import { UserMenu } from '@/features/shell/UserMenu';
@@ -28,7 +29,7 @@ export default async function PlatformLayout({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-background px-3 sm:px-4">
+      <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background px-3 md:px-4">
         <span className="font-semibold" data-testid="platform-title">
           {t('title')}
         </span>
@@ -36,27 +37,27 @@ export default async function PlatformLayout({
           <NextLink
             href={CONSOLE_ORGANIZATIONS}
             data-testid="platform-nav-organizations"
-            className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+            className={buttonVariants({ variant: 'ghost' })}
           >
             {t('nav.organizations')}
           </NextLink>
           <NextLink
             href={CONSOLE_AUDIT}
             data-testid="platform-nav-audit"
-            className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+            className={buttonVariants({ variant: 'ghost' })}
           >
             {t('nav.audit')}
           </NextLink>
           <NextLink
             href="/fr"
-            className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
+            className={buttonVariants({ variant: 'ghost', className: 'text-muted-foreground' })}
           >
             {t('nav.backToApp')}
           </NextLink>
         </nav>
         <UserMenu displayName={me.user.displayName} roleLabels={t('roleLabel')} />
       </header>
-      <main id="main" className="min-w-0 flex-1 p-4 sm:p-6">
+      <main id="main" className="min-w-0 flex-1 p-4 md:p-6">
         {children}
       </main>
     </div>

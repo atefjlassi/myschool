@@ -45,7 +45,7 @@ export function AcademicYearDeleteButton({
       <FormFeedback failure={failure} testId="year-delete" />
       <div>
         <Button variant="ghost" onClick={() => setOpen(true)} data-testid="year-delete">
-          <Trash2Icon />
+          <Trash2Icon data-icon="inline-start" />
           {t('academicYear.delete', { label: year.label })}
         </Button>
       </div>

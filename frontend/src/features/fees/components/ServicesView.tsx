@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
+import { NavTabs } from '@/components/NavTabs';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,7 +26,6 @@ import { displayName } from '@/features/students/names';
 import { Link } from '@/i18n/navigation';
 import { todayInTunis } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import { cn } from '@/lib/utils';
 import { monthName } from '../plan';
 import { chargedPrice } from '../student';
 import type { cancelSubscription, endSubscription, subscribe } from '../student-actions';
@@ -113,7 +114,7 @@ export function ServicesView({
   };
   const addButton = data?.canSubscribe && service && (
     <Button
-      className="h-11 max-sm:w-full"
+      className="max-sm:w-full"
       disabled={!hydrated}
       onClick={() => {
         setSaved(false);
@@ -121,20 +122,20 @@ export function ServicesView({
       }}
       data-testid="service-add-students"
     >
-      <PlusIcon />
+      <PlusIcon data-icon="inline-start" />
       {t('service.addMany')}
     </Button>
   );
 
   return (
-    <div className="flex flex-col gap-5" data-testid="services-page">
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
-        <div>
+    <div className="flex flex-col gap-6" data-testid="services-page">
+      <PageHeader>
+        <div className="flex flex-col gap-1">
           <PageTitle testId="services-title">
             {service ? feeName(service, locale) : t('service.title')}
           </PageTitle>
           {service && data && (
-            <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="service-summary">
+            <p className="text-sm text-muted-foreground" data-testid="service-summary">
               <ServicePrice service={service} data={data} month={now} />
               {data.isCurrentYear && (
                 <> · {t('service.month', { n: all.filter((s) => s.current).length })}</>
@@ -143,7 +144,7 @@ export function ServicesView({
           )}
         </div>
         {all.length > 0 && addButton}
-      </div>
+      </PageHeader>
       {filters}
       <DoneStatus message={saved ? t('saved') : null} />
 
@@ -157,31 +158,16 @@ export function ServicesView({
         />
       ) : (
         <>
-          <nav
-            aria-label={t('service.list')}
-            className="border-b border-gray-200 dark:border-gray-800"
-          >
-            <ul className="flex gap-1 overflow-x-auto">
-              {data.services.map((s) => (
-                <li key={s.id}>
-                  <Link
-                    href={`/services?establishment=${planRef.establishmentId}&year=${planRef.academicYearId}&service=${s.id}`}
-                    prefetch={false}
-                    aria-current={s.id === service.id ? 'page' : undefined}
-                    data-testid="service-tab"
-                    className={cn(
-                      'flex min-h-11 items-center border-b-2 px-3 text-sm whitespace-nowrap',
-                      s.id === service.id
-                        ? 'border-brand-500 font-semibold text-brand-600 dark:text-brand-400'
-                        : 'border-transparent text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
-                    )}
-                  >
-                    {feeName(s, locale)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <NavTabs
+            label={t('service.list')}
+            prefetch={false}
+            tabs={data.services.map((s) => ({
+              href: `/services?establishment=${planRef.establishmentId}&year=${planRef.academicYearId}&service=${s.id}`,
+              testId: 'service-tab',
+              current: s.id === service.id,
+              label: feeName(s, locale),
+            }))}
+          />
 
           {all.length === 0 ? (
             <Empty testId="service-empty" title={t('service.empty')}>
@@ -219,7 +205,7 @@ export function ServicesView({
                 {shown.length === 0 ? (
                   <p
                     role="status"
-                    className="p-4 text-sm text-gray-600 dark:text-gray-400"
+                    className="p-4 text-sm text-muted-foreground"
                     data-testid="service-no-match"
                   >
                     {t('service.noMatch')}
@@ -351,16 +337,8 @@ function SubscriberRow({
   const over = !!s.toMonth && s.toMonth < now;
   const badges = (
     <>
-      {over && (
-        <Badge color="light" size="sm">
-          {t('student.over')}
-        </Badge>
-      )}
-      {s.priceMissing && (
-        <Badge color="warning" size="sm">
-          {t('student.priceMissing')}
-        </Badge>
-      )}
+      {over && <Badge variant="outline">{t('student.over')}</Badge>}
+      {s.priceMissing && <Badge variant="warning">{t('student.priceMissing')}</Badge>}
     </>
   );
   return (
@@ -369,11 +347,11 @@ function SubscriberRow({
         <Link
           href={href}
           prefetch={false}
-          className="font-medium text-gray-800 hover:text-brand-600 dark:text-white/90"
+          className="font-medium underline-offset-4 hover:underline"
         >
           <PersonName names={s.student} context="table" />
         </Link>
-        <span className="block text-sm text-gray-600 sm:hidden dark:text-gray-400">
+        <span className="block text-muted-foreground sm:hidden">
           {s.student.className && (
             <>
               <bdi dir="ltr">{s.student.className}</bdi> ·{' '}
@@ -386,7 +364,7 @@ function SubscriberRow({
         {s.student.className ? (
           <bdi dir="ltr">{s.student.className}</bdi>
         ) : (
-          <span className="text-gray-600 dark:text-gray-400">{t('service.noClass')}</span>
+          <span className="text-muted-foreground">{t('service.noClass')}</span>
         )}
       </TableCell>
       <TableCell className="hidden sm:table-cell">{from}</TableCell>
@@ -400,7 +378,6 @@ function SubscriberRow({
           <Button
             variant="ghost"
             size="sm"
-            className="text-brand-600 max-md:h-11 dark:text-brand-400"
             disabled={disabled}
             aria-label={t('student.endNamed', { name: displayName(s.student, locale).text })}
             onClick={onEnd}

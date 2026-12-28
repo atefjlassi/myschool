@@ -2,12 +2,14 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
+import { SectionCard } from '@/components/SectionCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { Amount } from '@/features/fees/components/bits';
-import { Card, DoneStatus } from '@/features/students/components/bits';
+import { DoneStatus } from '@/features/students/components/bits';
 import { establishmentName } from '@/features/students/names';
 import { Link } from '@/i18n/navigation';
 import { todayInTunis } from '@/lib/dates';
@@ -160,26 +162,28 @@ export function PaymentView({
     ));
   const cover = (lines: readonly PaymentLine[]) =>
     coverText(groupLines(toLines(lines), locale), nameOf, locale, withYear);
+  const title = t('detail.title', { amount: formatMoney(p.total, locale) });
 
   return (
-    <div ref={root} className="flex flex-col gap-4" data-testid="payment-page">
-      <BackLink href={`/payments?${new URLSearchParams({ establishment: establishment.id })}`}>
+    <div ref={root} className="flex flex-col gap-6" data-testid="payment-page">
+      <BackLink
+        href={`/payments?${new URLSearchParams({ establishment: establishment.id })}`}
+        current={title}
+      >
         {t('back')}
       </BackLink>
-      <div className="flex flex-wrap items-start justify-between gap-3 page-banner">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <PageTitle testId="payment-title">
-              {t('detail.title', { amount: formatMoney(p.total, locale) })}
-            </PageTitle>
+      <PageHeader className="items-start">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageTitle testId="payment-title">{title}</PageTitle>
             <PaymentStatusBadge status={p.status} />
           </div>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-muted-foreground">
             {family.visible ? (
               <Link
                 href={`/families/${family.id}`}
                 prefetch={false}
-                className="font-medium text-brand-600 hover:underline dark:text-brand-400"
+                className="text-link"
                 data-testid="payment-family"
               >
                 {familyText(family)}
@@ -193,8 +197,8 @@ export function PaymentView({
         </div>
         {can('CANCEL') && (
           <Button
-            variant="outline"
-            className="h-11 border-red-300 text-red-700 hover:text-red-700 max-sm:w-full dark:text-red-400"
+            variant="destructive"
+            className="max-sm:w-full"
             disabled={!hydrated}
             onClick={() => open({ kind: 'cancel' })}
             data-testid="payment-cancel"
@@ -202,7 +206,7 @@ export function PaymentView({
             {t('detail.cancel')}
           </Button>
         )}
-      </div>
+      </PageHeader>
       <ReceiptButtons
         receiptRef={{ establishmentId: establishment.id, paymentId: p.id, paper: paperOf(p) }}
         readOnly={readOnly}
@@ -216,19 +220,19 @@ export function PaymentView({
             date: dayText(todayInTunis(new Date(cancellation.cancelledAt))),
             name: staffName(cancellation.cancelledBy),
             reason: isolate(cancellation.reason),
-            b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
+            b: (chunks) => <strong className="font-medium">{chunks}</strong>,
           })}
           {cancellation.samePerson && ` ${t('detail.samePerson')}`}
         </DangerNote>
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card title={t('detail.means')} testId="payment-means">
-          <ul className="divide-y divide-gray-200 dark:divide-gray-800">
+        <SectionCard title={t('detail.means')} testId="payment-means">
+          <ul className="divide-y">
             {p.means.map((m) => (
-              <li key={m.id} className="flex flex-col gap-1.5 py-3 first:pt-0" data-testid="means">
+              <li key={m.id} className="flex flex-col gap-2 py-3 first:pt-0" data-testid="means">
                 <div className="flex flex-wrap items-start justify-between gap-x-3">
-                  <span className="min-w-0 flex-1 basis-48 text-gray-800 dark:text-white/90">
+                  <span className="min-w-0 flex-1 basis-48">
                     {meansText(m)}
                     {m.holderName && (
                       <span className="block meta-line">
@@ -236,7 +240,7 @@ export function PaymentView({
                       </span>
                     )}
                   </span>
-                  <strong className="font-semibold text-gray-800 dark:text-white/90">
+                  <strong className="font-medium">
                     <Amount value={m.amount} />
                   </strong>
                 </div>
@@ -247,17 +251,12 @@ export function PaymentView({
                   </div>
                 )}
                 {!readOnly && m.allowedActions.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-1">
+                  <div className="flex flex-wrap gap-2">
                     {m.allowedActions.map((a) => (
                       <Button
                         key={a}
-                        variant="outline"
+                        variant={a === 'REJECT' ? 'destructive' : 'outline'}
                         size="sm"
-                        className={
-                          a === 'REJECT'
-                            ? 'border-red-300 text-red-700 hover:text-red-700 max-md:h-11 dark:text-red-400'
-                            : 'max-md:h-11'
-                        }
                         disabled={!hydrated}
                         // Same words on several cheques: each button has its own name.
                         aria-label={t('form.actionNamed', {
@@ -275,7 +274,7 @@ export function PaymentView({
               </li>
             ))}
           </ul>
-          <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="payment-people">
+          <p className="text-sm text-muted-foreground" data-testid="payment-people">
             {[
               t('detail.paidBy', {
                 name: personText(p.payer, locale),
@@ -288,9 +287,9 @@ export function PaymentView({
               .filter(Boolean)
               .join(' · ')}
           </p>
-        </Card>
+        </SectionCard>
 
-        <Card
+        <SectionCard
           title={t('detail.sharing')}
           testId="payment-sharing"
           actions={
@@ -298,7 +297,6 @@ export function PaymentView({
               <Button
                 variant="outline"
                 size="sm"
-                className="max-md:h-11"
                 disabled={!hydrated}
                 onClick={() => open({ kind: 'refund' })}
                 data-testid="refund-open"
@@ -308,23 +306,19 @@ export function PaymentView({
             )
           }
         >
-          <ul className="divide-y divide-gray-200 dark:divide-gray-800">
+          <ul className="divide-y">
             {p.means.map((m) => {
               const dead = !!cancellation || m.status === 'REJECTED' || m.status === 'RETURNED';
               return (
-                <li key={m.id} className="flex flex-col gap-1.5 py-3 text-sm first:pt-0">
-                  <h3 className="flex flex-wrap items-center gap-2 font-semibold text-gray-800 dark:text-white/90">
+                <li key={m.id} className="flex flex-col gap-2 py-3 first:pt-0">
+                  <h3 className="flex flex-wrap items-center gap-2 font-medium">
                     {t(`method.${m.method}`)} {m.number && <bdi>{m.number}</bdi>}
-                    {dead && (
-                      <Badge color="gray" size="sm">
-                        {t('detail.dead')}
-                      </Badge>
-                    )}
+                    {dead && <Badge variant="secondary">{t('detail.dead')}</Badge>}
                   </h3>
                   {m.lines.length > 0 &&
                     (p.means.length > 4 ? (
                       <details>
-                        <summary className="cursor-pointer py-1 max-md:py-2.5">
+                        <summary className="cursor-pointer py-1 max-md:py-3">
                           {cover(m.lines)}
                         </summary>
                         <ul>{rows(m.lines)}</ul>
@@ -347,7 +341,7 @@ export function PaymentView({
                   ))}
                   {!dead && !isZero(m.credit) && (
                     <p
-                      className="flex justify-between gap-3 py-1.5 font-semibold text-gray-800 dark:text-white/90"
+                      className="flex justify-between gap-3 font-medium"
                       data-testid="means-credit"
                     >
                       <span>{t('detail.creditLeft')}</span>
@@ -360,33 +354,28 @@ export function PaymentView({
             {p.refunds.map((r) => (
               <li
                 key={r.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3"
                 data-testid="payment-refund"
               >
                 <div className="min-w-0 flex-1 basis-44">
-                  <strong className="font-semibold">{t('detail.refunded')}</strong>{' '}
-                  {r.cancellation && (
-                    <Badge color="gray" size="sm">
-                      {t('status.CANCELLED')}
-                    </Badge>
-                  )}
+                  <strong className="font-medium">{t('detail.refunded')}</strong>{' '}
+                  {r.cancellation && <Badge variant="secondary">{t('status.CANCELLED')}</Badge>}
                   <span className="block meta-line">
                     {dayText(r.refundDate)} · {t(`method.${r.method}`)} · {isolate(r.reason)}
                   </span>
                 </div>
                 {r.cancellation ? (
-                  <s className="text-gray-600">
+                  <s className="text-muted-foreground">
                     <Amount value={r.amount} />
                   </s>
                 ) : (
-                  <strong className="font-semibold">
+                  <strong className="font-medium">
                     <Amount value={r.amount} />
                   </strong>
                 )}
                 {!readOnly && r.canCancel && (
                   <Button
                     variant="link"
-                    className="text-red-700 max-md:min-h-11 dark:text-red-400"
                     disabled={!hydrated}
                     onClick={() => open({ kind: 'cancelRefund', id: r.id })}
                     data-testid="refund-cancel"
@@ -397,17 +386,21 @@ export function PaymentView({
               </li>
             ))}
           </ul>
-        </Card>
+        </SectionCard>
       </div>
 
-      <Card title={t('detail.history')} testId="payment-history">
-        <ol className="divide-y divide-gray-200 text-sm dark:divide-gray-800">
+      <SectionCard title={t('detail.history')} testId="payment-history">
+        <ol className="divide-y">
           {p.history.map((h, i) => (
-            <li key={i} className="flex flex-wrap gap-x-4 gap-y-0.5 py-2.5" data-type={h.type}>
+            <li
+              key={i}
+              className="flex flex-wrap gap-x-4 gap-y-0.5 py-2.5 first:pt-0 last:pb-0"
+              data-type={h.type}
+            >
               <span className="min-w-28 meta-line tabular-nums">
                 {dayText(todayInTunis(new Date(h.at)))} {timeText(h.at)}
               </span>
-              <span className="min-w-0 flex-1 basis-56 text-gray-800 dark:text-white/90">
+              <span className="min-w-0 flex-1 basis-56">
                 {historyText(h)}
                 <span className="block meta-line">
                   {[
@@ -422,7 +415,7 @@ export function PaymentView({
             </li>
           ))}
         </ol>
-      </Card>
+      </SectionCard>
       {opened && dialogOf(opened)}
     </div>
   );
@@ -528,19 +521,13 @@ function CreditUse({
   const t = useTranslations('payments');
   const hydrated = useHydrated();
   return (
-    <div className="border-s-3 border-brand-200 ps-2.5" data-testid="credit-use">
+    <div className="border-s-2 ps-3" data-testid="credit-use">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <span className="meta-line">
           {t('detail.creditUsed', { date: dayText(todayInTunis(new Date(use.usedAt))) })}
         </span>
         {onUndo && (
-          <Button
-            variant="link"
-            className="max-md:min-h-11"
-            disabled={!hydrated}
-            onClick={onUndo}
-            data-testid="credit-undo"
-          >
+          <Button variant="link" disabled={!hydrated} onClick={onUndo} data-testid="credit-undo">
             {t('detail.undo')}
           </Button>
         )}

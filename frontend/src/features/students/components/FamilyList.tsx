@@ -1,4 +1,4 @@
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, SearchXIcon, UsersIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { buttonVariants } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PageTitle } from '@/components/PageTitle';
-import { ClassName } from '@/features/enrollment/components/bits';
+import { ClassChip } from '@/features/enrollment/components/bits';
 import { Link } from '@/i18n/navigation';
 import { FAMILY_TABS, type FamilyListParams, familyUrlParams } from '../list-params';
 import { familyLastName, scriptAttrs } from '../names';
@@ -20,6 +20,9 @@ import { CallLink, DoneStatus, GapBadges, PersonName, ReadOnlyBadge } from './bi
 import { ClickableRow } from './ClickableRow';
 import { ListPager, pageHref } from './ListPager';
 import { ListCard, ListTabs } from './ListTabs';
+import { PageHeader } from '@/components/PageHeader';
+import { Notice } from '@/components/Notice';
+import { EmptyState } from '@/components/EmptyState';
 
 const COUNT_OF = {
   WITH_ACTIVE_STUDENTS: 'withActiveStudents',
@@ -57,9 +60,28 @@ export function FamilyList({
   const filtered = Boolean(params.q || params.establishment);
   const firstUse =
     !!counts && !filtered && counts.withActiveStudents + counts.withoutActiveStudent === 0;
+  const clearSearch = params.q && (
+    <Link
+      href={pageHref('/families', { ...urlParams, q: undefined }, 0)}
+      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      data-testid="clear-search"
+    >
+      {t('list.noResultClear')}
+    </Link>
+  );
+  const searchInactive = params.tab === 'WITH_ACTIVE_STUDENTS' &&
+    (counts?.withoutActiveStudent ?? 0) > 0 && (
+      <Link
+        href={pageHref('/families', { ...urlParams, filter: 'WITHOUT_ACTIVE_STUDENT' }, 0)}
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        data-testid="search-inactive"
+      >
+        {t('families.searchInactive')}
+      </Link>
+    );
   return (
-    <div className="flex flex-col gap-5" data-testid="families-page">
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
+    <div className="flex flex-col gap-6" data-testid="families-page">
+      <PageHeader>
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
             <PageTitle focusKey={focusKey} testId="families-title">
@@ -67,30 +89,28 @@ export function FamilyList({
             </PageTitle>
             {!canWrite && !awaitingSetup && <ReadOnlyBadge />}
           </div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t('families.subtitle')}</p>
+          <p className="text-sm text-muted-foreground">{t('families.subtitle')}</p>
         </div>
         {canWrite && (
           <Link
             href="/students/new"
-            className={buttonVariants({ className: 'h-11 w-full sm:w-auto' })}
+            className={buttonVariants({ className: 'w-full sm:w-auto' })}
             data-testid="families-new"
           >
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" />
             {t('list.new')}
           </Link>
         )}
-      </div>
+      </PageHeader>
       <DoneStatus message={done} />
       {firstUse ? (
-        <div
-          data-testid="families-empty"
-          className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-gray-300 p-8 text-center dark:border-gray-700"
-        >
-          <h2 className="font-semibold text-gray-800 dark:text-white/90">
-            {t('families.emptyTitle')}
-          </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t('families.emptyBody')}</p>
-        </div>
+        <EmptyState
+          testId="families-empty"
+          className="border"
+          icon={UsersIcon}
+          title={<h2>{t('families.emptyTitle')}</h2>}
+          description={t('families.emptyBody')}
+        />
       ) : (
         <ListCard testId="families-card">
           <ListTabs
@@ -106,59 +126,45 @@ export function FamilyList({
           />
           {filters}
           {data === null ? (
-            <div
-              role="alert"
-              data-testid="families-error"
-              className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 sm:mx-5 sm:mb-5 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-            >
-              {t('families.loadError')}
-              <Link
-                href={pageHref('/families', urlParams, params.page)}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            <div className="p-4 pt-0">
+              <Notice
+                tone="destructive"
+                role="alert"
+                testId="families-error"
+                action={
+                  <Link
+                    href={pageHref('/families', urlParams, params.page)}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    {t('common.retry')}
+                  </Link>
+                }
               >
-                {t('common.retry')}
-              </Link>
+                {t('families.loadError')}
+              </Notice>
             </div>
           ) : (
-            <div aria-live="polite" className="border-t border-gray-200 dark:border-gray-800">
+            <div aria-live="polite" className="border-t">
               {data.content.length === 0 ? (
-                <div
-                  data-testid="families-no-result"
-                  className="flex flex-col items-center gap-3 p-8 text-center"
-                >
-                  <p className="text-sm text-gray-700 dark:text-gray-300">
-                    {params.q
+                <EmptyState
+                  testId="families-no-result"
+                  icon={SearchXIcon}
+                  title={
+                    params.q
                       ? t('families.noResult', { q: params.q })
                       : params.establishment
                         ? t('families.noResultFiltered')
-                        : t(`families.tabEmpty.${params.tab}`)}
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {params.q && (
-                      <Link
-                        href={pageHref('/families', { ...urlParams, q: undefined }, 0)}
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                        data-testid="clear-search"
-                      >
-                        {t('list.noResultClear')}
-                      </Link>
-                    )}
-                    {params.tab === 'WITH_ACTIVE_STUDENTS' &&
-                      data.counts.withoutActiveStudent > 0 && (
-                        <Link
-                          href={pageHref(
-                            '/families',
-                            { ...urlParams, filter: 'WITHOUT_ACTIVE_STUDENT' },
-                            0,
-                          )}
-                          className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                          data-testid="search-inactive"
-                        >
-                          {t('families.searchInactive')}
-                        </Link>
-                      )}
-                  </div>
-                </div>
+                        : t(`families.tabEmpty.${params.tab}`)
+                  }
+                  action={
+                    (clearSearch || searchInactive) && (
+                      <div className="flex flex-wrap justify-center gap-2">
+                        {clearSearch}
+                        {searchInactive}
+                      </div>
+                    )
+                  }
+                />
               ) : (
                 <>
                   <Table data-testid="families-table">
@@ -182,7 +188,7 @@ export function FamilyList({
                       ))}
                     </TableBody>
                   </Table>
-                  <div className="border-t border-gray-200 px-4 py-3 sm:px-5 dark:border-gray-800">
+                  <div className="border-t px-4 py-3">
                     <ListPager
                       page={data.page}
                       hrefFor={(n) => pageHref('/families', urlParams, n)}
@@ -207,11 +213,11 @@ function FamilyRow({ family }: { family: FamilyListItem }) {
   const mainMissing = locale === 'ar' ? !guardian.lastNameAr : !guardian.lastNameFr;
   return (
     <ClickableRow href={`/families/${family.id}`} testId="family-row">
-      <TableCell className="align-top">
+      <TableCell>
         <Link
           href={`/families/${family.id}`}
           prefetch={false}
-          className="font-medium text-gray-800 hover:text-brand-600 dark:text-white/90"
+          className="font-medium underline-offset-4 hover:underline"
           data-testid="family-name"
         >
           {t('familyName', { name: familyLastName(guardian, locale) })}
@@ -231,14 +237,14 @@ function FamilyRow({ family }: { family: FamilyListItem }) {
           <CallLink phone={guardian.phone} />
         </div>
       </TableCell>
-      <TableCell className="hidden align-top lg:table-cell">
+      <TableCell className="hidden lg:table-cell">
         <PersonName names={guardian} order="natural" context="table" />
         <span className="block meta-line">{t(`rel.${guardian.relationship}`)}</span>
       </TableCell>
-      <TableCell className="hidden align-top md:table-cell">
+      <TableCell className="hidden md:table-cell">
         <CallLink phone={guardian.phone} />
       </TableCell>
-      <TableCell className="hidden align-top sm:table-cell" data-testid="family-children">
+      <TableCell className="hidden sm:table-cell" data-testid="family-children">
         <FamilyChildren family={family} />
       </TableCell>
     </ClickableRow>
@@ -261,15 +267,16 @@ function FamilyChildren({ family }: { family: FamilyListItem }) {
             href={`/students/${child.id}`}
             prefetch={false}
             data-testid="family-child"
-            className="inline-flex min-h-8 items-center rounded-lg bg-gray-100 px-2.5 text-gray-800 outline-none hover:bg-gray-200 focus-visible:shadow-focus-ring dark:bg-white/10 dark:text-white/90"
+            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
           >
             <bdi {...scriptAttrs(inArabic ? 'ar' : 'fr')}>
               {inArabic ? child.firstNameAr : child.firstNameFr}
             </bdi>
             {child.currentEnrollment?.schoolClass && (
-              <span className="ms-1.5 text-gray-600 dark:text-gray-400">
-                <ClassName name={child.currentEnrollment.schoolClass.name} />
-              </span>
+              <ClassChip
+                level={child.currentEnrollment.level}
+                name={child.currentEnrollment.schoolClass.name}
+              />
             )}
           </Link>
         );

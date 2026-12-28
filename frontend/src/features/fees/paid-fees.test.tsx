@@ -3,18 +3,20 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
-import { account, BALANCE } from '../../../test/payment-fixtures';
+import { account, BALANCE, NOVEMBER_M } from '../../../test/payment-fixtures';
 import { NewPaymentButton } from '../payments/components/FamilyMoney';
 import type { AccountInstallment, FamilyBalance } from '../payments/types';
 import { ArchiveDialog, ChangeEstablishmentDialog } from '../students/components/StudentDialogs';
 import { EffectBox } from './components/bits';
 import { LevelEffect, NO_LEVEL_FEES } from './components/DialogEffects';
 import { FamilyFeesCard } from './components/FamilyFeesCard';
+import { FamilyMoneySide } from './components/FamilyMoneySide';
 import { FeeReviewsView } from './components/FeeReviewsView';
 import { DECIDE_LATER, paidBlocked } from './components/PaidMonths';
 import { StudentFeesView } from './components/StudentFeesView';
 import { sumMoney } from './student';
 import type { FamilyFeesData, StudentFeesData } from './student-data';
+import { yearStrip } from './year-strip';
 import type { FeePlan, FeeReview, Installment, StudentFeeEffect, StudentFees } from './types';
 
 // F-105 screens 8a to 8d: what the payments change on the screens of F-103 and F-104.
@@ -288,11 +290,21 @@ describe('tab Frais (8a)', () => {
     expect(screen.getByTestId('student-family-page')).toHaveAttribute('href', '/families/f1');
   });
 
-  it('one line per month with its label; each installment has its own (AC-16)', () => {
+  it('says what is late today, and how much', () => {
+    const { unmount } = show();
+    expect(text('fees-late')).toBe('En retard aujourd’hui180,000 DT');
+    unmount();
+    const later = show({ installments: [installment('2027-01')] });
+    expect(text('fees-late')).toBe('Rien en retard');
+    later.unmount();
+    show({ installments: [installment('2026-11', paidOff)] });
+    expect(text('fees-late')).toBe('Tout est réglé');
+  });
+
+  it('opens the late month, with a label for it and for each installment (AC-16)', () => {
     show();
-    const december = screen
-      .getAllByTestId('fees-month-row')
-      .find((r) => r.dataset.month === '2026-12')!;
+    const december = screen.getByTestId('fees-month-row');
+    expect(december).toHaveAttribute('data-month', '2026-12');
     expect(within(december).getAllByTestId('installment-label').map(plain)).toEqual([
       'En retard',
       'En retard',
@@ -305,16 +317,21 @@ describe('tab Frais (8a)', () => {
     ]);
   });
 
-  it('the past months are closed when nothing is left, open and late otherwise', () => {
-    const { unmount } = show();
-    expect(screen.getByTestId('fees-past')).not.toHaveAttribute('open');
-    expect(
-      within(screen.getByTestId('fees-past')).getAllByTestId('installment-label')[0],
-    ).toHaveTextContent('Payé');
-    unmount();
-    show({ installments: [installment('2026-10'), installment('2026-11', paidOff)] });
-    expect(screen.getByTestId('fees-past')).toHaveAttribute('open');
-    expect(text('fees-past-late')).toBe('En retard : 280,000');
+  it('has a box per month, with its state in words, that shows the fees of the month', async () => {
+    const user = userEvent.setup();
+    show({ installments: [installment('2026-11', paidOff), installment('2027-01')] });
+    const boxes = within(screen.getByTestId('year-strip')).getAllByRole('listitem');
+    expect(boxes).toHaveLength(3);
+    // Nothing is charged in December.
+    expect(plain(boxes[1])).toContain('décembre 2026 : rien à payer');
+    expect(within(boxes[1]).queryByRole('button')).not.toBeInTheDocument();
+    const november = screen.getByTestId('strip-2026-11');
+    expect(november).toHaveAccessibleName(/novembre 2026 : Payé, .*280,000/);
+    expect(screen.getByTestId('strip-2027-01')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(november);
+    expect(november).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('fees-month-row')).toHaveAttribute('data-month', '2026-11');
+    expect(text('strip-legend')).toBe('PayéÀ venir');
   });
 
   it('in Arabic; in a former school a payment is possible, the family page is not', () => {
@@ -561,6 +578,7 @@ describe('family page (8b)', () => {
     canManage: false,
     months: [],
     plans: [],
+    strips: {},
     fees: {
       children: [child],
       total: '930.000',
@@ -579,13 +597,16 @@ describe('family page (8b)', () => {
   });
   const view = (value: FamilyFeesData, extra = money(), locale: 'fr' | 'ar' = 'fr') =>
     renderWithIntl(
-      <FamilyFeesCard
-        tenantId="t1"
-        familyId="f1"
-        data={value}
-        money={extra}
-        actions={{ mark: vi.fn(ok), unmark: vi.fn(ok) }}
-      />,
+      <>
+        <FamilyFeesCard tenantId="t1" data={value} money={extra} />
+        <FamilyMoneySide
+          tenantId="t1"
+          familyId="f1"
+          data={value}
+          money={extra}
+          actions={{ mark: vi.fn(ok), unmark: vi.fn(ok) }}
+        />
+      </>,
       locale,
     );
 
@@ -594,9 +615,8 @@ describe('family page (8b)', () => {
     expect(text('family-balance-left')).toBe('460,000');
     expect(text('family-left')).toBe('reste 460,000sur 930,000');
     expect(screen.queryByTestId('family-schools')).not.toBeInTheDocument();
-    expect(screen.getByTestId('family-fees')).toHaveTextContent(
-      'Reste à payer, votre établissement',
-    );
+    // The balance above says it already.
+    expect(screen.queryByTestId('family-fees-total')).not.toBeInTheDocument();
     expect(screen.getByTestId('family-payments')).toHaveTextContent('Aucun paiement');
     expect(screen.queryByTestId('family-credit')).not.toBeInTheDocument();
   });
@@ -707,6 +727,37 @@ describe('family page (8b)', () => {
     several.unmount();
     button([]);
     expect(screen.queryByTestId('family-new-payment')).not.toBeInTheDocument();
+  });
+
+  it('says what is late in every school, or nothing when one did not answer', () => {
+    const late = account({
+      installments: [
+        { ...NOVEMBER_M, id: 'a', dueDate: '2025-05-05', left: '100.500' },
+        { ...NOVEMBER_M, id: 'b', dueDate: '2026-12-05', left: '200.000' },
+        { ...NOVEMBER_M, id: 'c', dueDate: '2027-01-05', left: '300.000' },
+      ],
+    });
+    const { unmount } = view(data(), money({ accounts: [late] }));
+    expect(text('family-late')).toBe('En retard aujourd’hui300,500 DT');
+    unmount();
+    view(data());
+    expect(screen.queryByTestId('family-late')).not.toBeInTheDocument();
+  });
+
+  it('gives the year of each child, on the same months', () => {
+    const strips = {
+      u1: yearStrip([installment('2026-11', paidOff), installment('2026-12')], TODAY),
+      u2: yearStrip([installment('2027-01')], TODAY),
+    };
+    view({
+      ...data({ children: [child, { ...child, id: 'u2', firstNameFr: 'Mariem' }] }),
+      strips,
+    });
+    const rows = screen.getAllByTestId('year-strip');
+    expect(rows.map((r) => within(r).getAllByRole('listitem').length)).toEqual([3, 3]);
+    expect(plain(rows[0])).toContain('décembre 2026 : En retard, reste 280,000 sur 280,000');
+    expect(plain(rows[1])).toContain('décembre 2026 : rien à payer');
+    expect(within(rows[0]).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('a family without a student keeps its money (AC-35)', () => {

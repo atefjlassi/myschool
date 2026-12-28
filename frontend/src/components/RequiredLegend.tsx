@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  */
 export function RequiredMark() {
   return (
-    <span aria-hidden className="text-red-700 dark:text-red-400" data-slot="required-mark">
+    <span aria-hidden className="text-destructive" data-slot="required-mark">
       *
     </span>
   );
@@ -17,10 +17,7 @@ export function RequiredMark() {
 export function RequiredLegend({ className }: { className?: string }) {
   const t = useTranslations('setup');
   return (
-    <p
-      className={cn('text-sm text-gray-600 dark:text-gray-400', className)}
-      data-testid="required-legend"
-    >
+    <p className={cn('text-sm text-muted-foreground', className)} data-testid="required-legend">
       {t('common.requiredLegend')}
     </p>
   );

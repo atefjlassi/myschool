@@ -2,11 +2,12 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useMemo, useState } from 'react';
+import { FieldSelect } from '@/components/FieldSelect';
 import { FieldErrorText, FieldText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
+import { Badge } from '@/components/ui/badge';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import type { createClasses } from './actions';
 import { label } from './catalog-label';
@@ -119,18 +120,18 @@ export function ClassPlanner({
   }
 
   return (
-    <form onSubmit={submit} noValidate data-testid="class-planner" className="flex flex-col gap-5">
+    <form onSubmit={submit} noValidate data-testid="class-planner" className="flex flex-col gap-6">
       <FormFeedback failure={failure} saved={savedFlag} testId="classes" />
       <div
         aria-hidden
-        className="hidden grid-cols-[1.2fr_7rem_8rem_2fr] gap-4 border-b border-gray-200 pb-2 text-xs font-medium text-gray-600 md:grid dark:border-gray-800 dark:text-gray-400"
+        className="hidden grid-cols-[1.2fr_7rem_8rem_2fr] gap-4 border-b pb-2 text-xs font-medium text-muted-foreground md:grid"
       >
         <span>{t('classes.level')}</span>
         <span>{t('classes.count')}</span>
         <span>{t('classes.places')}</span>
         <span>{t('classes.created')}</span>
       </div>
-      <ul className="flex flex-col divide-y divide-gray-200 dark:divide-gray-800">
+      <ul className="flex flex-col divide-y">
         {planned.map(({ level, plan, names, first, error }) => {
           const name = label(level, locale);
           const capacityError = names
@@ -142,14 +143,12 @@ export function ClassPlanner({
               data-testid={`plan-${level.shortCode}`}
               className="grid grid-cols-2 gap-3 py-4 first:pt-0 md:grid-cols-[1.2fr_7rem_8rem_2fr] md:gap-4"
             >
-              <span className="col-span-2 font-medium text-gray-800 md:col-span-1 md:pt-2.5 dark:text-white/90">
-                {name}
-              </span>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`count-${level.id}`} className="md:sr-only">
+              <span className="col-span-2 font-medium md:col-span-1 md:pt-1.5">{name}</span>
+              <Field data-invalid={error ? true : undefined}>
+                <FieldLabel htmlFor={`count-${level.id}`} className="md:sr-only">
                   {t('classes.count')}
                   <span className="sr-only"> — {name}</span>
-                </Label>
+                </FieldLabel>
                 <Input
                   id={`count-${level.id}`}
                   type="number"
@@ -162,12 +161,12 @@ export function ClassPlanner({
                   dir="ltr"
                   data-testid={`plan-count-${level.shortCode}`}
                 />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`capacity-${level.id}`} className="md:sr-only">
+              </Field>
+              <Field data-invalid={capacityError ? true : undefined}>
+                <FieldLabel htmlFor={`capacity-${level.id}`} className="md:sr-only">
                   {t('classes.places')}
                   <span className="sr-only"> — {name}</span>
-                </Label>
+                </FieldLabel>
                 <Input
                   id={`capacity-${level.id}`}
                   type="number"
@@ -181,16 +180,14 @@ export function ClassPlanner({
                   data-testid={`plan-capacity-${level.shortCode}`}
                 />
                 <FieldErrorText code={capacityError} />
-              </div>
+              </Field>
               <div className="col-span-2 flex flex-col gap-1.5 md:col-span-1">
                 <ul className="flex flex-wrap items-start gap-1.5 md:pt-1.5">
                   {saved[level.id]?.map((c) => (
-                    <li
-                      key={c.id}
-                      data-testid="plan-existing"
-                      className="rounded-lg border border-gray-200 px-2.5 py-1 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-400"
-                    >
-                      <bdi dir="ltr">{c.name}</bdi>
+                    <li key={c.id} data-testid="plan-existing">
+                      <Badge variant="outline">
+                        <bdi dir="ltr">{c.name}</bdi>
+                      </Badge>
                     </li>
                   ))}
                   {names.map((value, i) => {
@@ -211,19 +208,13 @@ export function ClassPlanner({
                             aria-invalid={rowError ? true : undefined}
                             maxLength={30}
                             dir="ltr"
-                            className="h-9 w-28"
+                            className="w-28"
                             data-testid={`plan-name-${level.shortCode}-${i}`}
                           />
                         ) : (
-                          <span
-                            className={
-                              rowError
-                                ? 'rounded-lg bg-red-50 px-2.5 py-1 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400'
-                                : 'rounded-lg bg-brand-50 px-2.5 py-1 text-sm font-medium text-brand-600 dark:bg-brand-500/12 dark:text-brand-400'
-                            }
-                          >
+                          <Badge variant={rowError ? 'destructive' : 'secondary'}>
                             <bdi dir="ltr">{value}</bdi>
-                          </span>
+                          </Badge>
                         )}
                         <FieldErrorText code={rowError} testId="plan-name-error" />
                       </li>
@@ -237,47 +228,43 @@ export function ClassPlanner({
         })}
       </ul>
 
-      <p className="text-sm font-medium text-gray-800 dark:text-white/90" data-testid="plan-total">
+      <p className="text-sm font-medium" data-testid="plan-total">
         {t('classes.total', { count: rows.length })}
         {places > 0 && ` · ${t('classes.totalPlaces', { count: places })}`}
       </p>
 
       <details
-        className="rounded-xl border border-gray-200 p-4 dark:border-gray-800"
+        className="rounded-lg border px-4"
         open={naming}
         onToggle={(e) => setNaming(e.currentTarget.open)}
       >
-        <summary
-          className="cursor-pointer text-sm font-medium text-brand-600 dark:text-brand-400"
-          data-testid="plan-naming"
-        >
+        <summary className="cursor-pointer py-3 text-sm font-medium" data-testid="plan-naming">
           {t('classes.changeNames')}
         </summary>
-        <div className="mt-3 flex flex-col gap-3">
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t('classes.changeNamesHint')}</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="plan-pattern">{t('classes.names')}</Label>
-              <NativeSelect
-                id="plan-pattern"
-                value={custom ? 'custom' : state.pattern}
-                onChange={(e) =>
-                  setState((s) => ({
-                    // A new way of naming replaces the names typed one by one.
-                    levels: Object.fromEntries(
-                      Object.entries(s.levels).map(([id, p]) => [id, { ...p, names: undefined }]),
-                    ),
-                    custom: e.target.value === 'custom',
-                    pattern: e.target.value === 'custom' ? s.pattern : e.target.value,
-                  }))
-                }
-                data-testid="plan-pattern"
-              >
-                <option value={CLASS_PATTERNS[0]}>{t('classes.styleNumbers')}</option>
-                <option value={CLASS_PATTERNS[1]}>{t('classes.styleLetters')}</option>
-                <option value="custom">{t('classes.styleCustom')}</option>
-              </NativeSelect>
-            </div>
+        <div className="flex flex-col gap-4 pb-4">
+          <p className="text-sm text-muted-foreground">{t('classes.changeNamesHint')}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FieldSelect
+              id="plan-pattern"
+              label={t('classes.names')}
+              value={custom ? 'custom' : state.pattern}
+              onValueChange={(value) =>
+                setState((s) => ({
+                  // A new way of naming replaces the names typed one by one.
+                  levels: Object.fromEntries(
+                    Object.entries(s.levels).map(([id, p]) => [id, { ...p, names: undefined }]),
+                  ),
+                  custom: value === 'custom',
+                  pattern: value === 'custom' ? s.pattern : value,
+                }))
+              }
+              options={[
+                { value: CLASS_PATTERNS[0], label: t('classes.styleNumbers') },
+                { value: CLASS_PATTERNS[1], label: t('classes.styleLetters') },
+                { value: 'custom', label: t('classes.styleCustom') },
+              ]}
+              data-testid="plan-pattern"
+            />
             {custom && (
               <FieldText
                 id="plan-custom"

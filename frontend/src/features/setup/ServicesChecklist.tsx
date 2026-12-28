@@ -7,6 +7,7 @@ import { FieldErrorText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { WarningCallout } from '@/components/WarningCallout';
@@ -122,30 +123,27 @@ export function ServicesChecklist({
   }
 
   return (
-    <form onSubmit={submit} noValidate data-testid="services-form" className="flex flex-col gap-5">
+    <form onSubmit={submit} noValidate data-testid="services-form" className="flex flex-col gap-6">
       <FormFeedback failure={failure} saved={saved} testId="services" />
       <ul className="grid gap-3 sm:grid-cols-2">
         {rows.map((row) => (
           <li key={row.key}>
-            <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-gray-200 px-4 py-2.5 has-checked:border-brand-300 has-checked:bg-brand-50 dark:border-gray-800 dark:has-checked:bg-brand-500/10">
+            <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 has-data-checked:border-primary has-data-checked:bg-accent">
               <Checkbox
                 checked={row.on}
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    ticks: { ...d.ticks, [row.key]: e.target.checked },
-                  }))
+                onCheckedChange={(checked) =>
+                  setDraft((d) => ({ ...d, ticks: { ...d.ticks, [row.key]: checked } }))
                 }
                 data-testid={`service-check-${row.type}`}
               />
               <span className="flex min-w-0 flex-col">
-                <span className="font-medium text-gray-800 dark:text-white/90">
+                <span className="font-medium">
                   {locale === 'ar' && row.names.nameAr ? row.names.nameAr : row.names.nameFr}
                 </span>
                 {row.names.nameAr && (
                   <span
                     lang={locale === 'ar' ? 'fr' : 'ar'}
-                    className="text-start text-sm text-gray-600 dark:text-gray-400"
+                    className="text-start text-sm text-muted-foreground"
                   >
                     <bdi>{locale === 'ar' ? row.names.nameFr : row.names.nameAr}</bdi>
                   </span>
@@ -162,9 +160,9 @@ export function ServicesChecklist({
             <li
               key={i}
               data-testid="service-custom-row"
-              className="grid gap-3 rounded-xl border border-gray-200 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start dark:border-gray-800"
+              className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
             >
-              <div className="flex flex-col gap-1">
+              <Field data-invalid={errors[`${i}.nameFr`] ? true : undefined}>
                 <Input
                   aria-label={t('services.nameFr')}
                   placeholder={t('services.nameFr')}
@@ -177,20 +175,21 @@ export function ServicesChecklist({
                   data-testid={`service-nameFr-${i}`}
                 />
                 <FieldErrorText code={errors[`${i}.nameFr`]} testId={`service-nameFr-error-${i}`} />
-              </div>
-              <div className="flex flex-col gap-1">
+              </Field>
+              <Field data-invalid={errors[`${i}.nameAr`] ? true : undefined}>
                 <Input
                   aria-label={t('services.nameAr')}
                   placeholder={t('services.nameAr')}
                   value={row.nameAr}
                   onChange={(e) => setCustom(i, 'nameAr', e.target.value)}
+                  aria-invalid={errors[`${i}.nameAr`] ? true : undefined}
                   maxLength={100}
                   dir="rtl"
                   lang="ar"
                   data-testid={`service-nameAr-${i}`}
                 />
                 <FieldErrorText code={errors[`${i}.nameAr`]} />
-              </div>
+              </Field>
               <Button
                 type="button"
                 variant="ghost"
@@ -219,13 +218,13 @@ export function ServicesChecklist({
         }
         data-testid="service-custom"
       >
-        <PlusIcon />
+        <PlusIcon data-icon="inline-start" />
         {t('services.addOther')}
       </Button>
       {draft.custom.some((r) => r.nameFr.trim() && !r.nameAr.trim()) && (
         <WarningCallout testId="service-ar-warning">{t('services.warnNameAr')}</WarningCallout>
       )}
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('services.pricesLater')}</p>
+      <p className="text-sm text-muted-foreground">{t('services.pricesLater')}</p>
 
       <WizardNav mode="wizard" previousHref={previousHref} pending={pending} />
     </form>

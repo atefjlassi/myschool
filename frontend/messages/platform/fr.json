@@ -85,7 +85,6 @@
     }
   },
   "detail": {
-    "back": "← Toutes les organisations",
     "audit": "Journal d'audit",
     "edit": "Modifier",
     "statusSection": "Statut",

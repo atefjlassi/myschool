@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, openFilters, stub } from './helpers';
 import {
   ACCOUNTANT_E1,
   AMINE_E2,
@@ -57,7 +57,7 @@ test('AC-28: another establishment\'s student is "introuvable"; the sibling show
   await login(page, DIRECTOR_E1, `/fr/students/${AMINE_E2}`);
   await expect(page.getByTestId('student-not-found')).toContainText('Élève introuvable');
   await page.goto(`/fr/families/${FAMILY_BEN_SALAH}`);
-  const out = page.getByTestId('child-out-of-scope');
+  const out = page.getByTestId('family-fee-child').filter({ hasText: 'Amine' });
   await expect(out).toContainText('Amine Ben Salah');
   await expect(out).toContainText('Lycée Les Oliviers');
   await expect(out).not.toContainText('00013');
@@ -98,6 +98,7 @@ test('AC-36: the owner sees every establishment and a non-blocking plan-limit no
   );
   await expect(page.getByTestId('students-new')).toBeVisible();
   await expect(page.getByTestId('students-table')).toContainText('Amine');
+  await openFilters(page);
   await page.getByTestId('students-establishment').selectOption({ label: 'Lycée Les Oliviers' });
   await expect(page.getByTestId('student-row')).toHaveCount(2);
 });
@@ -132,6 +133,7 @@ test('review #6: SECRETARY of E1 and ACCOUNTANT of E2 reads both but registers i
   page,
 }) => {
   await login(page, 'mixed.a@stub.local', '/fr/students');
+  await openFilters(page);
   await expect(page.getByTestId('students-establishment')).toBeVisible(); // 2 establishments read
   await expect(page.getByTestId('students-table')).toContainText('Amine'); // E2, read-only
   await page.getByTestId('students-new').click();

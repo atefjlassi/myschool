@@ -1,5 +1,15 @@
 import NextLink from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { EmptyState } from '@/components/EmptyState';
+import { TableFrame } from '@/components/TableFrame';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { formatDateTime, formatPlainDate } from '@/lib/dates';
 import { StatusBadge } from './StatusBadge';
 import type { OrganizationListItem } from './types';
@@ -15,28 +25,24 @@ export function OrganizationTable({
   const t = useTranslations('platform.organizations');
   const locale = useLocale();
   if (organizations.length === 0) {
-    return (
-      <p data-testid="organizations-empty" className="rounded-lg border bg-card p-4">
-        {t('empty')}
-      </p>
-    );
+    return <EmptyState testId="organizations-empty" title={t('empty')} />;
   }
   return (
-    <div className="overflow-x-auto rounded-xl border border-table-line dark:border-gray-700">
-      <table data-testid="organization-table" className="data-table w-full text-sm">
-        <thead>
-          <tr>
-            <th className="px-3 py-2 text-start">{t('columns.name')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.status')}</th>
-            <th className="px-3 py-2 text-end">{t('columns.students')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.expiresOn')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.createdAt')}</th>
-          </tr>
-        </thead>
-        <tbody>
+    <TableFrame>
+      <Table data-testid="organization-table">
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('columns.name')}</TableHead>
+            <TableHead>{t('columns.status')}</TableHead>
+            <TableHead className="text-end">{t('columns.students')}</TableHead>
+            <TableHead>{t('columns.expiresOn')}</TableHead>
+            <TableHead>{t('columns.createdAt')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {organizations.map((org) => (
-            <tr key={org.id} data-testid={`organization-row-${org.slug}`}>
-              <td className="px-3 py-2">
+            <TableRow key={org.id} data-testid={`organization-row-${org.slug}`}>
+              <TableCell>
                 <NextLink
                   href={`${basePath}/${org.id}`}
                   className="font-medium underline-offset-4 hover:underline"
@@ -44,24 +50,26 @@ export function OrganizationTable({
                   {org.legalNameFr}
                 </NextLink>
                 {org.legalNameAr && (
-                  <span dir="rtl" lang="ar" className="block text-muted-foreground">
-                    {org.legalNameAr}
+                  <span className="block text-muted-foreground">
+                    <bdi dir="rtl" lang="ar">
+                      {org.legalNameAr}
+                    </bdi>
                   </span>
                 )}
                 <span className="block font-mono text-xs text-muted-foreground">{org.slug}</span>
-              </td>
-              <td className="px-3 py-2">
+              </TableCell>
+              <TableCell>
                 <StatusBadge status={org.status} />
-              </td>
-              <td className="px-3 py-2 text-end tabular-nums">
+              </TableCell>
+              <TableCell className="text-end tabular-nums">
                 {org.activeStudents} / {org.planMaxStudents}
-              </td>
-              <td className="px-3 py-2">{formatPlainDate(org.planExpiresOn, locale)}</td>
-              <td className="px-3 py-2">{formatDateTime(org.createdAt, locale)}</td>
-            </tr>
+              </TableCell>
+              <TableCell>{formatPlainDate(org.planExpiresOn, locale)}</TableCell>
+              <TableCell>{formatDateTime(org.createdAt, locale)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableFrame>
   );
 }

@@ -4,12 +4,12 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { contrast, fromHex, themeTokens, toHex } from './theme-colours';
 
 /**
  * F-007 design §1.7 / ADR-0015: the Keycloak theme copies the app's design tokens and fonts (no build step
- * inside Keycloak). This test is the only guard against drift: brand colours equal globals.css, the three
- * woff2 files (and their OFL licences) are byte-equal to src/app/fonts. Grays/red/green/amber are the
- * design's hex values on purpose (Tailwind v4 defines its grays in oklch), so they are not compared.
+ * inside Keycloak). This test is the only guard against drift: colours equal the light theme of globals.css,
+ * and the three woff2 files (and their OFL licences) are byte-equal to src/app/fonts.
  * It also keeps the theme's own rules cheap to check: FR/AR bundles with the same keys, logical CSS only,
  * no external URL and no inline script/style/handler in the login templates (AC-5, AC-40).
  */
@@ -29,25 +29,38 @@ function files(dir: string, pattern: RegExp): string[] {
   });
 }
 
-/** `--color-brand-500: rgba(70, 95, 255, 1);` → { '500': '#465fff' } */
-function appBrand(css: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const m of css.matchAll(
-    /--color-brand-(\d+):\s*rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*1)?\)/g,
-  )) {
-    const [, shade, r, g, b] = m;
-    out[shade] = '#' + [r, g, b].map((v) => Number(v).toString(16).padStart(2, '0')).join('');
-  }
-  return out;
+/** `--primary: #171717;` in the first `:root` block → { primary: '#171717' } */
+function hexTokens(css: string): Record<string, string> {
+  const root = css.slice(css.indexOf(':root {')).split('\n}')[0];
+  return Object.fromEntries(
+    [...root.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/g)].map(([, name, hex]) => [name, hex]),
+  );
 }
 
-/** `--brand-500: #465fff;` → { '500': '#465fff' } */
-function themeBrand(css: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const m of css.matchAll(/--brand-(\d+):\s*(#[0-9a-fA-F]{6})\s*;/g))
-    out[m[1]] = m[2].toLowerCase();
-  return out;
-}
+/** Colours the login pages share with the app; they are light only. */
+const SHARED = [
+  'background',
+  'foreground',
+  'primary',
+  'primary-foreground',
+  'muted',
+  'muted-foreground',
+  'card',
+  'border',
+  'input',
+  'ring',
+  'destructive',
+  'success',
+  'warning',
+  'warning-ground',
+  'warning-border',
+  'info',
+  'board',
+  'chalk',
+  'chalk-yellow',
+  'ledge',
+  'ledge-edge',
+];
 
 function propertyKeys(path: string): string[] {
   return read(path)
@@ -64,18 +77,29 @@ const PHYSICAL_CSS =
 describe('Keycloak theme stays in sync with the app (F-007, ADR-0015)', () => {
   const themeCss = read(join(login, 'resources/css/myschool.css'));
 
-  it('brand colours equal globals.css', () => {
-    const app = appBrand(read(join(frontend, 'src/app/globals.css')));
-    expect(Object.keys(app)).toHaveLength(11);
-    expect(themeBrand(themeCss)).toEqual(app);
+  it('colours equal the light theme of globals.css', () => {
+    const app = themeTokens(':root');
+    const copy = hexTokens(themeCss);
+    for (const name of SHARED) expect(copy[name], name).toBe(toHex(app[name]));
+  });
+
+  it('text on the tinted grounds of alerts and badges reaches 4.5:1', () => {
+    const copy = hexTokens(themeCss);
+    const rgb = (name: string) => fromHex(copy[name]);
+    for (const tone of ['destructive', 'success', 'warning', 'info']) {
+      expect(contrast(rgb(tone), rgb(`${tone}-ground`)), tone).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const chalk of ['chalk', 'chalk-yellow']) {
+      expect(contrast(rgb(chalk), rgb('board')), chalk).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it.each([
-    'Outfit-latin-wght.woff2',
     'Inter-latin-wght.woff2',
+    'Outfit-latin-wght.woff2',
     'NotoSansArabic-arabic-wght.woff2',
-    'OFL-Outfit.txt',
     'OFL-Inter.txt',
+    'OFL-Outfit.txt',
     'OFL-NotoSansArabic.txt',
   ])('%s is byte-equal to src/app/fonts', (name) => {
     expect(sha256(join(login, 'resources/fonts', name))).toBe(

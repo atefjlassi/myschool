@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { EmptyState } from '@/components/EmptyState';
 import { buttonVariants } from '@/components/ui/button';
 import { createClasses } from '@/features/setup/actions';
 import { ClassPlanner } from '@/features/setup/ClassPlanner';
@@ -34,11 +35,11 @@ export default async function ClassesStepPage({
         {levels.some((l) => l.active) ? (
           <>
             {classes.length > 0 && (
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <p className="text-sm text-muted-foreground">
                 {t('classes.existing', { count: classes.length })}{' '}
                 <Link
                   href={settingsHref(establishmentId, 'CLASSES')}
-                  className="font-medium text-brand-600 hover:underline dark:text-brand-400"
+                  className="font-medium text-link"
                 >
                   {t('classes.editExisting')}
                 </Link>
@@ -55,15 +56,18 @@ export default async function ClassesStepPage({
             />
           </>
         ) : (
-          <div className="flex flex-col items-start gap-3" data-testid="classes-no-levels">
-            <p className="text-sm text-gray-600 dark:text-gray-400">{t('classes.noLevels')}</p>
-            <Link
-              href={stepHref({ step: 'LEVELS', establishmentId })}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              {t('steps.LEVELS')}
-            </Link>
-          </div>
+          <EmptyState
+            testId="classes-no-levels"
+            title={t('classes.noLevels')}
+            action={
+              <Link
+                href={stepHref({ step: 'LEVELS', establishmentId })}
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                {t('steps.LEVELS')}
+              </Link>
+            }
+          />
         )}
       </StepCard>
     </>

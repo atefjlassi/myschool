@@ -1,8 +1,10 @@
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { pageTitleClass } from '@/components/page-title-class';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { getOrganization, requirePlatformAdmin } from '@/features/platform/data';
 import { OrganizationForm } from '@/features/platform/OrganizationForm';
-import { organizationPath } from '@/features/platform/paths';
+import { organizationPath, ORGANIZATIONS_PATH } from '@/features/platform/paths';
 import type { OrganizationFormValues } from '@/features/platform/schemas';
 import type { OrganizationDetail } from '@/features/platform/types';
 import { updateOrganization } from '../../actions';
@@ -36,13 +38,24 @@ export default async function EditOrganizationPage({
   if (!organization) notFound();
   // ARCHIVED is read-only (409 organization.readOnly): nothing to edit.
   if (organization.status === 'ARCHIVED') redirect(organizationPath(organizationId));
-  const t = await getTranslations('platform.form');
+  const [t, tList] = await Promise.all([
+    getTranslations('platform.form'),
+    getTranslations('platform.organizations'),
+  ]);
+  const title = t('editTitle', { name: organization.legalNameFr });
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">
-        {t('editTitle', { name: organization.legalNameFr })}
-      </h1>
+      <div className="flex flex-col gap-2">
+        <PageBreadcrumb
+          parents={[
+            { href: ORGANIZATIONS_PATH, label: tList('title') },
+            { href: `${ORGANIZATIONS_PATH}/${organization.id}`, label: organization.legalNameFr },
+          ]}
+          current={title}
+        />
+        <h1 className={pageTitleClass}>{title}</h1>
+      </div>
       <OrganizationForm
         action={updateOrganization.bind(null, organization.id)}
         mode="edit"

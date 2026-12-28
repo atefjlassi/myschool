@@ -1,4 +1,10 @@
-import { FileSpreadsheetIcon, PlusIcon, UsersIcon } from 'lucide-react';
+import {
+  CircleCheckIcon,
+  FileSpreadsheetIcon,
+  PlusIcon,
+  SearchXIcon,
+  UsersIcon,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
 import {
@@ -9,12 +15,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { WarningCallout } from '@/components/WarningCallout';
 import { PageTitle } from '@/components/PageTitle';
 import { EnrollmentText } from '@/features/enrollment/components/bits';
+import { LevelDisc } from '@/features/enrollment/components/LevelDisc';
 import { Link } from '@/i18n/navigation';
 import { STUDENT_TABS, type StudentListParams, studentUrlParams } from '../list-params';
-import { establishmentName } from '../names';
+import { establishmentName, initials } from '../names';
 import type { StudentPage } from '../types';
 import {
   DoneStatus,
@@ -29,6 +35,9 @@ import {
 import { ClickableRow } from './ClickableRow';
 import { ListPager, pageHref } from './ListPager';
 import { ListCard, ListTabs } from './ListTabs';
+import { PageHeader } from '@/components/PageHeader';
+import { Notice } from '@/components/Notice';
+import { EmptyState } from '@/components/EmptyState';
 
 export type StudentListState =
   { kind: 'filled'; data: StudentPage } | { kind: 'firstUse' } | { kind: 'error' };
@@ -77,9 +86,28 @@ export function StudentList({
     params.establishment || params.level || params.schoolClass || params.age || params.gender,
   );
 
+  const clearSearch = params.q && (
+    <Link
+      href={pageHref('/students', { ...urlParams, q: undefined }, 0)}
+      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      data-testid="clear-search"
+    >
+      {t('list.noResultClear')}
+    </Link>
+  );
+  const searchArchived = params.tab === 'ACTIVE' && (counts?.archived ?? 0) > 0 && (
+    <Link
+      href={pageHref('/students', { ...urlParams, status: 'ALL' }, 0)}
+      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      data-testid="search-archived"
+    >
+      {t('list.noResultSearchAll')}
+    </Link>
+  );
+
   return (
-    <div className="flex flex-col gap-5" data-testid="students-page">
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
+    <div className="flex flex-col gap-6" data-testid="students-page">
+      <PageHeader>
         <div className="flex flex-wrap items-center gap-3">
           <PageTitle focusKey={focusKey} testId="students-title">
             {t('list.title')}
@@ -87,78 +115,71 @@ export function StudentList({
           {!canWrite && !awaitingSetup && <ReadOnlyBadge />}
         </div>
         {canWrite && (
-          <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
+          <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
             <Link
               href="/students/import"
-              className={buttonVariants({ variant: 'outline', className: 'h-11' })}
+              className={buttonVariants({ variant: 'outline' })}
               data-testid="students-import"
             >
-              <FileSpreadsheetIcon />
+              <FileSpreadsheetIcon data-icon="inline-start" />
               {t('list.import')}
             </Link>
-            <Link
-              href="/students/new"
-              className={buttonVariants({ className: 'h-11' })}
-              data-testid="students-new"
-            >
-              <PlusIcon />
+            <Link href="/students/new" className={buttonVariants()} data-testid="students-new">
+              <PlusIcon data-icon="inline-start" />
               {t('list.new')}
             </Link>
           </div>
         )}
-      </div>
+      </PageHeader>
       <DoneStatus message={done} />
       {isOwner && plan?.exceeded && (
-        <div role="status" data-testid="plan-limit">
-          <WarningCallout>
-            {t('list.planLimit', { count: plan.activeStudents, max: plan.maxStudents })}
-          </WarningCallout>
-        </div>
+        <Notice tone="warning" role="status" testId="plan-limit">
+          {t('list.planLimit', { count: plan.activeStudents, max: plan.maxStudents })}
+        </Notice>
       )}
 
       {state.kind === 'firstUse' ? (
-        <div
-          data-testid="students-empty"
-          className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-300 p-8 text-center dark:border-gray-700"
-        >
-          <UsersIcon aria-hidden className="size-8 text-gray-400" />
-          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-            {t('list.emptyTitle')}
-          </h2>
-          {canWrite ? (
-            <>
-              <p className="max-w-md text-sm text-gray-600 dark:text-gray-400">
-                {t('list.emptyBody')}
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                <Link href="/students/new" className={buttonVariants()}>
-                  <PlusIcon />
-                  {t('list.new')}
-                </Link>
-                <Link
-                  href="/students/import"
-                  className={buttonVariants({ variant: 'outline' })}
-                  data-testid="students-empty-import"
-                >
-                  <FileSpreadsheetIcon />
-                  {t('list.import')}
-                </Link>
-              </div>
-              {isOwner && (
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {t('list.emptyMatricules')}{' '}
-                  <Link href="/settings/matricules" className="text-brand-600 hover:underline">
-                    {t('list.emptyMatriculesLink')}
+        <EmptyState
+          testId="students-empty"
+          className="border"
+          icon={UsersIcon}
+          title={<h2>{t('list.emptyTitle')}</h2>}
+          description={
+            canWrite
+              ? t('list.emptyBody')
+              : awaitingSetup
+                ? t('list.emptySetup')
+                : t('list.emptyReadOnly')
+          }
+          action={
+            canWrite && (
+              <>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link href="/students/new" className={buttonVariants()}>
+                    <PlusIcon data-icon="inline-start" />
+                    {t('list.new')}
                   </Link>
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="max-w-md text-sm text-gray-600 dark:text-gray-400">
-              {awaitingSetup ? t('list.emptySetup') : t('list.emptyReadOnly')}
-            </p>
-          )}
-        </div>
+                  <Link
+                    href="/students/import"
+                    className={buttonVariants({ variant: 'outline' })}
+                    data-testid="students-empty-import"
+                  >
+                    <FileSpreadsheetIcon data-icon="inline-start" />
+                    {t('list.import')}
+                  </Link>
+                </div>
+                {isOwner && (
+                  <p className="text-muted-foreground">
+                    {t('list.emptyMatricules')}{' '}
+                    <Link href="/settings/matricules" className="text-link">
+                      {t('list.emptyMatriculesLink')}
+                    </Link>
+                  </p>
+                )}
+              </>
+            )
+          }
+        />
       ) : (
         <ListCard testId="students-card">
           <ListTabs
@@ -174,64 +195,61 @@ export function StudentList({
           />
           {filters}
           {state.kind === 'error' ? (
-            <div
-              role="alert"
-              data-testid="students-error"
-              className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 sm:mx-5 sm:mb-5 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-            >
-              {t('list.loadError')}
-              <Link
-                href={pageHref('/students', urlParams, params.page)}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            <div className="p-4 pt-0">
+              <Notice
+                tone="destructive"
+                role="alert"
+                testId="students-error"
+                action={
+                  <Link
+                    href={pageHref('/students', urlParams, params.page)}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    {t('common.retry')}
+                  </Link>
+                }
               >
-                {t('common.retry')}
-              </Link>
+                {t('list.loadError')}
+              </Notice>
             </div>
           ) : (
-            <div aria-live="polite" className="border-t border-gray-200 dark:border-gray-800">
+            <div aria-live="polite" className="border-t">
               {params.tab === 'ARCHIVED' && state.data.content.length > 0 && (
-                <div className="p-4 sm:px-5">
+                <div className="p-4">
                   <InfoNote testId="archived-info">{t('list.archivedInfo')}</InfoNote>
                 </div>
               )}
               {state.data.content.length === 0 ? (
-                <div
-                  data-testid="students-no-result"
-                  className="flex flex-col items-center gap-2 p-8 text-center"
-                >
-                  <h2 className="font-semibold text-gray-800 dark:text-white/90">
-                    {params.tab === 'INCOMPLETE' && !params.q && !filtered
-                      ? t('list.allCompleteTitle')
-                      : t('list.noResultTitle')}
-                  </h2>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {params.q
+                <EmptyState
+                  testId="students-no-result"
+                  icon={
+                    params.tab === 'INCOMPLETE' && !params.q && !filtered
+                      ? CircleCheckIcon
+                      : SearchXIcon
+                  }
+                  title={
+                    <h2>
+                      {params.tab === 'INCOMPLETE' && !params.q && !filtered
+                        ? t('list.allCompleteTitle')
+                        : t('list.noResultTitle')}
+                    </h2>
+                  }
+                  description={
+                    params.q
                       ? t('list.noResultBody', { q: params.q })
                       : params.tab === 'INCOMPLETE' && !filtered
                         ? t('list.allCompleteBody')
-                        : t('list.noResultFiltered')}
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {params.q && (
-                      <Link
-                        href={pageHref('/students', { ...urlParams, q: undefined }, 0)}
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                        data-testid="clear-search"
-                      >
-                        {t('list.noResultClear')}
-                      </Link>
-                    )}
-                    {params.tab === 'ACTIVE' && (counts?.archived ?? 0) > 0 && (
-                      <Link
-                        href={pageHref('/students', { ...urlParams, status: 'ALL' }, 0)}
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                        data-testid="search-archived"
-                      >
-                        {t('list.noResultSearchAll')}
-                      </Link>
-                    )}
-                  </div>
-                </div>
+                        : t('list.noResultFiltered')
+                  }
+                  action={
+                    (clearSearch || searchArchived) && (
+                      <div className="flex flex-wrap justify-center gap-2">
+                        {clearSearch}
+                        {searchArchived}
+                      </div>
+                    )
+                  }
+                />
               ) : (
                 <>
                   <Table data-testid="students-table">
@@ -259,38 +277,42 @@ export function StudentList({
                           typeof s.age === 'number' ? t('detail.ageYears', { n: s.age }) : null;
                         return (
                           <ClickableRow key={s.id} href={`/students/${s.id}`} testId="student-row">
-                            <TableCell className="align-top">
-                              <div className="flex flex-wrap items-start gap-2">
-                                <Link
-                                  href={`/students/${s.id}`}
-                                  prefetch={false}
-                                  className="font-medium text-gray-800 hover:text-brand-600 dark:text-white/90"
-                                >
-                                  <PersonName
-                                    names={s}
-                                    withOther
-                                    context="table"
-                                    testId="student-name"
-                                  />
-                                </Link>
-                                {params.tab === 'ALL' && s.status === 'ARCHIVED' && (
-                                  <StatusBadge status="ARCHIVED" />
-                                )}
-                              </div>
-                              <GapBadges gaps={s.documentGaps} />
-                              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-gray-600 md:hidden dark:text-gray-400">
-                                <span className="sm:hidden">
-                                  <MatriculeText value={s.matricule} />
-                                </span>
-                                <EnrollmentText enrollment={s.currentEnrollment} quiet />
-                                {age && <span>{age}</span>}
-                                <PhoneText phone={s.primaryGuardianPhone} link />
+                            <TableCell>
+                              <div className="flex gap-3">
+                                <LevelDisc level={s.currentEnrollment?.level.shortCode}>
+                                  {initials(s, locale)}
+                                </LevelDisc>
+                                <div className="min-w-0 flex-1 self-center">
+                                  <div className="flex flex-wrap items-start gap-2">
+                                    <Link
+                                      href={`/students/${s.id}`}
+                                      prefetch={false}
+                                      className="font-medium underline-offset-4 hover:underline"
+                                    >
+                                      <PersonName
+                                        names={s}
+                                        withOther
+                                        context="table"
+                                        testId="student-name"
+                                      />
+                                    </Link>
+                                    {params.tab === 'ALL' && s.status === 'ARCHIVED' && (
+                                      <StatusBadge status="ARCHIVED" />
+                                    )}
+                                  </div>
+                                  <GapBadges gaps={s.documentGaps} />
+                                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted-foreground md:hidden">
+                                    <span className="sm:hidden">
+                                      <MatriculeText value={s.matricule} />
+                                    </span>
+                                    <EnrollmentText enrollment={s.currentEnrollment} quiet />
+                                    {age && <span>{age}</span>}
+                                    <PhoneText phone={s.primaryGuardianPhone} link />
+                                  </div>
+                                </div>
                               </div>
                             </TableCell>
-                            <TableCell
-                              className="hidden align-top md:table-cell"
-                              data-testid="student-class"
-                            >
+                            <TableCell className="hidden md:table-cell" data-testid="student-class">
                               {s.status === 'ARCHIVED' && !s.currentEnrollment ? (
                                 t('common.none')
                               ) : (
@@ -298,21 +320,21 @@ export function StudentList({
                               )}
                             </TableCell>
                             <TableCell
-                              className="hidden align-top whitespace-nowrap md:table-cell"
+                              className="hidden whitespace-nowrap md:table-cell"
                               data-testid="student-age"
                             >
                               {age ?? t('common.none')}
                             </TableCell>
-                            <TableCell className="hidden align-top sm:table-cell">
+                            <TableCell className="hidden sm:table-cell">
                               <MatriculeText value={s.matricule} testId="student-matricule" />
                             </TableCell>
                             {showEstablishment && (
-                              <TableCell className="hidden align-top lg:table-cell">
+                              <TableCell className="hidden lg:table-cell xl:whitespace-nowrap">
                                 {establishmentName(s.establishment, locale)}
                               </TableCell>
                             )}
                             <TableCell
-                              className="hidden align-top md:table-cell"
+                              className="hidden md:table-cell xl:whitespace-nowrap"
                               data-testid="student-guardian"
                             >
                               {s.primaryGuardian && (
@@ -331,7 +353,7 @@ export function StudentList({
                       })}
                     </TableBody>
                   </Table>
-                  <div className="border-t border-gray-200 px-4 py-3 sm:px-5 dark:border-gray-800">
+                  <div className="border-t px-4 py-3">
                     <ListPager
                       page={state.data.page}
                       hrefFor={(n) => pageHref('/students', urlParams, n)}

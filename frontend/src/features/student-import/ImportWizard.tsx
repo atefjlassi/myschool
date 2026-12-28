@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { useRouter } from '@/i18n/navigation';
@@ -33,15 +34,19 @@ export function ImportWizard({
   // The rights may have changed since the draft was made.
   const current = draft && place ? draft : null;
   return (
-    <div className="flex flex-col gap-5" data-testid="import-wizard">
-      <div className="flex flex-col gap-0.5 page-banner">
-        <PageTitle testId="import-title">{current ? t('review.title') : t('file.title')}</PageTitle>
-        {current && (
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            <bdi>{current.fileName}</bdi> · {place} · {t('review.nothingSaved')}
-          </p>
-        )}
-      </div>
+    <div className="flex flex-col gap-6" data-testid="import-wizard">
+      <PageHeader>
+        <div className="flex min-w-0 flex-col gap-1">
+          <PageTitle testId="import-title">
+            {current ? t('review.title') : t('file.title')}
+          </PageTitle>
+          {current && (
+            <p className="text-sm text-muted-foreground">
+              <bdi>{current.fileName}</bdi> · {place} · {t('review.nothingSaved')}
+            </p>
+          )}
+        </div>
+      </PageHeader>
       <ImportSteps current={current ? 'check' : 'file'} />
       {current ? (
         <ImportReview

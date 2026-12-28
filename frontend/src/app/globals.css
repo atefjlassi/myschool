@@ -1,86 +1,18 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@plugin '@tailwindcss/forms';
+@import './school.css';
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Design system (ADR-0012): TailAdmin tokens. Components in src/components/ui use
- * brand-* / gray-* directly. The shadcn semantic variables below are kept and mapped
- * onto TailAdmin values so app code (text-muted-foreground, bg-card, …) follows the theme.
- */
-@theme {
-  --font-outfit:
-    var(--font-outfit-face, 'Outfit'), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+/* From shadcn/tailwind.css, which would be a new dependency for these two. */
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
+@custom-variant data-vertical (&:where([data-orientation='vertical']));
 
-  --breakpoint-2xsm: 375px;
-  --breakpoint-xsm: 425px;
-  --breakpoint-3xl: 2000px;
-
-  --text-heading-one: 64px;
-  --text-heading-one--line-height: 80px;
-  --text-heading-two: 56px;
-  --text-heading-two--line-height: 72px;
-  --text-heading-three: 48px;
-  --text-heading-three--line-height: 60px;
-  --text-heading-four: 40px;
-  --text-heading-four--line-height: 48px;
-  --text-heading-five: 32px;
-  --text-heading-five--line-height: 40px;
-  --text-heading-six: 24px;
-  --text-heading-six--line-height: 32px;
-  --text-title-lg: 20px;
-  --text-title-lg--line-height: 30px;
-  --text-title-sm: 18px;
-  --text-title-sm--line-height: 28px;
-
-  --color-brand-50: rgba(241, 236, 255, 1);
-  --color-brand-100: rgba(231, 223, 255, 1);
-  --color-brand-200: rgba(203, 188, 243, 1);
-  --color-brand-300: rgba(179, 157, 245, 1);
-  --color-brand-400: rgba(167, 139, 250, 1);
-  --color-brand-500: rgba(91, 43, 224, 1);
-  --color-brand-600: rgba(84, 16, 201, 1);
-  --color-brand-700: rgba(58, 23, 168, 1);
-  --color-brand-800: rgba(47, 18, 137, 1);
-  --color-brand-900: rgba(29, 17, 71, 1);
-  --color-brand-950: rgba(18, 10, 48, 1);
-
-  /* ADR-0020: title banner, payment buttons (nothing else is yellow) and table lines. */
-  --color-banner: #123fae;
-  --color-banner-muted: #e6e1ff;
-  --color-banner-line: #a9c0f5;
-  --color-pay: #ffc93c;
-  --color-pay-hover: #f7b90f;
-  --color-pay-ink: #1d1147;
-  --color-table-line: #b9aee6;
-  --color-table-head: #e7dfff;
-  --color-table-stripe: #f7f5ff;
-
-  --shadow-theme-xs: 0px 1px 2px 0px rgba(16, 24, 40, 0.05);
-  --shadow-theme-sm: 0px 1px 3px 0px rgba(16, 24, 40, 0.1), 0px 1px 2px 0px rgba(16, 24, 40, 0.06);
-  --shadow-theme-md:
-    0px 4px 8px -2px rgba(16, 24, 40, 0.1), 0px 2px 4px -2px rgba(16, 24, 40, 0.06);
-  --shadow-theme-lg:
-    0px 12px 16px -4px rgba(16, 24, 40, 0.08), 0px 4px 6px -2px rgba(16, 24, 40, 0.03);
-  --shadow-theme-xl:
-    0px 20px 24px -4px rgba(16, 24, 40, 0.08), 0px 8px 8px -4px rgba(16, 24, 40, 0.03);
-  --shadow-focus-ring: 0px 0px 0px 4px rgba(91, 43, 224, 0.2);
-  --shadow-tooltip:
-    0px 4px 6px -2px rgba(16, 24, 40, 0.05), -8px 0px 20px 8px rgba(16, 24, 40, 0.05);
-
-  --z-index-1: 1;
-  --z-index-9: 9;
-  --z-index-99: 99;
-  --z-index-999: 999;
-  --z-index-9999: 9999;
-  --z-index-99999: 99999;
-}
-
-/* shadcn semantic tokens, mapped onto TailAdmin values. */
 @theme inline {
-  --font-sans: var(--font-outfit);
-  --font-arabic: var(--font-noto-arabic), var(--font-outfit);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-noto-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading:
+    var(--font-outfit), var(--font-noto-arabic), var(--font-inter), ui-sans-serif, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -96,6 +28,11 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-ground: var(--warning-ground);
+  --color-warning-border: var(--warning-border);
+  --color-info: var(--info);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -107,70 +44,127 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --color-tint: oklch(var(--tint-l) var(--tint-c) var(--tint-h));
+  --color-tint-foreground: oklch(var(--tint-text-l) var(--tint-text-c) var(--tint-h));
+  --color-tint-line: oklch(var(--tint-line-l) var(--tint-line-c) var(--tint-h));
+  --color-board: var(--board);
+  --color-chalk: var(--chalk);
+  --color-chalk-yellow: var(--chalk-yellow);
+  --color-chalk-pink: var(--chalk-pink);
+  --color-chalk-blue: var(--chalk-blue);
+  --color-ledge: var(--ledge);
+  --color-ledge-edge: var(--ledge-edge);
+  --color-notebook-rule: var(--notebook-rule);
+  --color-notebook-margin: var(--notebook-margin);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * The school theme (ADR-0022): the green of a blackboard, on soft grounds. Each text colour reaches 4.5:1
+ * on its grounds (src/test/theme-contrast.test.ts). A `tint` is one pastel whose hue comes from `--tint-h`:
+ * the section of the menu (`SectionTint`) or the level of a class (`levelTint`).
+ */
 :root {
-  --radius: 0.625rem;
-  --background: #f4f2ff;
-  --foreground: var(--color-gray-800);
-  --card: var(--color-white);
-  --card-foreground: var(--color-gray-800);
-  --popover: var(--color-white);
-  --popover-foreground: var(--color-gray-800);
-  --primary: var(--color-brand-500);
-  --primary-foreground: var(--color-white);
-  --secondary: var(--color-gray-100);
-  --secondary-foreground: var(--color-gray-700);
-  --muted: var(--color-gray-100);
-  --muted-foreground: var(--color-gray-600);
-  --accent: var(--color-brand-50);
-  --accent-foreground: var(--color-brand-500);
-  --destructive: var(--color-red-500);
-  --border: var(--color-gray-200);
-  --input: var(--color-gray-300);
-  --ring: var(--color-brand-300);
-  --sidebar: var(--color-brand-700);
-  --sidebar-foreground: var(--color-banner-muted);
-  --sidebar-primary: var(--color-brand-500);
-  --sidebar-primary-foreground: var(--color-white);
-  --sidebar-accent: var(--color-brand-50);
-  --sidebar-accent-foreground: var(--color-brand-500);
-  --sidebar-border: var(--color-brand-600);
-  --sidebar-ring: var(--color-brand-300);
+  --radius: 0.75rem;
+  --background: oklch(0.973 0.007 165);
+  --foreground: oklch(0.29 0.025 165);
+  --card: oklch(0.996 0.003 165);
+  --card-foreground: oklch(0.29 0.025 165);
+  --popover: oklch(0.998 0.002 165);
+  --popover-foreground: oklch(0.29 0.025 165);
+  --primary: oklch(0.42 0.062 165);
+  --primary-foreground: oklch(0.99 0.008 165);
+  --secondary: oklch(0.935 0.026 165);
+  --secondary-foreground: oklch(0.33 0.05 165);
+  --muted: oklch(0.95 0.014 165);
+  --muted-foreground: oklch(0.48 0.024 165);
+  --accent: oklch(0.942 0.022 165);
+  --accent-foreground: oklch(0.31 0.045 165);
+  --destructive: oklch(0.5 0.15 25);
+  --success: oklch(0.44 0.095 152);
+  --warning: oklch(0.47 0.095 62);
+  --warning-ground: oklch(0.955 0.032 80);
+  --warning-border: oklch(0.88 0.055 80);
+  --info: oklch(0.45 0.09 240);
+  --border: oklch(0.905 0.015 165);
+  --input: oklch(0.86 0.02 165);
+  --ring: oklch(0.62 0.08 165);
+  --sidebar: oklch(0.985 0.004 165);
+  --sidebar-foreground: oklch(0.38 0.03 165);
+  --sidebar-primary: oklch(0.42 0.062 165);
+  --sidebar-primary-foreground: oklch(0.99 0.008 165);
+  --sidebar-accent: oklch(0.942 0.022 165);
+  --sidebar-accent-foreground: oklch(0.29 0.025 165);
+  --sidebar-border: oklch(0.905 0.015 165);
+  --sidebar-ring: oklch(0.62 0.08 165);
+  --board: oklch(0.375 0.045 165);
+  --chalk: oklch(0.965 0.008 120);
+  --chalk-yellow: oklch(0.89 0.095 95);
+  --chalk-pink: oklch(0.83 0.075 12);
+  --chalk-blue: oklch(0.84 0.065 235);
+  --ledge: oklch(0.76 0.058 72);
+  --ledge-edge: oklch(0.66 0.062 68);
+  --notebook-rule: oklch(0.89 0.028 275);
+  --notebook-margin: oklch(0.8 0.085 15);
+  --tint-h: 165;
+  --tint-l: 0.92;
+  --tint-c: 0.05;
+  --tint-text-l: 0.39;
+  --tint-text-c: 0.085;
+  --tint-line-l: 0.7;
+  --tint-line-c: 0.1;
 }
 
 .dark {
-  --background: var(--color-gray-900);
-  --foreground: rgb(255 255 255 / 0.9);
-  --card: rgb(255 255 255 / 0.03);
-  --card-foreground: rgb(255 255 255 / 0.9);
-  --popover: var(--color-gray-900);
-  --popover-foreground: rgb(255 255 255 / 0.9);
-  --primary: var(--color-brand-500);
-  --primary-foreground: var(--color-white);
-  --secondary: var(--color-gray-800);
-  --secondary-foreground: var(--color-gray-300);
-  --muted: var(--color-gray-800);
-  --muted-foreground: var(--color-gray-400);
-  --accent: rgb(91 43 224 / 0.12);
-  --accent-foreground: var(--color-brand-400);
-  --destructive: var(--color-red-500);
-  --border: var(--color-gray-800);
-  --input: var(--color-gray-700);
-  --ring: rgb(91 43 224 / 0.4);
-  --sidebar: var(--color-gray-900);
-  --sidebar-foreground: var(--color-gray-300);
-  --sidebar-primary: var(--color-brand-500);
-  --sidebar-primary-foreground: var(--color-white);
-  --sidebar-accent: rgb(91 43 224 / 0.12);
-  --sidebar-accent-foreground: var(--color-brand-400);
-  --sidebar-border: var(--color-gray-800);
-  --sidebar-ring: rgb(91 43 224 / 0.4);
+  color-scheme: dark;
+  --background: oklch(0.225 0.012 165);
+  --foreground: oklch(0.91 0.012 165);
+  --card: oklch(0.268 0.016 165);
+  --card-foreground: oklch(0.91 0.012 165);
+  --popover: oklch(0.295 0.018 165);
+  --popover-foreground: oklch(0.91 0.012 165);
+  --primary: oklch(0.8 0.075 160);
+  --primary-foreground: oklch(0.22 0.03 165);
+  --secondary: oklch(0.335 0.024 165);
+  --secondary-foreground: oklch(0.92 0.02 165);
+  --muted: oklch(0.315 0.018 165);
+  --muted-foreground: oklch(0.74 0.02 165);
+  --accent: oklch(0.335 0.024 165);
+  --accent-foreground: oklch(0.94 0.015 165);
+  --destructive: oklch(0.76 0.115 25);
+  --success: oklch(0.8 0.1 152);
+  --warning: oklch(0.83 0.095 78);
+  --warning-ground: oklch(0.33 0.035 78);
+  --warning-border: oklch(0.42 0.045 78);
+  --info: oklch(0.79 0.085 235);
+  --border: oklch(0.36 0.016 165);
+  --input: oklch(0.43 0.02 165);
+  --ring: oklch(0.62 0.08 165);
+  --sidebar: oklch(0.245 0.013 165);
+  --sidebar-foreground: oklch(0.83 0.015 165);
+  --sidebar-primary: oklch(0.8 0.075 160);
+  --sidebar-primary-foreground: oklch(0.22 0.03 165);
+  --sidebar-accent: oklch(0.335 0.024 165);
+  --sidebar-accent-foreground: oklch(0.94 0.015 165);
+  --sidebar-border: oklch(0.36 0.016 165);
+  --sidebar-ring: oklch(0.62 0.08 165);
+  --board: oklch(0.31 0.036 165);
+  --ledge: oklch(0.5 0.045 70);
+  --ledge-edge: oklch(0.42 0.045 68);
+  --notebook-rule: oklch(0.38 0.025 275);
+  --notebook-margin: oklch(0.52 0.08 15);
+  --tint-l: 0.365;
+  --tint-c: 0.047;
+  --tint-text-l: 0.895;
+  --tint-text-c: 0.055;
+  --tint-line-l: 0.62;
+  --tint-line-c: 0.09;
 }
 
 @layer base {
@@ -184,140 +178,52 @@
   body {
     @apply bg-background font-sans text-sm text-foreground;
   }
-  /* Arabic: Noto Sans Arabic first (shaping), Latin runs in Outfit; one step larger (ADR-0004, ADR-0012). */
+  /* Arabic letters need more size than Latin ones, and negative tracking breaks their joins. */
+  html[lang='ar'] {
+    --text-xs: 0.875rem;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.6;
+    --tracking-tight: 0em;
+  }
   html[lang='ar'] body {
-    @apply font-arabic text-[15px] leading-[1.7];
+    @apply font-arabic;
   }
-}
-
-/* Sidebar menu items (TailAdmin). */
-@utility menu-item {
-  @apply relative flex min-h-10.5 w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm font-medium outline-none focus-visible:shadow-focus-ring;
-}
-@utility menu-item-active {
-  /* The menu is brand-700. White ground: 11:1. */
-  @apply bg-white text-brand-700;
-}
-/* Closed submenu that contains the current page. */
-@utility menu-item-section {
-  @apply bg-white/15 text-white;
-}
-@utility menu-item-inactive {
-  @apply text-sidebar-foreground hover:bg-white/10 hover:text-white;
-}
-
-/*
- * Title banner of a page (ADR-0020): put it on the element that holds the <h1>, its subtitle and its
- * actions. Texts, links and buttons inside take the banner colours by themselves; a payment button
- * stays yellow.
- */
-@utility page-banner {
-  @apply rounded-2xl bg-banner px-4 py-4 text-white sm:px-5.5;
-  & :is(h1, label) {
-    color: var(--color-white);
+  /* An empty dir="auto" field counts as left to right, which hides the start of an Arabic placeholder. */
+  [dir='rtl'] [dir='auto']:placeholder-shown {
+    direction: rtl;
   }
-  & p {
-    color: var(--color-banner-muted);
-  }
-  & a:not(.btn-default, .btn-outline, .btn-pay) {
-    color: var(--color-white);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  & .btn-default {
-    background-color: var(--color-white);
-    color: var(--color-banner);
-  }
-  & .btn-default:hover {
-    background-color: var(--color-brand-50);
-  }
-  & .btn-outline {
-    border-color: var(--color-banner-line);
-    background-color: transparent;
-    color: var(--color-white);
-  }
-  & .btn-outline:hover {
-    background-color: rgb(255 255 255 / 0.12);
-  }
-  & :is(.btn-default, .btn-outline):disabled {
-    opacity: 0.6;
-  }
-  & :is(a, button, h1):focus-visible {
-    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.5);
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-delay: 0s !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-delay: 0s !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 /*
- * The one table style (ADR-0020): a line around every row and column, violet header, light tint on every
- * second row. In the components layer, so a utility class on a cell or row still wins. Lines are on the
- * start side of a cell: the last column may be hidden on a phone.
- */
-@layer components {
-  .data-table {
-    border-collapse: separate;
-    border-spacing: 0;
-  }
-  .data-table :is(th, td) {
-    border-block-start: 1px solid var(--color-table-line);
-    border-inline-start: 1px solid var(--color-table-line);
-  }
-  .data-table :is(th, td):first-child {
-    border-inline-start: 0;
-  }
-  .data-table > :first-child > tr:first-child > :is(th, td) {
-    border-block-start: 0;
-  }
-  .data-table > thead > tr > :is(th, td) {
-    background-color: var(--color-table-head);
-    color: var(--color-brand-700);
-    font-weight: 600;
-  }
-  .data-table > tbody > tr {
-    background-color: var(--color-white);
-  }
-  .data-table > tbody > tr:nth-child(even) {
-    background-color: var(--color-table-stripe);
-  }
-  .data-table > tbody > tr:hover {
-    background-color: var(--color-brand-50);
-  }
-  .data-table > tfoot > tr {
-    background-color: var(--color-table-head);
-    font-weight: 600;
-  }
-  .dark .data-table :is(th, td) {
-    border-color: var(--color-gray-700);
-  }
-  .dark .data-table > :is(thead, tfoot) > tr > :is(th, td) {
-    background-color: var(--color-gray-800);
-    color: var(--color-gray-300);
-  }
-  .dark .data-table > tbody > tr {
-    background-color: var(--color-gray-900);
-  }
-}
-
-/*
- * Secondary lines (other-script name, relationship, roles). Arabic text (`lang="ar"`, own or
- * inherited from <html>) needs more size than Latin to stay legible: at least 14px in tables
- * (`meta-line`) and 15px elsewhere (`meta-line-lg`). Not `text-*` names: tailwind-merge would take
- * them for colours.
+ * Secondary lines (other-script name, relationship, roles). An Arabic name can sit on a French page, so
+ * the size follows `lang`: at least 14px in tables (`meta-line`) and 15px elsewhere (`meta-line-lg`).
+ * Not `text-*` names: tailwind-merge would take them for colours.
  */
 @utility meta-line {
-  @apply text-xs font-normal text-gray-600 dark:text-gray-400;
+  @apply text-xs font-normal text-muted-foreground;
   &:lang(ar) {
     font-size: 14px;
     line-height: 22px;
   }
 }
 @utility meta-line-lg {
-  @apply text-sm font-normal text-gray-600 dark:text-gray-400;
+  @apply text-sm font-normal text-muted-foreground;
   &:lang(ar) {
     font-size: 15px;
     line-height: 24px;
   }
 }
-/* An Arabic name inside 14px running text (cards, lists): one step up, as the AR body (15px). */
 @utility ar-text {
   &:lang(ar) {
     font-size: 15px;
@@ -325,7 +231,12 @@
   }
 }
 
-/* F-105: "Imprimer" on the receipt page prints the paper only. */
+/* A link inside text is underlined at rest: its colour alone is too close to the text. */
+@utility text-link {
+  @apply text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary;
+}
+
+/* "Imprimer" on the receipt page prints the paper only. */
 @media print {
   body:has(> [data-receipt-print]) > :not([data-receipt-print]) {
     display: none !important;

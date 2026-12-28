@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
@@ -14,7 +15,7 @@ import { paymentHref } from '../links';
 import { pdfPages } from '../pdf-pages';
 import { openReceipt, useReceipt } from '../receipt-store';
 import type { Payment, ReceiptLanguage } from '../types';
-import { BackLink, Centered, panel, SUSPENDED_ID, SuspendedReason, TaxIdWarning } from './bits';
+import { BackLink, Centered, SUSPENDED_ID, SuspendedReason, TaxIdWarning } from './bits';
 import { useOpenReceipt } from './ReceiptButtons';
 
 /**
@@ -83,14 +84,17 @@ export function ReceiptView({
   const failed = print?.status === 'failed' || (!!drawn && !urls);
   const other = language === 'fr' ? 'ar' : 'fr';
   const number = receiptNumber(receipt);
+  const title = t('receipt.title', { number });
 
   return (
-    <div className="flex flex-col gap-4" data-testid="receipt-page">
-      <BackLink href={paymentHref(ref)}>{t('receipt.back')}</BackLink>
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
+    <div className="flex flex-col gap-6" data-testid="receipt-page">
+      <BackLink href={paymentHref(ref)} current={title}>
+        {t('receipt.back')}
+      </BackLink>
+      <PageHeader>
         <div>
-          <PageTitle testId="receipt-title">{t('receipt.title', { number })}</PageTitle>
-          <p role="status" className="text-sm text-gray-600 dark:text-gray-400">
+          <PageTitle testId="receipt-title">{title}</PageTitle>
+          <p role="status" className="text-sm text-muted-foreground">
             {!noArabic && urls && print?.copy && (
               <span data-testid="receipt-copy" data-copy={print.copy}>
                 {t(`receipt.${print.copy}`)}
@@ -98,10 +102,9 @@ export function ReceiptView({
             )}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            className="h-11"
             disabled={!hydrated || readOnly}
             aria-describedby={described}
             onClick={() => open(other)}
@@ -113,82 +116,80 @@ export function ReceiptView({
             <>
               <Button
                 variant="outline"
-                className="h-11 md:hidden"
+                className="md:hidden"
                 aria-pressed={!whole}
                 onClick={() => setWhole((w) => !w)}
                 data-testid="receipt-zoom"
               >
                 {whole ? t('receipt.enlarge') : t('receipt.wholePage')}
               </Button>
-              <Button className="h-11" onClick={() => window.print()} data-testid="receipt-print">
+              <Button onClick={() => window.print()} data-testid="receipt-print">
                 {t('receipt.printNow')}
               </Button>
             </>
           )}
         </div>
-      </div>
+      </PageHeader>
 
       {readOnly && <SuspendedReason />}
       {noArabic ? (
-        <section className={panel}>
-          <Centered title={t('receipt.arabicTitle')} testId="receipt-no-arabic">
-            <p className="text-gray-600 dark:text-gray-400">{t('receipt.arabic')}</p>
-            {isLead ? (
-              <Link
-                href={`/settings/establishments/${payment.establishment.id}`}
-                prefetch={false}
-                className={buttonVariants({ className: 'h-11' })}
-              >
-                {t('receipt.addName')}
-              </Link>
-            ) : (
-              <p>{t('receipt.askName')}</p>
-            )}
-          </Centered>
-        </section>
+        <Centered
+          className="border"
+          title={t('receipt.arabicTitle')}
+          description={t('receipt.arabic')}
+          testId="receipt-no-arabic"
+        >
+          {isLead ? (
+            <Link
+              href={`/settings/establishments/${payment.establishment.id}`}
+              prefetch={false}
+              className={buttonVariants()}
+            >
+              {t('receipt.addName')}
+            </Link>
+          ) : (
+            <p>{t('receipt.askName')}</p>
+          )}
+        </Centered>
       ) : (
         <>
           {payment.receiptWarnings.includes('TAX_ID_MISSING') && (
             <TaxIdWarning canOpen={canOpenTaxId} />
           )}
           {failed ? (
-            <section className={panel}>
-              <Centered title={t('receipt.failedTitle')} testId="receipt-failed">
-                <ActionErrorMessage code={print?.code ?? 'unknown'} testId="receipt-error" />
-                <p className="text-gray-600 dark:text-gray-400">{t('receipt.again')}</p>
-                {/* The PDF is here but could not be drawn: asking again would make a duplicate. */}
-                <Button
-                  className="h-11"
-                  disabled={readOnly && !pdf}
-                  aria-describedby={described}
-                  onClick={() => {
-                    if (!pdf) return void openReceipt({ ...ref, language });
-                    setPages(null);
-                    setDraws((n) => n + 1);
-                  }}
-                  data-testid="receipt-retry"
-                >
-                  {t('retry')}
-                </Button>
-              </Centered>
-            </section>
+            <Centered className="border" title={t('receipt.failedTitle')} testId="receipt-failed">
+              <ActionErrorMessage code={print?.code ?? 'unknown'} testId="receipt-error" />
+              <p className="text-muted-foreground">{t('receipt.again')}</p>
+              {/* The PDF is here but could not be drawn: asking again would make a duplicate. */}
+              <Button
+                disabled={readOnly && !pdf}
+                aria-describedby={described}
+                onClick={() => {
+                  if (!pdf) return void openReceipt({ ...ref, language });
+                  setPages(null);
+                  setDraws((n) => n + 1);
+                }}
+                data-testid="receipt-retry"
+              >
+                {t('retry')}
+              </Button>
+            </Centered>
           ) : !print ? (
-            <section className={panel}>
-              <Centered title={t('receipt.closedTitle')} testId="receipt-closed">
-                <p className="max-w-prose text-gray-600 dark:text-gray-400">
-                  {t('receipt.closed')}
-                </p>
-                <Button
-                  className="h-11"
-                  disabled={!hydrated || readOnly}
-                  aria-describedby={described}
-                  onClick={() => void openReceipt({ ...ref, language })}
-                  data-testid="receipt-open"
-                >
-                  {t(`receipt.print.${language}`)}
-                </Button>
-              </Centered>
-            </section>
+            <Centered
+              className="border"
+              title={t('receipt.closedTitle')}
+              description={t('receipt.closed')}
+              testId="receipt-closed"
+            >
+              <Button
+                disabled={!hydrated || readOnly}
+                aria-describedby={described}
+                onClick={() => void openReceipt({ ...ref, language })}
+                data-testid="receipt-open"
+              >
+                {t(`receipt.print.${language}`)}
+              </Button>
+            </Centered>
           ) : !urls ? (
             <p role="status" className="p-8 text-center" data-testid="receipt-loading">
               {t('receipt.loading')}
@@ -199,7 +200,7 @@ export function ReceiptView({
               role="region"
               aria-label={t('receipt.preview')}
               data-testid="receipt-paper"
-              className="overflow-auto pb-2.5 outline-none focus-visible:shadow-focus-ring"
+              className="overflow-auto pb-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {urls.map((url, i) => (
                 // eslint-disable-next-line @next/next/no-img-element -- a picture made in the browser
@@ -208,7 +209,7 @@ export function ReceiptView({
                   src={url}
                   alt={t('receipt.page', { number, page: i + 1 })}
                   className={cn(
-                    'mx-auto mb-4 block bg-white shadow-theme-md',
+                    'mx-auto mb-4 block shadow-md',
                     whole ? 'w-full max-w-[794px]' : 'w-[794px] max-w-none',
                   )}
                 />
@@ -226,7 +227,9 @@ export function ReceiptView({
 function PaperToPrint({ urls, lang }: { urls: string[]; lang: string }) {
   return createPortal(
     <div data-receipt-print aria-hidden lang={lang} className="hidden print:block">
-      <style>{'@page { size: A4; margin: 0 }'}</style>
+      <style>
+        {'@page { size: A4; margin: 0 } @media print { html, body { background: white } }'}
+      </style>
       {urls.map((url) => (
         // eslint-disable-next-line @next/next/no-img-element -- a picture made in the browser
         <img key={url} src={url} alt="" className="block h-[296.5mm] w-[210mm] break-after-page" />

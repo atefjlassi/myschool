@@ -1,6 +1,7 @@
 import { MailCheckIcon, TriangleAlertIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { organizationName } from '@/features/me/org-name';
 import { formatDateTime } from '@/lib/dates';
 import type { InvitationPreview } from './data';
@@ -69,46 +70,48 @@ export function InvitationPreviewCard({
   if (view.state !== 'VALID') {
     const key = STATE_KEY[view.state];
     return (
-      <section
-        data-testid="invitation-preview"
-        data-state={view.state}
-        className="flex w-full max-w-lg flex-col gap-3 rounded-lg border bg-card p-6"
-      >
-        <h1 className="flex items-center gap-2 text-xl font-semibold">
-          <TriangleAlertIcon aria-hidden className="size-5 shrink-0 text-amber-600" />
-          {t(`states.${key}.title`)}
-        </h1>
-        <p data-testid="invitation-state-message" className="text-muted-foreground">
-          {t(`states.${key}.description`)}
-        </p>
-      </section>
+      <Card data-testid="invitation-preview" data-state={view.state} className="w-full max-w-lg">
+        <CardHeader>
+          <CardTitle>
+            <h1 className="flex items-center gap-2">
+              <TriangleAlertIcon aria-hidden className="size-5 shrink-0 text-warning" />
+              {t(`states.${key}.title`)}
+            </h1>
+          </CardTitle>
+          <CardDescription data-testid="invitation-state-message">
+            {t(`states.${key}.description`)}
+          </CardDescription>
+        </CardHeader>
+      </Card>
     );
   }
 
   const { preview } = view;
   const org = preview.organization!;
   return (
-    <section
-      data-testid="invitation-preview"
-      data-state="VALID"
-      className="flex w-full max-w-lg flex-col gap-4 rounded-lg border bg-card p-6"
-    >
-      <h1 className="flex items-center gap-2 text-xl font-semibold">
-        <MailCheckIcon aria-hidden className="size-5 shrink-0 text-emerald-600" />
-        {t('valid.title')}
-      </h1>
-      <p data-testid="invitation-organization">
-        {t('valid.description', {
-          organization: organizationName(org, locale),
-          role: tRoles(preview.role),
-        })}
-      </p>
-      {preview.expiresAt && (
-        <p className="text-sm text-muted-foreground" data-testid="invitation-expires">
-          {t('valid.expiresAt', { date: formatDateTime(preview.expiresAt, locale) })}
+    <Card data-testid="invitation-preview" data-state="VALID" className="w-full max-w-lg">
+      <CardHeader>
+        <CardTitle>
+          <h1 className="flex items-center gap-2">
+            <MailCheckIcon aria-hidden className="size-5 shrink-0 text-success" />
+            {t('valid.title')}
+          </h1>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <p data-testid="invitation-organization">
+          {t('valid.description', {
+            organization: organizationName(org, locale),
+            role: tRoles(preview.role),
+          })}
         </p>
-      )}
-      {children}
-    </section>
+        {preview.expiresAt && (
+          <p className="text-sm text-muted-foreground" data-testid="invitation-expires">
+            {t('valid.expiresAt', { date: formatDateTime(preview.expiresAt, locale) })}
+          </p>
+        )}
+        {children}
+      </CardContent>
+    </Card>
   );
 }

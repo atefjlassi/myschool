@@ -2,6 +2,9 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { BalanceBox } from '@/features/payments/components/effect';
 import { coverText, groupLines, installmentLine, severalYears } from '@/features/payments/format';
 import type { AccountInstallment } from '@/features/payments/types';
@@ -64,13 +67,13 @@ export function PaidMonths({
       {paid.length > 0 && (
         <section data-testid="paid-months" className="flex flex-col gap-3 text-sm">
           <p>
-            <span className="flex flex-wrap justify-between gap-x-4 font-semibold text-gray-800 dark:text-white/90">
+            <span className="flex flex-wrap justify-between gap-x-4 font-medium">
               <span>{t('paid.amount')}</span>
               <span data-testid="paid-months-total">
                 {formatMoney(sumAmounts(paid.map(receivedOn)), locale)}
               </span>
             </span>
-            <span className="block text-gray-600 dark:text-gray-400" data-testid="paid-months-list">
+            <span className="block text-muted-foreground" data-testid="paid-months-list">
               {coverText(
                 groupLines(
                   paid.map((i) => installmentLine(i, receivedOn(i))),
@@ -83,37 +86,39 @@ export function PaidMonths({
             </span>
           </p>
           {canDecide ? (
-            <fieldset>
-              <legend className="font-medium text-gray-700 dark:text-gray-300">
-                {t('paid.question')}
-              </legend>
-              {PAID_CHOICES.map((choice) => {
-                const help =
-                  choice === 'KEEP'
-                    ? newLevel && t('paid.help.KEEP_LEVEL')
-                    : choice === 'RELEASE' && newLevel
-                      ? t('paid.help.RELEASE_LEVEL')
-                      : t(`paid.help.${choice}`);
-                return (
-                  <label key={choice} className="flex min-h-11 items-center gap-3 py-1">
-                    <input
-                      type="radio"
-                      name="paid-months-choice"
-                      className="size-4.5 shrink-0"
-                      checked={value.choice === choice}
-                      onChange={() => onChange({ choice, seen: false })}
-                      data-testid={`paid-${choice}`}
-                    />
-                    <span>
-                      {choice === 'RELEASE' && newLevel
-                        ? t('paid.RELEASE_LEVEL')
-                        : t(`paid.${choice}`)}
-                      {help && <span className="text-gray-600 dark:text-gray-400"> ({help})</span>}
-                    </span>
-                  </label>
-                );
-              })}
-            </fieldset>
+            <FieldSet>
+              <FieldLegend variant="label">{t('paid.question')}</FieldLegend>
+              <RadioGroup
+                name="paid-months-choice"
+                value={value.choice}
+                onValueChange={(choice) =>
+                  onChange({ choice: choice as PaidInstallmentsChoice, seen: false })
+                }
+              >
+                {PAID_CHOICES.map((choice) => {
+                  const help =
+                    choice === 'KEEP'
+                      ? newLevel && t('paid.help.KEEP_LEVEL')
+                      : choice === 'RELEASE' && newLevel
+                        ? t('paid.help.RELEASE_LEVEL')
+                        : t(`paid.help.${choice}`);
+                  return (
+                    <Label
+                      key={choice}
+                      className="relative leading-snug font-normal max-md:min-h-11"
+                    >
+                      <RadioGroupItem value={choice} data-testid={`paid-${choice}`} />
+                      <span>
+                        {choice === 'RELEASE' && newLevel
+                          ? t('paid.RELEASE_LEVEL')
+                          : t(`paid.${choice}`)}
+                        {help && <span className="text-muted-foreground"> ({help})</span>}
+                      </span>
+                    </Label>
+                  );
+                })}
+              </RadioGroup>
+            </FieldSet>
           ) : (
             <Note testId="paid-months-direction">{t('paid.secretary')}</Note>
           )}

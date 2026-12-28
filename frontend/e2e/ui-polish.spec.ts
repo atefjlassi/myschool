@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { login, stub } from './helpers';
 import { FAMILY_BEN_SALAH, OWNER, SECRETARY_E1, YASSINE } from './students-helpers';
+import { E1 } from './payments-helpers';
 
 // UI polish pass: sidebar current page, required markers, page-title scale, mobile filters.
 test.beforeEach(async () => {
@@ -14,7 +15,7 @@ test('sidebar: the section of the current page has aria-current (records include
   const sidebar = page.getByTestId('app-sidebar');
   await expect(sidebar.getByTestId('nav-students')).toHaveAttribute('aria-current', 'page');
   await expect(sidebar.locator('[aria-current="page"]')).toHaveCount(1);
-  await expect(page.getByTestId('student-title')).toHaveCSS('font-size', '24px');
+  await expect(page.getByTestId('student-title')).toHaveCSS('font-size', '28px');
 
   await page.goto(`/fr/families/${FAMILY_BEN_SALAH}`);
   await expect(page.getByTestId('family-title')).toBeVisible();
@@ -28,11 +29,24 @@ test('sidebar: the section of the current page has aria-current (records include
   );
 });
 
+test('AR: the trail above a record goes back to its list, in the same language', async ({
+  page,
+}) => {
+  await login(page, OWNER, `/ar/students/${YASSINE}`);
+  const trail = page.getByRole('navigation', { name: 'مسار التنقل' });
+  await expect(trail.locator('[aria-current="page"]')).toHaveText(
+    await page.getByTestId('student-title').innerText(),
+  );
+  await trail.getByRole('link', { name: 'التلاميذ' }).click();
+  await expect(page).toHaveURL('/ar/students');
+  await expect(page.getByTestId('students-title')).toBeVisible();
+});
+
 test('registration: "* champ obligatoire" legend, the main guardian phone is required', async ({
   page,
 }) => {
   await login(page, SECRETARY_E1, '/fr/students/new');
-  await expect(page.getByTestId('registration-title')).toHaveCSS('font-size', '24px');
+  await expect(page.getByTestId('registration-title')).toHaveCSS('font-size', '28px');
   await expect(page.getByTestId('required-legend')).toHaveText('* champ obligatoire');
   await expect(page.getByTestId('g0-phone')).toHaveAttribute('aria-required', 'true');
   await expect(page.getByTestId('g0-relationship')).toHaveAttribute('aria-required', 'true');
@@ -64,6 +78,18 @@ test.describe('375 px lists', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       375,
     );
+  });
+
+  test('AR: the current tab is in view when the row of tabs is wider than the screen', async ({
+    page,
+  }) => {
+    await login(page, OWNER, `/ar/settings/establishments/${E1}/services`);
+    const tab = page.getByTestId('est-tab-services');
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await expect(tab).toBeInViewport({ ratio: 0.95 });
+    await page.getByTestId('est-tab-classes').click();
+    await expect(page.getByTestId('est-tab-classes')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('est-tab-classes')).toBeInViewport({ ratio: 0.95 });
   });
 
   test('AR: the sheet marks the current section too', async ({ page }) => {

@@ -42,9 +42,7 @@ export default async function EstablishmentOverviewPage({
         }}
       />
       <section className="flex flex-col gap-2" data-testid="establishment-checklist">
-        <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-          {t('done.checklist')}
-        </h2>
+        <h2 className="text-base font-medium">{t('done.checklist')}</h2>
         <ul className="flex flex-col gap-1">
           {ESTABLISHMENT_STEPS.map((step) => {
             const done = completedAt(ctx.progress, { step, establishmentId }) !== null;
@@ -54,12 +52,12 @@ export default async function EstablishmentOverviewPage({
                   href={settingsHref(establishmentId, step)}
                   data-state={done ? 'completed' : 'missing'}
                   data-testid={`checklist-${step}`}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-white/5"
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted max-md:min-h-11"
                 >
                   {done ? (
-                    <CheckIcon className="size-4 text-green-500" />
+                    <CheckIcon className="size-4 text-success" />
                   ) : (
-                    <CircleIcon className="size-4 text-amber-500" />
+                    <CircleIcon className="size-4 text-warning" />
                   )}
                   {t(`steps.${step}`)}
                   <span className="sr-only">

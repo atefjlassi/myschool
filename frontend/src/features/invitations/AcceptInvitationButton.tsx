@@ -1,9 +1,11 @@
 'use client';
 
+import { CircleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, useSyncExternalStore, useTransition } from 'react';
-import { Button } from '@/components/ui/button';
 import { clearStoredDrafts } from '@/components/draft-storage';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 
 const noSubscription = () => () => undefined;
 
@@ -48,16 +50,14 @@ export function AcceptInvitationButton({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {code && (
-        <p
-          role="alert"
-          data-testid="accept-error"
-          data-code={code}
-          className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-        >
-          {tCodes.has(code) ? tCodes(code as 'unknown') : tCodes('unknown')}
-        </p>
+        <Alert variant="destructive" role="alert" data-testid="accept-error" data-code={code}>
+          <CircleAlertIcon aria-hidden />
+          <AlertDescription>
+            {tCodes.has(code) ? tCodes(code as 'unknown') : tCodes('unknown')}
+          </AlertDescription>
+        </Alert>
       )}
       {code && LOGOUT_CODES.has(code) ? (
         <form action="/auth/logout" method="post" onSubmit={clearStoredDrafts}>

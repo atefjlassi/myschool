@@ -6,11 +6,9 @@ import { apiFor } from '@/lib/api/client';
 import { apiError } from '@/lib/api/problem';
 import type { Session } from '@/lib/auth/session';
 import { isPlainDate, todayInTunis } from '@/lib/dates';
-import { isZero } from '@/lib/money';
 import {
   type CashDesk,
   type FamilyAccount,
-  type FamilyBalance,
   METHODS,
   type Payment,
   type PaymentFilters,
@@ -159,7 +157,7 @@ export async function getFamilyAccount(
 /** A payment or a refund with the school that received or paid it. */
 export type InSchool<T> = T & { establishment: UserEstablishment };
 export type FamilyMoney = {
-  /** Of the schools where the family has credit, for the two dialogs; the API says who may. */
+  /** One per school with a balance: what is due, and who may use the credit. Empty: not loaded. */
   accounts: FamilyAccount[];
   /** `null`: failed to load. */
   payments: Array<InSchool<PaymentListItem>> | null;
@@ -171,7 +169,7 @@ const LAST = 4;
 export async function loadFamilyMoney(
   access: StudentsAccess,
   familyId: string,
-  balances: ReadonlyArray<Pick<FamilyBalance, 'credit'> & { establishment: { id: string } }>,
+  balances: ReadonlyArray<{ establishment: { id: string } }>,
 ): Promise<FamilyMoney> {
   const { session } = access;
   const schools = access.establishments.filter((e) =>
@@ -179,12 +177,8 @@ export async function loadFamilyMoney(
   );
   const query = { family: familyId, page: 0 };
   const [accounts, payments, refunds] = await Promise.all([
-    settle('the credit of a family', () =>
-      Promise.all(
-        balances
-          .filter((b) => !isZero(b.credit))
-          .map((b) => getFamilyAccount(session, b.establishment.id, familyId)),
-      ),
+    settle('the accounts of a family', () =>
+      Promise.all(balances.map((b) => getFamilyAccount(session, b.establishment.id, familyId))),
     ),
     settle('the payments of a family', () =>
       Promise.all(

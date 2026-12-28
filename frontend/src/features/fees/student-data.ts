@@ -6,13 +6,14 @@ import { currentYear } from '@/features/setup/current-year';
 import type { UserEstablishment } from '@/features/students/access';
 import { isUuid, requireStudentsAccess, type StudentsAccess } from '@/features/students/data';
 import { displayName, establishmentName } from '@/features/students/names';
-import type { StudentDetail } from '@/features/students/types';
+import type { FamilyDetail, StudentDetail } from '@/features/students/types';
 import { apiFor } from '@/lib/api/client';
 import { ApiError, apiError } from '@/lib/api/problem';
 import type { Session } from '@/lib/auth/session';
 import { todayInTunis } from '@/lib/dates';
 import { getFeePlan } from './data';
 import { monthsOf } from './plan';
+import { withEnrollments } from './student';
 import type {
   DiscountChild,
   FamilyFees,
@@ -25,6 +26,7 @@ import type {
   StudentFees,
   Subscription,
 } from './types';
+import { type StripMonth, yearStrip } from './year-strip';
 
 /** Server reads of the student fee screens (F-104 part E). */
 
@@ -256,6 +258,8 @@ export async function loadFormerFees(path: StudentFeeRef) {
 
 export type FamilyFeesData = {
   fees: FamilyFees;
+  /** By student, the months of the current year; a child whose fees did not load is missing. */
+  strips: Record<string, StripMonth[]>;
   /** Months offered for the staff mark. */
   months: string[];
   /** Plans of the schools the user manages, for their staff discount. */
@@ -263,21 +267,37 @@ export type FamilyFeesData = {
   canManage: boolean;
 };
 
-export async function loadFamilyFees(
-  access: StudentsAccess,
-  familyId: string,
-  locale: string,
-): Promise<FamilyFeesData | null> {
-  return settle('the fees of a family', async () => {
-    const fees = await getFamilyFees(access.session, familyId);
-    const canManage = fees.canManage && !access.suspended;
-    if (!canManage) return { fees, months: [], plans: [], canManage };
-    const schools = access.establishments.filter(
-      (e) => manages(e) && fees.children.some((c) => c.inScope && c.establishment.id === e.id),
-    );
-    const today = todayInTunis();
-    const found = await Promise.all(
-      schools.map(async (e) => {
+/** Reads the fees of each child the user may see (few, and no audit event). Never fails. */
+async function childStrips(
+  session: Session,
+  fees: FamilyFees,
+): Promise<Record<string, StripMonth[]>> {
+  const today = todayInTunis();
+  const found = await Promise.all(
+    fees.children.map(async (c) => {
+      if (!c.inScope || !c.id || !c.academicYearId) return [];
+      if (c.state !== 'CHARGED' && c.state !== 'PRICE_MISSING' && c.state !== 'ENDED') return [];
+      const path = {
+        establishmentId: c.establishment.id,
+        academicYearId: c.academicYearId,
+        studentId: c.id,
+      };
+      const theirs = await settle('the months of a child', () => getStudentFees(session, path));
+      return theirs ? [[path.studentId, yearStrip(theirs.installments, today)] as const] : [];
+    }),
+  );
+  return Object.fromEntries(found.flat());
+}
+
+/** What the staff mark needs: the months and the plans of the schools the user manages. */
+async function staffChoices(access: StudentsAccess, fees: FamilyFees, locale: string) {
+  const today = todayInTunis();
+  const found = await Promise.all(
+    access.establishments
+      .filter(
+        (e) => manages(e) && fees.children.some((c) => c.inScope && c.establishment.id === e.id),
+      )
+      .map(async (e) => {
         const year = currentYear(await listYears(access.session, e.id), today);
         const plan =
           year &&
@@ -288,13 +308,26 @@ export async function loadFamilyFees(
           plan,
         };
       }),
-    );
-    return {
-      fees,
-      canManage,
-      months: [...new Set(found.flatMap((x) => x.months))].sort(),
-      plans: found.flatMap(({ establishment, plan }) => (plan ? [{ establishment, plan }] : [])),
-    };
+  );
+  return {
+    months: [...new Set(found.flatMap((x) => x.months))].sort(),
+    plans: found.flatMap(({ establishment, plan }) => (plan ? [{ establishment, plan }] : [])),
+  };
+}
+
+export async function loadFamilyFees(
+  access: StudentsAccess,
+  family: Pick<FamilyDetail, 'id' | 'children'>,
+  locale: string,
+): Promise<FamilyFeesData | null> {
+  return settle('the fees of a family', async () => {
+    const fees = withEnrollments(await getFamilyFees(access.session, family.id), family.children);
+    const canManage = fees.canManage && !access.suspended;
+    const [strips, choices] = await Promise.all([
+      childStrips(access.session, fees),
+      canManage ? staffChoices(access, fees, locale) : { months: [], plans: [] },
+    ]);
+    return { fees, strips, canManage, ...choices };
   });
 }
 

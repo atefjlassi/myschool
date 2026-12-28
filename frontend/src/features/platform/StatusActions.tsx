@@ -12,8 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ActionErrorMessage } from './ActionErrorMessage';
 import type { ButtonActionResult } from './action-state';
 import type { OrganizationStatus } from './types';
@@ -78,7 +78,7 @@ export function StatusActions({
 
   const archiving = target === 'ARCHIVED';
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <ActionErrorMessage code={errorCode} testId="status-error" />
       <div className="flex flex-wrap gap-2">
         {allowedTransitions.map((status) => (
@@ -99,8 +99,8 @@ export function StatusActions({
             <DialogDescription>{target && t(`confirm.${target}.description`)}</DialogDescription>
           </DialogHeader>
           {archiving && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="confirm-slug">{t('typeSlug', { slug })}</Label>
+            <Field>
+              <FieldLabel htmlFor="confirm-slug">{t('typeSlug', { slug })}</FieldLabel>
               <Input
                 id="confirm-slug"
                 value={typedSlug}
@@ -109,7 +109,7 @@ export function StatusActions({
                 dir="ltr"
                 data-testid="confirm-slug"
               />
-            </div>
+            </Field>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setTarget(null)}>

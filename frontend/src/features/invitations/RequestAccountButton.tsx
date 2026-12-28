@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 
 type Result = { ok: true } | { ok: false; code: string; retryAfterSeconds?: number };
@@ -28,13 +29,9 @@ export function RequestAccountButton({
 
   if (result?.ok) {
     return (
-      <p
-        role="status"
-        data-testid="account-requested"
-        className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900"
-      >
+      <Notice tone="success" role="status" testId="account-requested">
         {t('requested')}
-      </p>
+      </Notice>
     );
   }
 
@@ -47,15 +44,15 @@ export function RequestAccountButton({
       <Button onClick={submit} disabled={pending} data-testid="request-account">
         {pending ? t('sending') : t('create')}
       </Button>
-      <p className="text-xs text-muted-foreground">{t('hint')}</p>
+      <p className="text-sm text-muted-foreground">{t('hint')}</p>
       {result && !result.ok && (
-        <p role="alert" data-testid="account-error" className="text-sm text-destructive">
+        <Notice tone="destructive" role="alert" testId="account-error">
           {result.code === 'request.rateLimited' && minutes !== undefined
             ? t('retryIn', { minutes })
             : tCodes.has(result.code)
               ? tCodes(result.code as 'unknown')
               : tCodes('unknown')}
-        </p>
+        </Notice>
       )}
     </div>
   );

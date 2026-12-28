@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
+import { Notice } from '@/components/Notice';
+import { SectionCard } from '@/components/SectionCard';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -15,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { useHydrated } from '@/components/use-hydrated';
 import { Amount } from '@/features/fees/components/bits';
-import { Card, DoneStatus } from '@/features/students/components/bits';
+import { DoneStatus } from '@/features/students/components/bits';
 import { establishmentName } from '@/features/students/names';
 import type { EstablishmentRef } from '@/features/students/types';
 import { Link } from '@/i18n/navigation';
@@ -55,7 +57,7 @@ export function NewPaymentButton({
       <Link
         href={newPaymentHref(schools[0].id, familyId)}
         prefetch={false}
-        className={buttonVariants({ variant: 'pay', className: 'h-11 w-full sm:w-auto' })}
+        className={buttonVariants({ className: 'w-full sm:w-auto' })}
         data-testid="family-new-payment"
       >
         {t('new')}
@@ -65,8 +67,7 @@ export function NewPaymentButton({
   return (
     <>
       <Button
-        variant="pay"
-        className="h-11 w-full sm:w-auto"
+        className="w-full sm:w-auto"
         disabled={!hydrated}
         onClick={() => setOpen(true)}
         data-testid="family-new-payment"
@@ -83,7 +84,7 @@ export function NewPaymentButton({
             <DialogTitle>{t('family.pick')}</DialogTitle>
             <DialogDescription>{t('family.pickHelp')}</DialogDescription>
           </DialogHeader>
-          <ul className="flex flex-col gap-2.5">
+          <ul className="flex flex-col gap-2">
             {schools.map((s) => (
               <li key={s.id}>
                 <Link
@@ -91,7 +92,8 @@ export function NewPaymentButton({
                   prefetch={false}
                   className={buttonVariants({
                     variant: 'outline',
-                    className: 'h-auto min-h-11 w-full py-2 text-center whitespace-normal',
+                    className:
+                      'h-auto min-h-8 w-full py-1.5 text-center whitespace-normal max-md:h-auto max-md:min-h-11',
                   })}
                   data-testid="pick-establishment-option"
                 >
@@ -177,7 +179,7 @@ export function CreditCards({
           const named = (label: string) =>
             balances.length > 1 ? t('pair', { label, value: isolate(school) }) : undefined;
           return (
-            <Card
+            <SectionCard
               key={id}
               testId="family-credit"
               title={
@@ -185,40 +187,8 @@ export function CreditCards({
                   ? t('family.creditAt', { school: isolate(school), amount })
                   : t('family.credit', { amount })
               }
-              actions={
-                (may.includes('USE_CREDIT') || may.includes('REFUND')) && (
-                  <span className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
-                    {may.includes('USE_CREDIT') && (
-                      <Button
-                        variant="outline"
-                        className="h-11"
-                        disabled={!hydrated || readOnly}
-                        aria-describedby={readOnly ? SUSPENDED_ID : undefined}
-                        aria-label={named(t('dialog.useConfirm'))}
-                        onClick={() => open('use', id)}
-                        data-testid="credit-use"
-                      >
-                        {t('dialog.useConfirm')}
-                      </Button>
-                    )}
-                    {may.includes('REFUND') && (
-                      <Button
-                        variant="outline"
-                        className="h-11"
-                        disabled={!hydrated || readOnly}
-                        aria-describedby={readOnly ? SUSPENDED_ID : undefined}
-                        aria-label={named(t('dialog.refundConfirm'))}
-                        onClick={() => open('refund', id)}
-                        data-testid="credit-refund"
-                      >
-                        {t('dialog.refundConfirm')}
-                      </Button>
-                    )}
-                  </span>
-                )
-              }
             >
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <p className="text-muted-foreground">
                 {t('family.creditHelp')}
                 {!isZero(notCashed) && (
                   <span data-testid="credit-not-cashed">
@@ -227,7 +197,35 @@ export function CreditCards({
                   </span>
                 )}
               </p>
-            </Card>
+              {(may.includes('USE_CREDIT') || may.includes('REFUND')) && (
+                <div className="flex flex-wrap gap-2 max-sm:*:flex-1">
+                  {may.includes('USE_CREDIT') && (
+                    <Button
+                      variant="outline"
+                      disabled={!hydrated || readOnly}
+                      aria-describedby={readOnly ? SUSPENDED_ID : undefined}
+                      aria-label={named(t('dialog.useConfirm'))}
+                      onClick={() => open('use', id)}
+                      data-testid="credit-use"
+                    >
+                      {t('dialog.useConfirm')}
+                    </Button>
+                  )}
+                  {may.includes('REFUND') && (
+                    <Button
+                      variant="outline"
+                      disabled={!hydrated || readOnly}
+                      aria-describedby={readOnly ? SUSPENDED_ID : undefined}
+                      aria-label={named(t('dialog.refundConfirm'))}
+                      onClick={() => open('refund', id)}
+                      data-testid="credit-refund"
+                    >
+                      {t('dialog.refundConfirm')}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </SectionCard>
           );
         })}
       {account && opened?.kind === 'use' && (
@@ -260,21 +258,21 @@ export function LastPayments({
   const locale = useLocale();
   const school = (e: EstablishmentRef) => (showSchool ? [establishmentName(e, locale)] : []);
   return (
-    <Card title={t('family.last')} testId="family-payments">
+    <SectionCard title={t('family.last')} testId="family-payments">
       {payments === null ? (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <Notice tone="destructive" role="alert">
           {t('loadError')}
-        </p>
+        </Notice>
       ) : payments.length + refunds.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('family.none')}</p>
+        <p className="text-muted-foreground">{t('family.none')}</p>
       ) : (
-        <ul className="divide-y divide-gray-200 text-sm dark:divide-gray-800">
+        <ul className="divide-y">
           {payments.map((p) => {
             const cancelled = p.status === 'CANCELLED';
             return (
               <li
                 key={p.id}
-                className="flex items-center justify-between gap-3 py-2.5"
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 data-testid="family-payment"
               >
                 <span className="min-w-0">
@@ -282,7 +280,7 @@ export function LastPayments({
                     <Link
                       href={paymentHref({ establishmentId: p.establishment.id, paymentId: p.id })}
                       prefetch={false}
-                      className="inline-flex items-center whitespace-nowrap text-brand-600 tabular-nums hover:underline max-md:min-h-11 dark:text-brand-400"
+                      className="inline-flex items-center whitespace-nowrap text-link tabular-nums max-md:min-h-11"
                     >
                       {receiptNumber(p.receipt)}
                     </Link>
@@ -297,11 +295,11 @@ export function LastPayments({
                   </span>
                 </span>
                 {cancelled ? (
-                  <s className="text-gray-600">
+                  <s className="text-muted-foreground">
                     <Amount value={p.total} />
                   </s>
                 ) : (
-                  <strong className="font-semibold text-gray-800 dark:text-white/90">
+                  <strong className="font-medium">
                     <Amount value={p.total} />
                   </strong>
                 )}
@@ -311,17 +309,13 @@ export function LastPayments({
           {refunds.map((r) => (
             <li
               key={r.refundId ?? r.at}
-              className="flex items-center justify-between gap-3 py-2.5"
+              className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
               data-testid="family-refund"
             >
               <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-x-2 font-medium text-gray-800 dark:text-white/90">
+                <span className="flex flex-wrap items-center gap-x-2 font-medium">
                   {t('list.refund')}
-                  {r.refundCancelled && (
-                    <Badge color="light" size="sm">
-                      {t('status.CANCELLED')}
-                    </Badge>
-                  )}
+                  {r.refundCancelled && <Badge variant="outline">{t('status.CANCELLED')}</Badge>}
                 </span>
                 <span className="block meta-line">
                   {[
@@ -331,13 +325,13 @@ export function LastPayments({
                   ].join(' · ')}
                 </span>
               </span>
-              <strong className="font-semibold text-gray-800 dark:text-white/90">
+              <strong className="font-medium">
                 <Amount value={subtractAmounts('0.000', r.amount)} />
               </strong>
             </li>
           ))}
         </ul>
       )}
-    </Card>
+    </SectionCard>
   );
 }

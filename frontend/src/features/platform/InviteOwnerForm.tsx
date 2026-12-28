@@ -3,8 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { useActionState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { ActionErrorMessage } from './ActionErrorMessage';
 import type { InviteFormState } from './action-state';
 import { TextField } from './TextField';
@@ -35,43 +36,46 @@ export function InviteOwnerForm({
   }, [state, onIssued]);
 
   return (
-    <form
-      action={formAction}
-      noValidate
-      data-testid="invite-owner-form"
-      className="flex flex-col gap-3 rounded-lg border bg-card p-4"
-    >
-      <h3 className="font-semibold">{t('title')}</h3>
-      {disabled && <p className="text-sm text-muted-foreground">{t('unavailable')}</p>}
-      <ActionErrorMessage code={state.code} testId="invite-error" />
-      <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
-        <TextField
-          name="email"
-          type="email"
-          label={t('email')}
-          error={state.fieldErrors?.email}
-          defaultValue={state.issued ? '' : (state.values?.email ?? '')}
-          maxLength={320}
-          dir="ltr"
-          disabled={disabled}
-          required
-        />
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="field-language">{t('language')}</Label>
-          <NativeSelect
-            id="field-language"
-            name="language"
-            defaultValue={state.values?.language || 'fr'}
-            disabled={disabled}
-          >
-            <option value="fr">{t('languages.fr')}</option>
-            <option value="ar">{t('languages.ar')}</option>
-          </NativeSelect>
-        </div>
-        <Button type="submit" disabled={disabled || pending} data-testid="invite-submit">
-          {pending ? t('sending') : t('submit')}
-        </Button>
-      </div>
+    <form action={formAction} noValidate data-testid="invite-owner-form">
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h3>{t('title')}</h3>
+          </CardTitle>
+          {disabled && <CardDescription>{t('unavailable')}</CardDescription>}
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <ActionErrorMessage code={state.code} testId="invite-error" />
+          <div className="grid gap-4 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+            <TextField
+              name="email"
+              type="email"
+              label={t('email')}
+              error={state.fieldErrors?.email}
+              defaultValue={state.issued ? '' : (state.values?.email ?? '')}
+              maxLength={320}
+              dir="ltr"
+              disabled={disabled}
+              required
+            />
+            <Field>
+              <FieldLabel htmlFor="field-language">{t('language')}</FieldLabel>
+              <NativeSelect
+                id="field-language"
+                name="language"
+                defaultValue={state.values?.language || 'fr'}
+                disabled={disabled}
+              >
+                <NativeSelectOption value="fr">{t('languages.fr')}</NativeSelectOption>
+                <NativeSelectOption value="ar">{t('languages.ar')}</NativeSelectOption>
+              </NativeSelect>
+            </Field>
+            <Button type="submit" disabled={disabled || pending} data-testid="invite-submit">
+              {pending ? t('sending') : t('submit')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </form>
   );
 }

@@ -1,7 +1,9 @@
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import type { CurrentUser } from '@/features/me/data';
 import { organizationName } from '@/features/me/org-name';
 import { cn } from '@/lib/utils';
+import { HeaderSearch } from './HeaderSearch';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { MobileNav } from './MobileNav';
 import type { NavItem } from './nav-items';
@@ -18,19 +20,22 @@ export function useRoleLabels(me: CurrentUser): string {
 }
 
 /**
- * Header (AC-21): organization, tenant switcher (≥ 2 orgs), language, user menu with logout. The
- * app name is in the sidebar (and in the phone menu).
+ * Header (AC-21): organization, search for a student, tenant switcher (≥ 2 orgs), language, user menu
+ * with logout. The app name is in the sidebar (and in the phone menu).
  */
 export function AppHeader({
   me,
   activeTenantId,
   navItems,
+  leading,
   className,
 }: {
   me: CurrentUser;
   activeTenantId: string | null;
   /** Empty in the setup wizard: no menu button. */
   navItems: NavItem[];
+  /** Before the organization name: the button of the desktop menu. */
+  leading?: ReactNode;
   className?: string;
 }) {
   const t = useTranslations();
@@ -39,17 +44,19 @@ export function AppHeader({
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 flex h-16 shrink-0 items-center gap-1 border-b bg-white px-2 sm:gap-3 sm:px-6 lg:px-8 dark:bg-gray-900',
+        'sticky top-0 z-10 flex h-14 shrink-0 items-center gap-1 bg-background px-2 sm:gap-2 md:px-4',
         className,
       )}
     >
       {navItems.length > 0 && <MobileNav items={navItems} />}
+      {leading}
       <span
         data-testid="header-organization"
-        className="min-w-0 flex-1 truncate text-base font-semibold text-gray-800 dark:text-white/90"
+        className="min-w-0 flex-1 truncate text-sm font-medium"
       >
         {me.activeTenant ? organizationName(me.activeTenant, locale) : t('shell.noOrganization')}
       </span>
+      {navItems.some((item) => item.key === 'students') && <HeaderSearch />}
       <TenantSwitcher organizations={me.organizations} activeTenantId={activeTenantId} />
       <LanguageSwitcher />
       <UserMenu

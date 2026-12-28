@@ -47,14 +47,14 @@ export default async function LevelsSettingsPage({
         action={saveOfferedLevels}
       />
       {offered.length > 0 && (
-        <details className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+        <details className="rounded-lg border px-4">
           <summary
-            className="cursor-pointer text-sm font-medium text-brand-600 dark:text-brand-400"
+            className="cursor-pointer py-3 text-sm font-medium"
             data-testid="levels-customize"
           >
             {t('levels.customize')}
           </summary>
-          <div className="mt-3">
+          <div className="pb-4">
             <OfferedLevelsTable
               tenantId={ctx.access.tenantId}
               establishmentId={establishmentId}

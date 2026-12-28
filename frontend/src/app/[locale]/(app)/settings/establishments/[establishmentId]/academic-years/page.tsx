@@ -23,7 +23,7 @@ export default async function AcademicYearsSettingsPage({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold text-gray-800 dark:text-white/90">
+        <h2 className="text-base font-medium">
           {year ? t('yearTitle', { label: year.label }) : t('newYear')}
         </h2>
         {year ? (
@@ -32,7 +32,7 @@ export default async function AcademicYearsSettingsPage({
             className={buttonVariants({ variant: 'outline' })}
             data-testid="year-new"
           >
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" />
             {t('newYear')}
           </Link>
         ) : (

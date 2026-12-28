@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { FieldError } from '@/components/ui/field';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import type { updateDates } from '../actions';
 import type { FeePlan, PlanRef } from '../types';
@@ -87,7 +88,7 @@ export function DatesDialog({
           ) : (
             <Note testId="dates-active">{t('dates.active')}</Note>
           )}
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <FieldText
               id="dates-day"
               label={t('dates.day')}
@@ -103,9 +104,9 @@ export function DatesDialog({
               data-testid="dates-day"
             />
             {wrong && (
-              <p id="dates-day-range" className="text-sm text-red-700 dark:text-red-400">
+              <FieldError id="dates-day-range" role={undefined}>
                 {t('dates.dayError')}
-              </p>
+              </FieldError>
             )}
           </div>
           <LeaveBar guard={guard} />

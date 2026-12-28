@@ -13,9 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import { todayInTunis } from '@/lib/dates';
 import { parseAmount } from '@/lib/money';
@@ -169,7 +169,7 @@ export function RulesDialog({
           <DialogTitle>{t('rules.title')}</DialogTitle>
           <DialogDescription>{t('rules.help')}</DialogDescription>
         </DialogHeader>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <Failure failure={failure} known={['fromMonth']} />
           <div className="grid gap-4 sm:grid-cols-2">
             {ROWS.map((key) => {
@@ -178,8 +178,8 @@ export function RulesDialog({
               const { text, unit } = form.values[key];
               const bad = touched && parsed[key] === undefined;
               return (
-                <div key={key} className="flex flex-col gap-1.5">
-                  <Label htmlFor={id}>{name}</Label>
+                <Field key={key} data-invalid={bad || undefined}>
+                  <FieldLabel htmlFor={id}>{name}</FieldLabel>
                   <div className="flex gap-2">
                     <Input
                       id={id}
@@ -198,16 +198,16 @@ export function RulesDialog({
                       aria-label={t('rules.unit', { name })}
                       data-testid={`${id}-unit`}
                     >
-                      <option value="RATE">{t('rules.rate')}</option>
-                      <option value="AMOUNT">{t('rules.amount')}</option>
+                      <NativeSelectOption value="RATE">{t('rules.rate')}</NativeSelectOption>
+                      <NativeSelectOption value="AMOUNT">{t('rules.amount')}</NativeSelectOption>
                     </NativeSelect>
                   </div>
                   {bad && (
-                    <p id={`${id}-error`} className="text-sm text-red-700 dark:text-red-400">
+                    <FieldError id={`${id}-error`} role={undefined}>
                       {unit === 'RATE' ? t('rules.rateError') : t('fee.amountError')}
-                    </p>
+                    </FieldError>
                   )}
-                </div>
+                </Field>
               );
             })}
           </div>

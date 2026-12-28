@@ -2,7 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useMemo, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Notice } from '@/components/Notice';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { WarningCallout } from '@/components/WarningCallout';
 import { isOverCapacity, usePlacementData } from '@/features/enrollment/components/PlacementFields';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
@@ -201,8 +205,8 @@ export function ImportReview({
     tab === 'families' ? shared.length : tab === 'ignored' ? draft.ignored.length : visible.length;
 
   return (
-    <div className="flex flex-col gap-5" data-testid="import-review">
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="flex flex-col gap-6" data-testid="import-review">
+      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {(
           [
             ['students', included.length, false],
@@ -211,85 +215,61 @@ export function ImportReview({
             ['noPhone', noPhone.length, true],
           ] as const
         ).map(([key, value, attention]) => (
-          <div
-            key={key}
-            className="flex flex-col-reverse justify-end rounded-2xl border border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-white/3"
-          >
-            <dt className="text-sm text-gray-600 dark:text-gray-400">
-              {t(`review.figure.${key}`)}
-            </dt>
+          <Card key={key} className="flex-col-reverse justify-end gap-1 px-4">
+            <dt className="text-sm text-muted-foreground">{t(`review.figure.${key}`)}</dt>
             <dd
               data-testid={`import-count-${key}`}
               className={cn(
                 'text-2xl font-semibold tabular-nums',
-                attention && value > 0
-                  ? 'text-amber-800 dark:text-amber-300'
-                  : 'text-gray-800 dark:text-white/90',
+                attention && value > 0 && 'text-warning',
               )}
             >
               {value}
             </dd>
-          </div>
+          </Card>
         ))}
       </dl>
 
       {failure && <ActionErrorMessage code={failure.code} testId="import-error" />}
       {showBlocked && blocked.length > 0 && (
-        <p
-          role="alert"
-          data-testid="import-blocked"
-          className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-        >
+        <Notice tone="destructive" role="alert" testId="import-blocked">
           {t('review.blocked', { n: blocked.length })}
-        </p>
+        </Notice>
       )}
 
       <ListCard testId="import-card">
         <div
           role="group"
           aria-label={t('review.tabsLabel')}
-          className="flex overflow-x-auto border-b border-gray-200 px-1.5 sm:px-3 dark:border-gray-800"
+          className="flex gap-1 overflow-x-auto border-b p-2"
         >
           {TABS.map((key) => (
-            <button
+            <Button
               key={key}
-              type="button"
+              variant={tab === key ? 'secondary' : 'ghost'}
               aria-pressed={tab === key}
               onClick={() => open(key)}
               data-testid={`import-tab-${key}`}
-              className={cn(
-                'inline-flex min-h-11.5 items-center gap-1.5 border-b-2 px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:shadow-focus-ring',
-                tab === key
-                  ? 'border-brand-500 text-brand-600 dark:text-brand-400'
-                  : 'border-transparent text-gray-600 hover:text-gray-800 dark:text-gray-400',
-              )}
             >
               {t(`review.tab.${key}`)}
-              <span
-                className={cn(
-                  'rounded-md px-1.5 text-xs leading-5 tabular-nums',
-                  (key === 'check' || key === 'noPhone') && counts[key] > 0
-                    ? 'bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300'
-                    : 'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300',
-                )}
+              <Badge
+                variant={
+                  (key === 'check' || key === 'noPhone') && counts[key] > 0 ? 'warning' : 'outline'
+                }
+                className="tabular-nums"
               >
                 {counts[key]}
-              </span>
-            </button>
+              </Badge>
+            </Button>
           ))}
         </div>
-        <p className="px-4 py-3 text-sm text-gray-600 sm:px-5 dark:text-gray-400">
-          {t(`review.help.${tab}`)}
-        </p>
+        <p className="px-4 py-3 text-muted-foreground">{t(`review.help.${tab}`)}</p>
         {total === 0 && (
-          <p
-            className="border-t border-gray-200 px-4 py-6 text-sm text-gray-600 sm:px-5 dark:border-gray-800 dark:text-gray-400"
-            data-testid="import-tab-empty"
-          >
-            {t('review.nothing')}
-          </p>
+          <div className="border-t">
+            <EmptyState title={t('review.nothing')} testId="import-tab-empty" />
+          </div>
         )}
-        <ul className="divide-y divide-gray-200 border-t border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+        <ul className="divide-y border-t">
           {tab === 'families'
             ? shared
                 .slice(0, shown)
@@ -335,7 +315,7 @@ export function ImportReview({
                 )}
         </ul>
         {total > shown && (
-          <div className="border-t border-gray-200 px-4 py-3 text-center dark:border-gray-800">
+          <div className="border-t px-4 py-3 text-center">
             <Button
               variant="outline"
               onClick={() => setShown((n) => n + PAGE)}
@@ -347,18 +327,13 @@ export function ImportReview({
         )}
       </ListCard>
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 dark:border-gray-800 dark:bg-gray-900/95">
-        <p className="text-sm text-gray-600 max-sm:hidden dark:text-gray-400">{t('review.kept')}</p>
-        <div className="flex gap-2.5 max-sm:w-full max-sm:*:flex-1">
-          <Button variant="outline" className="h-11" onClick={onBack} data-testid="import-back">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background px-4 py-3 md:-mx-6 md:px-6">
+        <p className="text-sm text-muted-foreground max-sm:hidden">{t('review.kept')}</p>
+        <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+          <Button variant="outline" onClick={onBack} data-testid="import-back">
             {t('review.otherFile')}
           </Button>
-          <Button
-            className="h-11"
-            disabled={included.length === 0}
-            onClick={askToSave}
-            data-testid="import-save"
-          >
+          <Button disabled={included.length === 0} onClick={askToSave} data-testid="import-save">
             {t('review.save', { n: included.length })}
           </Button>
         </div>
@@ -374,7 +349,7 @@ export function ImportReview({
         onConfirm={() => void save()}
         testId="import-confirm"
       >
-        <dl className="divide-y divide-gray-200 text-sm dark:divide-gray-800">
+        <dl className="divide-y">
           <Line label={t('confirm.newFamilies')}>{families.filter((f) => !f.known).length}</Line>
           <Line label={t('confirm.knownFamilies')}>{families.filter((f) => f.known).length}</Line>
           <Line label={t('confirm.leftOut')}>{rows.length - included.length}</Line>
@@ -396,8 +371,8 @@ export function ImportReview({
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2">
-      <dt className="text-gray-600 dark:text-gray-400">{label}</dt>
-      <dd className="font-semibold text-gray-800 tabular-nums dark:text-white/90">{children}</dd>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium tabular-nums">{children}</dd>
     </div>
   );
 }

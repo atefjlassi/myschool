@@ -51,17 +51,16 @@ export function TenantSwitcher({
           render={
             <Button
               variant="outline"
-              size="sm"
               aria-label={t('shell.tenantSwitcher.label')}
               data-testid="tenant-switcher"
             />
           }
         >
-          <Building2Icon />
+          <Building2Icon data-icon="inline-start" />
           <span className="hidden sm:inline">
             {pending ? t('shell.tenantSwitcher.switching') : t('shell.tenantSwitcher.label')}
           </span>
-          <ChevronDownIcon />
+          <ChevronDownIcon data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
           <DropdownMenuGroup>
@@ -78,9 +77,7 @@ export function TenantSwitcher({
                 onClick={() => select(org.id)}
               >
                 <span className="flex-1">{organizationName(org, locale)}</span>
-                {active && (
-                  <CheckIcon aria-label={t('shell.tenantSwitcher.current')} className="size-4" />
-                )}
+                {active && <CheckIcon aria-label={t('shell.tenantSwitcher.current')} />}
               </DropdownMenuItem>
             );
           })}

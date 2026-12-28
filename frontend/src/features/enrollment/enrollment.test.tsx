@@ -131,7 +131,10 @@ describe('ClassesView (AC-14)', () => {
     expect(rows[2]).toHaveTextContent('1 élève en plus');
     expect(rows[3]).toHaveTextContent('Sans limite');
     expect(screen.getByTestId('class-link-7B2')).toHaveAttribute('href', '/classes/e1/y1/7B2');
-    expect(screen.getByTestId('level-8B')).toHaveTextContent('Tous les élèves ont une classe');
+    expect(
+      within(screen.getByTestId('level-8B')).queryByTestId('level-without-class'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('place-8B')).not.toBeInTheDocument();
     expect(screen.getByTestId('place-7B')).toBeInTheDocument();
   });
 

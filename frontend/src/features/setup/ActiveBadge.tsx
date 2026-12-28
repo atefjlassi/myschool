@@ -2,17 +2,17 @@ import { CircleCheckIcon, CircleSlashIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 
-/** Active / inactive with colour AND label (ADR-0012 §3: success / gray). */
+/** Active / inactive with colour AND label. */
 export function ActiveBadge({ active }: { active: boolean }) {
   const t = useTranslations('setup');
   return active ? (
-    <Badge color="success" size="sm" data-testid="badge-active">
-      <CircleCheckIcon />
+    <Badge variant="success" data-testid="badge-active">
+      <CircleCheckIcon data-icon="inline-start" />
       {t('common.active')}
     </Badge>
   ) : (
-    <Badge color="gray" size="sm" data-testid="badge-inactive">
-      <CircleSlashIcon />
+    <Badge variant="secondary" data-testid="badge-inactive">
+      <CircleSlashIcon data-icon="inline-start" />
       {t('common.inactive')}
     </Badge>
   );

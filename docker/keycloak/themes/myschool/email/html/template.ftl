@@ -33,7 +33,7 @@
 </#function>
 
 <#macro emailLayout fallbackLink="">
-<#assign msFont = (msg('ms.dir') == 'rtl')?then("'Noto Sans Arabic', Tahoma, Arial, sans-serif", "Outfit, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif")>
+<#assign msFont = (msg('ms.dir') == 'rtl')?then("'Noto Sans Arabic', Tahoma, Arial, sans-serif", "Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif")>
 <#assign msTextAlign = msAlign()>
 <!DOCTYPE html>
 <html lang="${msg('ms.lang')}" dir="${msDir()}">
@@ -44,39 +44,39 @@
 <meta name="supported-color-schemes" content="light">
 <title>${msg('ms.brand')}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f9fafb;">
-<table role="presentation" dir="${msDir()}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#f9fafb;" bgcolor="#f9fafb">
+<body style="margin:0;padding:0;background-color:#f2f8f5;">
+<table role="presentation" dir="${msDir()}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#f2f8f5;" bgcolor="#f2f8f5">
 <tr>
 <td align="center" style="padding:24px 12px;">
-    <table role="presentation" dir="${msDir()}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:16px;border-collapse:separate;font-family:${msFont};text-align:${msTextAlign};color:#374151;" bgcolor="#ffffff">
+    <table role="presentation" dir="${msDir()}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#fcfefd;border:1px solid #d7e3dd;border-radius:16px;border-collapse:separate;font-family:${msFont};text-align:${msTextAlign};color:#1f2f28;" bgcolor="#fcfefd">
         <tr>
-            <td style="padding:20px 28px;border-bottom:1px solid #e5e7eb;text-align:${msTextAlign};">
+            <td style="padding:20px 28px;border-bottom:1px solid #d7e3dd;text-align:${msTextAlign};">
                 <table role="presentation" dir="ltr" cellpadding="0" cellspacing="0" border="0" style="display:inline-table;">
                     <tr>
-                        <td width="32" height="32" align="center" valign="middle" bgcolor="#465fff" style="width:32px;height:32px;background-color:#465fff;border-radius:9px;color:#ffffff;font-family:Arial, sans-serif;font-size:18px;font-weight:700;line-height:32px;text-align:center;">M</td>
+                        <td width="32" height="32" align="center" valign="middle" bgcolor="#285845" style="width:32px;height:32px;background-color:#285845;border-radius:9px;color:#f7fefa;font-family:Arial, sans-serif;font-size:18px;font-weight:700;line-height:32px;text-align:center;">M</td>
                         <td width="10" style="width:10px;font-size:0;line-height:0;">&nbsp;</td>
-                        <td valign="middle" style="font-family:Outfit, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:17px;font-weight:600;line-height:32px;color:#111827;">${msg('ms.brand')}</td>
+                        <td valign="middle" style="font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:17px;font-weight:600;line-height:32px;color:#1f2f28;">${msg('ms.brand')}</td>
                     </tr>
                 </table>
             </td>
         </tr>
         <tr>
-            <td style="padding:28px;font-family:${msFont};font-size:14px;line-height:22px;color:#374151;text-align:${msTextAlign};">
+            <td style="padding:28px;font-family:${msFont};font-size:14px;line-height:22px;color:#1f2f28;text-align:${msTextAlign};">
                 <#nested>
             </td>
         </tr>
         <#if fallbackLink?has_content>
         <tr>
-            <td style="padding:16px 28px;border-top:1px solid #e5e7eb;font-family:${msFont};font-size:12px;line-height:18px;color:#6b7280;text-align:${msTextAlign};">
+            <td style="padding:16px 28px;border-top:1px solid #d7e3dd;font-family:${msFont};font-size:12px;line-height:18px;color:#51625a;text-align:${msTextAlign};">
                 ${msg('ms.email.fallback')}<br>
-                <a href="${fallbackLink}" dir="ltr" style="color:#3641f5;word-break:break-all;">${fallbackLink}</a>
+                <a href="${fallbackLink}" dir="ltr" style="color:#285845;word-break:break-all;">${fallbackLink}</a>
             </td>
         </tr>
         </#if>
     </table>
     <table role="presentation" dir="${msDir()}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
         <tr>
-            <td style="padding:12px 0 0;font-family:${msFont};font-size:12px;line-height:18px;color:#6b7280;text-align:center;">${msg('ms.email.footer')}</td>
+            <td style="padding:12px 0 0;font-family:${msFont};font-size:12px;line-height:18px;color:#51625a;text-align:center;">${msg('ms.email.footer')}</td>
         </tr>
     </table>
 </td>
@@ -88,19 +88,19 @@
 
 <#-- Shared blocks of our designed e-mails. -->
 <#macro title text>
-<h1 style="margin:0 0 16px;font-size:20px;line-height:30px;font-weight:600;color:#111827;">${text}</h1>
+<h1 style="margin:0 0 16px;font-size:20px;line-height:30px;font-weight:600;color:#1f2f28;">${text}</h1>
 </#macro>
 
 <#macro paragraph muted=false>
-<p style="margin:0 0 14px;font-size:<#if muted>13px<#else>14px</#if>;line-height:22px;color:<#if muted>#6b7280<#else>#374151</#if>;"><#nested></p>
+<p style="margin:0 0 14px;font-size:<#if muted>13px<#else>14px</#if>;line-height:22px;color:<#if muted>#51625a<#else>#1f2f28</#if>;"><#nested></p>
 </#macro>
 
 <#-- "Bulletproof" button: a table cell with the brand colour and a plain link inside. -->
 <#macro button href label>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px;">
     <tr>
-        <td bgcolor="#465fff" style="background-color:#465fff;border-radius:10px;">
-            <a href="${href}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:10px;">${label}</a>
+        <td bgcolor="#285845" style="background-color:#285845;border-radius:10px;">
+            <a href="${href}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;line-height:20px;color:#f7fefa;text-decoration:none;border-radius:10px;">${label}</a>
         </td>
     </tr>
 </table>

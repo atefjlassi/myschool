@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { formatPhone, normalizePhone } from '@/features/students/phone';
 import { cn } from '@/lib/utils';
@@ -37,7 +39,7 @@ function Cell({
   value: string;
   onCommit: (value: string) => void;
   arabic?: boolean;
-  /** To look at (amber), without being wrong. */
+  /** To look at, without being wrong. */
   marked?: boolean;
   invalid?: boolean;
   testId: string;
@@ -51,10 +53,8 @@ function Cell({
   }
   const commit = () => typed !== value && onCommit(typed);
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-gray-600 dark:text-gray-400">
-        {label}
-      </label>
+    <Field data-invalid={invalid || undefined} className="min-w-0">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         id={id}
         value={typed}
@@ -71,15 +71,10 @@ function Cell({
         inputMode={arabic ? undefined : 'tel'}
         autoComplete="off"
         aria-invalid={invalid || undefined}
-        className={cn(
-          'h-10',
-          marked &&
-            !invalid &&
-            'border-amber-400 bg-amber-50 dark:border-amber-500/50 dark:bg-amber-500/10',
-        )}
+        className={cn(marked && !invalid && 'border-warning-border bg-warning-ground')}
         data-testid={testId}
       />
-    </div>
+    </Field>
   );
 }
 
@@ -110,22 +105,18 @@ export function CheckRow({
     <li
       data-testid="import-row"
       data-row={row.number}
-      className={cn('flex flex-col gap-3 px-4 py-4 sm:px-5', row.excluded && 'opacity-60')}
+      className={cn('flex flex-col gap-4 p-4', row.excluded && 'opacity-60')}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-        <span className="text-gray-600 dark:text-gray-400">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="text-muted-foreground">
           {t('row.line', { n: row.number })} · <Ar>{row.original}</Ar>
         </span>
         <span className="flex flex-wrap items-center gap-2">
           {row.gender && <span>{t(`gender.${row.gender}`)}</span>}
-          {row.address && <Ar className="text-gray-600 dark:text-gray-400">{row.address}</Ar>}
-          {known && (
-            <Badge color="success" size="sm">
-              {t('row.known')}
-            </Badge>
-          )}
+          {row.address && <Ar className="text-muted-foreground">{row.address}</Ar>}
+          {known && <Badge variant="success">{t('row.known')}</Badge>}
           {!needsCheck(row) && !row.excluded && (
-            <Badge color="success" size="sm" data-testid="row-ok">
+            <Badge variant="success" data-testid="row-ok">
               {t('row.ok')}
             </Badge>
           )}
@@ -177,7 +168,7 @@ export function CheckRow({
         </div>
       )}
       {!row.excluded && (problems.length > 0 || errors.length > 0) && (
-        <ul className="flex flex-col gap-0.5 text-sm text-red-700 dark:text-red-400" role="alert">
+        <ul className="flex flex-col gap-0.5 text-destructive" role="alert">
           {problems.map((p) => (
             <li key={p} data-testid={`row-problem-${p}`}>
               {t(`problem.${p}`)}
@@ -192,14 +183,12 @@ export function CheckRow({
             problems.length === 0 && <li>{t('problem.server')}</li>}
         </ul>
       )}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {row.duplicate && !row.excluded && (
-          <label className="flex min-h-9 items-center gap-2 text-amber-800 dark:text-amber-300">
-            <input
-              type="checkbox"
-              className="size-4.5"
+          <label className="flex items-center gap-2 text-warning max-md:min-h-11">
+            <Checkbox
               checked={row.duplicateOk}
-              onChange={(e) => onPatch({ duplicateOk: e.target.checked })}
+              onCheckedChange={(duplicateOk) => onPatch({ duplicateOk })}
               data-testid="row-duplicate"
             />
             {t('row.duplicate')}
@@ -246,11 +235,11 @@ export function PhoneRow({
   return (
     <li
       data-testid="import-phone-row"
-      className="grid items-center gap-3 px-4 py-3.5 text-sm sm:grid-cols-[1.4fr_10rem_1.6fr] sm:px-5"
+      className="grid items-center gap-3 p-4 sm:grid-cols-[1.4fr_10rem_1.6fr]"
     >
       <span className="flex min-w-0 flex-col gap-0.5">
-        <Ar className="self-start font-medium text-gray-800 dark:text-white/90">{fullName(row)}</Ar>
-        <span className="text-gray-600 dark:text-gray-400">
+        <Ar className="self-start font-medium">{fullName(row)}</Ar>
+        <span className="text-muted-foreground">
           {t('row.line', { n: row.number })} · {t('row.father')} : <Ar>{row.father || '—'}</Ar>
         </span>
       </span>
@@ -261,7 +250,7 @@ export function PhoneRow({
         invalid={problemsOf(row).includes('phone')}
         testId="phone-input"
       />
-      <span className="flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-400">
+      <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
         {row.joined !== null ? (
           <>
             {t('row.joined', { n: row.joined })}
@@ -306,13 +295,11 @@ export function IgnoredRow({
   return (
     <li
       data-testid="import-ignored-row"
-      className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5"
+      className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
     >
       <span>
-        <span className="text-gray-600 dark:text-gray-400">
-          {t('row.line', { n: line.number })}
-        </span>{' '}
-        · <bdi>{line.text}</bdi>
+        <span className="text-muted-foreground">{t('row.line', { n: line.number })}</span> ·{' '}
+        <bdi>{line.text}</bdi>
       </span>
       <Button variant="ghost" size="sm" onClick={onTakeBack} data-testid="row-take-back">
         {t('row.isStudent')}

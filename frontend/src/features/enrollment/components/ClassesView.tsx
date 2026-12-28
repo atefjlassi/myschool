@@ -1,32 +1,23 @@
-import { ChevronRightIcon } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
-import { Badge } from '@/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { label } from '@/features/setup/catalog-label';
-import { ClickableRow } from '@/features/students/components/ClickableRow';
+import { buttonVariants } from '@/components/ui/button';
 import { ListCard } from '@/features/students/components/ListTabs';
 import { Link } from '@/i18n/navigation';
 import type { addStudentsToClass } from '../actions';
 import { totals } from '../places';
-import type { ClassOverview, ClassOverviewLevel } from '../types';
-import { ClassName, Occupancy, PlacesBadge } from './bits';
+import type { ClassOverview } from '../types';
+import { LevelRow } from './LevelRow';
 import { PlaceStudentsButton } from './PlaceStudentsButton';
 
 export const classHref = (establishmentId: string, yearId: string, classId: string) =>
   `/classes/${establishmentId}/${yearId}/${classId}`;
 
 /**
- * Classes of a school year (F-103 AC-14, docs/design/F-103-enrollment): each level with its classes,
- * their students and places, and the students still without a class. Presentational.
+ * Classes of a school year (F-103 AC-14, docs/design/F-103-enrollment): a row per level
+ * with its classes, their students and places, and the students still without a class. Presentational.
  */
 export function ClassesView({
   tenantId,
@@ -52,12 +43,12 @@ export function ClassesView({
   const t = useTranslations('enrollment');
   const sum = totals(overview?.levels ?? []);
   return (
-    <div className="flex flex-col gap-5" data-testid="classes-page">
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
-        <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-6" data-testid="classes-page">
+      <PageHeader>
+        <div className="flex flex-col gap-1">
           <PageTitle testId="classes-title">{t('classes.title')}</PageTitle>
           {overview && (
-            <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="classes-totals">
+            <p className="text-sm text-muted-foreground" data-testid="classes-totals">
               {[
                 t('classes.count', { n: sum.classes }),
                 t('studentCount', { n: sum.students }),
@@ -68,141 +59,50 @@ export function ClassesView({
             </p>
           )}
         </div>
-        {manageHref && (
-          <Link
-            href={manageHref}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-brand-600 hover:underline dark:text-brand-400"
-            data-testid="classes-manage"
-          >
-            {t('classes.manage')}
-          </Link>
-        )}
-      </div>
-      {filters}
+        <div className="flex flex-wrap items-end gap-3 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+          {filters}
+          {manageHref && (
+            <Link
+              href={manageHref}
+              className={buttonVariants({ variant: 'outline' })}
+              data-testid="classes-manage"
+            >
+              {t('classes.manage')}
+            </Link>
+          )}
+        </div>
+      </PageHeader>
       {!overview || !establishmentId ? (
-        <Empty testId="classes-no-year">{t('classes.noYear')}</Empty>
+        <EmptyState testId="classes-no-year" className="border" title={t('classes.noYear')} />
       ) : overview.levels.length === 0 ? (
-        <Empty testId="classes-no-level">{t('classes.noLevel')}</Empty>
+        <EmptyState testId="classes-no-level" className="border" title={t('classes.noLevel')} />
       ) : (
-        overview.levels.map((level) => (
-          <LevelCard
-            key={level.level.id}
-            level={level}
-            hrefFor={(id) => classHref(establishmentId, overview.academicYearId, id)}
-            place={
-              canWrite &&
-              overview.open &&
-              level.withoutClassCount > 0 &&
-              level.classes.length > 0 && (
-                <PlaceStudentsButton
-                  tenantId={tenantId}
-                  establishmentId={establishmentId}
-                  academicYearId={overview.academicYearId}
-                  yearStart={yearStart}
-                  level={level}
-                  action={addStudents}
-                />
-              )
-            }
-          />
-        ))
+        <ListCard>
+          <ul className="divide-y">
+            {overview.levels.map((level) => (
+              <LevelRow
+                key={level.level.id}
+                level={level}
+                hrefFor={(id) => classHref(establishmentId, overview.academicYearId, id)}
+                place={
+                  canWrite &&
+                  overview.open &&
+                  level.classes.length > 0 && (
+                    <PlaceStudentsButton
+                      tenantId={tenantId}
+                      establishmentId={establishmentId}
+                      academicYearId={overview.academicYearId}
+                      yearStart={yearStart}
+                      level={level}
+                      action={addStudents}
+                    />
+                  )
+                }
+              />
+            ))}
+          </ul>
+        </ListCard>
       )}
     </div>
-  );
-}
-
-function Empty({ children, testId }: { children: ReactNode; testId: string }) {
-  return (
-    <p
-      data-testid={testId}
-      className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-600 dark:border-gray-700 dark:text-gray-400"
-    >
-      {children}
-    </p>
-  );
-}
-
-function LevelCard({
-  level,
-  hrefFor,
-  place,
-}: {
-  level: ClassOverviewLevel;
-  hrefFor: (classId: string) => string;
-  place: ReactNode;
-}) {
-  const t = useTranslations('enrollment');
-  const locale = useLocale();
-  const some = level.classes.some((c) => c.studentCount > 0);
-  return (
-    <ListCard testId={`level-${level.level.shortCode}`}>
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
-        <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-          {label(level.level, locale)}
-        </h2>
-        <div className="flex flex-wrap items-center gap-3">
-          {level.withoutClassCount > 0 ? (
-            <Badge color="warning" size="sm" data-testid="level-without-class">
-              {t('withoutClassCount', { n: level.withoutClassCount })}
-            </Badge>
-          ) : (
-            some && (
-              <span className="text-sm text-gray-600 dark:text-gray-400">
-                {t('classes.allPlaced')}
-              </span>
-            )
-          )}
-          {place}
-        </div>
-      </div>
-      {level.classes.length === 0 ? (
-        <p className="border-t border-gray-200 px-4 py-4 text-sm text-gray-600 sm:px-5 dark:border-gray-800 dark:text-gray-400">
-          {t('classes.none')}
-        </p>
-      ) : (
-        <div className="border-t border-gray-200 dark:border-gray-800">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('fields.class')}</TableHead>
-                <TableHead>{t('classes.students')}</TableHead>
-                <TableHead>{t('classes.places')}</TableHead>
-                <TableHead className="hidden sm:table-cell">
-                  <span className="sr-only">{t('classes.open')}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {level.classes.map((c) => (
-                <ClickableRow key={c.id} href={hrefFor(c.id)} testId="class-row">
-                  <TableCell className="w-1/5">
-                    <Link
-                      href={hrefFor(c.id)}
-                      prefetch={false}
-                      className="font-medium text-gray-800 hover:text-brand-600 dark:text-white/90"
-                      data-testid={`class-link-${c.name}`}
-                    >
-                      <ClassName name={c.name} />
-                    </Link>
-                  </TableCell>
-                  <TableCell className="sm:w-2/5">
-                    <Occupancy schoolClass={c} />
-                  </TableCell>
-                  <TableCell>
-                    <PlacesBadge schoolClass={c} />
-                  </TableCell>
-                  <TableCell className="hidden w-12 sm:table-cell">
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="ms-auto size-5 text-gray-600 rtl:rotate-180"
-                    />
-                  </TableCell>
-                </ClickableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-    </ListCard>
   );
 }

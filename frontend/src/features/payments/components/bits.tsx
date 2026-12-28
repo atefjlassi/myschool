@@ -1,12 +1,14 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Notice } from '@/components/Notice';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Amount } from '@/features/fees/components/bits';
 import { monthName } from '@/features/fees/plan';
 import { Link } from '@/i18n/navigation';
-import { cn } from '@/lib/utils';
 import {
   amountText,
   dayText,
@@ -31,54 +33,54 @@ import type {
 
 /** Small pieces of the payment screens (F-105). A status is always a word, never only a colour. */
 
-const STATUS_COLOR = {
-  CANCELLED: 'error',
-  MEANS_REJECTED: 'error',
+const STATUS_VARIANT = {
+  CANCELLED: 'destructive',
+  MEANS_REJECTED: 'destructive',
   MEANS_RETURNED: 'warning',
-  TO_CASH: 'primary',
+  TO_CASH: 'info',
   CASHED: 'success',
 } as const satisfies Record<PaymentStatus, string>;
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
   const t = useTranslations('payments');
   return (
-    <Badge color={STATUS_COLOR[status]} size="sm" data-testid="payment-status" data-status={status}>
+    <Badge variant={STATUS_VARIANT[status]} data-testid="payment-status" data-status={status}>
       {t(`status.${status}`)}
     </Badge>
   );
 }
 
-const MEANS_COLOR = {
-  RECEIVED: 'primary',
+const MEANS_VARIANT = {
+  RECEIVED: 'info',
   CLEARED: 'success',
-  REJECTED: 'error',
-  RETURNED: 'gray',
+  REJECTED: 'destructive',
+  RETURNED: 'secondary',
 } as const satisfies Record<PaymentMeansStatus, string>;
 
 export function MeansStatusBadge({ status }: { status: PaymentMeansStatus }) {
   const t = useTranslations('payments');
   return (
-    <Badge color={MEANS_COLOR[status]} size="sm" data-testid="means-status" data-status={status}>
+    <Badge variant={MEANS_VARIANT[status]} data-testid="means-status" data-status={status}>
       {t(`meansStatus.${status}`)}
     </Badge>
   );
 }
 
-const LABEL_COLOR = {
+const LABEL_VARIANT = {
   PAID: 'success',
-  COVERED_BY_CHEQUE: 'primary',
-  COVERED_BY_BILL: 'primary',
-  COVERED_BY_BOTH: 'primary',
-  LATE: 'error',
+  COVERED_BY_CHEQUE: 'info',
+  COVERED_BY_BILL: 'info',
+  COVERED_BY_BOTH: 'info',
+  LATE: 'destructive',
   PARTIAL: 'warning',
-  UPCOMING: 'gray',
+  UPCOMING: 'secondary',
 } as const satisfies Record<InstallmentLabel, string>;
 
 /** AC-16. */
 export function LabelBadge({ label }: { label: InstallmentLabel }) {
   const t = useTranslations('payments');
   return (
-    <Badge color={LABEL_COLOR[label]} size="sm" data-testid="installment-label">
+    <Badge variant={LABEL_VARIANT[label]} data-testid="installment-label">
       {t(`label.${label}`)}
     </Badge>
   );
@@ -156,12 +158,12 @@ export function GroupRow({
   const fees = group.fees.join(' + ');
   return (
     <li
-      className="flex items-center justify-between gap-3 border-b border-gray-100 py-1.5 last:border-0 dark:border-gray-800"
+      className="flex items-center justify-between gap-3 border-b py-2 last:border-0"
       data-testid="sharing-row"
     >
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-gray-800 first-letter:uppercase dark:text-white/90">
+          <span className="first-letter:uppercase">
             {name ? t('sharing.row', { month, student: name }) : month}
           </span>
           {extra}
@@ -171,11 +173,11 @@ export function GroupRow({
         </span>
       </span>
       {struck ? (
-        <s className="text-gray-600">
+        <s className="text-muted-foreground">
           <Amount value={group.amount} />
         </s>
       ) : (
-        <strong className="font-semibold text-gray-800 dark:text-white/90">
+        <strong className="font-medium">
           <Amount value={group.amount} />
         </strong>
       )}
@@ -193,13 +195,9 @@ export function DangerNote({
   alert?: boolean;
 }) {
   return (
-    <p
-      role={alert ? 'alert' : 'note'}
-      data-testid={testId}
-      className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
-    >
-      {children}
-    </p>
+    <Notice tone="destructive" role={alert ? 'alert' : 'note'} testId={testId}>
+      <p>{children}</p>
+    </Notice>
   );
 }
 
@@ -208,11 +206,7 @@ export const SUSPENDED_ID = 'suspended-reason';
 export function SuspendedReason() {
   const tCode = useTranslations('errors.codes');
   return (
-    <p
-      id={SUSPENDED_ID}
-      data-testid={SUSPENDED_ID}
-      className="text-sm text-gray-600 dark:text-gray-400"
-    >
+    <p id={SUSPENDED_ID} data-testid={SUSPENDED_ID} className="text-sm text-muted-foreground">
       {tCode('organization.suspended')}
     </p>
   );
@@ -229,7 +223,7 @@ export function TaxIdWarning({ canOpen }: { canOpen: boolean }) {
           <Link
             href="/settings/organization"
             prefetch={false}
-            className={buttonVariants({ variant: 'link', className: 'max-md:min-h-11' })}
+            className={buttonVariants({ variant: 'link' })}
           >
             {t('receipt.openSetting')}
           </Link>
@@ -255,64 +249,69 @@ export function LoadError({
   testId: string;
 }) {
   const t = useTranslations('payments');
-  const look = { variant: 'outline', size: 'sm', className: 'max-md:h-11' } as const;
+  const look = { variant: 'outline', size: 'sm' } as const;
   return (
-    <div
+    <Notice
+      tone="destructive"
       role="alert"
-      data-testid={testId}
-      className="m-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+      testId={testId}
+      action={
+        !expired && (
+          <>
+            {onRetry && (
+              <Button type="button" {...look} onClick={onRetry}>
+                {t('retry')}
+              </Button>
+            )}
+            {href && (
+              <Link href={href} prefetch={false} className={buttonVariants(look)}>
+                {t('retry')}
+              </Link>
+            )}
+          </>
+        )
+      }
     >
       {expired ? t('effect.expired') : t('loadError')}
-      {!expired && onRetry && (
-        <Button type="button" {...look} onClick={onRetry}>
-          {t('retry')}
-        </Button>
-      )}
-      {!expired && href && (
-        <Link href={href} prefetch={false} className={buttonVariants(look)}>
-          {t('retry')}
-        </Link>
-      )}
-    </div>
+    </Notice>
   );
 }
 
-export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+/** `children` is the page it leads to, `current` the title of this one. */
+export function BackLink({
+  href,
+  current,
+  children,
+}: {
+  href: string;
+  current: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <Link
-      href={href}
-      prefetch={false}
-      className="inline-flex items-center gap-1 self-start text-sm text-gray-600 hover:text-brand-600 max-md:min-h-11 dark:text-gray-400"
-    >
-      <span aria-hidden className="rtl:rotate-180">
-        ‹
-      </span>
-      {children}
-    </Link>
+    <PageBreadcrumb parents={[{ href, label: children, prefetch: false }]} current={current} />
   );
 }
-
-export const panel =
-  'min-w-0 rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-white/3';
 
 export function Centered({
   title,
+  description,
   children,
   testId,
   className,
 }: {
   title: string;
+  description?: ReactNode;
   children?: ReactNode;
   testId: string;
   className?: string;
 }) {
   return (
-    <div
-      data-testid={testId}
-      className={cn('flex flex-col items-center gap-3 px-5 py-10 text-center', className)}
-    >
-      <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">{title}</h2>
-      {children}
-    </div>
+    <EmptyState
+      testId={testId}
+      title={<h2>{title}</h2>}
+      description={description}
+      action={children}
+      className={className}
+    />
   );
 }

@@ -3,6 +3,7 @@
 import { XIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { PersonName, PhoneText } from '@/features/students/components/bits';
 import { familyLastName } from '@/features/students/names';
 import { normalizePhone } from '@/features/students/phone';
@@ -24,19 +25,15 @@ export function FamilyRows({
   const primary = known?.guardians.find((g) => g.primary) ?? known?.guardians[0];
   const second = normalizePhone(head.secondPhone);
   return (
-    <li className="flex flex-col gap-2 px-4 py-4 text-sm sm:px-5" data-testid="import-family">
+    <li className="flex flex-col gap-2 p-4" data-testid="import-family">
       <div className="flex flex-wrap items-center gap-2">
-        <strong className="font-semibold text-gray-800 dark:text-white/90">
+        <strong className="font-medium">
           {t('family.name')}{' '}
           {known ? <bdi>{familyLastName(primary, locale)}</bdi> : <Ar>{head.lastName}</Ar>}
         </strong>
-        {known && (
-          <Badge color="success" size="sm">
-            {t('row.known')}
-          </Badge>
-        )}
+        {known && <Badge variant="success">{t('row.known')}</Badge>}
       </div>
-      <p className="text-gray-600 dark:text-gray-400">
+      <p className="text-muted-foreground">
         {known && primary ? (
           <>
             <PersonName names={primary} order="natural" context="table" /> · {t('family.unchanged')}
@@ -61,21 +58,18 @@ export function FamilyRows({
       </p>
       <ul className="flex flex-wrap gap-2">
         {rows.map((r) => (
-          <li
-            key={r.number}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-gray-100 ps-3 pe-1 dark:bg-white/10"
-          >
+          <li key={r.number} className="inline-flex items-center gap-1 rounded-lg border ps-3">
             <Ar>{r.firstName}</Ar>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-sm"
               aria-label={t('family.separate', { name: r.firstName })}
               title={t('row.separate')}
               onClick={() => onSeparate(r)}
               data-testid="family-separate"
-              className="inline-flex size-8 items-center justify-center rounded-md text-gray-600 outline-none hover:text-gray-800 focus-visible:shadow-focus-ring dark:hover:text-white"
             >
-              <XIcon aria-hidden className="size-4" />
-            </button>
+              <XIcon aria-hidden />
+            </Button>
           </li>
         ))}
       </ul>

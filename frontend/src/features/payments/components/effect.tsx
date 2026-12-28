@@ -2,7 +2,9 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBff } from '@/features/enrollment/use-bff';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { monthOf } from '@/features/fees/student';
@@ -58,16 +60,14 @@ function Box({
   children: ReactNode;
 }) {
   return (
-    <section
-      data-testid={testId}
-      data-status={status}
-      className="overflow-hidden rounded-xl border border-gray-200 text-sm dark:border-gray-800"
-    >
-      <h3 className="border-b border-gray-200 bg-gray-50 px-3.5 py-2 font-semibold text-gray-800 dark:border-gray-800 dark:bg-white/3 dark:text-white/90">
-        {title}
-      </h3>
-      <div className="px-3.5 py-1">{children}</div>
-    </section>
+    <Card size="sm" data-testid={testId} data-status={status}>
+      <CardHeader className="border-b">
+        <CardTitle>
+          <h3>{title}</h3>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">{children}</CardContent>
+    </Card>
   );
 }
 
@@ -81,14 +81,11 @@ export function BalanceChange({ before, after }: { before: FamilyBalance; after:
     ['credit', t('balance.credit')],
   ] as const;
   return (
-    <dl>
+    <dl className="flex flex-col gap-2">
       {rows.map(([key, label]) => (
-        <div
-          key={key}
-          className="flex flex-wrap justify-between gap-x-3 border-b border-gray-100 py-2 last:border-0 dark:border-gray-800"
-        >
-          <dt className="text-gray-600 dark:text-gray-400">{label}</dt>
-          <dd className="text-gray-800 dark:text-white/90" data-testid={`effect-${key}`}>
+        <div key={key} className="flex flex-wrap justify-between gap-x-3">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd data-testid={`effect-${key}`}>
             {before[key] === after[key] ? (
               t.rich('effect.unchanged', {
                 amount: amountText(before[key]),
@@ -113,10 +110,7 @@ function OtherFamilyCredit({ amount }: { amount?: string | null }) {
   const locale = useLocale();
   if (!amount) return null;
   return (
-    <p
-      className="border-t border-gray-100 py-2 font-medium text-gray-800 dark:border-gray-800 dark:text-white/90"
-      data-testid="credit-other-family"
-    >
+    <p className="border-t pt-2 font-medium" data-testid="credit-other-family">
       {t('effect.otherFamily', { amount: formatMoney(amount, locale) })}
     </p>
   );
@@ -141,7 +135,7 @@ export function BalanceBox({
     <div aria-live="polite">
       <Box title={t('effect.title')} testId="money-effect" status={loading ? 'loading' : 'ready'}>
         {loading ? (
-          <p className="py-2">{t('effect.loading')}</p>
+          <p>{t('effect.loading')}</p>
         ) : (
           <>
             <BalanceChange before={before} after={after} />
@@ -158,7 +152,7 @@ export function FromTo({ from, to }: { from: string; to: string }) {
   return t.rich('sharing.change', {
     from: amountText(from),
     to: amountText(to),
-    b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
+    b: (chunks) => <strong className="font-medium">{chunks}</strong>,
   });
 }
 
@@ -248,7 +242,7 @@ export function MoneyEffectBox({
     return <ActionErrorMessage code={effect.blockedBy} testId="effect-blocked" />;
   }
   return (
-    <div className="flex flex-col gap-3" aria-live="polite">
+    <div className="flex flex-col gap-4" aria-live="polite">
       {effect && (
         <EffectLines
           title={linesTitle ?? t('effect.dueAgain')}
@@ -259,27 +253,24 @@ export function MoneyEffectBox({
         />
       )}
       <Box title={t('effect.title')} testId="money-effect" status={state.status}>
-        {state.status === 'loading' && <p className="py-2">{t('effect.loading')}</p>}
+        {state.status === 'loading' && <p>{t('effect.loading')}</p>}
         {state.status === 'expired' && (
-          <p role="alert" className="py-2 text-red-700 dark:text-red-400">
+          <Notice tone="destructive" role="alert">
             {t('effect.expired')}
-          </p>
+          </Notice>
         )}
         {state.status === 'failed' && (
-          <div className="flex flex-wrap items-center gap-3 py-2">
-            <p role="alert" className="text-red-700 dark:text-red-400">
-              {t('effect.failed')}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="max-md:h-11"
-              onClick={state.retry}
-            >
-              {t('retry')}
-            </Button>
-          </div>
+          <Notice
+            tone="destructive"
+            role="alert"
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={state.retry}>
+                {t('retry')}
+              </Button>
+            }
+          >
+            {t('effect.failed')}
+          </Notice>
         )}
         {effect && (
           <>

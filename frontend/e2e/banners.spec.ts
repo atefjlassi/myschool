@@ -11,6 +11,11 @@ test('AC-11: the owner sees the plan expiry banner (10 days left), fr and ar', a
   await expect(page.getByTestId('banner-plan-expiry')).toContainText('Votre abonnement expire le');
   await expect(page.getByTestId('banner-plan-expiry')).toContainText('dans 10 jours');
   await expect(page.getByTestId('banner-suspended')).toHaveCount(0);
+  // On the home page only: the owner works on the others.
+  await page.goto('/fr/students');
+  await expect(page.getByTestId('students-title')).toBeVisible();
+  await expect(page.getByTestId('banner-plan-expiry')).toHaveCount(0);
+  await page.goto('/fr');
 
   await switchLanguage(page, '/ar');
   await expect(page.getByTestId('banner-plan-expiry')).toContainText('ينتهي اشتراكك في');
@@ -35,6 +40,8 @@ test('AC-8: suspended organization → banner for every role, reads still work',
     'Compte suspendu : consultation seule',
   );
   await expect(owner.getByTestId('banner-plan-expiry')).toBeVisible();
+  await owner.goto('/fr/classes');
+  await expect(owner.getByTestId('banner-suspended')).toBeVisible();
   await owner.close();
 });
 

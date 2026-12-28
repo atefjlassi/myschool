@@ -1,6 +1,6 @@
 # Frontend conventions
 
-Stack (ADR-0007, ADR-0012): Next.js 16 App Router, React 19, TypeScript, next-intl, Tailwind CSS v4 + shadcn/ui on Base UI with TailAdmin tokens, zod + React 19 `useActionState` forms, TanStack Query (only where needed), openapi-typescript + openapi-fetch, Vitest + Testing Library, Playwright.
+Stack (ADR-0007, ADR-0012, ADR-0021 to ADR-0023): Next.js 16 App Router, React 19, TypeScript, next-intl, Tailwind CSS v4 + stock shadcn/ui on Base UI with the school theme, zod + React 19 `useActionState` forms, TanStack Query (only where needed), openapi-typescript + openapi-fetch, Vitest + Testing Library, Playwright.
 
 **Next.js is the BFF**: the browser talks only to Next; Next talks to Spring with the user's token. Tokens and the backend URL never reach the browser.
 
@@ -14,8 +14,8 @@ src/
 │   ├── (app)/<feature>/          # tenant app routes: page.tsx, loading.tsx, error.tsx
 │   ├── (platform)/platform/      # platform console (PLATFORM_ADMIN, French only)
 │   └── invitations/[token]/      # public invitation pages
-├── components/ui/                # shadcn-style components on Base UI (owned by us)
-├── components/                   # shared app components
+├── components/ui/                # stock shadcn/ui components on Base UI (owned by us)
+├── components/                   # shared app parts built on them (PageHeader, SectionCard, Notice, …)
 ├── features/<feature>/           # components, schemas (zod), data.ts (reads), actions.ts (Server Actions), hooks
 ├── i18n/                         # next-intl routing + request config
 ├── lib/api/                      # server-only API client; schema.d.ts is GENERATED — never edit
@@ -30,7 +30,14 @@ e2e/                              # Playwright specs; stub OIDC + API in e2e/stu
 - No `fetch` to Spring from client components. If a client component needs live data, add a route handler and call it (TanStack Query).
 - Never expose secrets: only `NEXT_PUBLIC_*` vars reach the browser, and we don't put backend URLs or tokens there.
 - **No hardcoded user-facing text.** Every string goes in `messages/fr.json` AND `messages/ar.json` (same keys). Use `getTranslations` (server) / `useTranslations` (client).
-- **Design system (ADR-0012)**: TailAdmin tokens (`brand-*`, `gray-*`, `shadow-theme-*`, `text-title-*`). Compose with Base UI `render`, never `asChild`; a link styled as a button is `<Link className={buttonVariants()}>`. Status colours follow the ADR-0012 table. **Look (ADR-0020):** `page-banner` around the title of a page, `components/ui/table` (or the class `data-table`) for every table, button variant `pay` for taking money only. `/[locale]/design` shows the ui components in fr/ar (dev only).
+- **Design system (ADR-0021, look ADR-0022)**: stock shadcn/ui, school theme, light and dark. Build a screen from the shared parts in `src/components` (`PageHeader`, `PageBreadcrumb` on pages outside the menu, `SectionCard`, `Notice`, `EmptyState`, `NavTabs`, `TableFrame` + `ui/table`, `FieldText`/`FieldSelect`/`FieldTextarea`, `ListLoading`) before writing markup. `className` is for layout.
+  - Colours by theme name only (`text-muted-foreground`, `bg-card`, `text-destructive`): no palette colour, no `dark:` colour (`src/test/theme-tokens.test.ts`). A new theme colour must pass `src/test/theme-contrast.test.ts`.
+  - A hue means a menu section (`SECTION_HUES`) or a level (`levelHue`), nothing else: set it with `tint(hue)`, then use `bg-tint`, `text-tint-foreground`, `border-tint-line`. Write the name or code beside it.
+  - The months of a school year are always `YearStrip` (ADR-0023), in status colours, never in a hue.
+  - Movement answers an action, in CSS (`src/app/school.css`), in about half a second. Only the home board moves by itself, once a day.
+  - Compose with Base UI `render`, never `asChild`; a link styled as a button is `<Link className={buttonVariants()}>`; a link inside text gets `text-link`. Icons in a button or badge take `data-icon`, no size.
+  - Status colours are `Badge` variants, following the table of ADR-0012 §3.
+  - `/[locale]/design` shows the ui components in fr/ar (dev only).
 - **RTL-safe styling**: Tailwind logical utilities only (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s`). Never `ml-*`, `mr-*`, `pl-*`, `left-*`, `text-left`. Direction-dependent icons get `rtl:rotate-180`.
 - Numbers/dates via next-intl formatters with `fr-TN` / `ar-TN` (Latin digits). Money via `formatMoney` (TND, 3 decimals) — never float math on money; display what the backend computes.
 - Forms: **no react-hook-form** (not installed; adding it needs approval). Controlled components + Server Actions with `useActionState`, zod on the server; ProblemDetail `code` → translated message (`errors.codes.*`), field errors (`errors.fields.*`, indexed paths like `classes[i].name`) mapped to inputs; typed values survive an error. Long forms keep unsaved input with `use-form-draft` (sessionStorage, keyed per user + tenant, cleared on logout).

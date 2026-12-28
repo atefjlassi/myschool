@@ -54,6 +54,14 @@ export function otherName(
   return parts ? { text: join(parts, order), script: other, fallback: false } : null;
 }
 
+/** Shown in a disc beside the name: "YB", or the first letter in Arabic, whose letters do not stand alone. */
+export function initials(n: PersonNames, locale: string): string {
+  const { text, script } = displayName(n, locale, 'natural');
+  const letters = text.split(/\s+/).map((word) => [...word][0] ?? '');
+  if (script === 'ar') return letters[0];
+  return (letters.length > 1 ? letters[0] + letters.at(-1) : letters[0]).toUpperCase();
+}
+
 /** "Famille {X}": the primary guardian's last name in the UI language (else the other script). */
 export function familyLastName(primary: PersonNames | null | undefined, locale: string): string {
   if (!primary) return '';
