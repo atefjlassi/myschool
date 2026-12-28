@@ -37,8 +37,10 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - **FR :** Paiements en espèces, chèques, traites et virements, reçus en français et en arabe, avoirs et remboursements, caisse du jour, reste à payer de chaque famille.
 
 ### Changed
-- **New look** (ADR-0020): violet menu, blue title banner on every page, one table style with a line around every row and column, yellow buttons for payments only; the login page follows.
-  - **FR :** Nouvelle apparence : menu violet, titre sur bandeau bleu, tableaux avec bordures, boutons de paiement en jaune.
+- **New look** (ADR-0021, ADR-0022): stock shadcn/ui components on every page, soft green theme in light and dark, chalkboard home page, one colour per menu section and per level; the login page and the emails follow. It replaces the violet look of ADR-0020.
+  - **FR :** Nouvelle apparence : tableau d'accueil, couleurs douces, mode sombre, une couleur par rubrique et par niveau.
+- **Months of the school year** (ADR-0023): one box per month, paid, covered, late or to come, on the family page, in the student's "Frais" tab and on a new payment, where they fill in while the amount is typed. Student search in the top bar of every page (Ctrl + K), all the classes on one screen, plan-expiry banner on the home page only.
+  - **FR :** Mois payés, en retard et à venir en un coup d'œil, recherche d'un élève depuis chaque page, classes sur un seul écran.
 - A service that still has subscribers can no longer be deactivated ([#29](https://github.com/atefjlassi/myschool/pull/29)).
 - Red buttons are a little darker, for readable text ([#29](https://github.com/atefjlassi/myschool/pull/29)).
 - Archiving or moving a student is no longer refused because a later school year is already paid, and an amount already paid can be corrected ([#31](https://github.com/atefjlassi/myschool/pull/31)).
