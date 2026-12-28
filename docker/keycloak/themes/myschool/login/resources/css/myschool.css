@@ -1,24 +1,21 @@
 /*
- * F-007 MySchool login theme (ADR-0015). Hand-written, no build step, logical properties only.
- * Direction B split screen: docs/design/F-007-login-pages/README.md and prototype.html.
- * Tokens: brand-* are copied from frontend/src/app/globals.css (kept equal by
- * frontend/src/test/keycloak-theme-sync.test.ts). Grays, red, green and amber are the design's hex
- * values (design 6 contrast ratios were computed on them; Tailwind v4 defines its grays in oklch).
+ * F-007 MySchool login theme (ADR-0015, colours ADR-0022). Hand-written, no build step, logical
+ * properties only. Split screen: docs/design/F-007-login-pages/README.md.
+ * The tokens are the light theme of frontend/src/app/globals.css in hex, kept equal by
+ * frontend/src/test/keycloak-theme-sync.test.ts.
  */
 
 /* ----- Fonts: self-hosted woff2 copied from frontend/src/app/fonts (SIL OFL 1.1, see ../fonts/OFL-*.txt) ----- */
 @font-face {
-  font-family: 'Outfit';
-  src: url('../fonts/Outfit-latin-wght.woff2') format('woff2');
+  font-family: 'Inter';
+  src: url('../fonts/Inter-latin-wght.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
-    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Inter';
-  src: url('../fonts/Inter-latin-wght.woff2') format('woff2');
+  font-family: 'Outfit';
+  src: url('../fonts/Outfit-latin-wght.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -35,41 +32,40 @@
 
 /* ----- Tokens ----- */
 :root {
-  --brand-50: #f1ecff;
-  --brand-100: #e7dfff;
-  --brand-200: #cbbcf3;
-  --brand-300: #b39df5;
-  --brand-400: #a78bfa;
-  --brand-500: #5b2be0;
-  --brand-600: #5410c9;
-  --brand-700: #3a17a8;
-  --brand-800: #2f1289;
-  --brand-900: #1d1147;
-  --brand-950: #120a30;
-  --gray-50: #f9fafb;
-  --gray-100: #f3f4f6;
-  --gray-200: #e5e7eb;
-  --gray-300: #d1d5db;
-  --gray-400: #9ca3af;
-  --gray-500: #6b7280;
-  --gray-600: #4b5563;
-  --gray-700: #374151;
-  --gray-800: #1f2937;
-  --gray-900: #111827;
-  --red-50: #fef2f2;
-  --red-200: #fecaca;
-  --red-500: #ef4444;
-  --red-700: #b91c1c;
-  --green-50: #f0fdf4;
-  --green-200: #bbf7d0;
-  --green-700: #15803d;
-  --amber-50: #fffbeb;
-  --amber-200: #fde68a;
-  --amber-800: #92400e;
-  --shadow-xs: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
-  --radius: 10px;
-  --font-latin: 'Outfit', 'Inter', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
-  --font-arabic: 'Noto Sans Arabic', 'Outfit', 'Inter', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --background: #f2f8f5;
+  --foreground: #1f2f28;
+  --card: #fcfefd;
+  --primary: #285845;
+  --primary-foreground: #f7fefa;
+  --muted: #e6f2ec;
+  --muted-foreground: #51625a;
+  --border: #d7e3dd;
+  --input: #c6d5ce;
+  --ring: #54967a;
+  --destructive: #a83634;
+  --success: #206137;
+  --warning: #804d18;
+  --warning-ground: #fceed9;
+  --warning-border: #ebd4af;
+  --info: #1a5b82;
+  --board: #29493b;
+  --chalk: #f3f4ee;
+  --chalk-yellow: #eedb91;
+  --chalk-pink: #f4b4ba;
+  --ledge: #c9ac89;
+  --ledge-edge: #ac8b69;
+  /* Opaque versions of the app's tints: 80% primary, then 10% grounds and 30% borders on the page. */
+  --primary-hover: #507868;
+  --destructive-ground: #ebe4e2;
+  --destructive-border: #dcbebb;
+  --success-ground: #dde9e2;
+  --success-border: #b3cabc;
+  --info-ground: #dce8e9;
+  --info-border: #b1c9d2;
+  --radius: 12px;
+  --font-latin: 'Inter', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-heading: 'Outfit', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: 'Noto Sans Arabic', 'Inter', 'Segoe UI', Tahoma, Arial, sans-serif;
   color-scheme: light;
 }
 
@@ -88,8 +84,8 @@ body.ms-body {
   font-family: var(--font-latin);
   font-size: 14px;
   line-height: 1.5;
-  color: var(--gray-800);
-  background: #fff;
+  color: var(--foreground);
+  background: var(--background);
   -webkit-text-size-adjust: 100%;
 }
 html[lang='ar'] body.ms-body {
@@ -98,10 +94,10 @@ html[lang='ar'] body.ms-body {
   line-height: 1.7;
 }
 .ms-body a {
-  color: var(--brand-600);
+  color: var(--primary);
 }
 .ms-body :focus-visible {
-  outline: 2px solid var(--brand-500);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 .ms-sr-only {
@@ -124,8 +120,8 @@ html[lang='ar'] body.ms-body {
   padding-block: 12px;
   padding-inline: 16px;
   border-radius: 8px;
-  background: var(--brand-500);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
   text-decoration: none;
 }
@@ -181,7 +177,7 @@ html[lang='ar'] body.ms-body {
 .ms-foot {
   padding: 20px 32px;
   text-align: center;
-  color: var(--gray-500);
+  color: var(--muted-foreground);
   font-size: 13px;
 }
 
@@ -190,19 +186,18 @@ html[lang='ar'] body.ms-body {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--gray-900);
+  color: var(--foreground);
 }
 .ms-mono {
   display: inline-grid;
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  background: var(--brand-500);
-  color: #fff;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font: 700 22px/1 var(--font-latin);
   letter-spacing: -0.5px;
-  box-shadow: var(--shadow-xs);
 }
 .ms-wm-text {
   font: 600 20px/1 var(--font-latin);
@@ -216,9 +211,9 @@ html[lang='ar'] body.ms-body {
   margin: 0;
   padding: 3px;
   gap: 2px;
-  border: 1px solid var(--gray-200);
-  border-radius: 10px;
-  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
 }
 .ms-lang a {
   display: flex;
@@ -227,7 +222,7 @@ html[lang='ar'] body.ms-body {
   padding-inline: 12px;
   border-radius: 8px;
   text-decoration: none;
-  color: var(--gray-600);
+  color: var(--muted-foreground);
   font-weight: 500;
   font-size: 14px;
   line-height: 1.2;
@@ -240,12 +235,12 @@ html[lang='ar'] body.ms-body {
   font-family: var(--font-latin);
 }
 .ms-lang a:hover {
-  background: var(--gray-100);
-  color: var(--gray-800);
+  background: var(--muted);
+  color: var(--foreground);
 }
 .ms-lang a[aria-current='true'] {
-  background: var(--brand-50);
-  color: var(--brand-700);
+  background: var(--muted);
+  color: var(--foreground);
 }
 
 /* mobile band (replaces the panel under 900px) */
@@ -257,17 +252,18 @@ html[lang='ar'] body.ms-body {
   flex-wrap: wrap;
   min-height: 112px;
   padding: 20px 16px;
-  background: var(--brand-950);
-  color: #fff;
+  background: var(--board);
+  color: var(--chalk);
+  border-block-end: 10px solid var(--ledge);
 }
 .ms-band .ms-wm {
-  color: #fff;
+  color: var(--chalk);
 }
 .ms-hello {
   display: flex;
   gap: 8px;
   align-items: center;
-  color: var(--brand-200);
+  color: var(--chalk-yellow);
   font-size: 14px;
 }
 .ms-hello [lang='fr'] {
@@ -286,43 +282,28 @@ html[lang='ar'] body.ms-body {
   align-items: center;
   justify-content: center;
   padding: 48px;
-  background: var(--brand-950);
-  color: #fff;
+  background: var(--board);
+  color: var(--chalk);
 }
-.ms-panel::before {
+/* The wooden ledge under the blackboard. */
+.ms-panel::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 48px 48px;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
-  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
-}
-.ms-sq {
-  position: absolute;
-  width: 96px;
-  height: 96px;
-  border-radius: 20px;
-  background: rgba(70, 95, 255, 0.35);
-}
-.ms-sq1 {
-  inset-block-start: 48px;
-  inset-inline-end: 48px;
-}
-.ms-sq2 {
-  inset-block-end: 64px;
-  inset-inline-start: 56px;
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  background: rgba(156, 185, 255, 0.25);
+  inset-block-end: 0;
+  inset-inline: 0;
+  height: 14px;
+  background: var(--ledge);
+  border-block-start: 2px solid var(--ledge-edge);
 }
 .ms-panel-inner {
   position: relative;
   max-width: 380px;
   text-align: center;
+}
+.ms-band .ms-mono,
+.ms-panel .ms-mono {
+  background: var(--chalk);
+  color: var(--board);
 }
 .ms-mono-lg {
   width: 64px;
@@ -331,7 +312,7 @@ html[lang='ar'] body.ms-body {
   font-size: 34px;
 }
 .ms-pname {
-  font: 600 30px/1.2 var(--font-latin);
+  font: 500 32px/1.2 var(--font-heading);
   margin: 16px 0 24px;
 }
 .ms-wfr {
@@ -344,7 +325,7 @@ html[lang='ar'] body.ms-body {
 }
 .ms-tag {
   margin: 0;
-  color: var(--brand-200);
+  color: var(--chalk-yellow);
   font-size: 15px;
 }
 
@@ -385,17 +366,18 @@ html[lang='ar'] body.ms-body {
     width: 36px;
     height: 36px;
     font-size: 20px;
-    border-radius: 10px;
+    border-radius: var(--radius);
   }
 }
 
 /* ----- Typography ----- */
 .ms-h1 {
   margin: 0 0 6px;
-  font-size: 24px;
-  line-height: 32px;
+  font-family: var(--font-heading);
+  font-size: 26px;
+  line-height: 34px;
   font-weight: 600;
-  color: var(--gray-900);
+  color: var(--foreground);
 }
 .ms-h1:focus {
   outline: none;
@@ -406,10 +388,10 @@ html[lang='ar'] .ms-h1 {
 }
 .ms-sub {
   margin: 0 0 24px;
-  color: var(--gray-500);
+  color: var(--muted-foreground);
 }
 .ms-muted {
-  color: var(--gray-500);
+  color: var(--muted-foreground);
 }
 .ms-center {
   text-align: center;
@@ -422,7 +404,7 @@ html[lang='ar'] .ms-h1 {
 }
 .ms-body-text {
   margin: 0;
-  color: var(--gray-600);
+  color: var(--muted-foreground);
 }
 .ms-after-form {
   margin-block-start: 12px;
@@ -443,19 +425,18 @@ html[lang='ar'] .ms-h1 {
 .ms-label {
   font-size: 14px;
   font-weight: 500;
-  color: var(--gray-700);
+  color: var(--foreground);
 }
 .ms-input {
   width: 100%;
   height: 44px;
   margin: 0;
   padding-inline: 16px;
-  border: 1px solid var(--gray-300);
+  border: 1px solid var(--input);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--card);
   font: 400 16px/1.2 var(--font-latin);
-  color: var(--gray-800);
-  box-shadow: var(--shadow-xs);
+  color: var(--foreground);
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
@@ -471,28 +452,28 @@ html[lang='ar'] .ms-input.ms-ltr {
   text-align: end;
 }
 .ms-input:focus {
-  border-color: var(--brand-300);
-  box-shadow: 0 0 0 3px rgba(70, 95, 255, 0.2);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px rgba(84, 150, 122, 0.5);
 }
 .ms-input:focus-visible {
-  outline: 2px solid var(--brand-500);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 .ms-input[aria-invalid='true'] {
-  border-color: var(--red-500);
+  border-color: var(--destructive);
 }
 .ms-input[aria-invalid='true']:focus {
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+  box-shadow: 0 0 0 3px rgba(168, 54, 52, 0.2);
 }
 .ms-input[readonly] {
-  background: var(--gray-100);
-  color: var(--gray-700);
+  background: var(--muted);
+  color: var(--foreground);
   box-shadow: none;
 }
 .ms-help {
   margin: 0;
   font-size: 13px;
-  color: var(--gray-500);
+  color: var(--muted-foreground);
 }
 .ms-ferr {
   display: flex;
@@ -500,7 +481,7 @@ html[lang='ar'] .ms-input.ms-ltr {
   align-items: flex-start;
   margin: 0;
   font-size: 13px;
-  color: var(--red-700);
+  color: var(--destructive);
 }
 .ms-ferr .ms-icon {
   width: 16px;
@@ -531,11 +512,11 @@ html[lang='ar'] .ms-input.ms-ltr {
   border: 0;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--gray-500);
+  color: var(--muted-foreground);
   cursor: pointer;
 }
 .ms-eye:hover {
-  color: var(--gray-800);
+  color: var(--foreground);
 }
 .ms-eye[aria-pressed='true'] .ms-eye-show,
 .ms-eye[aria-pressed='false'] .ms-eye-hide {
@@ -552,13 +533,14 @@ html[lang='ar'] .ms-input.ms-ltr {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  color: var(--brand-600);
+  color: var(--primary);
   font-weight: 500;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--ring);
+  text-underline-offset: 4px;
 }
 .ms-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-color: currentcolor;
 }
 .ms-link .ms-icon {
   width: 18px;
@@ -569,7 +551,7 @@ html[lang='ar'] .ms-input.ms-ltr {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--brand-600);
+  color: var(--primary);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -587,8 +569,8 @@ html[lang='ar'] .ms-input.ms-ltr {
   padding: 10px 20px;
   border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--brand-500);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-family: inherit;
   font-weight: 500;
   font-size: 15px;
@@ -596,30 +578,29 @@ html[lang='ar'] .ms-input.ms-ltr {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
   -webkit-appearance: none;
   appearance: none;
 }
 .ms-body a.ms-btn {
-  color: #fff;
+  color: var(--primary-foreground);
 }
 .ms-btn:hover {
-  background: var(--brand-600);
+  background: var(--primary-hover);
 }
 .ms-btn:disabled,
 .ms-btn[aria-disabled='true'] {
-  background: var(--brand-300);
+  opacity: 0.5;
   cursor: not-allowed;
 }
 .ms-btn-outline,
 .ms-body a.ms-btn-outline {
-  background: #fff;
-  color: var(--gray-700);
-  border-color: var(--gray-300);
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border);
 }
 .ms-btn-outline:hover {
-  background: var(--gray-50);
-  color: var(--gray-800);
+  background: var(--muted);
+  color: var(--foreground);
 }
 .ms-spin {
   display: none;
@@ -627,7 +608,7 @@ html[lang='ar'] .ms-input.ms-ltr {
   height: 16px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.5);
-  border-block-start-color: #fff;
+  border-block-start-color: var(--primary-foreground);
   animation: ms-spin 0.8s linear infinite;
 }
 .ms-btn.is-busy .ms-spin {
@@ -669,7 +650,7 @@ html[lang='ar'] .ms-input.ms-ltr {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  color: var(--gray-700);
+  color: var(--foreground);
   cursor: pointer;
 }
 .ms-check input {
@@ -677,7 +658,7 @@ html[lang='ar'] .ms-input.ms-ltr {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--brand-500);
+  accent-color: var(--primary);
 }
 
 /* ----- Alerts (icon + text: never colour alone) ----- */
@@ -692,7 +673,7 @@ html[lang='ar'] .ms-input.ms-ltr {
   font-size: 14px;
 }
 .ms-alert:focus {
-  outline: 2px solid var(--brand-500);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 .ms-alert .ms-icon {
@@ -710,29 +691,29 @@ html[lang='ar'] .ms-input.ms-ltr {
   padding-inline-start: 18px;
 }
 .ms-alert ul a {
-  color: var(--red-700);
+  color: var(--destructive);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .ms-alert-err {
-  background: var(--red-50);
-  border-color: var(--red-200);
-  color: var(--red-700);
+  background: var(--destructive-ground);
+  border-color: var(--destructive-border);
+  color: var(--destructive);
 }
 .ms-alert-ok {
-  background: var(--green-50);
-  border-color: var(--green-200);
-  color: var(--green-700);
+  background: var(--success-ground);
+  border-color: var(--success-border);
+  color: var(--success);
 }
 .ms-alert-warn {
-  background: var(--amber-50);
-  border-color: var(--amber-200);
-  color: var(--amber-800);
+  background: var(--warning-ground);
+  border-color: var(--warning-border);
+  color: var(--warning);
 }
 .ms-alert-info {
-  background: var(--brand-50);
-  border-color: var(--brand-200);
-  color: var(--brand-800);
+  background: var(--info-ground);
+  border-color: var(--info-border);
+  color: var(--info);
 }
 .ms-hint {
   margin-block-start: 4px !important;
@@ -743,16 +724,16 @@ html[lang='ar'] .ms-input.ms-ltr {
 .ms-rules {
   margin: 0;
   padding: 12px 14px;
-  border: 1px solid var(--gray-200);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--gray-50);
+  background: var(--muted);
   font-size: 13px;
-  color: var(--gray-600);
+  color: var(--muted-foreground);
 }
 .ms-rules p {
   margin: 0 0 6px;
   font-weight: 500;
-  color: var(--gray-700);
+  color: var(--foreground);
 }
 .ms-rules ul {
   display: flex;
@@ -770,7 +751,7 @@ html[lang='ar'] .ms-input.ms-ltr {
 .ms-rules li .ms-icon {
   width: 16px;
   height: 16px;
-  color: var(--gray-400);
+  color: var(--muted-foreground);
 }
 .ms-rules li .ms-rule-ok,
 .ms-rules li .ms-rule-bad,
@@ -784,11 +765,11 @@ html[lang='ar'] .ms-input.ms-ltr {
 }
 .ms-rules li.ms-ok,
 .ms-rules li.ms-ok .ms-icon {
-  color: var(--green-700);
+  color: var(--success);
 }
 .ms-rules li.ms-bad,
 .ms-rules li.ms-bad .ms-icon {
-  color: var(--red-700);
+  color: var(--destructive);
 }
 
 /* ----- Activation steps ----- */
@@ -805,11 +786,11 @@ html[lang='ar'] .ms-input.ms-ltr {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--gray-200);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   font-weight: 500;
-  color: var(--gray-800);
+  color: var(--foreground);
 }
 .ms-step-n {
   display: grid;
@@ -818,8 +799,8 @@ html[lang='ar'] .ms-input.ms-ltr {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--brand-50);
-  color: var(--brand-700);
+  background: var(--muted);
+  color: var(--foreground);
   font: 600 14px/1 var(--font-latin);
 }
 .ms-note {
@@ -828,12 +809,12 @@ html[lang='ar'] .ms-input.ms-ltr {
   align-items: center;
   margin: 0 0 24px;
   font-size: 13px;
-  color: var(--gray-600);
+  color: var(--muted-foreground);
 }
 .ms-note .ms-icon {
   width: 16px;
   height: 16px;
-  color: var(--gray-500);
+  color: var(--muted-foreground);
 }
 
 /* ----- Status pages ----- */
@@ -850,20 +831,20 @@ html[lang='ar'] .ms-input.ms-ltr {
   height: 28px;
 }
 .ms-badge-ok {
-  background: var(--green-50);
-  color: var(--green-700);
+  background: var(--success-ground);
+  color: var(--success);
 }
 .ms-badge-err {
-  background: var(--red-50);
-  color: var(--red-700);
+  background: var(--destructive-ground);
+  color: var(--destructive);
 }
 .ms-badge-info {
-  background: var(--brand-50);
-  color: var(--brand-600);
+  background: var(--info-ground);
+  color: var(--info);
 }
 .ms-badge-warn {
-  background: var(--amber-50);
-  color: var(--amber-800);
+  background: var(--warning-ground);
+  color: var(--warning);
 }
 
 /* ----- Base pages we do not design (AC-6) ----- */
@@ -877,7 +858,7 @@ html[lang='ar'] .ms-input.ms-ltr {
 .ms-generic label.ms-label {
   font-size: 14px;
   font-weight: 500;
-  color: var(--gray-700);
+  color: var(--foreground);
 }
 .ms-generic input[type='text'],
 .ms-generic input[type='email'],
@@ -888,24 +869,24 @@ html[lang='ar'] .ms-input.ms-ltr {
   width: 100%;
   min-height: 44px;
   padding-inline: 16px;
-  border: 1px solid var(--gray-300);
+  border: 1px solid var(--input);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--card);
   font: 400 16px/1.2 var(--font-latin);
-  color: var(--gray-800);
+  color: var(--foreground);
 }
 .ms-generic input[type='submit'] {
   width: 100%;
   min-height: 44px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--brand-500);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font: 500 15px/1.2 inherit;
   cursor: pointer;
 }
 .ms-generic .required {
-  color: var(--red-700);
+  color: var(--destructive);
 }
 .ms-username {
   display: flex;
@@ -916,5 +897,5 @@ html[lang='ar'] .ms-input.ms-ltr {
 }
 .ms-info {
   margin-block-start: 20px;
-  color: var(--gray-600);
+  color: var(--muted-foreground);
 }

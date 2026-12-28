@@ -4,6 +4,9 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { FieldText } from '@/components/FieldText';
 import { cn } from '@/lib/utils';
+import { CircleAlertIcon } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
 
 /**
  * Form helpers of F-102: field ids from API paths, field-specific error copy, the FR/AR name
@@ -70,11 +73,9 @@ export function NamePairs({
       ? ({ dir: 'rtl', lang: 'ar' } as const)
       : ({ dir: 'ltr', lang: 'fr' } as const);
     return (
-      <fieldset className="min-w-0 rounded-xl border border-gray-200 px-3.5 pt-1.5 pb-3.5 dark:border-gray-800">
-        <legend className="px-1.5 text-xs font-medium text-gray-600 dark:text-gray-400">
-          {ar ? t('reg.namesAr') : t('reg.namesFr')}
-        </legend>
-        <div className="grid gap-3 min-[420px]:grid-cols-2">
+      <FieldSet className="min-w-0">
+        <FieldLegend variant="label">{ar ? t('reg.namesAr') : t('reg.namesFr')}</FieldLegend>
+        <div className="grid gap-4 min-[420px]:grid-cols-2">
           {(['lastName', 'firstName'] as const).map((part) => {
             const field = `${part}${script}` as keyof NameValues;
             return (
@@ -94,18 +95,18 @@ export function NamePairs({
             );
           })}
         </div>
-      </fieldset>
+      </FieldSet>
     );
   };
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2">
       {pair('Fr')}
       {pair('Ar')}
     </div>
   );
 }
 
-/** Red summary of field errors (design §3.3 "field errors"); focuses itself when it appears. */
+/** Summary of field errors; focuses itself when it appears. */
 export function ErrorSummary({
   errors,
   who,
@@ -130,39 +131,43 @@ export function ErrorSummary({
   }, [focusKey, shown]);
   if (entries.length === 0) return null;
   return (
-    <div
+    <Alert
       ref={ref}
+      variant="destructive"
       role="alert"
       tabIndex={-1}
       data-testid="error-summary"
-      className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 outline-none focus-visible:ring-3 focus-visible:ring-red-500/20 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+      className="outline-none focus-visible:ring-3 focus-visible:ring-destructive/20"
     >
-      <p className="font-medium">{t('common.fixErrors')}</p>
-      <ul className="list-disc ps-5">
-        {entries.map(([path, code]) => {
-          const person = who(path);
-          const field = fieldLabel(path);
-          const msg = message(path, code);
-          const text = person && field ? t('summary.item', { who: person, field, msg }) : msg;
-          return (
-            <li key={path}>
-              <a
-                href={`#${fieldIdOf(path)}`}
-                className="underline"
-                onClick={(e) => {
-                  const el = document.getElementById(fieldIdOf(path));
-                  if (el) {
-                    e.preventDefault();
-                    el.focus();
-                  }
-                }}
-              >
-                {text}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+      <CircleAlertIcon aria-hidden />
+      <AlertTitle>{t('common.fixErrors')}</AlertTitle>
+      <AlertDescription>
+        <ul className="list-disc ps-5">
+          {entries.map(([path, code]) => {
+            const person = who(path);
+            const field = fieldLabel(path);
+            const msg = message(path, code);
+            const text = person && field ? t('summary.item', { who: person, field, msg }) : msg;
+            return (
+              <li key={path}>
+                <a
+                  href={`#${fieldIdOf(path)}`}
+                  className="underline"
+                  onClick={(e) => {
+                    const el = document.getElementById(fieldIdOf(path));
+                    if (el) {
+                      e.preventDefault();
+                      el.focus();
+                    }
+                  }}
+                >
+                  {text}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </AlertDescription>
+    </Alert>
   );
 }

@@ -1,11 +1,10 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
-import { FieldErrorText } from './FieldText';
-import { RequiredMark } from './RequiredLegend';
+import { Field } from '@/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { FieldLabelText } from './FieldLabelText';
+import { describedBy, FieldErrorText, FieldHint } from './FieldMessages';
 
 /** Controlled labelled native select, same shape as `FieldText`. */
 export function FieldSelect({
@@ -35,48 +34,35 @@ export function FieldSelect({
   optional?: boolean;
   /** Visible "*" + `aria-required` (pair it with `RequiredLegend` once per form). */
   required?: boolean;
-} & Omit<ComponentProps<'select'>, 'id' | 'value' | 'onChange'>) {
-  const t = useTranslations('setup');
-  const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null]
-    .filter(Boolean)
-    .join(' ');
+} & Omit<ComponentProps<typeof NativeSelect>, 'id' | 'value' | 'onChange'>) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>
-        {label}
-        {required && <RequiredMark />}
-        {optional && (
-          <span className="text-xs font-normal text-gray-600">({t('common.optional')})</span>
-        )}
-      </Label>
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabelText htmlFor={id} label={label} required={required} optional={optional} />
       <NativeSelect
         id={id}
         aria-required={required || undefined}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
+        aria-describedby={describedBy(id, { error, hint })}
         {...select}
       >
-        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {placeholder !== undefined && (
+          <NativeSelectOption value="">{placeholder}</NativeSelectOption>
+        )}
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <NativeSelectOption key={o.value} value={o.value}>
             {o.label}
-          </option>
+          </NativeSelectOption>
         ))}
       </NativeSelect>
-      {hint && (
-        <p id={`${id}-hint`} className="text-xs text-gray-600 dark:text-gray-400">
-          {hint}
-        </p>
-      )}
-      {errorMessage && error ? (
-        <p id={`${id}-error`} data-testid={`${id}-error`} className="text-sm text-red-700">
-          {errorMessage}
-        </p>
-      ) : (
-        <FieldErrorText id={`${id}-error`} code={error} testId={`${id}-error`} />
-      )}
-    </div>
+      <FieldHint id={id}>{hint}</FieldHint>
+      <FieldErrorText
+        id={`${id}-error`}
+        code={error}
+        message={errorMessage}
+        testId={`${id}-error`}
+      />
+    </Field>
   );
 }

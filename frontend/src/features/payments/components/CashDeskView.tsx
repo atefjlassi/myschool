@@ -2,21 +2,31 @@
 
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { SectionCard } from '@/components/SectionCard';
+import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Amount } from '@/features/fees/components/bits';
 import { Note } from '@/features/fees/components/FeePlanView';
-import { Card } from '@/features/students/components/bits';
 import { pageHref } from '@/features/students/components/ListPager';
 import { Link, useRouter } from '@/i18n/navigation';
 import { addDays, todayInTunis } from '@/lib/dates';
 import { formatDifference, formatMoney } from '@/lib/money';
-import { cn } from '@/lib/utils';
 import { dayText, timeText } from '../format';
 import { paymentHref, paymentsParams } from '../links';
 import { type CashDesk, METHODS } from '../types';
-import { Centered, LoadError, panel, ReceiptNumber, useFamilyText, useStaffName } from './bits';
+import { Centered, LoadError, ReceiptNumber, useFamilyText, useStaffName } from './bits';
 import { DayField } from './DayField';
 
 /**
@@ -43,10 +53,10 @@ export function CashDeskView({
       paymentsParams(establishmentId, 'desk', {}, d < today ? d : undefined),
       0,
     );
-  const step = buttonVariants({ variant: 'outline', className: 'h-11' });
+  const step = buttonVariants({ variant: 'outline' });
   return (
-    <div className="flex flex-col gap-4" data-testid="cash-desk">
-      <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex flex-col gap-6" data-testid="cash-desk">
+      <div className="flex flex-wrap items-center gap-2">
         <Label htmlFor="desk-day">{t('desk.day')}</Label>
         <DayField
           id="desk-day"
@@ -56,31 +66,28 @@ export function CashDeskView({
           className="w-44"
         />
         <Link href={hrefOf(addDays(day, -1))} prefetch={false} className={step}>
-          <ChevronLeftIcon className="rtl:rotate-180" />
+          <ChevronLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
           {t('desk.previous')}
         </Link>
         {day < today && (
           <Link href={hrefOf(addDays(day, 1))} prefetch={false} className={step}>
             {t('desk.next')}
-            <ChevronRightIcon className="rtl:rotate-180" />
+            <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" />
           </Link>
         )}
       </div>
       {!desk ? (
-        <div className={panel}>
-          <LoadError href={hrefOf(day)} testId="desk-error" />
-        </div>
+        <LoadError href={hrefOf(day)} testId="desk-error" />
       ) : (
         <>
           {desk.ownOnly && <Note testId="desk-own">{t('desk.own')}</Note>}
           {desk.payments.length === 0 && desk.movements.length === 0 ? (
-            <div className={panel}>
-              <Centered title={t('desk.emptyTitle')} testId="desk-empty">
-                <p className="text-gray-600 dark:text-gray-400">
-                  {desk.ownOnly ? t('desk.emptyOwn') : t('desk.empty')}
-                </p>
-              </Centered>
-            </div>
+            <Centered
+              className="border"
+              title={t('desk.emptyTitle')}
+              description={desk.ownOnly ? t('desk.emptyOwn') : t('desk.empty')}
+              testId="desk-empty"
+            />
           ) : (
             <Day establishmentId={establishmentId} desk={desk} />
           )}
@@ -98,131 +105,127 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
   const { cash } = desk;
   const amountOf = (amounts: CashDesk['totals'], method: string) =>
     amounts.find((a) => a.method === method)?.amount;
-  const cell = 'px-3.5 py-2.5 text-end';
-  const rowHead =
-    'sticky inset-s-0 bg-inherit px-3.5 py-2.5 text-start font-medium text-gray-800 dark:text-white/90';
   const linkOf = (paymentId: string) => paymentHref({ establishmentId, paymentId });
-  const linkClass =
-    'inline-flex items-center font-medium text-brand-600 hover:underline max-md:min-h-11 dark:text-brand-400';
+  const linkClass = 'inline-flex items-center text-link max-md:min-h-11';
   return (
     <>
-      <section className={cn(panel, 'flex flex-wrap items-center justify-between gap-4 p-5')}>
-        <div>
-          <span className="text-gray-600 dark:text-gray-400">{t('desk.net')}</span>
-          <strong
-            className="block text-[28px] leading-9.5 font-semibold text-gray-800 dark:text-white/90"
-            data-testid="desk-net"
-          >
-            {formatMoney(cash.net, locale)}
-          </strong>
-        </div>
-        <dl className="grid grid-cols-[auto_auto] gap-x-4 text-gray-600 dark:text-gray-400">
-          <dt>{t('desk.received')}</dt>
-          <dd className="text-end" data-testid="desk-received">
-            <Amount value={cash.received} />
-          </dd>
-          {cash.refunded != null && (
-            <>
-              <dt>{t('desk.less', { label: t('desk.refunded') })}</dt>
-              <dd className="text-end" data-testid="desk-refunded">
-                <Amount value={cash.refunded} />
-              </dd>
-            </>
-          )}
-          <dt>{t('desk.less', { label: t('desk.cancelled') })}</dt>
-          <dd className="text-end" data-testid="desk-cancelled">
-            <Amount value={cash.cancelled} />
-          </dd>
-        </dl>
-      </section>
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="text-muted-foreground">{t('desk.net')}</span>
+            <strong className="block text-2xl font-semibold" data-testid="desk-net">
+              {formatMoney(cash.net, locale)}
+            </strong>
+          </div>
+          <dl className="grid grid-cols-[auto_auto] gap-x-4 text-muted-foreground">
+            <dt>{t('desk.received')}</dt>
+            <dd className="text-end" data-testid="desk-received">
+              <Amount value={cash.received} />
+            </dd>
+            {cash.refunded != null && (
+              <>
+                <dt>{t('desk.less', { label: t('desk.refunded') })}</dt>
+                <dd className="text-end" data-testid="desk-refunded">
+                  <Amount value={cash.refunded} />
+                </dd>
+              </>
+            )}
+            <dt>{t('desk.less', { label: t('desk.cancelled') })}</dt>
+            <dd className="text-end" data-testid="desk-cancelled">
+              <Amount value={cash.cancelled} />
+            </dd>
+          </dl>
+        </CardContent>
+      </Card>
 
-      <section className={cn(panel, 'overflow-hidden')}>
-        <h2
-          id="desk-by-person"
-          className="px-5 py-3.5 text-base font-semibold text-gray-800 dark:text-white/90"
-        >
-          {t('desk.byPerson')}
-        </h2>
+      <SectionCard title={<span id="desk-by-person">{t('desk.byPerson')}</span>}>
         {desk.people.length === 0 ? (
-          <p className="px-5 pb-5 text-gray-600 dark:text-gray-400">{t('desk.none')}</p>
+          <p className="text-muted-foreground">{t('desk.none')}</p>
         ) : (
-          <div
-            className="mx-3 mb-3 overflow-x-auto rounded-xl border border-table-line outline-none focus-visible:shadow-focus-ring sm:mx-5 sm:mb-5 dark:border-gray-700"
+          // The frame scrolls instead of the table's own box: a keyboard can reach it.
+          <TableFrame
+            className="overflow-auto outline-none focus-visible:ring-3 focus-visible:ring-ring/50 *:data-[slot=table-container]:overflow-visible"
             tabIndex={0}
             role="region"
             aria-labelledby="desk-by-person"
           >
-            <table className="data-table w-full min-w-150 text-sm" data-testid="desk-people">
-              <thead>
-                <tr>
-                  <th scope="col" className="sticky inset-s-0 px-3.5 py-2.5 text-start">
+            <Table className="min-w-150" data-testid="desk-people">
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col" className="sticky inset-s-0 bg-card">
                     {t('desk.person')}
-                  </th>
+                  </TableHead>
                   {METHODS.map((m) => (
-                    <th key={m} scope="col" className={cell}>
+                    <TableHead key={m} scope="col" className="text-end">
                       {t(`method.${m}`)}
-                    </th>
+                    </TableHead>
                   ))}
-                  <th scope="col" className={cell}>
+                  <TableHead scope="col" className="text-end">
                     {t('desk.total')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {desk.people.map((p) => (
-                  <tr key={p.person.userId}>
-                    <th scope="row" className={rowHead}>
+                  <TableRow key={p.person.userId}>
+                    <TableHead scope="row" className="sticky inset-s-0 bg-card whitespace-normal">
                       {staffName(p.person)}
-                    </th>
+                    </TableHead>
                     {METHODS.map((m) => {
                       const amount = amountOf(p.amounts, m);
                       return (
-                        <td key={m} className={cell}>
+                        <TableCell key={m} className="text-end">
                           {amount ? <Amount value={amount} /> : '–'}
-                        </td>
+                        </TableCell>
                       );
                     })}
-                    <td className={cn(cell, 'font-semibold')}>
+                    <TableCell className="text-end font-medium">
                       <Amount value={p.total} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-              <tfoot>
-                <tr data-testid="desk-totals">
-                  <th scope="row" className={cn(rowHead, 'font-semibold')}>
+              </TableBody>
+              <TableFooter className="bg-muted">
+                <TableRow data-testid="desk-totals">
+                  <TableHead scope="row" className="sticky inset-s-0 bg-muted">
                     {t('desk.total')}
-                  </th>
+                  </TableHead>
                   {METHODS.map((m) => (
-                    <td key={m} className={cell}>
+                    <TableCell key={m} className="text-end">
                       <Amount value={amountOf(desk.totals, m) ?? '0.000'} />
-                    </td>
+                    </TableCell>
                   ))}
-                  <td className={cell}>
+                  <TableCell className="text-end">
                     <Amount value={desk.total} />
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
+          </TableFrame>
         )}
-      </section>
+      </SectionCard>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card title={t('desk.recorded', { count: desk.payments.length })} testId="desk-payments">
+        <SectionCard
+          title={t('desk.recorded', { count: desk.payments.length })}
+          testId="desk-payments"
+        >
           {desk.payments.length === 0 ? (
-            <p className="text-gray-600 dark:text-gray-400">{t('desk.noMovement')}</p>
+            <p className="text-muted-foreground">{t('desk.noMovement')}</p>
           ) : (
-            <ul className="divide-y divide-gray-200 text-sm dark:divide-gray-800">
+            <ul className="divide-y">
               {desk.payments.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                <li
+                  key={p.id}
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
                   <div className="min-w-0">
                     <span className="flex flex-wrap items-center gap-2">
                       <Link href={linkOf(p.id)} prefetch={false} className={linkClass}>
                         {familyText(p.family)}
                       </Link>
                       {p.cancelledAt && (
-                        <Badge color="error" size="sm">
+                        <Badge variant="destructive">
                           {t('desk.cancelledOn', {
                             date: dayText(todayInTunis(new Date(p.cancelledAt))),
                           })}
@@ -239,30 +242,30 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
                       </span>
                     )}
                   </div>
-                  <strong className="font-semibold text-gray-800 dark:text-white/90">
+                  <strong className="font-medium">
                     <Amount value={p.total} />
                   </strong>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
-        <Card
+        </SectionCard>
+        <SectionCard
           title={desk.ownOnly ? t('desk.movementsOwn') : t('desk.movements')}
           testId="desk-movements"
         >
           {desk.movements.length === 0 ? (
-            <p className="text-gray-600 dark:text-gray-400">{t('desk.noMovement')}</p>
+            <p className="text-muted-foreground">{t('desk.noMovement')}</p>
           ) : (
-            <ul className="divide-y divide-gray-200 text-sm dark:divide-gray-800">
+            <ul className="divide-y">
               {desk.movements.map((m, i) => (
-                <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+                <li
+                  key={i}
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
                   <div className="min-w-0">
                     <span className="block">
-                      <strong className="font-medium text-gray-800 dark:text-white/90">
-                        {t(`desk.type.${m.type}`)}
-                      </strong>{' '}
-                      ·{' '}
+                      <strong className="font-medium">{t(`desk.type.${m.type}`)}</strong> ·{' '}
                       <Link href={linkOf(m.paymentId)} prefetch={false} className={linkClass}>
                         {familyText(m.family)}
                       </Link>
@@ -282,7 +285,7 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
                         .join(' · ')}
                     </span>
                   </div>
-                  <strong className="font-semibold whitespace-nowrap text-gray-800 dark:text-white/90">
+                  <strong className="font-medium whitespace-nowrap">
                     {m.amount.startsWith('-') ? (
                       <Amount value={m.amount} />
                     ) : (
@@ -293,7 +296,7 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
               ))}
             </ul>
           )}
-        </Card>
+        </SectionCard>
       </div>
     </>
   );

@@ -1,11 +1,15 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { FieldErrorText } from '@/components/FieldText';
 import { FieldSelect } from '@/components/FieldSelect';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FieldDescription, FieldError, FieldLegend, FieldSet } from '@/components/ui/field';
 import { formatAmount, formatDifference } from '@/lib/money';
 import type { ChangePreview, previewChange } from '../actions';
 import { monthName } from '../plan';
@@ -55,7 +59,7 @@ export function MonthSelect({
   );
 }
 
-/** A group of checkboxes shown as chips, 44 px high. */
+/** A group of checkboxes shown as chips. */
 export function ChipGroup({
   legend,
   options,
@@ -77,41 +81,39 @@ export function ChipGroup({
   testId: string;
 }) {
   return (
-    <fieldset className="flex min-w-0 flex-col" data-testid={testId}>
-      <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-400">
-        {legend}
-      </legend>
+    <FieldSet className="min-w-0 gap-2" data-testid={testId}>
+      <FieldLegend variant="label">{legend}</FieldLegend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <label key={o.value} className={chipClass}>
-            <input
-              type="checkbox"
+            <Checkbox
+              name={testId}
               checked={selected.has(o.value)}
               disabled={disabled}
-              onChange={() => onToggle(o.value)}
+              onCheckedChange={() => onToggle(o.value)}
               aria-invalid={error ? true : undefined}
               data-testid={`${testId}-${o.value}`}
-              className="size-4 rounded border-gray-300 text-brand-500 disabled:opacity-50"
             />
             {o.label}
           </label>
         ))}
       </div>
-      {hint && <p className="mt-1.5 text-xs text-gray-600 dark:text-gray-400">{hint}</p>}
+      {hint && <FieldDescription>{hint}</FieldDescription>}
       {error && (
-        <p
-          className="mt-1.5 text-sm text-red-700 dark:text-red-400"
-          data-testid={`${testId}-error`}
-        >
+        <FieldError role={undefined} data-testid={`${testId}-error`}>
           {error}
-        </p>
+        </FieldError>
       )}
-    </fieldset>
+    </FieldSet>
   );
 }
 
+/**
+ * Label around a `Checkbox` or a `RadioGroupItem`. Give the control a `name`: without one, its hidden
+ * input sits at the top of the dialog, and a click on the label scrolls there.
+ */
 export const chipClass =
-  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm text-gray-700 has-checked:border-brand-300 has-checked:bg-brand-50 has-disabled:cursor-not-allowed has-disabled:opacity-60 dark:border-gray-700 dark:text-gray-300 dark:has-checked:bg-brand-500/12';
+  'relative inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm has-data-checked:border-primary has-data-checked:bg-accent has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50 max-md:min-h-11';
 
 // ------------------------------------------------------------------ effect of a change (AC-10)
 
@@ -166,32 +168,43 @@ export function useEffectPreview(
     : { status: 'failed', effect: null, failure: answer.result, retry };
 }
 
+/** Titled card of a dialog. */
+export function DialogCard({
+  title,
+  children,
+  ...card
+}: Omit<ComponentProps<typeof Card>, 'title'> & { title: string }) {
+  return (
+    <Card size="sm" {...card}>
+      <CardHeader>
+        <CardTitle>
+          <h3>{title}</h3>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">{children}</CardContent>
+    </Card>
+  );
+}
+
 export function EffectBox({ state }: { state: EffectState }) {
   const t = useTranslations('feePlan');
   const locale = useLocale();
   if (state.status === 'idle') return null;
   const { effect } = state;
   return (
-    <section
+    <DialogCard
+      title={t('effect.title')}
       aria-live="polite"
       data-testid="change-effect"
       data-status={state.status}
-      className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-800 dark:bg-white/3"
     >
-      <h3 className="font-semibold text-gray-800 dark:text-white/90">{t('effect.title')}</h3>
       {state.status === 'loading' && <p>{t('effect.loading')}</p>}
       {state.status === 'failed' && (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-red-700 dark:text-red-400">
+          <p role="alert" className="text-destructive">
             {t('effect.failed')}
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-md:h-11"
-            onClick={state.retry}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={state.retry}>
             {t('effect.retry')}
           </Button>
         </div>
@@ -202,7 +215,7 @@ export function EffectBox({ state }: { state: EffectState }) {
             {effect.students}
           </Row>
           <Row label={t('effect.difference')} testId="effect-difference">
-            <span className="font-semibold">{formatDifference(effect.difference, locale)}</span>
+            <span className="font-medium">{formatDifference(effect.difference, locale)}</span>
           </Row>
           <Row label={t('effect.earlier')}>{t('effect.unchanged')}</Row>
           {effect.correctedKept > 0 && (
@@ -212,12 +225,12 @@ export function EffectBox({ state }: { state: EffectState }) {
           )}
           {effect.paidKept > 0 && (
             <Row label={t('effect.paid')} testId="effect-paid-kept">
-              <strong className="font-semibold">{effect.paidKept}</strong>
+              <strong className="font-medium">{effect.paidKept}</strong>
             </Row>
           )}
         </dl>
       )}
-    </section>
+    </DialogCard>
   );
 }
 
@@ -232,8 +245,8 @@ export function Row({
 }) {
   return (
     <div className="flex flex-wrap justify-between gap-x-4">
-      <dt className="text-gray-600 dark:text-gray-400">{label}</dt>
-      <dd className="text-gray-800 tabular-nums dark:text-white/90" data-testid={testId}>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="tabular-nums" data-testid={testId}>
         {children}
       </dd>
     </div>
@@ -266,35 +279,29 @@ export function LeaveBar({ guard }: { guard: ReturnType<typeof useLeaveGuard> })
   const t = useTranslations('feePlan');
   if (!guard.asking) return null;
   return (
-    <div
+    <Notice
+      tone="warning"
       role="alert"
-      data-testid="leave-guard"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+      testId="leave-guard"
+      action={
+        <span className="flex gap-2">
+          <Button type="button" variant="outline" size="sm" autoFocus onClick={guard.stay}>
+            {t('leave.stay')}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={guard.leave}
+            data-testid="leave-confirm"
+          >
+            {t('leave.leave')}
+          </Button>
+        </span>
+      }
     >
-      <span>{t('leave.ask')}</span>
-      <span className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="max-md:h-11"
-          autoFocus
-          onClick={guard.stay}
-        >
-          {t('leave.stay')}
-        </Button>
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          className="max-md:h-11"
-          onClick={guard.leave}
-          data-testid="leave-confirm"
-        >
-          {t('leave.leave')}
-        </Button>
-      </span>
-    </div>
+      {t('leave.ask')}
+    </Notice>
   );
 }
 
@@ -313,13 +320,9 @@ export function Failure({
   if (!failure) return null;
   if (noAnswer && failure.code === 'server.error') {
     return (
-      <p
-        role="alert"
-        data-testid="fee-plan-error"
-        className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
-      >
+      <Notice tone="warning" role="alert" testId="fee-plan-error">
         {noAnswer}
-      </p>
+      </Notice>
     );
   }
   const other = Object.entries(failure.fieldErrors ?? {}).find(([field]) => !known.includes(field));
@@ -327,9 +330,9 @@ export function Failure({
     <>
       <ActionErrorMessage code={failure.code} testId="fee-plan-error" />
       {!failure.code && other && (
-        <div role="alert">
+        <Notice tone="destructive" role="alert">
           <FieldErrorText code={other[1]} testId="fee-plan-field-error" />
-        </div>
+        </Notice>
       )}
     </>
   );

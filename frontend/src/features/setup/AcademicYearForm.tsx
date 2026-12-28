@@ -1,11 +1,13 @@
 'use client';
 
-import { InfoIcon, RotateCcwIcon } from 'lucide-react';
+import { RotateCcwIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useMemo } from 'react';
 import { FieldErrorText, FieldText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
+import { FieldDescription, FieldLegend, FieldSet } from '@/components/ui/field';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import type { saveAcademicYear } from './actions';
 import { nameOf } from './catalog-label';
@@ -126,13 +128,9 @@ export function AcademicYearForm({
     >
       <FormFeedback failure={failure} saved={saved} testId="academic-year" />
       {note && (
-        <p
-          data-testid="year-note"
-          className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
-        >
-          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <Notice tone="info" testId="year-note">
           {note}
-        </p>
+        </Notice>
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -170,19 +168,17 @@ export function AcademicYearForm({
         />
       </div>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-base font-semibold text-gray-800 dark:text-white/90">
-          {t('academicYear.terms')}
-        </legend>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('academicYear.termsHint')}</p>
+      <FieldSet>
+        <FieldLegend>{t('academicYear.terms')}</FieldLegend>
+        <FieldDescription>{t('academicYear.termsHint')}</FieldDescription>
         <FieldErrorText code={err('terms')} testId="terms-error" />
         {values.terms.map((term, i) => (
           <div
             key={i}
             data-testid={`term-${i + 1}`}
-            className="grid gap-3 rounded-xl border border-gray-200 p-3 sm:grid-cols-[10rem_1fr_1fr] sm:items-start dark:border-gray-800"
+            className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[10rem_1fr_1fr] sm:items-start"
           >
-            <span className="text-sm font-medium text-gray-700 sm:pt-8 dark:text-gray-300">
+            <span className="text-sm font-medium sm:pt-8">
               {t(`academicYear.termNames.${i + 1}` as 'academicYear.termNames.1')}
             </span>
             <FieldText
@@ -207,7 +203,7 @@ export function AcademicYearForm({
             />
           </div>
         ))}
-      </fieldset>
+      </FieldSet>
       {usual?.published && !isUsual && (
         <Button
           type="button"
@@ -217,7 +213,7 @@ export function AcademicYearForm({
           onClick={() => setValues(usual.values)}
           data-testid="year-usual"
         >
-          <RotateCcwIcon aria-hidden />
+          <RotateCcwIcon data-icon="inline-start" aria-hidden />
           {t('academicYear.useUsual')}
         </Button>
       )}

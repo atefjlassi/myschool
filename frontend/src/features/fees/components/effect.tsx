@@ -24,7 +24,7 @@ import type {
   StudentFeeEffectRequest,
   StudentFeeRef,
 } from '../types';
-import { Failure, LeaveBar, Row, useLeaveGuard } from './bits';
+import { DialogCard, Failure, LeaveBar, Row, useLeaveGuard } from './bits';
 
 export type StudentEffect = {
   /** `none`: no fees there, so nothing to show; `invalid`: the API refused a field. */
@@ -89,18 +89,15 @@ export function StudentEffectBox({
   if (state.status === 'idle' || state.status === 'none') return null;
   const { effect } = state;
   return (
-    <section
+    <DialogCard
+      title={title ?? t('effect.title')}
       aria-live="polite"
       data-testid={testId}
       data-status={state.status}
-      className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-800 dark:bg-white/3"
     >
-      <h3 className="font-semibold text-gray-800 dark:text-white/90">
-        {title ?? t('effect.title')}
-      </h3>
       {state.status === 'loading' && <p>{t('effect.loading')}</p>}
       {state.status === 'expired' && (
-        <p role="alert" className="text-red-700 dark:text-red-400">
+        <p role="alert" className="text-destructive">
           {t('service.expired')}
         </p>
       )}
@@ -109,16 +106,10 @@ export function StudentEffectBox({
       )}
       {state.status === 'failed' && (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-red-700 dark:text-red-400">
+          <p role="alert" className="text-destructive">
             {t('effect.failed')}
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-md:h-11"
-            onClick={state.retry}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={state.retry}>
             {t('effect.retry')}
           </Button>
         </div>
@@ -137,7 +128,7 @@ export function StudentEffectBox({
           {/* With a choice to make, they are listed next to it (F-105 AC-30). */}
           {!!effect.paidKept && !effect.paidInstallments?.length && (
             <Row label={t('effect.paid')} testId={`${testId}-paid`}>
-              <strong className="font-semibold">{effect.paidKept}</strong>
+              <strong className="font-medium">{effect.paidKept}</strong>
             </Row>
           )}
           {effect.dueKept > 0 && (
@@ -147,7 +138,7 @@ export function StudentEffectBox({
           )}
         </dl>
       )}
-    </section>
+    </DialogCard>
   );
 }
 
@@ -155,11 +146,11 @@ export function StudentEffectBox({
 export function BeforeAfter({ before, after }: { before?: string | null; after: string }) {
   const t = useTranslations('fees');
   const locale = useLocale();
-  if (!before) return <strong className="font-semibold">{formatMoney(after, locale)}</strong>;
+  if (!before) return <strong className="font-medium">{formatMoney(after, locale)}</strong>;
   return t.rich('rangeStrong', {
     from: formatMoney(before, locale),
     to: formatMoney(after, locale),
-    b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
+    b: (chunks) => <strong className="font-medium">{chunks}</strong>,
   });
 }
 

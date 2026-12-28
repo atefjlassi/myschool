@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
+import { SidebarInset } from '@/components/ui/sidebar';
 import type { CurrentUser } from '@/features/me/data';
 import { AppHeader } from './AppHeader';
 import { AppSidebar } from './AppSidebar';
 import { navItemsFor } from './nav-items';
+import { SectionTint } from './SectionTint';
+import { ShellProvider } from './ShellProvider';
+import { SidebarToggle } from './SidebarToggle';
 
 /**
- * Shell layout (AC-21, docs/design/ui-redesign): full-height role-filtered sidebar, then the header
- * above the main area. Usable from 375 px.
+ * Shell layout (AC-21): full-height role-filtered sidebar, then the header above the main area.
+ * Usable from 375 px.
  */
 export function AppShell({
   me,
@@ -24,15 +28,20 @@ export function AppShell({
 }) {
   const items = navItemsFor(me.roles);
   return (
-    <div className="flex min-h-dvh">
-      <AppSidebar items={items} defaultCollapsed={sidebarCollapsed} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader me={me} activeTenantId={activeTenantId} navItems={items} />
-        <main id="main" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <ShellProvider defaultCollapsed={sidebarCollapsed}>
+      <AppSidebar items={items} />
+      <SidebarInset>
+        <AppHeader
+          me={me}
+          activeTenantId={activeTenantId}
+          navItems={items}
+          leading={<SidebarToggle />}
+        />
+        <main id="main" className="min-w-0 flex-1 p-4 md:p-6">
           {banners}
-          {children}
+          <SectionTint>{children}</SectionTint>
         </main>
-      </div>
-    </div>
+      </SidebarInset>
+    </ShellProvider>
   );
 }

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, settled, stub } from './helpers';
 import { ACCOUNTANT_E1, DIRECTOR_E1, openDialog, OWNER, SECRETARY_E1 } from './students-helpers';
 
 // F-104 on the stub (e2e/stub/fee-plans.mjs): no plan at the start; 8 students are enrolled in E1
@@ -214,6 +214,7 @@ for (const locale of ['fr', 'ar'] as const) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(wide).toBeLessThanOrEqual(0);
+      await settled(page);
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa'])
         .analyze();

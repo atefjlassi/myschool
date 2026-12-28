@@ -6,7 +6,10 @@ const deps = vi.hoisted(() => ({
   getMe: vi.fn(),
   fetchSetupProgress: vi.fn(),
   getHomeData: vi.fn(async () => ({})),
-  dashboard: vi.fn<(props: { setup: unknown }) => null>(() => null),
+  boardCookie: undefined as string | undefined,
+  dashboard: vi.fn<(props: { setup: unknown; today: string; boardWrites: boolean }) => null>(
+    () => null,
+  ),
   requireSession: vi.fn(async () => ({ accessToken: 't' })),
   redirect: vi.fn((url: string) => {
     throw Object.assign(new Error('NEXT_REDIRECT'), { digest: `NEXT_REDIRECT;replace;${url}` });
@@ -27,6 +30,11 @@ vi.mock('@/features/shell/HomeContent', () => ({
   HomeContent: ({ dashboard }: { dashboard: React.ReactNode }) => dashboard,
 }));
 vi.mock('@/features/system/SystemInfoCard', () => ({ SystemInfoCard: () => null }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: () => (deps.boardCookie ? { value: deps.boardCookie } : undefined),
+  }),
+}));
 vi.mock('next/navigation', () => ({
   redirect: deps.redirect,
   unstable_rethrow: (e: unknown) => {
@@ -46,6 +54,20 @@ describe('home page (F-101 AC-1a, F-102 AC-37)', () => {
   beforeEach(() => {
     deps.redirect.mockClear();
     deps.fetchSetupProgress.mockReset();
+    deps.dashboard.mockClear();
+    deps.boardCookie = undefined;
+  });
+
+  it('the chalk writes itself on the first visit of the day only', async () => {
+    const { default: HomePage } = await import('./page');
+    deps.fetchSetupProgress.mockResolvedValue({ completed: true });
+    deps.getMe.mockResolvedValue({ ...me(['OWNER']), activeTenant: { id: 'o1' } });
+    renderToStaticMarkup(await HomePage(props()));
+    const { today, boardWrites } = deps.dashboard.mock.calls[0][0];
+    expect(boardWrites).toBe(true);
+    deps.boardCookie = today;
+    renderToStaticMarkup(await HomePage(props()));
+    expect(deps.dashboard.mock.calls[1][0].boardWrites).toBe(false);
   });
 
   it('AC-1a: unfinished setup gives a card to the owner and the director, never a redirect', async () => {

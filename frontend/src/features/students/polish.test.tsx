@@ -1,9 +1,9 @@
-// UI polish pass: required markers, record header, tabs, secondary name lines, badge contrast.
+// UI polish pass: required markers, record header, tabs, secondary name lines.
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
-import { Badge } from '@/components/ui/badge';
+import { pageTitleClass } from '@/components/page-title-class';
 import { PersonName } from './components/bits';
 import { FamilyDetailView } from './components/FamilyDetailView';
 import { RegistrationForm } from './components/RegistrationForm';
@@ -238,13 +238,13 @@ describe.each(['fr', 'ar'] as const)('record header and tabs (%s)', (locale) => 
     );
     const subtitle = screen.getByTestId('student-subtitle');
     expect(subtitle.tagName).toBe('P');
-    expect(subtitle).toHaveClass('text-start', 'text-base');
+    expect(subtitle).toHaveClass('text-start');
     expect(subtitle).not.toHaveAttribute('dir');
     const run = subtitle.querySelector('bdi')!;
     expect(run).toHaveAttribute('lang', locale === 'fr' ? 'ar' : 'fr');
     expect(run).toHaveAttribute('dir', locale === 'fr' ? 'rtl' : 'ltr');
     expect(run).toHaveTextContent(locale === 'fr' ? 'ياسين بن صالح' : 'Yassine Ben Salah');
-    expect(screen.getByTestId('student-title')).toHaveClass('text-heading-six');
+    expect(screen.getByTestId('student-title')).toHaveClass(...pageTitleClass.split(' '));
   });
 
   it.each(['file', 'history'] as const)('tabs: "%s" is the current page', (tab) => {
@@ -263,10 +263,9 @@ describe.each(['fr', 'ar'] as const)('record header and tabs (%s)', (locale) => 
     );
     const other = tab === 'file' ? 'history' : 'file';
     expect(screen.getByTestId(`tab-${tab}`)).toHaveAttribute('aria-current', 'page');
-    // Selected = 2px underline + weight, not colour alone.
-    expect(screen.getByTestId(`tab-${tab}`)).toHaveClass('border-brand-500', 'font-semibold');
+    // Selected = underline, not colour alone.
+    expect(screen.getByTestId(`tab-${tab}`)).toHaveClass('aria-[current=page]:after:opacity-100');
     expect(screen.getByTestId(`tab-${other}`)).not.toHaveAttribute('aria-current');
-    expect(screen.getByTestId(`tab-${other}`)).toHaveClass('border-transparent');
   });
 
   it('family: page title on the shared scale, one h1, tabs with aria-current', () => {
@@ -281,7 +280,7 @@ describe.each(['fr', 'ar'] as const)('record header and tabs (%s)', (locale) => 
       />,
       locale,
     );
-    expect(screen.getByTestId('family-title')).toHaveClass('text-heading-six');
+    expect(screen.getByTestId('family-title')).toHaveClass(...pageTitleClass.split(' '));
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByTestId('tab-history')).toHaveAttribute('aria-current', 'page');
   });
@@ -310,23 +309,9 @@ describe.each(['fr', 'ar'] as const)('PersonName secondary line (%s)', (locale) 
     const inCard = within(screen.getByTestId('in-card')).getByTestId('name-other');
     expect(inTable).toHaveClass('meta-line');
     expect(inCard).toHaveClass('meta-line-lg');
-    expect(inTable).not.toHaveClass('text-gray-500');
     expect(inTable).toHaveAttribute('lang', locale === 'fr' ? 'ar' : 'fr');
     // The line follows the page's direction; only the text run has its own.
     expect(inTable).not.toHaveAttribute('dir');
     expect(inTable.querySelector('bdi')).toHaveAttribute('dir', locale === 'fr' ? 'rtl' : 'ltr');
-  });
-});
-
-describe('Badge light variants (WCAG AA text on 50 grounds)', () => {
-  it.each([
-    ['success', 'text-green-700'],
-    ['warning', 'text-amber-700'],
-    ['info', 'text-sky-700'],
-    ['error', 'text-red-700'],
-    ['primary', 'text-brand-600'],
-  ] as const)('%s → %s', (color, cls) => {
-    renderWithIntl(<Badge color={color}>x</Badge>);
-    expect(screen.getByText('x')).toHaveClass(cls);
   });
 });

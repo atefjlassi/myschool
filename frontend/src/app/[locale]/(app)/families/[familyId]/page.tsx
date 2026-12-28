@@ -1,6 +1,7 @@
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
 import { FamilyFeesCard } from '@/features/fees/components/FamilyFeesCard';
+import { FamilyMoneySide } from '@/features/fees/components/FamilyMoneySide';
 import { markStaff, unmarkStaff } from '@/features/fees/student-actions';
 import { loadFamilyFees } from '@/features/fees/student-data';
 import { recordRefund, spendCredit } from '@/features/payments/actions';
@@ -46,7 +47,7 @@ export default async function FamilyPage({
     }
   }
   const uiLocale = await getLocale();
-  const fees = await loadFamilyFees(access, family.id, uiLocale);
+  const fees = await loadFamilyFees(access, family, uiLocale);
   // Also a school the children have left, where the family still has something (AC-2). Without the
   // balances, the schools of the children.
   const schools = fees?.fees.balances?.length
@@ -58,6 +59,10 @@ export default async function FamilyPage({
             .map((c) => [c.establishment.id, { ...c.establishment, left: null }]),
         ).values(),
       ];
+  const money =
+    fees && tab === 'file'
+      ? await loadFamilyMoney(access, family.id, fees.fees.balances ?? [])
+      : null;
   return (
     <FamilyDetailView
       tenantId={access.tenantId}
@@ -79,23 +84,33 @@ export default async function FamilyPage({
         ) : undefined
       }
       fees={
-        tab === 'file' ? (
+        tab === 'file' && (
           <FamilyFeesCard
             tenantId={access.tenantId}
-            familyId={family.id}
             data={fees}
             money={
-              fees
+              money
                 ? {
-                    ...(await loadFamilyMoney(access, family.id, fees.fees.balances ?? [])),
+                    ...money,
                     actions: { spendCredit, refund: recordRefund },
                     readOnly: access.suspended,
                   }
                 : undefined
             }
+          />
+        )
+      }
+      childrenInFees={!!fees && fees.fees.children.length > 0}
+      aside={
+        fees && (
+          <FamilyMoneySide
+            tenantId={access.tenantId}
+            familyId={family.id}
+            data={fees}
+            money={money}
             actions={{ mark: markStaff, unmark: unmarkStaff }}
           />
-        ) : undefined
+        )
       }
       actions={{
         updateAddress: updateFamilyAddress,

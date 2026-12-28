@@ -2,12 +2,13 @@
 
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { NavTabs } from '@/components/NavTabs';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { buttonVariants } from '@/components/ui/button';
-import { NativeSelect } from '@/components/ui/native-select';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useHydrated } from '@/components/use-hydrated';
 import { pageHref } from '@/features/students/components/ListPager';
-import { ListTabs } from '@/features/students/components/ListTabs';
 import { Link, useRouter } from '@/i18n/navigation';
 import { newPaymentHref, paymentsParams } from '../links';
 import type { PaymentsTab } from '../types';
@@ -40,9 +41,9 @@ export function SchoolSelect({
       data-testid="payments-establishment"
     >
       {schools.map((s) => (
-        <option key={s.id} value={s.id}>
+        <NativeSelectOption key={s.id} value={s.id}>
           {s.label}
-        </option>
+        </NativeSelectOption>
       ))}
     </NativeSelect>
   );
@@ -66,30 +67,32 @@ export function PaymentsHeader({
   const hrefOf = (id: string, to: PaymentsTab) => pageHref('/payments', paymentsParams(id, to), 0);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
+      <PageHeader>
         <PageTitle testId="payments-title">{t('title')}</PageTitle>
-        <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           <SchoolSelect schools={schools} schoolId={schoolId} hrefOf={(id) => hrefOf(id, tab)} />
           {canRecord && (
             <Link
               href={newPaymentHref(schoolId)}
               prefetch={false}
-              className={buttonVariants({ variant: 'pay', className: 'h-11 max-sm:w-full' })}
+              className={buttonVariants({ className: 'max-sm:w-full' })}
               data-testid="payment-new"
             >
-              <PlusIcon />
+              <PlusIcon data-icon="inline-start" />
               {t('new')}
             </Link>
           )}
         </div>
-      </div>
-      <ListTabs
+      </PageHeader>
+      <NavTabs
         label={t('tabs.label')}
-        current={tab}
+        scroll={false}
+        prefetch={false}
         tabs={TABS.map((key) => ({
-          key,
           label: t(`tabs.${key}`),
           href: hrefOf(schoolId, key),
+          testId: `tab-${key}`,
+          current: key === tab,
         }))}
       />
     </>

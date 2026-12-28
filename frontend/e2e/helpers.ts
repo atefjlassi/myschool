@@ -77,6 +77,14 @@ export async function switchLanguage(page: Page, expectedPath: string) {
   }).toPass({ timeout: 20_000 });
 }
 
+/** The filters of a list are folded: opens them once the page has hydrated. */
+export async function openFilters(page: Page) {
+  const toggle = page.getByTestId('filters-toggle');
+  await expect(toggle).toBeEnabled();
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+  await expect(page.getByTestId('filters-panel')).toBeVisible();
+}
+
 /**
  * Before axe: a button that has just become active is still fading from grey, and axe would measure the
  * contrast in the middle of the fade. Only what is visible: in a closed <details>, Chromium never settles

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -56,15 +57,11 @@ export function InvitationList({
   }
 
   if (invitations.length === 0) {
-    return (
-      <p data-testid="invitations-empty" className="text-sm text-muted-foreground">
-        {t('empty')}
-      </p>
-    );
+    return <EmptyState testId="invitations-empty" title={t('empty')} />;
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <ActionErrorMessage code={errorCode} testId="invitation-error" preferField />
       <ul data-testid="invitation-list" className="flex flex-col divide-y rounded-lg border">
         {invitations.map((inv) => {

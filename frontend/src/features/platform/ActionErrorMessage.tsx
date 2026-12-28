@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { Notice } from '@/components/Notice';
 
 /**
  * Translated `errors.codes.*` message of a failed action (`role="alert"`). With `preferField`, a
@@ -18,16 +19,12 @@ export function ActionErrorMessage({
   const tFields = useTranslations('errors.fields');
   if (!code) return null;
   return (
-    <p
-      role="alert"
-      data-testid={testId ?? 'action-error'}
-      className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-    >
+    <Notice tone="destructive" role="alert" testId={testId ?? 'action-error'}>
       {preferField && tFields.has(code)
         ? tFields(code as 'validation.invalid')
         : t.has(code)
           ? t(code as 'unknown')
           : t('unknown')}
-    </p>
+    </Notice>
   );
 }

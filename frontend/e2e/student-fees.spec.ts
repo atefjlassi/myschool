@@ -58,12 +58,12 @@ test('AC-16, AC-18, AC-21: the fees of a student, a subscription added then ende
   // 150 + 10 × 280
   await expectDigits(page.getByTestId('fees-total'), '2950,000');
   await expectDigits(page.getByTestId('fees-balance-left'), '2950,000');
-  // The current month is open, the past ones are together, open while something is left (F-105).
-  await expect(
-    page.locator('[data-month="2026-12"]').getByTestId('installment').first(),
-  ).toBeVisible();
-  await expect(page.getByTestId('fees-past')).toHaveAttribute('open', '');
-  await expect(page.getByTestId('fees-past-late')).toContainText('En retard');
+  // The oldest late month is open; any other opens with its box.
+  await expect(page.getByTestId('fees-late')).toContainText('En retard aujourd’hui');
+  await expect(page.locator('[data-month="2026-09"]').getByTestId('installment')).toHaveCount(2);
+  await page.getByTestId('strip-2026-12').click();
+  await expect(page.getByTestId('strip-2026-12')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-month="2026-12"]').getByTestId('installment')).toHaveCount(1);
   // A secretary receives the money: no correction, no discount.
   await expect(page.getByTestId('installment-correct')).toHaveCount(0);
   await expect(page.getByTestId('discount-give')).toHaveCount(0);
@@ -130,7 +130,7 @@ test('AC-28, AC-29, AC-40: individual discount for two children, ended; a correc
   await expectDigits(page.getByTestId('fees-total'), '2544,000');
 
   const january = page.locator('[data-month="2027-01"]');
-  await january.locator('summary').click();
+  await page.getByTestId('strip-2027-01').click();
   await openDialog(page, january.getByTestId('installment-correct'), 'correct-installment');
   await expect(page.getByTestId('correct-installment-save')).toBeDisabled();
   await page.getByTestId('correct-amount').fill('100,5');
@@ -199,8 +199,14 @@ test('AC-16, AC-27, AC-30, AC-42: family totals, staff mark, then "À vérifier"
   await expect(page.getByTestId('family-fee-child')).toHaveCount(3);
   // Amine is in another school: a name, no amount, and the total says so.
   await expect(page.getByTestId('family-fee-other')).toHaveText('Autre établissement');
-  await expect(page.getByTestId('family-fees')).toContainText('Reste à payer, votre établissement');
-  await expectDigits(page.getByTestId('family-fees-total'), '5620,000');
+  await expect(page.getByTestId('family-balance')).toContainText(
+    'Reste à payer, votre établissement',
+  );
+  const left = page.getByTestId('family-balance-left');
+  await expectDigits(left, '5620,000');
+  await expect(page.getByTestId('family-late')).toContainText('En retard aujourd’hui');
+  await expect(page.getByTestId('year-strip')).toHaveCount(2);
+  await expect(page.getByTestId('strip-2027-01').first()).toContainText('280');
 
   await openDialog(page, 'staff-mark-open', 'staff-dialog');
   await expect(page.getByTestId('staff-rules')).toContainText('20 %');
@@ -208,12 +214,12 @@ test('AC-16, AC-27, AC-30, AC-42: family totals, staff mark, then "À vérifier"
   await page.getByTestId('staff-dialog-save').click();
   await expect(page.getByTestId('staff-mark-text')).toHaveText('Oui, depuis janvier 2027.');
   // Yassine 6 × 56, Mariem 6 × 28 (20 % instead of 10 %)
-  await expectDigits(page.getByTestId('family-fees-total'), '5116,000');
+  await expectDigits(left, '5116,000');
 
   await openDialog(page, 'staff-unmark', 'staff-unmark-dialog');
   await page.getByTestId('staff-unmark-dialog-confirm').click();
   await expect(page.getByTestId('staff-mark-text')).toContainText('Non.');
-  await expectDigits(page.getByTestId('family-fees-total'), '5116,000'); // nothing stops by itself
+  await expectDigits(left, '5116,000'); // nothing stops by itself
 
   await page.goto('/fr');
   await expect(page.getByTestId('home-fee-reviews-count')).toHaveText('2');
@@ -380,7 +386,8 @@ test('AC-37, AC-39: archive shows what stays due; the cancel of an enrollment is
   await page.getByTestId('tab-fees').click();
   await expect(page.getByTestId('fees-ended')).toBeVisible();
   await expectDigits(page.getByTestId('fees-total'), '1360,000');
-  await expect(page.getByTestId('fees-month-row').last()).toContainText(/décembre 2026/i);
+  const months = page.getByTestId('year-strip').getByRole('listitem');
+  await expect(months.last()).toContainText('déc.');
   await expect(page.getByTestId('subscription-add')).toHaveCount(0);
 });
 
@@ -553,7 +560,8 @@ for (const locale of ['fr', 'ar'] as const) {
 
     test('family, services, "À vérifier"', async ({ page }) => {
       await page.goto(`/${locale}/families/${FAMILY_BEN_SALAH}`);
-      await expect(page.getByTestId('family-fees-total')).toBeVisible();
+      await expect(page.getByTestId('family-balance')).toBeVisible();
+      await expect(page.getByTestId('staff-mark-open')).toBeEnabled();
       await check(page);
       await openDialog(page, 'staff-mark-open', 'staff-dialog');
       await check(page);

@@ -3,9 +3,12 @@
 import { PencilIcon, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
-import { FieldErrorText, FieldText } from '@/components/FieldText';
+import { EmptyState } from '@/components/EmptyState';
+import { FieldSelect } from '@/components/FieldSelect';
+import { FieldText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
 import { InUseDialog } from '@/components/InUseDialog';
+import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,8 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -58,74 +59,70 @@ export function ServicesTable({
   return (
     <div className="flex flex-col gap-4" data-testid="service-list">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold text-gray-800 dark:text-white/90">
-          {t('services.offeredTitle')}
-        </h2>
+        <h2 className="text-base font-medium">{t('services.offeredTitle')}</h2>
         <Button
-          className="h-11 w-full sm:w-auto"
+          className="w-full sm:w-auto"
           onClick={() => setTarget('new')}
           data-testid="service-add"
         >
-          <PlusIcon />
+          <PlusIcon data-icon="inline-start" />
           {t('services.addOne')}
         </Button>
       </div>
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('services.pricesLater')}</p>
+      <p className="text-sm text-muted-foreground">{t('services.pricesLater')}</p>
       <FormFeedback failure={null} saved={saved} testId="service-list" />
       {services.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="services-empty">
-          {t('services.empty')}
-        </p>
+        <EmptyState testId="services-empty" title={t('services.empty')} />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('services.service')}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t('services.inArabic')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('services.type')}</TableHead>
-              <TableHead>{t('common.status')}</TableHead>
-              <TableHead>
-                <span className="sr-only">{t('common.actions')}</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {services.map((s) => (
-              <TableRow key={s.id} data-testid="service-item" data-type={s.type}>
-                <TableCell className="font-medium text-gray-800 dark:text-white/90">
-                  <bdi lang="fr">{s.nameFr}</bdi>
-                </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  {s.nameAr ? (
-                    <bdi lang="ar">{s.nameAr}</bdi>
-                  ) : (
-                    <Badge color="warning" size="sm">
-                      {t('services.missingAr')}
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {t(`services.types.${s.type}` as 'services.types.CANTEEN')}
-                </TableCell>
-                <TableCell>
-                  <ActiveBadge active={s.active} />
-                </TableCell>
-                <TableCell className="text-end">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setTarget(s.id)}
-                    aria-label={`${t('common.edit')} ${s.nameFr}`}
-                    data-testid="service-edit"
-                  >
-                    <PencilIcon />
-                    {t('common.edit')}
-                  </Button>
-                </TableCell>
+        <TableFrame>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('services.service')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('services.inArabic')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('services.type')}</TableHead>
+                <TableHead>{t('common.status')}</TableHead>
+                <TableHead>
+                  <span className="sr-only">{t('common.actions')}</span>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {services.map((s) => (
+                <TableRow key={s.id} data-testid="service-item" data-type={s.type}>
+                  <TableCell className="font-medium">
+                    <bdi lang="fr">{s.nameFr}</bdi>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    {s.nameAr ? (
+                      <bdi lang="ar">{s.nameAr}</bdi>
+                    ) : (
+                      <Badge variant="warning">{t('services.missingAr')}</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {t(`services.types.${s.type}` as 'services.types.CANTEEN')}
+                  </TableCell>
+                  <TableCell>
+                    <ActiveBadge active={s.active} />
+                  </TableCell>
+                  <TableCell className="text-end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setTarget(s.id)}
+                      aria-label={`${t('common.edit')} ${s.nameFr}`}
+                      data-testid="service-edit"
+                    >
+                      <PencilIcon data-icon="inline-start" />
+                      {t('common.edit')}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableFrame>
       )}
       {(target === 'new' || editing) && (
         <ServiceDialog
@@ -252,22 +249,18 @@ function ServiceDialog({
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <FormFeedback failure={failure} testId="service" />
           {!service && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="service-type">{t('services.type')}</Label>
-              <NativeSelect
-                id="service-type"
-                value={type}
-                onChange={(e) => changeType(e.target.value as SchoolServiceType)}
-                data-testid="service-type"
-              >
-                {SERVICE_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`services.types.${value}` as 'services.types.CANTEEN')}
-                  </option>
-                ))}
-              </NativeSelect>
-              <FieldErrorText code={err('type')} />
-            </div>
+            <FieldSelect
+              id="service-type"
+              label={t('services.type')}
+              value={type}
+              onValueChange={(value) => changeType(value as SchoolServiceType)}
+              options={SERVICE_TYPES.map((value) => ({
+                value,
+                label: t(`services.types.${value}` as 'services.types.CANTEEN'),
+              }))}
+              error={err('type')}
+              data-testid="service-type"
+            />
           )}
           <FieldText
             id="service-nameFr"
@@ -293,7 +286,7 @@ function ServiceDialog({
             optional
           />
           {service && (
-            <div className="flex flex-wrap gap-2 border-t border-gray-200 pt-4 dark:border-gray-800">
+            <div className="flex flex-wrap gap-2 border-t pt-4">
               <Button
                 type="button"
                 variant="outline"

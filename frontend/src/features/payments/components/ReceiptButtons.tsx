@@ -49,13 +49,12 @@ export function ReceiptButtons({
   }, [focus, hydrated]);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2.5 max-sm:*:w-full">
+      <div className="flex flex-wrap gap-2 max-sm:*:w-full">
         {(['fr', 'ar'] as const).map((language) => (
           <Button
             key={language}
             ref={language === locale ? main : undefined}
             variant={primary && language === locale ? 'default' : 'outline'}
-            className="h-11"
             disabled={!hydrated || readOnly}
             aria-describedby={readOnly ? SUSPENDED_ID : undefined}
             onClick={() => open(language)}

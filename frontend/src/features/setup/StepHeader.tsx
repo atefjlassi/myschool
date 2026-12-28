@@ -1,6 +1,8 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { pageTitleClass } from '@/components/page-title-class';
+import { PageHeader } from '@/components/PageHeader';
+import { Card, CardContent } from '@/components/ui/card';
 import { nameOf } from './catalog-label';
 import { type StepRef, stepPosition } from './steps';
 import type { SetupProgress } from './types';
@@ -19,23 +21,20 @@ export function StepHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 page-banner">
+    <PageHeader>
       <div className="flex min-w-0 flex-col gap-1">
         {context && (
-          <p
-            className="text-sm font-medium text-gray-600 dark:text-gray-400"
-            data-testid="step-context"
-          >
+          <p className="text-sm font-medium text-muted-foreground" data-testid="step-context">
             {context}
           </p>
         )}
         <h1 className={pageTitleClass} data-testid="step-title">
           {title}
         </h1>
-        {description && <p className="text-sm text-gray-600 dark:text-gray-400">{description}</p>}
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions}
-    </header>
+    </PageHeader>
   );
 }
 
@@ -75,11 +74,11 @@ export function WizardStepHeader({
   );
 }
 
-/** White card holding a step's form. */
+/** Card holding a step's form. */
 export function StepCard({ children }: { children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs sm:p-6 dark:border-gray-800 dark:bg-white/3">
-      {children}
-    </section>
+    <Card className="min-w-0">
+      <CardContent className="flex min-w-0 flex-col gap-6">{children}</CardContent>
+    </Card>
   );
 }

@@ -2,8 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { SectionCard } from '@/components/SectionCard';
+import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -12,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Card } from '@/features/students/components/bits';
 import { ConfirmDialog } from '@/features/students/components/ConfirmDialog';
 import { useStudentAction } from '@/features/students/use-student-action';
 import { Link } from '@/i18n/navigation';
@@ -36,48 +38,40 @@ export function ImportReport({
     ['noPhone', item.withoutPhoneCount],
   ] as const;
   return (
-    <div className="flex flex-col gap-5" data-testid="import-report">
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="flex flex-col gap-6" data-testid="import-report">
+      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {figures.map(([key, value]) => (
-          <div
-            key={key}
-            className="flex flex-col-reverse justify-end rounded-2xl border border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-white/3"
-          >
-            <dt className="text-sm text-gray-600 dark:text-gray-400">{t(`report.${key}`)}</dt>
-            <dd
-              className="text-2xl font-semibold text-gray-800 tabular-nums dark:text-white/90"
-              data-testid={`report-${key}`}
-            >
+          <Card key={key} className="flex-col-reverse justify-end gap-1 px-4">
+            <dt className="text-sm text-muted-foreground">{t(`report.${key}`)}</dt>
+            <dd className="text-2xl font-semibold tabular-nums" data-testid={`report-${key}`}>
               {value}
             </dd>
-          </div>
+          </Card>
         ))}
       </dl>
       {!item.undoneAt && (
-        <Card title={t('report.next')}>
+        <SectionCard title={t('report.next')}>
           {(
             [
               ['classes', `/classes?establishment=${establishmentId}`, 'default'],
               ['files', '/students?status=INCOMPLETE', 'outline'],
             ] as const
           ).map(([key, href, variant]) => (
-            <div key={key} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <div key={key} className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1 basis-60">
-                <p className="font-medium text-gray-800 dark:text-white/90">
-                  {t(`report.${key}Title`)}
-                </p>
-                <p className="text-gray-600 dark:text-gray-400">{t(`report.${key}Body`)}</p>
+                <p className="font-medium">{t(`report.${key}Title`)}</p>
+                <p className="text-muted-foreground">{t(`report.${key}Body`)}</p>
               </div>
               <Link
                 href={href}
-                className={buttonVariants({ variant, className: 'h-11' })}
+                className={buttonVariants({ variant })}
                 data-testid={`report-${key}`}
               >
                 {t(`report.${key}Open`)}
               </Link>
             </div>
           ))}
-        </Card>
+        </SectionCard>
       )}
     </div>
   );
@@ -100,59 +94,60 @@ export function ImportHistory({
   const [target, setTarget] = useState<StudentImport | null>(null);
   if (items.length === 0) return null;
   return (
-    <Card title={t('history.title')} testId="import-history">
-      {/* Phones: the date wraps and cells are tighter, so that "Annuler l'import" is never cut off. */}
-      <Table className="max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('history.date')}</TableHead>
-            <TableHead className="hidden sm:table-cell">{t('history.file')}</TableHead>
-            <TableHead className="hidden md:table-cell">{t('history.by')}</TableHead>
-            <TableHead>{t('history.students')}</TableHead>
-            <TableHead>
-              <span className="sr-only">{t('history.undo')}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.id} data-testid="import-history-row">
-              <TableCell className="tabular-nums sm:whitespace-nowrap">
-                <bdi dir="ltr">{formatDateTime(item.createdAt, 'fr')}</bdi>
-              </TableCell>
-              <TableCell className="hidden break-all sm:table-cell">
-                <bdi>{item.fileName}</bdi>
-              </TableCell>
-              <TableCell className="hidden md:table-cell">
-                {item.createdBy ?? t('history.former')}
-              </TableCell>
-              <TableCell className="tabular-nums">{item.studentCount}</TableCell>
-              <TableCell className="text-end">
-                {item.undoneAt ? (
-                  <Badge color="light" size="sm" data-testid="import-undone">
-                    {t('history.undone')}
-                  </Badge>
-                ) : (
-                  item.canUndo && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-red-700 hover:text-red-800 dark:text-red-400"
-                      onClick={() => {
-                        action.setFailure(null);
-                        setTarget(item);
-                      }}
-                      data-testid="import-undo"
-                    >
-                      {t('history.undo')}
-                    </Button>
-                  )
-                )}
-              </TableCell>
+    <SectionCard title={t('history.title')} testId="import-history">
+      <TableFrame>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('history.date')}</TableHead>
+              <TableHead className="hidden sm:table-cell">{t('history.file')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('history.by')}</TableHead>
+              <TableHead>{t('history.students')}</TableHead>
+              <TableHead>
+                <span className="sr-only">{t('history.undo')}</span>
+              </TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {items.map((item) => (
+              <TableRow key={item.id} data-testid="import-history-row">
+                {/* On a phone the date wraps, so that "Annuler l'import" is never cut off. */}
+                <TableCell className="tabular-nums sm:whitespace-nowrap">
+                  <bdi dir="ltr">{formatDateTime(item.createdAt, 'fr')}</bdi>
+                </TableCell>
+                <TableCell className="hidden break-all sm:table-cell">
+                  <bdi>{item.fileName}</bdi>
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
+                  {item.createdBy ?? t('history.former')}
+                </TableCell>
+                <TableCell className="tabular-nums">{item.studentCount}</TableCell>
+                <TableCell className="ps-0 text-end">
+                  {item.undoneAt ? (
+                    <Badge variant="outline" data-testid="import-undone">
+                      {t('history.undone')}
+                    </Badge>
+                  ) : (
+                    item.canUndo && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          action.setFailure(null);
+                          setTarget(item);
+                        }}
+                        data-testid="import-undo"
+                      >
+                        {t('history.undo')}
+                      </Button>
+                    )
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableFrame>
       <ConfirmDialog
         open={target !== null}
         title={t('undo.title', { n: target?.studentCount ?? 0 })}
@@ -170,6 +165,6 @@ export function ImportHistory({
         }
         testId="undo-dialog"
       />
-    </Card>
+    </SectionCard>
   );
 }

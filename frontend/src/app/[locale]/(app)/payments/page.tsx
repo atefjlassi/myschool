@@ -22,7 +22,7 @@ export default async function PaymentsPage({
   const { access, establishment, tab, filters, day, today } = page;
   if (!establishment) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         <PageTitle>{t('title')}</PageTitle>
         <InfoNote>{t('noSchool')}</InfoNote>
       </div>
@@ -33,7 +33,7 @@ export default async function PaymentsPage({
   const key = `${establishment.id}/${tab}`;
   const list = { establishmentId: establishment.id, filters, canRecord };
   return (
-    <div className="flex flex-col gap-4" data-testid="payments-page">
+    <div className="flex flex-col gap-6" data-testid="payments-page">
       <PaymentsHeader
         tab={tab}
         schools={access.establishments.map((e) => ({

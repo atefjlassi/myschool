@@ -11,7 +11,9 @@ export function InvitationFrame({ children }: { children: ReactNode }) {
         <span className="font-semibold">{t('appName')}</span>
         <LanguageSwitcher />
       </header>
-      <main className="flex flex-1 flex-col items-center px-4 py-10">{children}</main>
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
+        {children}
+      </main>
     </div>
   );
 }

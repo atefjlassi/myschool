@@ -1,6 +1,7 @@
-import { ArrowLeftIcon } from 'lucide-react';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { buttonVariants } from '@/components/ui/button';
 import { undoImport } from '@/features/student-import/actions';
@@ -43,14 +44,15 @@ export default async function StudentImportPage({
     }),
   );
   const report = asked ? lists[0].items.find((i) => i.id === sp.report) : undefined;
+  const reportTitle =
+    report &&
+    (report.undoneAt ? t('report.undone') : t('report.title', { n: report.studentCount }));
   const history = lists
     .filter((l) => l.items.length > 0)
     .map(({ establishment, items }) => (
       <div key={establishment.id} className="flex flex-col gap-2">
         {establishments.length > 1 && (
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {establishmentName(establishment, uiLocale)}
-          </p>
+          <p className="font-medium">{establishmentName(establishment, uiLocale)}</p>
         )}
         <ImportHistory
           tenantId={access.tenantId}
@@ -62,24 +64,21 @@ export default async function StudentImportPage({
     ));
 
   return (
-    <div className="flex flex-col gap-5">
-      <Link
-        href="/students"
-        className="inline-flex items-center gap-1 self-start text-sm text-gray-600 hover:text-brand-600 dark:text-gray-400"
-      >
-        <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-        {t('back')}
-      </Link>
+    <div className="flex flex-col gap-6">
+      <PageBreadcrumb
+        parents={[{ href: '/students', label: t('back') }]}
+        current={reportTitle ?? t('file.title')}
+      />
       {report && asked ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
+          <PageHeader>
             <PageTitle focusKey={report.id} testId="import-title">
-              {report.undoneAt ? t('report.undone') : t('report.title', { n: report.studentCount })}
+              {reportTitle}
             </PageTitle>
             <Link href="/students/import" className={buttonVariants({ variant: 'outline' })}>
               {t('report.another')}
             </Link>
-          </div>
+          </PageHeader>
           <ImportSteps current="report" />
           <ImportReport item={report} establishmentId={asked.id} />
           {history}

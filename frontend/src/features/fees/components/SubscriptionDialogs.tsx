@@ -251,8 +251,8 @@ export function EndSubscriptionDialog({
       extra={
         <Button
           type="button"
-          variant="ghost"
-          className="text-red-700 hover:text-red-800 md:me-auto dark:text-red-400"
+          variant="destructive"
+          className="md:me-auto"
           onClick={() => {
             setFailure(null);
             setRemoving(true);

@@ -25,24 +25,24 @@ export function WizardNav({
 }) {
   const t = useTranslations('setup');
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4 dark:border-gray-800">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
       {mode === 'wizard' && previousHref ? (
         <Link
           href={previousHref}
-          className={buttonVariants({ variant: 'outline', className: 'h-11' })}
+          className={buttonVariants({ variant: 'outline' })}
           data-testid="wizard-previous"
         >
-          <ChevronLeftIcon className="rtl:rotate-180" />
+          <ChevronLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
           {t('nav.previous')}
         </Link>
       ) : (
         <span />
       )}
       {mode === 'wizard' && (
-        <span className="me-auto text-sm text-gray-600 dark:text-gray-400">{t('nav.saved')}</span>
+        <span className="me-auto text-sm text-muted-foreground">{t('nav.saved')}</span>
       )}
       <Button
-        className="h-11 w-full sm:w-auto"
+        className="w-full sm:w-auto"
         type={onNext ? 'button' : 'submit'}
         onClick={onNext}
         disabled={pending}
@@ -51,7 +51,9 @@ export function WizardNav({
         {pending
           ? t('common.saving')
           : (nextLabel ?? (mode === 'wizard' ? t('nav.next') : t('common.save')))}
-        {mode === 'wizard' && !pending && <ChevronRightIcon className="rtl:rotate-180" />}
+        {mode === 'wizard' && !pending && (
+          <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" />
+        )}
       </Button>
     </div>
   );

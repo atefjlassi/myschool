@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 import { formatDateTime, formatPlainDate } from '@/lib/dates';
 import { StatusBadge } from './StatusBadge';
 import type { OrganizationDetail } from './types';
@@ -25,22 +26,28 @@ export function OrganizationDetails({ organization: o }: { organization: Organiz
     { label: t('fields.createdAt'), value: formatDateTime(o.createdAt, locale) },
   ];
   return (
-    <dl
-      data-testid="organization-details"
-      className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border bg-card p-4 sm:grid-cols-[auto_1fr]"
-    >
-      {rows.map((row) => (
-        <div key={row.label} className="contents">
-          <dt className="font-medium text-muted-foreground">{row.label}</dt>
-          <dd
-            lang={row.ar ? 'ar' : undefined}
-            dir={row.ar ? 'rtl' : undefined}
-            className="text-start"
-          >
-            {row.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <Card>
+      <CardContent>
+        <dl
+          data-testid="organization-details"
+          className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]"
+        >
+          {rows.map((row) => (
+            <div key={row.label} className="contents">
+              <dt className="font-medium text-muted-foreground">{row.label}</dt>
+              <dd>
+                {row.ar ? (
+                  <bdi dir="rtl" lang="ar">
+                    {row.value}
+                  </bdi>
+                ) : (
+                  row.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
   );
 }

@@ -1,7 +1,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { label } from '@/features/setup/catalog-label';
+import { tint } from '@/lib/tint';
 import { cn } from '@/lib/utils';
+import { levelHue } from '../level-hue';
 import { placesOf } from '../places';
 import type { ClassOverviewClass, CurrentEnrollment } from '../types';
 
@@ -14,10 +16,26 @@ export function ClassName({ name, className }: { name: string; className?: strin
   );
 }
 
+/** The class of a student, in the colour of its level. */
+export function ClassChip({ level, name }: { level: CurrentEnrollment['level']; name: string }) {
+  const hue = levelHue(level.shortCode);
+  return (
+    <span
+      style={hue === null ? undefined : tint(hue)}
+      className={cn(
+        'inline-block rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap',
+        hue === null ? 'bg-muted text-foreground' : 'bg-tint text-tint-foreground',
+      )}
+    >
+      <ClassName name={name} />
+    </span>
+  );
+}
+
 export function WithoutClassBadge() {
   const t = useTranslations('enrollment');
   return (
-    <Badge color="warning" size="sm" data-testid="badge-without-class">
+    <Badge variant="warning" data-testid="badge-without-class">
       {t('withoutClass')}
     </Badge>
   );
@@ -39,13 +57,13 @@ export function EnrollmentText({
   if (!enrollment) {
     if (quiet) return null;
     return (
-      <span className="text-gray-600 dark:text-gray-400" data-testid="not-enrolled">
+      <span className="text-muted-foreground" data-testid="not-enrolled">
         {t('notEnrolled')}
       </span>
     );
   }
   if (enrollment.schoolClass) {
-    return <ClassName name={enrollment.schoolClass.name} />;
+    return <ClassChip level={enrollment.level} name={enrollment.schoolClass.name} />;
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -60,45 +78,15 @@ export function PlacesBadge({ schoolClass }: { schoolClass: ClassOverviewClass }
   const t = useTranslations('enrollment');
   const places = placesOf(schoolClass);
   if (places.kind === 'unlimited') {
-    return (
-      <span className="text-sm text-gray-600 dark:text-gray-400">{t('places.unlimited')}</span>
-    );
+    return <span className="text-sm text-muted-foreground">{t('places.unlimited')}</span>;
   }
   return (
-    <Badge color={places.kind === 'free' ? 'success' : 'warning'} size="sm">
+    <Badge variant={places.kind === 'free' ? 'success' : 'warning'}>
       {places.kind === 'free'
         ? t('places.free', { n: places.n })
         : places.kind === 'full'
           ? t('places.full')
           : t('places.over', { n: places.n })}
     </Badge>
-  );
-}
-
-/** "24 / 30" and a bar; the bar is decorative, the numbers say it all. */
-export function Occupancy({ schoolClass }: { schoolClass: ClassOverviewClass }) {
-  const { studentCount, capacity } = schoolClass;
-  if (typeof capacity !== 'number') {
-    return <span className="tabular-nums">{studentCount}</span>;
-  }
-  const places = placesOf(schoolClass);
-  return (
-    <span className="flex items-center gap-3">
-      <bdi dir="ltr" className="min-w-16 whitespace-nowrap tabular-nums">
-        {studentCount} / {capacity}
-      </bdi>
-      <span
-        aria-hidden
-        className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-gray-100 sm:block dark:bg-white/10"
-      >
-        <span
-          className={cn(
-            'block h-full rounded-full',
-            places.kind === 'free' ? 'bg-brand-500' : 'bg-amber-500',
-          )}
-          style={{ width: `${Math.min(100, (studentCount / capacity) * 100)}%` }}
-        />
-      </span>
-    </span>
   );
 }

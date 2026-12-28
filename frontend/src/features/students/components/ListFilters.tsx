@@ -6,13 +6,14 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useHydrated } from '@/components/use-hydrated';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { AGE_GROUP_KEYS } from '../list-params';
 import { GENDERS } from '../types';
+import { Badge } from '@/components/ui/badge';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 
 const DEBOUNCE_MS = 300;
 
@@ -27,9 +28,9 @@ type Filter = {
 /**
  * Search + filters of the student and family lists (AC-18, AC-19b, AC-20a): search from 2 characters
  * (hint at 1), debounced ~300 ms; the URL keeps every choice so Back returns to the same result; any
- * change goes back to page 1 and keeps the tab. Search terms are never logged. Below md the search
- * stays visible and the filters fold behind a "Filtres" toggle showing how many are active. Active
- * filters are listed as chips that remove them.
+ * change goes back to page 1 and keeps the tab. Search terms are never logged. The search stays visible;
+ * several filters fold behind a "Filtres" toggle showing how many are active, a single one does not.
+ * Active filters are listed as chips that remove them.
  */
 export function ListFilters({
   kind,
@@ -159,6 +160,7 @@ export function ListFilters({
     return option ? [{ filter: f, option }] : [];
   });
 
+  const folds = filters.length > 1;
   const searchId = `${kind}-search`;
   const filtersId = `${kind}-filters`;
   const tooShort = q.trim().length === 1;
@@ -167,22 +169,22 @@ export function ListFilters({
       ref={form}
       role="search"
       tabIndex={-1}
-      className="flex flex-col gap-3.5 p-4 outline-none sm:p-5"
+      className="flex flex-col gap-4 p-4 outline-none"
       onSubmit={(e) => {
         e.preventDefault();
         if (timer.current) clearTimeout(timer.current);
         if (!tooShort) navigate({ q: q.trim() });
       }}
     >
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <Label htmlFor={searchId}>
+      <Field className="min-w-0">
+        <FieldLabel htmlFor={searchId}>
           {kind === 'students' ? t('list.searchLabel') : t('families.searchLabel')}
-        </Label>
+        </FieldLabel>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <SearchIcon
               aria-hidden
-              className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-gray-400"
+              className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               id={searchId}
@@ -200,28 +202,24 @@ export function ListFilters({
               data-testid={`${kind}-search`}
             />
           </div>
-          {filters.length > 0 && (
+          {folds && (
             <Button
               type="button"
               variant="outline"
-              className="h-11 shrink-0 md:hidden"
+              className="shrink-0"
               aria-expanded={filtersOpen}
               aria-controls={filtersId}
               disabled={!hydrated}
               onClick={() => setFiltersOpen((o) => !o)}
               data-testid="filters-toggle"
             >
-              <SlidersHorizontalIcon aria-hidden />
+              <SlidersHorizontalIcon data-icon="inline-start" aria-hidden />
               {t('list.filtersToggle')}
               {active.length > 0 && (
                 <>
-                  <span
-                    aria-hidden
-                    className="rounded-full bg-brand-50 px-1.5 text-xs font-semibold text-brand-600 tabular-nums dark:bg-brand-500/15 dark:text-brand-400"
-                    data-testid="filters-count"
-                  >
+                  <Badge aria-hidden variant="secondary" data-testid="filters-count">
                     {active.length}
-                  </span>
+                  </Badge>
                   <span className="sr-only">
                     {t('list.filtersActive', { count: active.length })}
                   </span>
@@ -231,24 +229,25 @@ export function ListFilters({
           )}
         </div>
         {tooShort && (
-          <p id={`${searchId}-hint`} className="text-xs text-gray-600" data-testid="search-min">
+          <FieldDescription id={`${searchId}-hint`} data-testid="search-min">
             {t('list.searchMin')}
-          </p>
+          </FieldDescription>
         )}
-      </div>
+      </Field>
       {filters.length > 0 && (
         <div
           id={filtersId}
           data-testid="filters-panel"
           className={cn(
-            'flex-col gap-3 md:flex md:flex-row md:flex-wrap',
-            filtersOpen ? 'flex' : 'hidden',
+            'flex-col gap-3 md:flex-row md:flex-wrap',
+            folds && !filtersOpen ? 'hidden' : 'flex',
           )}
         >
           {filters.map((f) => (
-            <div key={f.name} className="flex flex-col gap-1.5 md:min-w-40 md:flex-1">
-              <Label htmlFor={`${kind}-${f.name}`}>{f.label}</Label>
+            <Field key={f.name} className="md:min-w-40 md:flex-1">
+              <FieldLabel htmlFor={`${kind}-${f.name}`}>{f.label}</FieldLabel>
               <NativeSelect
+                className="w-full"
                 id={`${kind}-${f.name}`}
                 value={active.find((a) => a.filter.name === f.name)?.option.value ?? ''}
                 disabled={!hydrated}
@@ -262,35 +261,37 @@ export function ListFilters({
                   </option>
                 ))}
               </NativeSelect>
-            </div>
+            </Field>
           ))}
         </div>
       )}
       {active.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" data-testid="filter-chips">
           {active.map(({ filter, option }) => (
-            <button
+            <Button
               key={filter.name}
               type="button"
+              variant="secondary"
+              size="sm"
               disabled={!hydrated}
               aria-label={t('list.removeFilter', { filter: filter.label, value: option.label })}
               onClick={() => removeFilters([filter.name])}
               data-testid={`chip-${filter.name}`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-brand-50 px-3 text-sm font-medium text-brand-600 outline-none hover:bg-brand-100 focus-visible:shadow-focus-ring dark:bg-brand-500/12 dark:text-brand-400"
             >
               {t('list.chip', { filter: filter.label, value: option.label })}
-              <XIcon aria-hidden className="size-4 shrink-0" />
-            </button>
+              <XIcon data-icon="inline-end" aria-hidden />
+            </Button>
           ))}
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="sm"
             disabled={!hydrated}
             onClick={() => removeFilters(active.map((a) => a.filter.name))}
             data-testid="chips-clear"
-            className="min-h-9 rounded-lg px-2 text-sm font-medium text-brand-600 underline outline-none focus-visible:shadow-focus-ring dark:text-brand-400"
           >
             {t('list.clearFilters')}
-          </button>
+          </Button>
         </div>
       )}
     </form>

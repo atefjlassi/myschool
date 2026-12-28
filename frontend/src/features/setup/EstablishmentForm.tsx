@@ -2,14 +2,17 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent } from 'react';
+import { FieldErrorText, FieldText } from '@/components/FieldText';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { WarningCallout } from '@/components/WarningCallout';
 import { label } from './catalog-label';
 import { DocumentHeaderPreview } from './DocumentHeaderPreview';
-import { FieldErrorText, FieldText } from '@/components/FieldText';
 import type { EstablishmentField, EstablishmentValues } from './schemas';
 import type { CatalogCycle } from './types';
-import { WarningCallout } from '@/components/WarningCallout';
 
 export const EMPTY_ESTABLISHMENT: EstablishmentValues = {
   nameFr: '',
@@ -24,6 +27,9 @@ export const EMPTY_ESTABLISHMENT: EstablishmentValues = {
 };
 
 export type SplitChoice = 'same' | 'split';
+
+const optionClass =
+  'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm has-data-checked:border-primary has-data-checked:bg-accent max-md:min-h-11';
 
 /**
  * Establishment fields (step 2, AC-2, design §6.6/§8.4): name FR (required) / AR, cycles from the
@@ -88,9 +94,9 @@ export function EstablishmentForm({
       onSubmit={submit}
       noValidate
       data-testid="establishment-form"
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-6"
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <FieldText
           id="est-nameFr"
           label={t('establishments.nameFr')}
@@ -113,24 +119,17 @@ export function EstablishmentForm({
           lang="ar"
           optional
         />
-      </div>
+      </FieldGroup>
 
-      <fieldset
-        className="flex flex-col gap-2"
-        aria-describedby={err('cycles') ? 'est-cycles-error' : undefined}
-      >
-        <legend className="mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
-          {t('establishments.cycles')}
-        </legend>
+      <FieldSet className="gap-2" aria-describedby={err('cycles') ? 'est-cycles-error' : undefined}>
+        <FieldLegend variant="label">{t('establishments.cycles')}</FieldLegend>
         <div className="grid gap-2 sm:grid-cols-2">
           {cycles.map((cycle) => (
-            <label
-              key={cycle.code}
-              className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-800"
-            >
+            <label key={cycle.code} className={optionClass}>
               <Checkbox
+                name="cycles"
                 checked={values.cycles.includes(cycle.code)}
-                onChange={(e) => toggleCycle(cycle.code, e.target.checked)}
+                onCheckedChange={(checked) => toggleCycle(cycle.code, checked)}
                 aria-invalid={err('cycles') ? true : undefined}
                 data-testid={`cycle-${cycle.code}`}
               />
@@ -139,49 +138,36 @@ export function EstablishmentForm({
           ))}
         </div>
         <FieldErrorText id="est-cycles-error" code={err('cycles')} testId="est-cycles-error" />
-      </fieldset>
+      </FieldSet>
 
       {showSplit && values.cycles.length >= minSplitCycles && (
-        <fieldset className="flex flex-col gap-2 rounded-xl border border-brand-200 bg-brand-50/50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10">
-          <legend className="px-1 text-sm font-medium text-gray-800 dark:text-white/90">
-            {t('establishments.splitQuestion')}
-          </legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="split"
-              checked={split === 'same'}
-              onChange={() => onSplitChange('same')}
-              data-testid="split-same"
-              className="text-brand-500 focus:ring-brand-500/20"
-            />
-            {t('establishments.splitSame')}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="split"
-              checked={split === 'split'}
-              onChange={() => onSplitChange('split')}
-              data-testid="split-per-cycle"
-              className="text-brand-500 focus:ring-brand-500/20"
-            />
-            {t('establishments.splitPerCycle')}
-          </label>
+        <FieldSet className="gap-2">
+          <FieldLegend variant="label">{t('establishments.splitQuestion')}</FieldLegend>
+          <RadioGroup
+            name="split"
+            value={split}
+            onValueChange={(value: SplitChoice) => onSplitChange(value)}
+          >
+            <label className={optionClass}>
+              <RadioGroupItem value="same" data-testid="split-same" />
+              {t('establishments.splitSame')}
+            </label>
+            <label className={optionClass}>
+              <RadioGroupItem value="split" data-testid="split-per-cycle" />
+              {t('establishments.splitPerCycle')}
+            </label>
+          </RadioGroup>
           {splitting && (
-            <ul
-              data-testid="split-names"
-              className="ms-6 list-disc text-sm text-gray-600 dark:text-gray-400"
-            >
+            <ul data-testid="split-names" className="ms-6 list-disc text-sm text-muted-foreground">
               {splitNames.map((name) => (
                 <li key={name}>{name}</li>
               ))}
             </ul>
           )}
-        </fieldset>
+        </FieldSet>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <FieldText
           id="est-directorNameFr"
           label={t('establishments.directorNameFr')}
@@ -247,7 +233,7 @@ export function EstablishmentForm({
           dir="ltr"
           optional
         />
-      </div>
+      </FieldGroup>
 
       {(!values.nameAr.trim() || !values.directorNameAr.trim() || !organization.legalNameAr) && (
         <WarningCallout testId="establishment-ar-warning">
@@ -270,14 +256,14 @@ export function EstablishmentForm({
         }}
       />
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={pending} data-testid="establishment-submit">
           {pending ? t('common.saving') : submitLabel}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

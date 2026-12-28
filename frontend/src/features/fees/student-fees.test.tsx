@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
 import { CancelEffect, LevelEffect, MoveEffect, NO_LEVEL_FEES } from './components/DialogEffects';
 import { FamilyFeesCard } from './components/FamilyFeesCard';
+import { FamilyMoneySide } from './components/FamilyMoneySide';
 import { FeeReviewsView } from './components/FeeReviewsView';
 import { LevelPricesBox } from './components/LevelPrices';
 import { ServicesView, type ServicesPageData } from './components/ServicesView';
@@ -246,21 +247,21 @@ describe('month helpers', () => {
 });
 
 describe('tab Frais (AC-16)', () => {
-  it('groups the past months and opens the current one; the past is open when something is left (F-105)', () => {
+  it('draws the year without a gap and opens the oldest late month', () => {
     show(data());
-    const rows = screen.getAllByTestId('fees-month-row');
-    expect(rows.map((r) => [r.dataset.month, (r as HTMLDetailsElement).open])).toEqual([
-      ['2026-09', false],
-      ['2026-11', false],
-      ['2026-12', true],
-      ['2027-01', false],
+    const boxes = within(screen.getByTestId('year-strip')).getAllByRole('listitem');
+    expect(boxes.map((b) => b.firstElementChild?.getAttribute('data-label'))).toEqual([
+      'LATE',
+      null,
+      'LATE',
+      'LATE',
+      'UPCOMING',
     ]);
-    expect(within(screen.getByTestId('fees-past')).getAllByTestId('fees-month-row')).toHaveLength(
-      2,
+    expect(boxes[3]).toHaveAttribute('aria-current', 'date');
+    expect(screen.getByTestId('fees-month-row')).toHaveAttribute('data-month', '2026-09');
+    expect(screen.getByTestId('fees-month-row')).toHaveTextContent(
+      '280,000 − 10 % (Remise fratrie)',
     );
-    expect(rows[2]).toHaveTextContent('280,000 − 10 % (Remise fratrie)');
-    expect(screen.getByTestId('fees-past')).toHaveAttribute('open');
-    expect(screen.getByTestId('fees-past-late')).toHaveTextContent('En retard');
   });
 
   it('is in Arabic, right to left, with amounts left to right', () => {
@@ -313,6 +314,7 @@ describe('tab Frais (AC-16)', () => {
     unmount();
     const missing = show(data({ state: 'PRICE_MISSING', installments: [] }));
     expect(screen.getByTestId('fees-price-missing')).toHaveTextContent('Tarif manquant.');
+    expect(screen.getByTestId('fees-installments')).toHaveTextContent('Aucune échéance.');
     missing.unmount();
     const none = show({ failed: false, choices: [], chosenId: null, view: null });
     expect(screen.getByTestId('fees-not-enrolled')).toBeInTheDocument();
@@ -494,6 +496,7 @@ describe('fee dialogs', () => {
 describe('family page (AC-16, AC-27, AC-42)', () => {
   const family: FamilyFeesData = {
     canManage: true,
+    strips: {},
     months: MONTHS,
     plans: [{ establishment: 'Collège', plan: PLAN }],
     fees: {
@@ -523,7 +526,12 @@ describe('family page (AC-16, AC-27, AC-42)', () => {
   };
   const card = (value: FamilyFeesData | null, mark = vi.fn(ok), unmark = vi.fn(ok)) => {
     renderWithIntl(
-      <FamilyFeesCard tenantId="t1" familyId="f1" data={value} actions={{ mark, unmark }} />,
+      <>
+        <FamilyFeesCard tenantId="t1" data={value} />
+        {value && (
+          <FamilyMoneySide tenantId="t1" familyId="f1" data={value} actions={{ mark, unmark }} />
+        )}
+      </>,
     );
     return { mark, unmark };
   };

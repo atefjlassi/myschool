@@ -1,12 +1,22 @@
 import { useLocale, useTranslations } from 'next-intl';
+import { EmptyState } from '@/components/EmptyState';
+import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { formatDateTime } from '@/lib/dates';
 import { AUDIT_ACTIONS, type AuditAction, type AuditEvent } from './types';
 
-const OUTCOME_COLOR = {
+const OUTCOME_VARIANT = {
   ok: 'success',
-  started: 'gray',
-  denied: 'error',
+  started: 'secondary',
+  denied: 'destructive',
   error: 'warning',
 } as const;
 
@@ -21,45 +31,41 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
   const t = useTranslations('platform.audit');
   const locale = useLocale();
   if (events.length === 0) {
-    return (
-      <p data-testid="audit-empty" className="rounded-lg border bg-card p-4">
-        {t('empty')}
-      </p>
-    );
+    return <EmptyState testId="audit-empty" title={t('empty')} />;
   }
   return (
-    <div className="overflow-x-auto rounded-xl border border-table-line dark:border-gray-700">
-      <table data-testid="audit-table" className="data-table w-full text-sm">
-        <thead>
-          <tr>
-            <th className="px-3 py-2 text-start">{t('columns.occurredAt')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.action')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.outcome')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.organization')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.actor')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.target')}</th>
-            <th className="px-3 py-2 text-start">{t('columns.details')}</th>
-          </tr>
-        </thead>
-        <tbody>
+    <TableFrame>
+      <Table data-testid="audit-table">
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('columns.occurredAt')}</TableHead>
+            <TableHead>{t('columns.action')}</TableHead>
+            <TableHead>{t('columns.outcome')}</TableHead>
+            <TableHead>{t('columns.organization')}</TableHead>
+            <TableHead>{t('columns.actor')}</TableHead>
+            <TableHead>{t('columns.target')}</TableHead>
+            <TableHead>{t('columns.details')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {events.map((e) => (
-            <tr key={e.id} data-testid="audit-row" data-action={e.action}>
-              <td className="px-3 py-2 whitespace-nowrap">
+            <TableRow key={e.id} data-testid="audit-row" data-action={e.action}>
+              <TableCell className="whitespace-nowrap">
                 {formatDateTime(e.occurredAt, locale)}
-              </td>
-              <td className="px-3 py-2">
+              </TableCell>
+              <TableCell>
                 {isKnownAction(e.action) ? t(`actions.${e.action}`) : e.action}
                 <span className="block font-mono text-xs text-muted-foreground">{e.action}</span>
-              </td>
-              <td className="px-3 py-2">
-                <Badge color={OUTCOME_COLOR[e.outcome]} data-testid="audit-outcome">
+              </TableCell>
+              <TableCell>
+                <Badge variant={OUTCOME_VARIANT[e.outcome]} data-testid="audit-outcome">
                   {t(`outcomes.${e.outcome}`)}
                 </Badge>
-              </td>
-              <td className="px-3 py-2">
+              </TableCell>
+              <TableCell>
                 {e.organizationName ?? (e.organizationId ? shortId(e.organizationId) : '—')}
-              </td>
-              <td className="px-3 py-2">
+              </TableCell>
+              <TableCell>
                 {t(`actorTypes.${e.actorType}`)}
                 {e.actorUserId && (
                   <span
@@ -72,8 +78,8 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
                 {e.platformScope && (
                   <span className="block text-xs text-muted-foreground">{t('platformScope')}</span>
                 )}
-              </td>
-              <td className="px-3 py-2">
+              </TableCell>
+              <TableCell>
                 {e.targetType ?? '—'}
                 {e.targetId && (
                   <span
@@ -83,8 +89,8 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
                     {shortId(e.targetId)}
                   </span>
                 )}
-              </td>
-              <td className="px-3 py-2 text-xs">
+              </TableCell>
+              <TableCell className="text-xs">
                 {e.reason && <span className="block">{e.reason}</span>}
                 {e.errorCode && (
                   <span className="block font-mono text-destructive">{e.errorCode}</span>
@@ -94,11 +100,11 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
                     {e.requestId}
                   </span>
                 )}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableFrame>
   );
 }

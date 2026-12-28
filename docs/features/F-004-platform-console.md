@@ -421,7 +421,7 @@ messages/platform/fr.json                     # console strings (FR only), merge
 - Invitation link dialog: shows `invitationUrl` once with "Copier" (`navigator.clipboard.writeText`) and a warning "Ce lien ne sera plus affiché; utilisez Renvoyer pour en générer un nouveau".
 
 #### 10.2 Tenant shell banners
-`(app)/layout.tsx` renders `TenantBanners` above `children`: `activeTenant.status === 'SUSPENDED'` → warning banner for everyone ("Compte suspendu : consultation seule"); `activeTenantPlan` + `planExpiryBanner(...)` → owner banner ("Votre abonnement expire le {date}" / "a expiré le {date}"). Logical CSS only; `role="status"`.
+`(app)/layout.tsx` renders `TenantBanners` above `children`: `activeTenant.status === 'SUSPENDED'` → warning banner for everyone ("Compte suspendu : consultation seule"); `activeTenantPlan` + `planExpiryBanner(...)` → owner banner ("Votre abonnement expire le {date}" / "a expiré le {date}"), on the home page only (ADR-0023). Logical CSS only; `role="status"`.
 
 ### 11. Tests per AC
 Backend harness: F-002 `@TenantIsolationTest`, `TenantFixture`, `TestJwtIssuer` (now with `email`/`email_verified` claims). New test doubles: `RecordingEmailSender` (`@TestConfiguration`, replaces the adapter), `KeycloakUserAdminClient` mocked in ITs except Keycloak ITs.

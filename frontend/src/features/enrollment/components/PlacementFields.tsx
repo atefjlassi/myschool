@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { FieldSelect } from '@/components/FieldSelect';
 import { WarningCallout } from '@/components/WarningCallout';
+import { FieldDescription, FieldLegend, FieldSet } from '@/components/ui/field';
 import { label } from '@/features/setup/catalog-label';
 import { alternative, placesOf } from '../places';
 import type { ClassOverviewLevel, PlacementData } from '../types';
@@ -72,7 +73,7 @@ export function CapacityWarning({
   return (
     <div role="status">
       <WarningCallout testId="capacity-warning">
-        <strong className="font-semibold">
+        <strong className="font-medium">
           {t('capacity.title', {
             name: ltr(c.name),
             n: c.studentCount + added,
@@ -111,17 +112,15 @@ export function PlacementFields({
   const classLabel = useClassLabel();
   const level = data.levels.find((l) => l.level.id === levelId);
   return (
-    <fieldset
-      className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-gray-200 p-3 sm:p-4 dark:border-gray-800"
+    <FieldSet
+      className="min-w-0 rounded-lg border p-3 sm:p-4"
       data-testid={`${idPrefix}-placement`}
     >
-      <legend className="px-1 text-sm font-semibold text-gray-800 dark:text-white/90">
+      <FieldLegend variant="label" className="mb-0 px-1">
         {t('fields.title', { year: ltr(data.year?.label ?? '') })}{' '}
-        <span className="font-normal text-gray-600 dark:text-gray-400">
-          ({t('fields.optional')})
-        </span>
-      </legend>
-      <div className="grid items-start gap-x-4 gap-y-3.5 sm:grid-cols-2">
+        <span className="font-normal text-muted-foreground">({t('fields.optional')})</span>
+      </FieldLegend>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <FieldSelect
           id={`${idPrefix}-level`}
           label={t('fields.level')}
@@ -148,7 +147,7 @@ export function PlacementFields({
         />
       </div>
       <CapacityWarning level={level} classId={classId} />
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('fields.later')}</p>
-    </fieldset>
+      <FieldDescription>{t('fields.later')}</FieldDescription>
+    </FieldSet>
   );
 }

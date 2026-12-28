@@ -3,9 +3,12 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
+import { SectionCard } from '@/components/SectionCard';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -50,11 +53,12 @@ import type {
 import { useLeavePage } from '../use-leave-page';
 import { useMoneyAction } from '../use-money-action';
 import { useSharing } from '../use-sharing';
-import { DangerNote, panel, TaxIdWarning, useFamilyText } from './bits';
+import { BackLink, DangerNote, TaxIdWarning, useFamilyText } from './bits';
 import { UseCreditDialog } from './CreditDialogs';
 import { DuplicateDialog } from './DuplicateDialog';
 import { MeansFields } from './MeansFields';
 import { ErrorText, MoneyField, useErrorText } from './MoneyField';
+import { PaymentYear } from './PaymentYear';
 import { SharingPanel } from './SharingPanel';
 
 type Actions = { record: typeof recordPayment; spendCredit: typeof spendCredit };
@@ -255,20 +259,33 @@ export function NewPaymentForm({
   const canRecord = account.allowedActions.includes('RECORD_PAYMENT');
   const canUseCredit = account.allowedActions.includes('USE_CREDIT') && !isZero(balance.credit);
   const years = account.inactivePlanYears.map(ltr).join(', ');
+  const applied = new Map(
+    byHand
+      ? byHand.map((l) => [l.installmentId, l.amount])
+      : typed
+        ? []
+        : (sharing.proposal?.lines ?? []).map((l) => [l.installment.id, l.amount]),
+  );
 
   return (
-    <div className="flex flex-col gap-3" data-testid="new-payment">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 page-banner">
+    <div className="flex flex-col gap-4" data-testid="new-payment">
+      <BackLink
+        href={`/payments?${new URLSearchParams({ establishment: establishment.id })}`}
+        current={t('new')}
+      >
+        {t('back')}
+      </BackLink>
+      <PageHeader>
         <PageTitle testId="new-payment-title">{t('new')}</PageTitle>
         <Link
           href={newPaymentHref(establishment.id)}
           prefetch={false}
-          className="inline-flex min-h-9 items-center font-medium text-brand-600 hover:underline max-md:min-h-11 dark:text-brand-400"
+          className={buttonVariants({ variant: 'outline' })}
           data-testid="other-family"
         >
           {t('form.other')}
         </Link>
-      </div>
+      </PageHeader>
       {conflict > 0 && (
         <div ref={conflictNote} tabIndex={-1} key={conflict} className="outline-none">
           <DangerNote alert testId="payment-conflict">
@@ -278,46 +295,55 @@ export function NewPaymentForm({
       )}
       <DoneStatus message={creditUsed ? t('saved') : null} />
 
-      <section
-        className={`${panel} flex flex-wrap items-center gap-x-7 gap-y-2 px-4.5 py-3`}
-        data-testid="payment-family"
-      >
-        <div className="min-w-0 flex-1 basis-60">
-          <span className="flex flex-wrap items-center gap-2">
-            <strong className="text-base font-semibold text-gray-800 dark:text-white/90">
-              {familyText(family)}
-            </strong>
-            {account.former && (
-              <Badge color="gray" size="sm" data-testid="former-student">
-                {t('former')}
-              </Badge>
-            )}
-          </span>
-          <span className="block meta-line">
-            {family.students
-              .map((s) => `${firstName(s, locale)} ${ltr(s.matricule)}`)
-              .concat(establishmentName(establishment, locale))
-              .join(' · ')}
-          </span>
-        </div>
-        <Figure label={t('balance.left')} value={balance.left} testId="family-left" />
-        {!isZero(balance.credit) && (
-          <Figure label={t('form.creditAvailable')} value={balance.credit} testId="family-credit" />
-        )}
-        {canUseCredit && !isZero(balance.left) && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-md:h-11"
-            disabled={!hydrated}
-            onClick={() => setUsingCredit(true)}
-            data-testid="use-credit-open"
-          >
-            {t('dialog.useConfirm')}
-          </Button>
-        )}
-      </section>
+      <Card size="sm" data-testid="payment-family">
+        <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="min-w-0 flex-1 basis-60">
+            <span className="flex flex-wrap items-center gap-2">
+              <strong className="text-base font-medium">{familyText(family)}</strong>
+              {account.former && (
+                <Badge variant="secondary" data-testid="former-student">
+                  {t('former')}
+                </Badge>
+              )}
+            </span>
+            <span className="block meta-line">
+              {family.students
+                .map((s) => `${firstName(s, locale)} ${ltr(s.matricule)}`)
+                .concat(establishmentName(establishment, locale))
+                .join(' · ')}
+            </span>
+          </div>
+          <Figure label={t('balance.left')} value={balance.left} testId="family-left" />
+          {!isZero(balance.credit) && (
+            <Figure
+              label={t('form.creditAvailable')}
+              value={balance.credit}
+              testId="family-credit"
+            />
+          )}
+          {canUseCredit && !isZero(balance.left) && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!hydrated}
+              onClick={() => setUsingCredit(true)}
+              data-testid="use-credit-open"
+            >
+              {t('dialog.useConfirm')}
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+      {canRecord && (
+        <PaymentYear
+          installments={installments}
+          students={family.students}
+          applied={applied}
+          today={today}
+          className="max-lg:order-2"
+        />
+      )}
 
       {account.inactivePlanYears.length > 0 ? (
         <WarningCallout testId="plan-not-active">
@@ -337,12 +363,10 @@ export function NewPaymentForm({
           ref={form}
           noValidate
           onSubmit={submit}
-          className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
+          // Narrow: the cards join the page, and the months go between the amount and the sharing.
+          className="items-start gap-4 max-lg:contents lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
         >
-          <section className={`${panel} flex flex-col gap-3 p-4.5`}>
-            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-              {t('form.gives')}
-            </h2>
+          <SectionCard title={t('form.gives')} className="max-lg:order-1">
             <MeansFields
               rows={rows}
               errors={errors}
@@ -358,7 +382,7 @@ export function NewPaymentForm({
                 focusOn('[type="submit"]');
               }}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
               <FieldSelect
                 id="payer"
                 label={t('form.payer')}
@@ -397,41 +421,40 @@ export function NewPaymentForm({
                 }
               />
             </div>
-          </section>
+          </SectionCard>
 
-          <section className={`${panel} flex flex-col gap-2 p-4.5`}>
-            <SharingPanel
-              installments={installments}
-              students={family.students}
-              left={balance.left}
-              total={total}
-              typed={typed}
-              byHandTotal={byHand && sumAmounts(byHand.map((l) => l.amount))}
-              errors={errors}
-              sharing={sharing}
-              onEdit={() => {
-                changed();
-                setTyped(
-                  Object.fromEntries(
-                    (sharing.proposal?.lines ?? []).map((l) => [
-                      l.installment.id,
-                      amountField(l.amount),
-                    ]),
-                  ),
-                );
-                focusOn('[data-testid="share-input"]');
-              }}
-              onReset={() => {
-                changed();
-                setErrors({});
-                setTyped(null);
-                focusOn('[data-testid="sharing-edit"]');
-              }}
-              onChange={(id, value) => {
-                changed(`share.${id}`, 'sharing');
-                setTyped((all) => ({ ...all, [id]: value }));
-              }}
-            />
+          <SharingPanel
+            installments={installments}
+            students={family.students}
+            left={balance.left}
+            total={total}
+            typed={typed}
+            byHandTotal={byHand && sumAmounts(byHand.map((l) => l.amount))}
+            errors={errors}
+            sharing={sharing}
+            onEdit={() => {
+              changed();
+              setTyped(
+                Object.fromEntries(
+                  (sharing.proposal?.lines ?? []).map((l) => [
+                    l.installment.id,
+                    amountField(l.amount),
+                  ]),
+                ),
+              );
+              focusOn('[data-testid="share-input"]');
+            }}
+            onReset={() => {
+              changed();
+              setErrors({});
+              setTyped(null);
+              focusOn('[data-testid="sharing-edit"]');
+            }}
+            onChange={(id, value) => {
+              changed(`share.${id}`, 'sharing');
+              setTyped((all) => ({ ...all, [id]: value }));
+            }}
+          >
             {checkCredit && (
               <p role="status" className="text-sm font-medium" data-testid="check-credit">
                 {t('form.checkCredit')}
@@ -447,8 +470,7 @@ export function NewPaymentForm({
             <ErrorText id="payment-form-error">{errors.form && errorText('form')}</ErrorText>
             <Button
               type="submit"
-              variant="pay"
-              className="h-11 w-full"
+              className="w-full"
               disabled={!hydrated || busy}
               data-testid="payment-save"
             >
@@ -458,7 +480,7 @@ export function NewPaymentForm({
                   ? t('form.save')
                   : t('form.saveAmount', { amount: formatMoney(total, locale) })}
             </Button>
-          </section>
+          </SharingPanel>
         </form>
       )}
 
@@ -528,10 +550,7 @@ function Figure({ label, value, testId }: { label: string; value: string; testId
   return (
     <div>
       <span className="block meta-line">{label}</span>
-      <strong
-        className="text-base font-semibold text-gray-800 dark:text-white/90"
-        data-testid={testId}
-      >
+      <strong className="text-base font-semibold" data-testid={testId}>
         {formatMoney(value, locale)}
       </strong>
     </div>

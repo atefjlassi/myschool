@@ -2,10 +2,14 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Notice } from '@/components/Notice';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useHydrated } from '@/components/use-hydrated';
 import { useBff } from '@/features/enrollment/use-bff';
 import { Amount } from '@/features/fees/components/bits';
@@ -13,7 +17,7 @@ import { Link } from '@/i18n/navigation';
 import { firstName, listJoin, ltr, personText } from '../format';
 import { newPaymentHref } from '../links';
 import type { FamilyAccountPage } from '../types';
-import { BackLink, DangerNote, panel, useFamilyText } from './bits';
+import { BackLink, DangerNote, useFamilyText } from './bits';
 import { type SchoolOption, SchoolSelect } from './PaymentsHeader';
 
 /** "Nouveau paiement", first step (F-105 screen 2, AC-2): a family or a former student. */
@@ -42,79 +46,74 @@ export function FamilyFinder({
   useEffect(() => {
     if (hydrated) input.current?.focus();
   }, [hydrated]);
-  const hint = 'px-5 py-4 text-gray-600 dark:text-gray-400';
+  const hint = 'p-4 text-muted-foreground';
   return (
-    <div className="flex flex-col gap-4" data-testid="family-finder">
-      <BackLink href={`/payments?${new URLSearchParams({ establishment: schoolId })}`}>
+    <div className="flex flex-col gap-6" data-testid="family-finder">
+      <BackLink
+        href={`/payments?${new URLSearchParams({ establishment: schoolId })}`}
+        current={t('new')}
+      >
         {t('back')}
       </BackLink>
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
+      <PageHeader>
         <PageTitle testId="new-payment-title">{t('new')}</PageTitle>
         <SchoolSelect schools={schools} schoolId={schoolId} hrefOf={(id) => newPaymentHref(id)} />
-      </div>
+      </PageHeader>
       {unknownFamily && <DangerNote testId="unknown-family">{t('find.unknown')}</DangerNote>}
-      <section className={panel}>
-        <div className="flex flex-col gap-1.5 p-5">
-          <Label htmlFor="family-search">{t('find.label')}</Label>
-          <Input
-            ref={input}
-            id="family-search"
-            type="search"
-            dir="auto"
-            autoComplete="off"
-            maxLength={100}
-            value={q}
-            disabled={!hydrated}
-            onChange={(e) => setQ(e.target.value)}
-            aria-describedby="family-search-hint"
-            data-testid="family-search"
-          />
-          <p id="family-search-hint" className="meta-line">
-            {t('find.hint')}
-          </p>
-        </div>
-        <div
-          aria-live="polite"
-          aria-busy={found.status === 'loading'}
-          className="border-t border-gray-200 dark:border-gray-800"
-        >
+      <Card className="min-w-0 pb-0">
+        <CardContent>
+          <Field>
+            <FieldLabel htmlFor="family-search">{t('find.label')}</FieldLabel>
+            <Input
+              ref={input}
+              id="family-search"
+              type="search"
+              dir="auto"
+              autoComplete="off"
+              maxLength={100}
+              value={q}
+              disabled={!hydrated}
+              onChange={(e) => setQ(e.target.value)}
+              aria-describedby="family-search-hint"
+              data-testid="family-search"
+            />
+            <FieldDescription id="family-search-hint">{t('find.hint')}</FieldDescription>
+          </Field>
+        </CardContent>
+        <div aria-live="polite" aria-busy={found.status === 'loading'} className="border-t">
           {found.status === 'idle' && <p className={hint}>{t('list.min')}</p>}
           {found.status === 'loading' && <p className={hint}>{t('loading')}</p>}
           {found.status === 'error' && (
-            <p role="alert" className="px-5 py-4 text-red-700 dark:text-red-400">
-              {t('loadError')}
-            </p>
+            <div className="p-4">
+              <Notice tone="destructive" role="alert">
+                {t('loadError')}
+              </Notice>
+            </div>
           )}
           {found.status === 'expired' && (
-            <p role="alert" className="px-5 py-4 text-red-700 dark:text-red-400">
-              {t('effect.expired')}
-            </p>
+            <div className="p-4">
+              <Notice tone="destructive" role="alert">
+                {t('effect.expired')}
+              </Notice>
+            </div>
           )}
           {found.data && found.data.content.length === 0 && (
-            <p className={hint} data-testid="family-none">
-              {t('find.none')}
-            </p>
+            <EmptyState title={t('find.none')} testId="family-none" />
           )}
           {found.data && found.data.content.length > 0 && (
-            <ul className="divide-y divide-gray-200 dark:divide-gray-800">
+            <ul className="divide-y">
               {found.data.content.map(({ family, guardians, former, left }) => (
                 <li key={family.id}>
                   <Link
                     href={newPaymentHref(schoolId, family.id)}
                     prefetch={false}
-                    className="flex min-h-14 items-center gap-3 px-5 py-3 outline-none hover:bg-gray-50 focus-visible:shadow-focus-ring dark:hover:bg-white/5"
+                    className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
                     data-testid="family-result"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <strong className="font-medium text-gray-800 dark:text-white/90">
-                          {familyText(family)}
-                        </strong>
-                        {former && (
-                          <Badge color="gray" size="sm">
-                            {t('former')}
-                          </Badge>
-                        )}
+                        <strong className="font-medium">{familyText(family)}</strong>
+                        {former && <Badge variant="secondary">{t('former')}</Badge>}
                       </span>
                       <span className="block meta-line">
                         {family.students
@@ -132,7 +131,7 @@ export function FamilyFinder({
                     </span>
                     <span className="shrink-0 text-end">
                       <span className="block meta-line">{t('balance.left')}</span>
-                      <strong className="font-semibold text-gray-800 dark:text-white/90">
+                      <strong className="font-medium">
                         <Amount value={left} />
                       </strong>
                     </span>
@@ -145,7 +144,7 @@ export function FamilyFinder({
             <p className={hint}>{t('find.more', { total: found.data.page.totalElements })}</p>
           )}
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

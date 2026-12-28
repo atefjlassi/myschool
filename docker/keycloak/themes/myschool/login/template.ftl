@@ -85,8 +85,6 @@
         <footer class="ms-foot">${msg('ms.footer')}</footer>
     </div>
     <aside class="ms-panel">
-        <span class="ms-sq ms-sq1" aria-hidden="true"></span>
-        <span class="ms-sq ms-sq2" aria-hidden="true"></span>
         <div class="ms-panel-inner">
             <span class="ms-mono ms-mono-lg" aria-hidden="true">M</span>
             <p class="ms-pname" lang="en" dir="ltr">${msg('ms.brand')}</p>

@@ -2,6 +2,10 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { FieldErrorText } from '@/components/FieldText';
+import { FormFeedback } from '@/components/FormFeedback';
+import { InUseDialog } from '@/components/InUseDialog';
+import { TableFrame } from '@/components/TableFrame';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -23,9 +27,6 @@ import {
 import type { deleteOfferedLevel, updateOfferedLevel } from './actions';
 import { ActiveBadge } from './ActiveBadge';
 import { label } from './catalog-label';
-import { FieldErrorText } from '@/components/FieldText';
-import { FormFeedback } from '@/components/FormFeedback';
-import { InUseDialog } from '@/components/InUseDialog';
 import type { OfferedLevel } from './types';
 import { useSetupAction } from './use-setup-action';
 
@@ -111,101 +112,103 @@ export function OfferedLevelsTable({
     errorRow === o.id ? action.failure?.fieldErrors?.[field] : undefined;
 
   return (
-    <section className="flex flex-col gap-3" data-testid="offered-levels-table">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('levels.customizeHint')}</p>
+    <section className="flex flex-col gap-4" data-testid="offered-levels-table">
+      <p className="text-sm text-muted-foreground">{t('levels.customizeHint')}</p>
       <FormFeedback
         failure={action.failure?.code === 'offeredLevel.inUse' ? null : action.failure}
         saved={action.saved}
         testId="offered-levels"
       />
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('levels.labelFr')}</TableHead>
-            <TableHead>{t('levels.labelAr')}</TableHead>
-            <TableHead>{t('levels.shortCode')}</TableHead>
-            <TableHead>{t('common.status')}</TableHead>
-            <TableHead>
-              <span className="sr-only">{t('common.actions')}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {offered.map((o) => {
-            const r = rowOf(o);
-            return (
-              <TableRow key={o.id} data-testid="offered-level-row" data-code={o.shortCode}>
-                <TableCell className="min-w-56">
-                  <Input
-                    aria-label={t('levels.labelFr')}
-                    value={r.labelFr}
-                    onChange={(e) => edit(o, 'labelFr', e.target.value)}
-                    maxLength={160}
-                    dir="ltr"
-                    lang="fr"
-                  />
-                  <FieldErrorText code={err(o, 'labelFr')} />
-                </TableCell>
-                <TableCell className="min-w-56">
-                  <Input
-                    aria-label={t('levels.labelAr')}
-                    value={r.labelAr}
-                    onChange={(e) => edit(o, 'labelAr', e.target.value)}
-                    maxLength={160}
-                    dir="rtl"
-                    lang="ar"
-                  />
-                  <FieldErrorText code={err(o, 'labelAr')} />
-                </TableCell>
-                <TableCell className="w-28">
-                  <Input
-                    aria-label={t('levels.shortCode')}
-                    value={r.shortCode}
-                    onChange={(e) => edit(o, 'shortCode', e.target.value)}
-                    maxLength={10}
-                    dir="ltr"
-                  />
-                  <FieldErrorText code={err(o, 'shortCode')} />
-                </TableCell>
-                <TableCell>
-                  <ActiveBadge active={o.active} />
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1.5">
-                    {dirty(o) && (
-                      <Button size="xs" onClick={() => save(o)} disabled={action.pending}>
-                        {t('common.save')}
+      <TableFrame>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('levels.labelFr')}</TableHead>
+              <TableHead>{t('levels.labelAr')}</TableHead>
+              <TableHead>{t('levels.shortCode')}</TableHead>
+              <TableHead>{t('common.status')}</TableHead>
+              <TableHead>
+                <span className="sr-only">{t('common.actions')}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {offered.map((o) => {
+              const r = rowOf(o);
+              return (
+                <TableRow key={o.id} data-testid="offered-level-row" data-code={o.shortCode}>
+                  <TableCell className="min-w-56">
+                    <Input
+                      aria-label={t('levels.labelFr')}
+                      value={r.labelFr}
+                      onChange={(e) => edit(o, 'labelFr', e.target.value)}
+                      maxLength={160}
+                      dir="ltr"
+                      lang="fr"
+                    />
+                    <FieldErrorText code={err(o, 'labelFr')} />
+                  </TableCell>
+                  <TableCell className="min-w-56">
+                    <Input
+                      aria-label={t('levels.labelAr')}
+                      value={r.labelAr}
+                      onChange={(e) => edit(o, 'labelAr', e.target.value)}
+                      maxLength={160}
+                      dir="rtl"
+                      lang="ar"
+                    />
+                    <FieldErrorText code={err(o, 'labelAr')} />
+                  </TableCell>
+                  <TableCell className="w-28">
+                    <Input
+                      aria-label={t('levels.shortCode')}
+                      value={r.shortCode}
+                      onChange={(e) => edit(o, 'shortCode', e.target.value)}
+                      maxLength={10}
+                      dir="ltr"
+                    />
+                    <FieldErrorText code={err(o, 'shortCode')} />
+                  </TableCell>
+                  <TableCell>
+                    <ActiveBadge active={o.active} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-2">
+                      {dirty(o) && (
+                        <Button size="sm" onClick={() => save(o)} disabled={action.pending}>
+                          {t('common.save')}
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={action.pending}
+                        data-testid="offered-level-toggle"
+                        onClick={() =>
+                          o.active && (classCounts[o.id] ?? 0) > 0
+                            ? setConfirm(o)
+                            : setActive(o, !o.active)
+                        }
+                      >
+                        {o.active ? t('common.deactivate') : t('common.activate')}
                       </Button>
-                    )}
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={action.pending}
-                      data-testid="offered-level-toggle"
-                      onClick={() =>
-                        o.active && (classCounts[o.id] ?? 0) > 0
-                          ? setConfirm(o)
-                          : setActive(o, !o.active)
-                      }
-                    >
-                      {o.active ? t('common.deactivate') : t('common.activate')}
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      disabled={action.pending}
-                      onClick={() => remove(o)}
-                      data-testid="offered-level-delete"
-                    >
-                      {t('common.delete')}
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={action.pending}
+                        onClick={() => remove(o)}
+                        data-testid="offered-level-delete"
+                      >
+                        {t('common.delete')}
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableFrame>
 
       <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
         <DialogContent closeLabel={t('common.cancel')} data-testid="deactivate-level-dialog">

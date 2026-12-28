@@ -11,6 +11,9 @@ import {
 import { formatDateTime } from '@/lib/dates';
 import type { HistoryEventPage } from '../types';
 import { ListPager } from './ListPager';
+import { Notice } from '@/components/Notice';
+import { EmptyState } from '@/components/EmptyState';
+import { TableFrame } from '@/components/TableFrame';
 
 /**
  * Historique (design §3.6, AC-33): who opened or changed the file, newest first. Actor: current
@@ -28,67 +31,63 @@ export function HistoryTable({
   const locale = useLocale();
   return (
     <div className="flex flex-col gap-4" data-testid="history">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('history.intro')}</p>
+      <p className="text-sm text-muted-foreground">{t('history.intro')}</p>
       {data === null ? (
-        <p
-          role="alert"
-          data-testid="history-error"
-          className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-        >
+        <Notice tone="destructive" role="alert" testId="history-error">
           {t('history.loadError')}
-        </p>
+        </Notice>
       ) : data.content.length === 0 ? (
-        <p data-testid="history-empty" className="text-sm text-gray-600">
-          {t('history.empty')}
-        </p>
+        <EmptyState testId="history-empty" className="border" title={t('history.empty')} />
       ) : (
         <>
-          <Table data-testid="history-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('history.colWhen')}</TableHead>
-                <TableHead>{t('history.colWho')}</TableHead>
-                <TableHead>{t('history.colWhat')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.content.map((e, i) => {
-                const [scope, verb] = e.action.split('.');
-                const label = t.has(`audit.${scope}.${verb}` as 'audit.student.viewed')
-                  ? t(`audit.${scope}.${verb}` as 'audit.student.viewed')
-                  : t('history.unknownAction');
-                return (
-                  <TableRow key={`${e.occurredAt}-${i}`} data-testid="history-row">
-                    <TableCell className="align-top whitespace-nowrap tabular-nums">
-                      <bdi dir="ltr">{formatDateTime(e.occurredAt, locale)}</bdi>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      {e.actor.former || !e.actor.displayName ? (
-                        <span data-testid="history-former">{t('history.former')}</span>
-                      ) : (
-                        <span className="flex flex-col">
-                          <span>{e.actor.displayName}</span>
-                          <span className="meta-line">
-                            {e.actor.roles.map((r) => tRoles(r)).join(', ')}
+          <TableFrame>
+            <Table data-testid="history-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('history.colWhen')}</TableHead>
+                  <TableHead>{t('history.colWho')}</TableHead>
+                  <TableHead>{t('history.colWhat')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.content.map((e, i) => {
+                  const [scope, verb] = e.action.split('.');
+                  const label = t.has(`audit.${scope}.${verb}` as 'audit.student.viewed')
+                    ? t(`audit.${scope}.${verb}` as 'audit.student.viewed')
+                    : t('history.unknownAction');
+                  return (
+                    <TableRow key={`${e.occurredAt}-${i}`} data-testid="history-row">
+                      <TableCell className="align-top whitespace-nowrap tabular-nums">
+                        <bdi>{formatDateTime(e.occurredAt, locale)}</bdi>
+                      </TableCell>
+                      <TableCell className="align-top">
+                        {e.actor.former || !e.actor.displayName ? (
+                          <span data-testid="history-former">{t('history.former')}</span>
+                        ) : (
+                          <span className="flex flex-col">
+                            <span>{e.actor.displayName}</span>
+                            <span className="meta-line">
+                              {e.actor.roles.map((r) => tRoles(r)).join(', ')}
+                            </span>
                           </span>
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <span className="flex flex-wrap items-center gap-2">
-                        {label}
-                        {e.outcome === 'denied' && (
-                          <Badge color="error" size="sm" data-testid="history-denied">
-                            {t('history.denied')}
-                          </Badge>
                         )}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                      <TableCell className="align-top">
+                        <span className="flex flex-wrap items-center gap-2">
+                          {label}
+                          {e.outcome === 'denied' && (
+                            <Badge variant="destructive" data-testid="history-denied">
+                              {t('history.denied')}
+                            </Badge>
+                          )}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableFrame>
           <ListPager page={data.page} hrefFor={hrefFor} />
         </>
       )}

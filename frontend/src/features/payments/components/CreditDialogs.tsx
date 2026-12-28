@@ -31,7 +31,7 @@ import { MoneyField, useErrorText } from './MoneyField';
 import { SharingFields } from './SharingFields';
 
 /** Dialogs of the credit of a family (F-105 AC-24 to AC-27, AC-39). Also for the family page. */
-const help = 'text-sm text-gray-600 dark:text-gray-400';
+const help = 'text-sm text-muted-foreground';
 const focusFirstError = () =>
   setTimeout(() => {
     document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus();
@@ -158,7 +158,7 @@ export function UseCreditDialog({
       <Button
         type="button"
         variant="link"
-        className="self-start max-md:min-h-11"
+        className="self-start"
         disabled={!byHand && !effect.effect}
         onClick={() =>
           setByHand(

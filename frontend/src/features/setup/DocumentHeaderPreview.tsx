@@ -22,15 +22,10 @@ export type HeaderData = {
  */
 export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
   const t = useTranslations('setup');
-  const missing = (
-    <span className="text-amber-700 italic dark:text-amber-400">{t('preview.missingAr')}</span>
-  );
+  const missing = <span className="text-warning italic">{t('preview.missingAr')}</span>;
   return (
-    <figure
-      data-testid="document-header-preview"
-      className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3"
-    >
-      <figcaption className="mb-3 text-xs font-medium text-gray-600 dark:text-gray-400">
+    <figure data-testid="document-header-preview" className="rounded-lg border p-4">
+      <figcaption className="mb-3 text-xs font-medium text-muted-foreground">
         {t('preview.title')}
       </figcaption>
       <div dir="ltr" className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -40,18 +35,18 @@ export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
           data-testid="preview-fr"
           className="flex flex-col gap-0.5 text-start text-sm"
         >
-          <strong className="text-gray-800 dark:text-white/90">{data.organizationNameFr}</strong>
+          <strong>{data.organizationNameFr}</strong>
           {data.nameFr !== undefined && <span>{data.nameFr || '—'}</span>}
-          {data.addressFr && <span className="text-gray-600">{data.addressFr}</span>}
-          {data.phone && <span className="text-gray-600 tabular-nums">{data.phone}</span>}
+          {data.addressFr && <span className="text-muted-foreground">{data.addressFr}</span>}
+          {data.phone && <span className="text-muted-foreground tabular-nums">{data.phone}</span>}
           {data.authorizationNumber && (
-            <span className="text-xs text-gray-600">{data.authorizationNumber}</span>
+            <span className="text-xs text-muted-foreground">{data.authorizationNumber}</span>
           )}
-          {data.taxId && <span className="text-xs text-gray-600">MF {data.taxId}</span>}
+          {data.taxId && <span className="text-xs text-muted-foreground">MF {data.taxId}</span>}
         </div>
         <div
           aria-hidden
-          className="flex size-14 shrink-0 items-center justify-center self-center rounded-lg border border-dashed border-gray-300 text-gray-400 dark:border-gray-700"
+          className="flex size-14 shrink-0 items-center justify-center self-center rounded-lg border border-dashed text-muted-foreground"
         >
           <ImageIcon className="size-5" />
         </div>
@@ -61,13 +56,11 @@ export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
           data-testid="preview-ar"
           className="flex flex-col gap-0.5 text-start text-sm"
         >
-          <strong className="text-gray-800 dark:text-white/90">
-            {data.organizationNameAr || missing}
-          </strong>
+          <strong>{data.organizationNameAr || missing}</strong>
           {data.nameFr !== undefined && <span>{data.nameAr || missing}</span>}
-          {data.addressAr && <span className="text-gray-600">{data.addressAr}</span>}
+          {data.addressAr && <span className="text-muted-foreground">{data.addressAr}</span>}
           {data.phone && (
-            <span dir="ltr" className="text-gray-600 tabular-nums">
+            <span dir="ltr" className="text-muted-foreground tabular-nums">
               {data.phone}
             </span>
           )}

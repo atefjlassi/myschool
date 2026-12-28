@@ -27,7 +27,6 @@ import type { FamilyDetail, Guardian } from '../types';
 import { MAX_GUARDIANS } from '../types';
 import {
   CallLink,
-  Card,
   MatriculeText,
   OtherEstablishmentBadge,
   PersonName,
@@ -35,6 +34,7 @@ import {
   PrimaryBadge,
   StatusBadge,
 } from './bits';
+import { SectionCard } from '@/components/SectionCard';
 
 /** Active children, main phone and establishments under the family's name. */
 export function FamilyFacts({ family, primary }: { family: FamilyDetail; primary?: Guardian }) {
@@ -63,14 +63,11 @@ export function FamilyFacts({ family, primary }: { family: FamilyDetail; primary
     ],
   ];
   return (
-    <dl data-testid="family-facts" className="grid gap-x-5 gap-y-3 p-4 sm:grid-cols-3 sm:px-5.5">
+    <dl data-testid="family-facts" className="flex flex-wrap gap-x-10 gap-y-2 text-sm">
       {facts.map(([key, label, value]) => (
         <div key={key} className="min-w-0">
-          <dt className="text-sm text-gray-600 dark:text-gray-400">{label}</dt>
-          <dd
-            data-testid={`fact-${key}`}
-            className="text-base font-medium text-gray-800 dark:text-white/90"
-          >
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd data-testid={`fact-${key}`} className="font-medium">
             {value}
           </dd>
         </div>
@@ -99,31 +96,26 @@ export function GuardiansCard({
   const canAdd = family.allowedActions.includes('ADD_GUARDIAN');
   const atLimit = family.guardians.length >= MAX_GUARDIANS;
   return (
-    <Card
+    <SectionCard
       title={t('fam.guardians', { n: family.guardians.length })}
       testId="guardians-card"
       actions={
         canAdd && (
           <Button
             variant="outline"
-            className="h-11"
             disabled={atLimit}
             aria-describedby={atLimit ? 'guardian-limit' : undefined}
             onClick={handlers.onAdd}
             data-testid="guardian-add"
           >
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" />
             {t('fam.addGuardian')}
           </Button>
         )
       }
     >
       {canAdd && atLimit && (
-        <p
-          id="guardian-limit"
-          className="text-sm text-gray-600 dark:text-gray-400"
-          data-testid="guardian-limit"
-        >
+        <p id="guardian-limit" className="text-muted-foreground" data-testid="guardian-limit">
           {t('fam.limitReached')}
         </p>
       )}
@@ -134,29 +126,23 @@ export function GuardiansCard({
             <li
               key={g.id}
               data-testid="guardian-row"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 px-3.5 py-3 text-sm dark:border-gray-800"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
             >
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2">
                   <PersonName names={g} order="natural" className="font-medium" />
                   {g.primary && <PrimaryBadge />}
                   {g.documentGaps.includes('NAME_AR') && (
-                    <Badge color="warning" size="sm">
-                      {t('fam.nameArMissing')}
-                    </Badge>
+                    <Badge variant="warning">{t('fam.nameArMissing')}</Badge>
                   )}
                   {g.documentGaps.includes('PHONE') && (
-                    <Badge color="warning" size="sm">
-                      {t('gap.PHONE')}
-                    </Badge>
+                    <Badge variant="warning">{t('gap.PHONE')}</Badge>
                   )}
                   {g.documentGaps.includes('NAME_FR') && (
-                    <Badge color="warning" size="sm">
-                      {t('fam.nameFrMissing')}
-                    </Badge>
+                    <Badge variant="warning">{t('fam.nameFrMissing')}</Badge>
                   )}
                 </span>
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-muted-foreground">
                   {t(`rel.${g.relationship}`)}
                   {other && (
                     <>
@@ -168,12 +154,12 @@ export function GuardiansCard({
                   )}
                 </span>
                 {g.secondPhone && (
-                  <span className="text-gray-600 dark:text-gray-400">
+                  <span className="text-muted-foreground">
                     {t('f.secondPhone')} : <PhoneText phone={g.secondPhone} link />
                   </span>
                 )}
                 {g.email && (
-                  <span className="text-start break-all text-gray-600 dark:text-gray-400">
+                  <span className="text-start break-all text-muted-foreground">
                     <bdi dir="ltr">{g.email}</bdi>
                   </span>
                 )}
@@ -186,7 +172,7 @@ export function GuardiansCard({
           );
         })}
       </ul>
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -245,7 +231,7 @@ function GuardianMenu({
         render={
           <Button
             variant="outline"
-            size="icon-lg"
+            size="icon"
             aria-label={t('fam.guardianActions', {
               name: displayName(guardian, locale, 'natural').text,
             })}
@@ -288,10 +274,8 @@ function MenuAction({
     >
       <Icon />
       <span className="flex flex-col gap-0.5">
-        <span className={cn(refused && 'text-gray-600 dark:text-gray-400')}>{label}</span>
-        {refused && (
-          <span className="text-xs font-normal text-gray-600 dark:text-gray-400">{refused}</span>
-        )}
+        <span className={cn(refused && 'text-muted-foreground')}>{label}</span>
+        {refused && <span className="text-xs font-normal text-muted-foreground">{refused}</span>}
       </span>
     </DropdownMenuItem>
   );
@@ -307,18 +291,17 @@ export function ChildrenCard({
 }) {
   const t = useTranslations('students');
   const locale = useLocale();
-  const row =
-    'flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-3.5 py-3 text-sm dark:border-gray-800';
+  const row = 'flex items-center justify-between gap-3 rounded-lg border p-3';
   return (
-    <Card title={t('fam.children')} testId="children-card">
+    <SectionCard title={t('fam.children')} testId="children-card">
       {family.children.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('fam.noChildren')}</p>
+        <p className="text-muted-foreground">{t('fam.noChildren')}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {family.children.map((c, i) => {
             const text = (
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2 font-medium text-gray-800 dark:text-white/90">
+                <span className="flex flex-wrap items-center gap-2 font-medium">
                   <PersonName names={c} order="natural" />
                   {c.inScope ? (
                     c.status === 'ARCHIVED' && <StatusBadge status="ARCHIVED" />
@@ -326,7 +309,7 @@ export function ChildrenCard({
                     <OtherEstablishmentBadge />
                   )}
                 </span>
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-muted-foreground">
                   {c.inScope && <MatriculeText value={c.matricule} />}
                   {c.currentEnrollment && (
                     <>
@@ -350,13 +333,13 @@ export function ChildrenCard({
                     prefetch={false}
                     className={cn(
                       row,
-                      'outline-none hover:bg-gray-50 focus-visible:shadow-focus-ring dark:hover:bg-white/3',
+                      'outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50',
                     )}
                   >
                     {text}
                     <ChevronRightIcon
                       aria-hidden
-                      className="size-5 shrink-0 text-gray-600 rtl:rotate-180"
+                      className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
                     />
                   </Link>
                 ) : (
@@ -367,7 +350,7 @@ export function ChildrenCard({
           })}
         </ul>
       )}
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -381,21 +364,21 @@ export function AddressCard({
 }) {
   const t = useTranslations('students');
   return (
-    <Card
+    <SectionCard
       title={t('fam.address')}
       testId="address-card"
       actions={
         onEdit && (
-          <Button variant="outline" className="h-11" onClick={onEdit} data-testid="address-edit">
-            <PencilIcon />
+          <Button variant="outline" onClick={onEdit} data-testid="address-edit">
+            <PencilIcon data-icon="inline-start" />
             {t('common.edit')}
           </Button>
         )
       }
     >
-      <p dir="auto" className="text-sm whitespace-pre-line" data-testid="family-address">
+      <p dir="auto" className="whitespace-pre-line" data-testid="family-address">
         {address ?? t('fam.noAddress')}
       </p>
-    </Card>
+    </SectionCard>
   );
 }

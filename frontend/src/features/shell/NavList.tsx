@@ -1,39 +1,30 @@
 'use client';
 
-import {
-  BanknoteIcon,
-  ChevronDownIcon,
-  GraduationCapIcon,
-  LayoutGridIcon,
-  type LucideIcon,
-  SchoolIcon,
-  Settings2Icon,
-  UsersIcon,
-  UtensilsIcon,
-  WalletIcon,
-} from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+} from '@/components/ui/sidebar-menu';
 import { useHydrated } from '@/components/use-hydrated';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
-import { isNavItemActive, type NavItem, type NavKey } from './nav-items';
+import { isNavItemActive, type NavItem } from './nav-items';
+import { NavHighlight } from './NavHighlight';
+import { SectionIcon } from './SectionIcon';
 
-const ICONS: Record<NavKey, LucideIcon> = {
-  home: LayoutGridIcon,
-  students: GraduationCapIcon,
-  families: UsersIcon,
-  payments: BanknoteIcon,
-  classes: SchoolIcon,
-  services: UtensilsIcon,
-  feePlan: WalletIcon,
-  settings: Settings2Icon,
-};
+const itemClass =
+  'h-10 gap-2.5 px-1.5 group-data-[collapsible=icon]:p-0.5! group-data-placed/nav:data-active:bg-transparent';
 
 /**
- * Navigation entries of the sidebar and of the phone sheet. The current page gets
- * `aria-current="page"` and the solid style. `collapsed` shows icons only: names stay for screen
- * readers and as tooltips, and an item with a submenu links to its first page.
+ * Navigation entries of the sidebar and of the phone sheet. `collapsed` clips each entry to its icon:
+ * the name stays for screen readers and as a tooltip, and an item with a submenu links to its first
+ * page.
  */
 export function NavList({
   items,
@@ -47,34 +38,31 @@ export function NavList({
   const t = useTranslations('nav');
   const pathname = usePathname();
   return (
-    <ul className="flex flex-col gap-1">
-      {items.map((item) => {
-        if (item.children && !collapsed) {
-          return <NavSection key={item.key} item={item} onNavigate={onNavigate} />;
-        }
-        const Icon = ICONS[item.key];
-        const active = isNavItemActive(item.href, pathname);
-        return (
-          <li key={item.key}>
-            <Link
-              href={item.href}
-              onClick={onNavigate}
-              data-testid={`nav-${item.key}`}
-              aria-current={active ? 'page' : undefined}
-              title={collapsed ? t(item.key) : undefined}
-              className={cn(
-                'menu-item',
-                active ? 'menu-item-active' : 'menu-item-inactive',
-                collapsed && 'justify-center px-0',
-              )}
-            >
-              <Icon aria-hidden className="size-5 shrink-0" />
-              <span className={collapsed ? 'sr-only' : undefined}>{t(item.key)}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <NavHighlight>
+      <SidebarMenu className="gap-1">
+        {items.map((item) => {
+          if (item.children && !collapsed) {
+            return <NavSection key={item.key} item={item} onNavigate={onNavigate} />;
+          }
+          const active = isNavItemActive(item.href, pathname);
+          return (
+            <SidebarMenuItem key={item.key}>
+              <SidebarMenuButton
+                isActive={active}
+                className={itemClass}
+                tooltip={collapsed ? t(item.key) : undefined}
+                data-testid={`nav-${item.key}`}
+                aria-current={active ? 'page' : undefined}
+                render={<Link href={item.href} onClick={onNavigate} />}
+              >
+                <SectionIcon section={item.key} />
+                <span>{t(item.key)}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          );
+        })}
+      </SidebarMenu>
+    </NavHighlight>
   );
 }
 
@@ -87,48 +75,45 @@ function NavSection({ item, onNavigate }: { item: NavItem; onNavigate?: () => vo
   const active = isNavItemActive(item.href, pathname);
   const [toggled, setToggled] = useState<boolean | null>(null);
   const open = toggled ?? active;
-  const Icon = ICONS[item.key];
   return (
-    <li>
-      <button
+    <SidebarMenuItem>
+      <SidebarMenuButton
         type="button"
+        isActive={active && !open}
+        className={itemClass}
         onClick={() => setToggled(!open)}
         disabled={!hydrated}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         data-testid={`nav-${item.key}`}
-        className={cn('menu-item', active && !open ? 'menu-item-section' : 'menu-item-inactive')}
       >
-        <Icon aria-hidden className="size-5 shrink-0" />
-        <span className="flex-1">{t(item.key)}</span>
+        <SectionIcon section={item.key} />
+        <span>{t(item.key)}</span>
         <ChevronDownIcon
           aria-hidden
-          className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')}
+          className={cn('ms-auto transition-transform', open && 'rotate-180')}
         />
-      </button>
+      </SidebarMenuButton>
       {open && (
-        <ul
-          id={listId}
-          className="ms-5.5 mt-1 flex flex-col gap-0.5 border-s border-white/25 ps-2.5"
-        >
+        <SidebarMenuSub id={listId}>
           {item.children?.map((child) => {
             const current = isNavItemActive(child.href, pathname);
             return (
-              <li key={child.key}>
-                <Link
-                  href={child.href}
-                  onClick={onNavigate}
+              <SidebarMenuSubItem key={child.key}>
+                <SidebarMenuSubButton
+                  isActive={current}
+                  className="group-data-placed/nav:data-active:bg-transparent"
                   data-testid={child.testId}
                   aria-current={current ? 'page' : undefined}
-                  className={cn('menu-item', current ? 'menu-item-active' : 'menu-item-inactive')}
+                  render={<Link href={child.href} onClick={onNavigate} />}
                 >
                   {t(child.key)}
-                </Link>
-              </li>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
             );
           })}
-        </ul>
+        </SidebarMenuSub>
       )}
-    </li>
+    </SidebarMenuItem>
   );
 }

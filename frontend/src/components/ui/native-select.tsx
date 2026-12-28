@@ -1,24 +1,54 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { ChevronDownIcon } from 'lucide-react';
 
-/** Native `<select>` styled like `Input` (works without JavaScript, e.g. in GET filter forms). */
-function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
+type NativeSelectProps = Omit<React.ComponentProps<'select'>, 'size'> & {
+  size?: 'sm' | 'default';
+};
+
+function NativeSelect({ className, size = 'default', ...props }: NativeSelectProps) {
   return (
-    <select
-      data-slot="native-select"
+    <div
       className={cn(
-        // Matches ui/input (TailAdmin). The forms plugin draws the arrow on the right: mirror it in RTL.
-        'h-11 w-full min-w-0 rounded-[10px] border border-gray-300 bg-white ps-4 pe-10 text-base text-gray-800 shadow-theme-xs outline-hidden md:text-sm',
-        'rtl:bg-[position:left_0.75rem_center]',
-        'focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20',
-        'disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100/50 disabled:text-gray-400',
-        'aria-invalid:border-red-500 aria-invalid:ring-3 aria-invalid:ring-red-500/20',
-        'dark:border-gray-700 dark:bg-gray-900 dark:text-white/90',
+        'group/native-select relative w-fit has-[select:disabled]:opacity-50',
         className,
       )}
+      data-slot="native-select-wrapper"
+      data-size={size}
+    >
+      <select
+        data-slot="native-select"
+        data-size={size}
+        className="h-8 w-full min-w-0 appearance-none rounded-lg border border-input bg-card py-1 ps-2.5 pe-8 text-base transition-colors outline-none select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[size=sm]:py-0.5 max-md:h-11 md:text-sm dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        {...props}
+      />
+      <ChevronDownIcon
+        className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground select-none"
+        aria-hidden="true"
+        data-slot="native-select-icon"
+      />
+    </div>
+  );
+}
+
+function NativeSelectOption({ className, ...props }: React.ComponentProps<'option'>) {
+  return (
+    <option
+      data-slot="native-select-option"
+      className={cn('bg-[Canvas] text-[CanvasText]', className)}
       {...props}
     />
   );
 }
 
-export { NativeSelect };
+function NativeSelectOptGroup({ className, ...props }: React.ComponentProps<'optgroup'>) {
+  return (
+    <optgroup
+      data-slot="native-select-optgroup"
+      className={cn('bg-[Canvas] text-[CanvasText]', className)}
+      {...props}
+    />
+  );
+}
+
+export { NativeSelect, NativeSelectOptGroup, NativeSelectOption };

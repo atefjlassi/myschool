@@ -101,5 +101,5 @@ test('AR: family detail in Arabic', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByTestId('family-title')).toHaveText('عائلة بن صالح');
   await expect(page.getByTestId('guardians-card')).toContainText('الأولياء (2/4)');
-  await expect(page.getByTestId('child-out-of-scope')).toContainText('مؤسسة تربوية أخرى');
+  await expect(page.getByTestId('family-fee-other')).toHaveText('مؤسسة أخرى');
 });

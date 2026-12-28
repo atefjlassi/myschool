@@ -3,10 +3,15 @@
 import { PlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Notice } from '@/components/Notice';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
+import { SectionCard } from '@/components/SectionCard';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -19,7 +24,6 @@ import { useHydrated } from '@/components/use-hydrated';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { label } from '@/features/setup/catalog-label';
 import { useSetupAction } from '@/features/setup/use-setup-action';
-import { Card } from '@/features/students/components/bits';
 import { ListCard } from '@/features/students/components/ListTabs';
 import { Link } from '@/i18n/navigation';
 import type {
@@ -32,6 +36,7 @@ import type {
   updateDates,
 } from '../actions';
 import { formatAmount } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import { levelPrice, monthName, planHref, plannedRules, rulesAt, typedDiscount } from '../plan';
 import type {
   CopySource,
@@ -112,13 +117,15 @@ export function FeePlanView({
     opened?.kind === 'fee' ? (plan?.fees.find((f) => f.id === opened.feeId) ?? null) : null;
 
   return (
-    <div className="flex flex-col gap-5" data-testid="fee-plan-page">
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
+    <div className="flex flex-col gap-6" data-testid="fee-plan-page">
+      <PageHeader>
         <div className="flex flex-wrap items-center gap-3">
           <PageTitle testId="fee-plan-title">{t('title')}</PageTitle>
           {status && (
             <Badge
-              color={status === 'ACTIVE' ? 'success' : status === 'DRAFT' ? 'warning' : 'gray'}
+              variant={
+                status === 'ACTIVE' ? 'success' : status === 'DRAFT' ? 'warning' : 'secondary'
+              }
               data-testid="fee-plan-status"
             >
               {t(`status.${status}`)}
@@ -129,18 +136,17 @@ export function FeePlanView({
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Button
               variant="outline"
-              className="h-11"
               disabled={!hydrated}
               onClick={() => open({ kind: 'fee', feeId: null })}
               data-testid="fee-add"
             >
-              <PlusIcon />
+              <PlusIcon data-icon="inline-start" />
               {t('addFee')}
             </Button>
             {plan.status === 'DRAFT' && (
               <Link
                 href={planHref(planRef, '/activate')}
-                className={buttonVariants({ className: 'h-11' })}
+                className={buttonVariants()}
                 data-testid="fee-plan-review"
               >
                 {t('review')}
@@ -148,11 +154,11 @@ export function FeePlanView({
             )}
           </div>
         )}
-      </div>
+      </PageHeader>
       {filters}
-      <p role="status" className="text-sm text-green-800 empty:hidden dark:text-green-500">
-        {saved && t('saved')}
-      </p>
+      <div role="status" className="empty:hidden">
+        {saved && <Notice tone="success">{t('saved')}</Notice>}
+      </div>
       {notCopied.length > 0 && (
         <WarningCallout testId="fee-plan-not-copied">
           {t('copy.notCopied', { names: notCopied.join(', ') })}
@@ -170,9 +176,8 @@ export function FeePlanView({
           {canEdit && (
             <>
               <ActionErrorMessage code={create.failure?.code} testId="fee-plan-create-error" />
-              <div className="flex w-full flex-col justify-center gap-2 sm:flex-row">
+              <div className="flex w-full flex-col justify-center gap-2">
                 <Button
-                  className="h-11"
                   disabled={!hydrated || create.pending}
                   onClick={() => create.run(() => actions.create(planRef, null))}
                   data-testid="fee-plan-start"
@@ -182,7 +187,6 @@ export function FeePlanView({
                 {copySources.length > 0 && (
                   <Button
                     variant="outline"
-                    className="h-11"
                     disabled={!hydrated}
                     onClick={() => open({ kind: 'copy' })}
                     data-testid="fee-plan-copy"
@@ -209,7 +213,7 @@ export function FeePlanView({
             onEdit={edits ? (fee) => open({ kind: 'fee', feeId: fee.id }) : null}
             disabled={!hydrated}
           />
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             <DiscountCard
               plan={plan}
               type="sibling"
@@ -223,7 +227,7 @@ export function FeePlanView({
               disabled={!hydrated}
             />
           </div>
-          <Card
+          <SectionCard
             title={t('dates.title')}
             testId="fee-plan-dates"
             actions={
@@ -239,19 +243,15 @@ export function FeePlanView({
           >
             <dl className="flex flex-wrap gap-x-12 gap-y-3 text-sm">
               <div>
-                <dt className="text-gray-600 dark:text-gray-400">{t('dates.start')}</dt>
-                <dd className="font-semibold text-gray-800 dark:text-white/90">
-                  {monthName(plan.billingStartMonth, locale)}
-                </dd>
+                <dt className="text-muted-foreground">{t('dates.start')}</dt>
+                <dd className="font-medium">{monthName(plan.billingStartMonth, locale)}</dd>
               </div>
               <div>
-                <dt className="text-gray-600 dark:text-gray-400">{t('dates.due')}</dt>
-                <dd className="font-semibold text-gray-800 dark:text-white/90">
-                  {t('dates.dueDay', { day: plan.dueDay })}
-                </dd>
+                <dt className="text-muted-foreground">{t('dates.due')}</dt>
+                <dd className="font-medium">{t('dates.dueDay', { day: plan.dueDay })}</dd>
               </div>
             </dl>
-          </Card>
+          </SectionCard>
         </>
       )}
 
@@ -322,17 +322,14 @@ function PriceTable({
   const locale = useLocale();
   return (
     <ListCard testId="fee-table">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3.5 sm:px-5">
-        <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-          {t('table.title')}
-        </h2>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('table.legend')}</p>
-      </div>
+      <CardHeader className="border-b pt-4">
+        <CardTitle>
+          <h2>{t('table.title')}</h2>
+        </CardTitle>
+        <CardDescription>{t('table.legend')}</CardDescription>
+      </CardHeader>
       {levels.length === 0 ? (
-        <p
-          className="border-t border-gray-200 px-4 py-4 text-sm text-gray-600 sm:px-5 dark:border-gray-800 dark:text-gray-400"
-          data-testid="fee-table-no-level"
-        >
+        <p className="p-4 text-sm text-muted-foreground" data-testid="fee-table-no-level">
           {t('table.noLevel')}
         </p>
       ) : (
@@ -341,7 +338,7 @@ function PriceTable({
           aria-label={t('table.title')}
           // The table scrolls sideways: the keyboard can reach it.
           tabIndex={0}
-          className="border-t border-gray-200 outline-none focus-visible:ring-3 focus-visible:ring-brand-500/20 dark:border-gray-800"
+          className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
           <Table>
             <TableHeader>
@@ -350,11 +347,7 @@ function PriceTable({
                   {t('table.fee')}
                 </TableHead>
                 {levels.map((l) => (
-                  <TableHead
-                    key={l.id}
-                    scope="col"
-                    className="h-auto min-w-28 py-3 text-end whitespace-normal"
-                  >
+                  <TableHead key={l.id} scope="col" className="min-w-28 text-end whitespace-normal">
                     {label(l, locale)}
                   </TableHead>
                 ))}
@@ -363,17 +356,12 @@ function PriceTable({
             <TableBody>
               {plan.fees.map((fee) => (
                 <TableRow key={fee.id} data-testid="fee-row" data-kind={fee.kind}>
-                  <th
+                  <TableHead
                     scope="row"
-                    className={cn0(
-                      STICKY,
-                      'bg-inherit px-4 py-3 text-start align-middle font-normal',
-                    )}
+                    className={cn(STICKY, 'h-auto py-2 font-normal whitespace-normal')}
                   >
-                    <span className="block font-medium text-gray-800 dark:text-white/90">
-                      {feeName(fee, locale)}
-                    </span>
-                    <span className="block text-xs text-gray-600 dark:text-gray-400">
+                    <span className="block font-medium">{feeName(fee, locale)}</span>
+                    <span className="block text-xs text-muted-foreground">
                       {[
                         t(`rhythm.${fee.rhythm}`),
                         fee.rhythm === 'MONTH' && t('rhythm.months', { n: fee.periods.length }),
@@ -383,7 +371,7 @@ function PriceTable({
                         .join(' · ')}
                     </span>
                     {fee.stoppedFrom && (
-                      <Badge color="gray" size="sm" className="mt-1">
+                      <Badge variant="secondary" className="mt-1">
                         {t('table.stopped', { month: monthName(fee.stoppedFrom, locale) })}
                       </Badge>
                     )}
@@ -397,7 +385,7 @@ function PriceTable({
                         inline
                       />
                     )}
-                  </th>
+                  </TableHead>
                   {levels.map((l) => (
                     <TableCell key={l.id} className="text-end" data-testid="fee-price">
                       <PriceCell fee={fee} levelId={l.id} />
@@ -413,9 +401,8 @@ function PriceTable({
   );
 }
 
-/** The fee name stays visible while the levels scroll (design v2, 15). */
-const STICKY = 'sticky start-0 z-1 min-w-36 sm:min-w-52';
-const cn0 = (...names: string[]) => names.join(' ');
+/** The fee name stays visible while the levels scroll under it. */
+const STICKY = 'sticky start-0 z-1 min-w-36 bg-card sm:min-w-52';
 
 function PriceCell({ fee, levelId }: { fee: Fee; levelId: string }) {
   const t = useTranslations('feePlan');
@@ -423,9 +410,7 @@ function PriceCell({ fee, levelId }: { fee: Fee; levelId: string }) {
   const price = levelPrice(fee, levelId);
   if (!price) {
     return fee.kind === 'TUITION' ? (
-      <Badge color="warning" size="sm">
-        {t('table.missing')}
-      </Badge>
+      <Badge variant="warning">{t('table.missing')}</Badge>
     ) : (
       <>
         <span aria-hidden>–</span>
@@ -438,7 +423,7 @@ function PriceCell({ fee, levelId }: { fee: Fee; levelId: string }) {
     <>
       {free(price.amount) ? t('table.free') : <Amount value={price.amount} />}
       {price.before && (
-        <span className="block text-xs whitespace-nowrap text-gray-600 dark:text-gray-400">
+        <span className="block text-xs whitespace-nowrap text-muted-foreground">
           {t('table.before', {
             month: monthName(price.before.until, locale, false),
             amount: free(price.before.amount)
@@ -465,7 +450,7 @@ function DiscountCard({
   const t = useTranslations('feePlan');
   const locale = useLocale();
   return (
-    <Card
+    <SectionCard
       title={t(`${type}.title`)}
       testId={`discount-${type}`}
       actions={
@@ -483,7 +468,7 @@ function DiscountCard({
       {plannedRules(plan).map((r) => (
         <div
           key={r.fromMonth}
-          className="flex flex-col gap-1.5 border-t border-gray-200 pt-3 dark:border-gray-800"
+          className="flex flex-col gap-1.5 border-t pt-3"
           data-testid="discount-planned"
         >
           <p className="text-sm font-medium">
@@ -492,8 +477,8 @@ function DiscountCard({
           <DiscountLines plan={plan} type={type} rules={rulesAt(plan, r.fromMonth)} />
         </div>
       ))}
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t(`${type}.help`)}</p>
-    </Card>
+      <p className="text-sm text-muted-foreground">{t(`${type}.help`)}</p>
+    </SectionCard>
   );
 }
 
@@ -526,13 +511,13 @@ function DiscountLines({
         {lines.map((line) => (
           <li key={line.name} className="flex justify-between gap-4">
             <span>{line.name}</span>
-            <bdi className="font-semibold text-gray-800 dark:text-white/90">
+            <bdi className="font-medium">
               <DiscountText value={line.value} />
             </bdi>
           </li>
         ))}
       </ul>
-      <p className="text-sm text-gray-600 dark:text-gray-400">
+      <p className="text-sm text-muted-foreground">
         {fees.length > 0 ? t('discount.on', { fees: fees.join(', ') }) : t('discount.onNothing')}
       </p>
     </>
@@ -566,9 +551,9 @@ function EditButton({
   const t = useTranslations('feePlan');
   return (
     <Button
-      variant="ghost"
+      variant={inline ? 'link' : 'ghost'}
       size="sm"
-      className={cn0('max-md:h-11', inline ? '-ms-4 text-brand-600 dark:text-brand-400' : '')}
+      className={inline ? 'px-0 max-md:px-0' : undefined}
       onClick={onClick}
       disabled={disabled}
       aria-label={t('editNamed', { name })}
@@ -591,25 +576,20 @@ export function Empty({
   testId: string;
 }) {
   return (
-    <section
-      data-testid={testId}
-      className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-300 p-8 text-center dark:border-gray-700"
-    >
-      <h2 className="font-semibold text-gray-800 dark:text-white/90">{title}</h2>
-      {text && <p className="text-sm text-gray-600 dark:text-gray-400">{text}</p>}
-      {children}
-    </section>
+    <EmptyState
+      testId={testId}
+      className="border"
+      title={<h2>{title}</h2>}
+      description={text}
+      action={children}
+    />
   );
 }
 
 export function Note({ children, testId }: { children: ReactNode; testId: string }) {
   return (
-    <p
-      role="note"
-      data-testid={testId}
-      className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300"
-    >
+    <Notice tone="info" role="note" testId={testId}>
       {children}
-    </p>
+    </Notice>
   );
 }

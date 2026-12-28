@@ -3,7 +3,11 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
+import { Label } from '@/components/ui/label';
 import { useBff } from '@/features/enrollment/use-bff';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import type { RunningFees } from '@/features/students/types';
@@ -22,7 +26,7 @@ import { type PaidField, paidInput, PaidMonths } from './PaidMonths';
  */
 type Running = RunningFees & { studentId: string };
 
-const hint = 'text-sm text-gray-600 dark:text-gray-400';
+const hint = 'text-sm text-muted-foreground';
 
 /** No amount at all: the plan is not active, there is nothing to say. */
 const nothing = (e: StudentFeeEffect) =>
@@ -163,13 +167,9 @@ export function MoveEffect({
 function LevelMissing() {
   const t = useTranslations('fees');
   return (
-    <p
-      role="note"
-      data-testid="effect-level-missing"
-      className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
-    >
+    <Notice tone="warning" role="note" testId="effect-level-missing">
       {t('effect.levelMissing')}
-    </p>
+    </Notice>
   );
 }
 
@@ -185,16 +185,15 @@ function Check({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex min-h-11 items-center gap-3 text-sm">
-      <input
-        type="checkbox"
-        className="size-4.5 shrink-0"
+    <Label className="relative leading-snug font-normal max-md:min-h-11">
+      <Checkbox
+        name={testId}
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onCheckedChange={(value) => onChange(value)}
         data-testid={testId}
       />
       <span>{children}</span>
-    </label>
+    </Label>
   );
 }
 
@@ -303,7 +302,7 @@ export function LevelEffect({
               }
               testId="effect-difference"
             >
-              <strong className="font-semibold">{formatDifference(x.difference, locale)}</strong>
+              <strong className="font-medium">{formatDifference(x.difference, locale)}</strong>
             </Row>
             <Row label={t('effect.total')} testId="effect-total">
               <BeforeAfter before={x.totalBefore} after={x.totalAfter} />
@@ -313,10 +312,8 @@ export function LevelEffect({
         )}
       </StudentEffectBox>
       {plan.canEdit && onceFees.length > 0 && (
-        <fieldset data-testid="once-fees">
-          <legend className="text-sm font-medium text-gray-700 dark:text-gray-400">
-            {t('effect.onceTitle')}
-          </legend>
+        <FieldSet className="gap-2" data-testid="once-fees">
+          <FieldLegend variant="label">{t('effect.onceTitle')}</FieldLegend>
           {onceFees.map((fee) => {
             const name = feeName(fee, locale);
             const money = (amount: string) => formatMoney(amount, locale);
@@ -346,7 +343,7 @@ export function LevelEffect({
               </Check>
             );
           })}
-        </fieldset>
+        </FieldSet>
       )}
       {paid && <PaidMonths state={effect} canDecide={plan.canEdit} field={paid} newLevel />}
     </>
@@ -388,13 +385,7 @@ export function CancelEffect({ state }: { state: StudentEffect }) {
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <p role="alert">{t('effect.failed')}</p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="max-md:h-11"
-          onClick={state.retry}
-        >
+        <Button type="button" variant="outline" size="sm" onClick={state.retry}>
           {t('effect.retry')}
         </Button>
       </div>
@@ -409,13 +400,9 @@ export function CancelEffect({ state }: { state: StudentEffect }) {
           ? t('effect.enrollmentDue')
           : null;
     return text ? (
-      <p
-        role="alert"
-        data-testid="cancel-blocked"
-        className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-      >
+      <Notice tone="destructive" role="alert" testId="cancel-blocked">
         {text}
-      </p>
+      </Notice>
     ) : (
       <ActionErrorMessage code={effect.blockedBy} testId="cancel-blocked" />
     );

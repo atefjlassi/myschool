@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { displayName, scriptAttrs } from '../names';
 import type { GuardianValues, StudentValues } from '../schemas';
 import { type GapGroup, IncompleteCallout } from './IncompleteCallout';
+import { SectionCard } from '@/components/SectionCard';
 
 /**
  * Summary beside the registration form (docs/design/ui-redesign): who is being registered, what is
@@ -34,29 +35,19 @@ export function RegistrationSummary({
   const locale = useLocale();
   const name = displayName(student, locale, 'natural');
   return (
-    <aside className="contents lg:sticky lg:top-21 lg:flex lg:flex-col lg:gap-4 lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-5 lg:shadow-theme-xs lg:dark:border-gray-800 lg:dark:bg-white/3">
-      <section
-        aria-labelledby="registration-summary-title"
-        data-testid="registration-summary"
-        className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 dark:border-gray-800 dark:bg-white/3 lg:dark:bg-transparent"
-      >
-        <h2
-          id="registration-summary-title"
-          className="text-base font-semibold text-gray-800 dark:text-white/90"
-        >
-          {t('reg.summary')}
-        </h2>
+    <aside className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4">
+      <SectionCard testId="registration-summary" title={t('reg.summary')}>
         {undecidedFamily ? (
           <p
             id="registration-decide"
-            className="text-sm text-gray-600 dark:text-gray-400"
+            className="text-muted-foreground"
             data-testid="registration-decide"
           >
             {t('reg.decide', { family: undecidedFamily })}
           </p>
         ) : (
           <>
-            <dl className="flex flex-col gap-3 text-sm">
+            <dl className="flex flex-col gap-3">
               <Item label={t('reg.sectionFamily')}>
                 {familyName
                   ? sibling
@@ -75,22 +66,19 @@ export function RegistrationSummary({
             <IncompleteCallout groups={gapGroups} showCanSave />
           </>
         )}
-      </section>
+      </SectionCard>
 
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2.5 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 lg:static lg:m-0 lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none dark:border-gray-800 dark:bg-gray-900/95 lg:dark:bg-transparent">
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-6 md:-mb-6 md:px-6 lg:static lg:m-0 lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         <Button
           type="submit"
-          className="h-11 flex-1 lg:flex-none"
+          className="flex-1 lg:flex-none"
           disabled={pending || undecidedFamily !== null}
           aria-describedby={undecidedFamily ? 'registration-decide' : undefined}
           data-testid="registration-save"
         >
           {pending ? t('common.saving') : sibling ? t('reg.saveSibling') : t('reg.save')}
         </Button>
-        <Link
-          href="/students"
-          className={buttonVariants({ variant: 'outline', className: 'h-11' })}
-        >
+        <Link href="/students" className={buttonVariants({ variant: 'outline' })}>
           {t('common.cancel')}
         </Link>
       </div>
@@ -110,8 +98,8 @@ export function typedLastName(guardian: GuardianValues, locale: string): string 
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-gray-600 dark:text-gray-400">{label}</dt>
-      <dd className="font-medium wrap-break-word text-gray-800 dark:text-white/90">{children}</dd>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium wrap-break-word">{children}</dd>
     </div>
   );
 }

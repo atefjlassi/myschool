@@ -56,7 +56,7 @@ test('archive with release: the months paid become credit, used from the family 
   });
   await login(page, DIRECTOR_E1, fees());
   await expectText(page.getByTestId('fees-balance-covered'), '0,000');
-  await expect(page.getByTestId('fees-past')).not.toHaveAttribute('open', '');
+  await expect(page.getByTestId('fees-late')).toHaveText('Rien en retard');
   await openMore(page, 'action-archive');
   await expect(page.getByTestId('paid-LATER')).toBeChecked();
   await expectText(page.getByTestId('paid-months-list'), /^janvier \(280,000\), février/);
@@ -153,7 +153,7 @@ test('paid by the former family: the credit goes back there, said without a name
   await stub('/__stub/change-family', { studentId: YASSINE, familyId: FAMILY_FERCHICHI });
   await login(page, DIRECTOR_E1, fees());
   const january = page.locator('[data-month="2027-01"]');
-  await january.locator('summary').click();
+  await page.getByTestId('strip-2027-01').click();
   await openDialog(page, january.getByTestId('installment-correct'), 'correct-installment');
   await page.getByTestId('correct-amount').fill('200');
   const other = page.getByTestId('credit-other-family');
@@ -173,7 +173,7 @@ test('a correction below the paid amount makes a credit; paid months stay before
   await login(page, DIRECTOR_E1, fees());
   await expect(page.getByTestId('installment-correct').first()).toBeAttached();
   const january = page.locator('[data-month="2027-01"]');
-  await january.locator('summary').click();
+  await page.getByTestId('strip-2027-01').click();
   await expect(january.getByTestId('installment-label').first()).toHaveText('Payé');
   await openDialog(page, january.getByTestId('installment-correct'), 'correct-installment');
   await page.getByTestId('correct-amount').fill('200,5');

@@ -49,7 +49,6 @@ export default async function InvitationPage({
           </div>
           <div className="flex flex-col gap-2 border-t pt-4">
             <h2 className="font-medium">{t('existingAccount')}</h2>
-
             {/* Full navigation: /auth/login is a route handler. */}
             <a
               className={buttonVariants({ variant: 'outline' })}

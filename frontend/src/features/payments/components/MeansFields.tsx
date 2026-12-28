@@ -1,6 +1,6 @@
 'use client';
 
-import { XIcon } from 'lucide-react';
+import { PlusIcon, XIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { isZero } from '@/lib/money';
@@ -73,7 +73,7 @@ export function MeansFields({
 
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {rows.map((row) => {
           const same = rows.filter((r) => r.method === row.method);
           const method = t(`method.${row.method}`);
@@ -88,7 +88,7 @@ export function MeansFields({
           const covered = cover(row);
           const coverLine = covered && (
             <p
-              className="text-sm text-gray-600 dark:text-gray-400"
+              className="text-sm text-muted-foreground"
               aria-busy={loading}
               data-testid="means-cover"
             >
@@ -100,7 +100,6 @@ export function MeansFields({
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="max-md:size-11"
               aria-label={t('form.actionNamed', { action: t('form.remove'), name })}
               onClick={() => onRemove(row.key)}
               data-testid="means-remove"
@@ -118,21 +117,19 @@ export function MeansFields({
           };
           if (row.method === 'CASH') {
             return (
-              <div key={row.key} className="flex flex-col gap-1.5" data-testid="means-cash">
-                <div className="flex flex-wrap items-end gap-2.5">
+              <div key={row.key} className="flex flex-col gap-2" data-testid="means-cash">
+                <div className="flex flex-wrap items-end gap-2">
                   <MoneyField
                     {...amount}
                     label={t('form.cashLabel')}
                     placeholder="0,000"
                     className="flex-1 basis-44"
-                    inputClassName="h-12.5 text-xl font-semibold md:text-xl"
                     data-first
                   />
                   {!isZero(dueToday) && !row.amount && (
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-11"
                       onClick={() => onDueToday(row.key)}
                       data-testid="due-today"
                     >
@@ -153,16 +150,15 @@ export function MeansFields({
               role="group"
               aria-label={name}
               data-testid="means-row"
-              className="flex flex-col gap-2 rounded-xl border border-gray-200 px-3 py-2.5 dark:border-gray-800"
+              className="flex flex-col gap-3 rounded-lg border p-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-x-2">
-                <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">{name}</h3>
+                <h3 className="text-sm font-medium">{name}</h3>
                 <span className="flex items-center gap-1">
                   {!transfer && !row.more && (
                     <Button
                       type="button"
                       variant="link"
-                      className="max-md:min-h-11"
                       aria-label={t('form.actionNamed', {
                         action: bill ? t('form.billDetails') : t('form.otherHolderNamed'),
                         name,
@@ -179,8 +175,8 @@ export function MeansFields({
                   {remove}
                 </span>
               </div>
-              <div className="grid grid-cols-2 items-start gap-2 md:grid-cols-[1fr_1.15fr_1fr_1.25fr]">
-                <MoneyField {...amount} label={t('form.amount')} inputClassName="px-2.5" />
+              <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-[1fr_1.15fr_1fr_1.25fr]">
+                <MoneyField {...amount} label={t('form.amount')} />
                 {!transfer && (!bill || row.more) && (
                   <MoneyField
                     {...field('bank')}
@@ -191,7 +187,6 @@ export function MeansFields({
                     maxLength={100}
                     dir="auto"
                     aria-required={!bill || undefined}
-                    inputClassName="px-2.5"
                   />
                 )}
                 {(!bill || row.more) && (
@@ -209,7 +204,6 @@ export function MeansFields({
                     inputMode={transfer ? undefined : 'numeric'}
                     maxLength={50}
                     aria-required={!bill || undefined}
-                    inputClassName="px-2.5"
                   />
                 )}
                 <MoneyField
@@ -219,7 +213,6 @@ export function MeansFields({
                   value={row.date}
                   onValueChange={(date) => onChange(row.key, { date })}
                   aria-required
-                  inputClassName="px-2.5"
                 />
               </div>
               {row.more && (
@@ -250,11 +243,10 @@ export function MeansFields({
               type="button"
               variant="outline"
               size="sm"
-              className="max-md:h-11"
               onClick={() => onAdd(method)}
               data-testid={`add-${method}`}
             >
-              <span aria-hidden>+</span>
+              <PlusIcon data-icon="inline-start" aria-hidden />
               {method === last && method !== 'CASH'
                 ? t(`form.another.${method}`)
                 : t(`method.${method}`)}

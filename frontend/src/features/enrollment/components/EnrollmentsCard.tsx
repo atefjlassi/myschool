@@ -2,6 +2,10 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Notice } from '@/components/Notice';
+import { SectionCard } from '@/components/SectionCard';
+import { TableFrame } from '@/components/TableFrame';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -13,7 +17,6 @@ import {
 } from '@/components/ui/table';
 import { useHydrated } from '@/components/use-hydrated';
 import { label } from '@/features/setup/catalog-label';
-import { Card } from '@/features/students/components/bits';
 import { establishmentName } from '@/features/students/names';
 import type { EnrollmentList } from '../types';
 import { ClassName, WithoutClassBadge } from './bits';
@@ -54,15 +57,14 @@ export function EnrollmentsCard({
   const inRows = changeable.length > 1;
 
   return (
-    <Card
+    <SectionCard
       title={t('card.title')}
       testId="enrollments-card"
       actions={
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap justify-end gap-2">
           {enrollments?.canEnroll && (
             <Button
               variant={changeable.length > 0 ? 'outline' : 'default'}
-              className="h-11"
               disabled={!hydrated}
               onClick={() => setOpen('new')}
               data-testid="enroll-student"
@@ -75,7 +77,6 @@ export function EnrollmentsCard({
               <Button
                 key={e.id}
                 variant="outline"
-                className="h-11"
                 disabled={!hydrated}
                 onClick={() => setOpen(e.id)}
                 data-testid="change-class"
@@ -87,93 +88,95 @@ export function EnrollmentsCard({
       }
     >
       {!enrollments ? (
-        <p role="alert" className="text-sm text-red-700" data-testid="enrollments-error">
+        <Notice tone="destructive" role="alert" testId="enrollments-error">
           {t('loadError')}
-        </p>
+        </Notice>
       ) : content.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="enrollments-empty">
+        <p className="text-sm text-muted-foreground" data-testid="enrollments-empty">
           {t('card.empty')}
         </p>
       ) : (
-        <Table data-testid="enrollments-table">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('fields.year')}</TableHead>
-              <TableHead>{t('fields.level')}</TableHead>
-              <TableHead>{t('fields.class')}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t('card.from')}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t('card.to')}</TableHead>
-              {inRows && (
-                <TableHead>
-                  <span className="sr-only">{t('change.title')}</span>
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {content.flatMap((e) =>
-              e.placements.map((p, i) => {
-                const end = p.toDate ?? (e.yearEndDate < today ? e.yearEndDate : null);
-                const until = end ? (
-                  <bdi dir="ltr">{day(end)}</bdi>
-                ) : (
-                  <span className="font-medium text-green-800 dark:text-green-400">
-                    {p.fromDate > today ? t('card.future') : t('card.current')}
-                  </span>
-                );
-                return (
-                  <TableRow key={`${e.id}-${p.fromDate}`} data-testid="enrollment-row">
-                    <TableCell className="align-top whitespace-nowrap">
-                      <bdi dir="ltr">{e.academicYearLabel}</bdi>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      {label(p.level, locale)}
-                      {e.establishment.id !== establishmentId && (
-                        <span className="block text-sm text-gray-600 dark:text-gray-400">
-                          {establishmentName(e.establishment, locale)}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="align-top">
-                      {p.schoolClass ? (
-                        <ClassName name={p.schoolClass.name} className="font-medium" />
-                      ) : (
-                        <WithoutClassBadge />
-                      )}
-                      <span className="mt-0.5 block text-xs text-gray-600 sm:hidden dark:text-gray-400">
-                        <bdi dir="ltr" className="whitespace-nowrap">
-                          {day(p.fromDate)} –
-                        </bdi>{' '}
-                        <span className="whitespace-nowrap">{until}</span>
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden align-top whitespace-nowrap tabular-nums sm:table-cell">
-                      <bdi dir="ltr">{day(p.fromDate)}</bdi>
-                    </TableCell>
-                    <TableCell className="hidden align-top whitespace-nowrap tabular-nums sm:table-cell">
-                      {until}
-                    </TableCell>
-                    {inRows && (
-                      <TableCell className="text-end align-top">
-                        {i === 0 && changeable.includes(e) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={!hydrated}
-                            onClick={() => setOpen(e.id)}
-                            data-testid="change-class"
-                          >
-                            {t('change.title')}
-                          </Button>
+        <TableFrame>
+          <Table data-testid="enrollments-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('fields.year')}</TableHead>
+                <TableHead>{t('fields.level')}</TableHead>
+                <TableHead>{t('fields.class')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('card.from')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('card.to')}</TableHead>
+                {inRows && (
+                  <TableHead>
+                    <span className="sr-only">{t('change.title')}</span>
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {content.flatMap((e) =>
+                e.placements.map((p, i) => {
+                  const end = p.toDate ?? (e.yearEndDate < today ? e.yearEndDate : null);
+                  const until = end ? (
+                    <bdi dir="ltr">{day(end)}</bdi>
+                  ) : (
+                    <Badge variant="success">
+                      {p.fromDate > today ? t('card.future') : t('card.current')}
+                    </Badge>
+                  );
+                  return (
+                    <TableRow key={`${e.id}-${p.fromDate}`} data-testid="enrollment-row">
+                      <TableCell className="align-top whitespace-nowrap">
+                        <bdi dir="ltr">{e.academicYearLabel}</bdi>
+                      </TableCell>
+                      <TableCell className="align-top">
+                        {label(p.level, locale)}
+                        {e.establishment.id !== establishmentId && (
+                          <span className="block text-muted-foreground">
+                            {establishmentName(e.establishment, locale)}
+                          </span>
                         )}
                       </TableCell>
-                    )}
-                  </TableRow>
-                );
-              }),
-            )}
-          </TableBody>
-        </Table>
+                      <TableCell className="align-top">
+                        {p.schoolClass ? (
+                          <ClassName name={p.schoolClass.name} className="font-medium" />
+                        ) : (
+                          <WithoutClassBadge />
+                        )}
+                        <span className="mt-0.5 block text-xs text-muted-foreground sm:hidden">
+                          <bdi dir="ltr" className="whitespace-nowrap">
+                            {day(p.fromDate)} –
+                          </bdi>{' '}
+                          <span className="whitespace-nowrap">{until}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell className="hidden align-top whitespace-nowrap tabular-nums sm:table-cell">
+                        <bdi dir="ltr">{day(p.fromDate)}</bdi>
+                      </TableCell>
+                      <TableCell className="hidden align-top whitespace-nowrap tabular-nums sm:table-cell">
+                        {until}
+                      </TableCell>
+                      {inRows && (
+                        <TableCell className="text-end align-top">
+                          {i === 0 && changeable.includes(e) && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={!hydrated}
+                              onClick={() => setOpen(e.id)}
+                              data-testid="change-class"
+                            >
+                              {t('change.title')}
+                            </Button>
+                          )}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                }),
+              )}
+            </TableBody>
+          </Table>
+        </TableFrame>
       )}
       {(open === 'new' || editing) && (
         <ChangeClassDialog
@@ -187,6 +190,6 @@ export function EnrollmentsCard({
           onClose={() => setOpen(null)}
         />
       )}
-    </Card>
+    </SectionCard>
   );
 }

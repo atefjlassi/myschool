@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { displayName, establishmentName, familyLastName, nameGaps, otherName } from './names';
+import {
+  displayName,
+  establishmentName,
+  familyLastName,
+  initials,
+  nameGaps,
+  otherName,
+} from './names';
 import { formatPhone, normalizePhone, searchQuery } from './phone';
 
 describe('phone (AC-4, design Q9/G9)', () => {
@@ -70,6 +77,14 @@ describe('names (design §3 "Name display", Q10, AC-19)', () => {
     });
     expect(otherName(arOnly, 'fr')).toBeNull();
     expect(displayName({ lastNameFr: 'Mansouri', firstNameFr: 'Adam' }, 'ar').fallback).toBe(true);
+  });
+
+  it('initials: first and last word in French, the first letter in Arabic', () => {
+    expect(initials(both, 'fr')).toBe('YS');
+    expect(initials(both, 'ar')).toBe('ي');
+    expect(initials({ firstNameFr: 'adam' }, 'fr')).toBe('A');
+    expect(initials({ firstNameAr: 'سلمى', lastNameAr: 'الزواري' }, 'fr')).toBe('س');
+    expect(initials({}, 'fr')).toBe('');
   });
 
   it('names the family after the primary guardian last name', () => {

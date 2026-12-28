@@ -1,7 +1,7 @@
 'use client';
 
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
-import { ArrowLeftIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -39,6 +39,9 @@ import { DoneStatus, InfoNote, ReadOnlyBadge, RecordTabs } from './bits';
 import { ConfirmDialog } from './ConfirmDialog';
 import { AddressCard, ChildrenCard, FamilyFacts, GuardiansCard } from './FamilyFile';
 import { NamePairs, useFieldMessage } from './form-bits';
+import { PageHeader } from '@/components/PageHeader';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
+import { Notice } from '@/components/Notice';
 
 export type FamilyDetailActions = {
   updateAddress: typeof updateFamilyAddress;
@@ -86,6 +89,8 @@ export function FamilyDetailView({
   tab,
   history,
   fees,
+  childrenInFees = false,
+  aside,
   actions,
 }: {
   tenantId: string;
@@ -96,8 +101,12 @@ export function FamilyDetailView({
   done?: string | null;
   tab: 'file' | 'history';
   history?: ReactNode;
-  /** "Frais" and the staff mark (F-104), rendered by the page. */
+  /** What is due and the months of each child (F-104, F-105), rendered by the page. */
   fees?: ReactNode;
+  /** `fees` already lists the children: no second list. */
+  childrenInFees?: boolean;
+  /** Last payments and staff mark, beside the guardians. */
+  aside?: ReactNode;
   actions: FamilyDetailActions;
 }) {
   const t = useTranslations('students');
@@ -122,62 +131,54 @@ export function FamilyDetailView({
   const detailHref = `/families/${family.id}`;
 
   return (
-    <div className="flex flex-col gap-5" data-testid="family-detail">
-      <Link
-        href="/families"
-        className="inline-flex items-center gap-1 self-start text-sm text-gray-600 hover:text-brand-600 dark:text-gray-400"
-      >
-        <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-        {t('fam.back')}
-      </Link>
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-white/3">
-        <div className="flex flex-wrap items-center justify-between gap-3.5 page-banner rounded-none">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <PageTitle testId="family-title">{familyName}</PageTitle>
-              {readOnly && <ReadOnlyBadge />}
-            </div>
-            {otherLastName && (
-              <p
-                className="text-start text-base text-gray-600 dark:text-gray-400"
-                data-testid="family-subtitle"
-              >
-                <bdi {...scriptAttrs(otherScript)}>
-                  {t(`familyNameIn.${otherScript}`, { name: otherLastName })}
-                </bdi>
-              </p>
-            )}
+    <div className="flex flex-col gap-6" data-testid="family-detail">
+      <PageBreadcrumb
+        parents={[{ href: '/families', label: t('fam.back') }]}
+        current={familyName}
+      />
+      <PageHeader>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageTitle testId="family-title">{familyName}</PageTitle>
+            {readOnly && <ReadOnlyBadge />}
           </div>
-          <div className="flex w-full flex-wrap gap-2.5 sm:w-auto sm:justify-end">
-            <NewPaymentButton familyId={family.id} schools={payTo} />
-            {can('ADD_SIBLING') && family.children.some((c) => c.inScope) && (
-              <Link
-                href={`/students/new?familyId=${family.id}`}
-                className={buttonVariants({
-                  variant: 'outline',
-                  className: 'h-11 w-full sm:w-auto',
-                })}
-                data-testid="family-add-sibling"
-              >
-                <PlusIcon />
-                {t('action.addSibling')}
-              </Link>
-            )}
-            {can('DELETE') && family.studentCount === 0 && (
-              <Button
-                variant="outline"
-                className="h-11 w-full border-red-500 text-red-700 hover:bg-red-50 hover:text-red-700 sm:w-auto dark:text-red-400"
-                onClick={() => open({ kind: 'delete' })}
-                data-testid="family-delete"
-              >
-                <Trash2Icon />
-                {t('fam.delete')}
-              </Button>
-            )}
-          </div>
+          {otherLastName && (
+            <p className="text-start text-muted-foreground" data-testid="family-subtitle">
+              <bdi {...scriptAttrs(otherScript)}>
+                {t(`familyNameIn.${otherScript}`, { name: otherLastName })}
+              </bdi>
+            </p>
+          )}
         </div>
-        <FamilyFacts family={family} primary={primary} />
-      </section>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
+          <NewPaymentButton familyId={family.id} schools={payTo} />
+          {can('ADD_SIBLING') && family.children.some((c) => c.inScope) && (
+            <Link
+              href={`/students/new?familyId=${family.id}`}
+              className={buttonVariants({
+                variant: 'outline',
+                className: 'w-full sm:w-auto',
+              })}
+              data-testid="family-add-sibling"
+            >
+              <PlusIcon data-icon="inline-start" />
+              {t('action.addSibling')}
+            </Link>
+          )}
+          {can('DELETE') && family.studentCount === 0 && (
+            <Button
+              variant="destructive"
+              className="w-full sm:w-auto"
+              onClick={() => open({ kind: 'delete' })}
+              data-testid="family-delete"
+            >
+              <Trash2Icon data-icon="inline-start" />
+              {t('fam.delete')}
+            </Button>
+          )}
+        </div>
+      </PageHeader>
+      <FamilyFacts family={family} primary={primary} />
 
       <DoneStatus message={done} />
       {action.failure?.code && !dialog && (
@@ -206,22 +207,27 @@ export function FamilyDetailView({
       ) : (
         <>
           {fees}
-          <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
-            <GuardiansCard
-              family={family}
-              handlers={{
-                onAdd: () => open({ kind: 'guardian', guardian: null }),
-                onEdit: (guardian) => open({ kind: 'guardian', guardian }),
-                onMakePrimary: (guardian) => open({ kind: 'primary', guardian }),
-                onRemove: (guardian) => open({ kind: 'remove', guardian }),
-              }}
-            />
-            <div className="flex min-w-0 flex-col gap-5">
-              <ChildrenCard family={family} showEstablishment={showEstablishment} />
+          <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <GuardiansCard
+                family={family}
+                handlers={{
+                  onAdd: () => open({ kind: 'guardian', guardian: null }),
+                  onEdit: (guardian) => open({ kind: 'guardian', guardian }),
+                  onMakePrimary: (guardian) => open({ kind: 'primary', guardian }),
+                  onRemove: (guardian) => open({ kind: 'remove', guardian }),
+                }}
+              />
               <AddressCard
                 address={family.addressText}
                 onEdit={can('EDIT_ADDRESS') ? () => open({ kind: 'address' }) : undefined}
               />
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">
+              {!childrenInFees && (
+                <ChildrenCard family={family} showEstablishment={showEstablishment} />
+              )}
+              {aside}
             </div>
           </div>
         </>
@@ -396,13 +402,9 @@ function GuardianDialog({
             <ActionErrorMessage code={failure.code} testId="guardian-dialog-error" />
           )}
           {hasFields && (
-            <p
-              role="alert"
-              className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-              data-testid="guardian-dialog-field-errors"
-            >
+            <Notice tone="destructive" role="alert" testId="guardian-dialog-field-errors">
               {t('common.fixErrors')}
-            </p>
+            </Notice>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <FieldText

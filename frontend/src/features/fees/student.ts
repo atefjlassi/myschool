@@ -1,6 +1,13 @@
 import type { InstallmentLabel } from '@/features/payments/types';
 import { isZero, subtractAmounts, sumAmounts } from '@/lib/money';
-import type { Fee, FeePlan, Installment, StudentDiscount } from './types';
+import type {
+  FamilyFeeChild,
+  FamilyFees,
+  Fee,
+  FeePlan,
+  Installment,
+  StudentDiscount,
+} from './types';
 
 /** Pure helpers of the student fee screens (F-104 part E). Months are `YYYY-MM`. */
 
@@ -14,6 +21,21 @@ export function addMonths(month: string, n: number): string {
 /** Where an installment is shown: its own month, or the month it is due (term, once). */
 export const monthOf = (i: Pick<Installment, 'periodKey' | 'dueDate'>) =>
   /^\d{4}-\d{2}$/.test(i.periodKey) ? i.periodKey : i.dueDate.slice(0, 7);
+
+/** The fees of a family come without the class of the children: it is on the family itself. */
+export function withEnrollments(
+  fees: FamilyFees,
+  children: ReadonlyArray<Pick<FamilyFeeChild, 'id' | 'currentEnrollment'>>,
+): FamilyFees {
+  const byId = new Map(children.map((c) => [c.id, c.currentEnrollment]));
+  return {
+    ...fees,
+    children: fees.children.map((c) => ({
+      ...c,
+      currentEnrollment: c.currentEnrollment ?? (c.id ? byId.get(c.id) : null),
+    })),
+  };
+}
 
 export type MonthGroup = {
   month: string;

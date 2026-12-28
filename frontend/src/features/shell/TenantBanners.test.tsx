@@ -1,12 +1,33 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
 import { meFixture, ORG_A_SUMMARY } from '../../../test/me-fixtures';
 import { TenantBanners } from './TenantBanners';
 
 const TODAY = '2026-12-15';
+const nav = vi.hoisted(() => ({ path: '/' }));
+vi.mock('@/i18n/navigation', () => ({ usePathname: () => nav.path }));
 
 describe('TenantBanners (AC-8, AC-11)', () => {
+  beforeEach(() => {
+    nav.path = '/';
+  });
+
+  it('away from the home page: the suspension stays, the plan expiry does not', () => {
+    nav.path = '/students';
+    renderWithIntl(
+      <TenantBanners
+        me={meFixture({
+          activeTenant: { ...ORG_A_SUMMARY, status: 'SUSPENDED' },
+          activeTenantPlan: { maxStudents: 300, expiresOn: '2026-12-25' },
+        })}
+        today={TODAY}
+      />,
+    );
+    expect(screen.getByTestId('banner-suspended')).toBeInTheDocument();
+    expect(screen.queryByTestId('banner-plan-expiry')).not.toBeInTheDocument();
+  });
+
   it('renders nothing for an active organization without a close expiry', () => {
     const { container } = renderWithIntl(
       <TenantBanners

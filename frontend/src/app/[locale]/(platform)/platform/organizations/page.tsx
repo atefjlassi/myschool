@@ -1,6 +1,8 @@
 import { PlusIcon } from 'lucide-react';
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { pageTitleClass } from '@/components/page-title-class';
+import { PageHeader } from '@/components/PageHeader';
 import { buttonVariants } from '@/components/ui/button';
 import { listOrganizations, requirePlatformAdmin } from '@/features/platform/data';
 import { OrganizationFilters } from '@/features/platform/OrganizationFilters';
@@ -21,18 +23,17 @@ export default async function OrganizationsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
-
+      <PageHeader>
+        <h1 className={pageTitleClass}>{t('title')}</h1>
         <NextLink
           className={buttonVariants()}
           href={`${CONSOLE_ORGANIZATIONS}/new`}
           data-testid="organization-new"
         >
-          <PlusIcon />
+          <PlusIcon data-icon="inline-start" />
           {t('new')}
         </NextLink>
-      </div>
+      </PageHeader>
       <OrganizationFilters query={query} basePath={CONSOLE_ORGANIZATIONS} />
       <p className="text-sm text-muted-foreground" data-testid="organization-count">
         {t('count', { count: result.page.totalElements })}

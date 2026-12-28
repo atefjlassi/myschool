@@ -2,6 +2,8 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { Notice } from '@/components/Notice';
+import { SectionCard } from '@/components/SectionCard';
 import { Button } from '@/components/ui/button';
 import { Amount } from '@/features/fees/components/bits';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
@@ -30,6 +32,7 @@ export function SharingPanel({
   onEdit,
   onReset,
   onChange,
+  children,
 }: {
   installments: readonly AccountInstallment[];
   students: readonly AccountStudent[];
@@ -44,6 +47,8 @@ export function SharingPanel({
   onEdit: () => void;
   onReset: () => void;
   onChange: (installmentId: string, value: string) => void;
+  /** Under the sums: what saves them. */
+  children: ReactNode;
 }) {
   const t = useTranslations('payments');
   const locale = useLocale();
@@ -63,25 +68,23 @@ export function SharingPanel({
   );
 
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-          {typed ? t('sharing.changed') : t('sharing.proposed')}
-        </h2>
-        {installments.length > 0 && (
+    <SectionCard
+      className="max-lg:order-3"
+      title={typed ? t('sharing.changed') : t('sharing.proposed')}
+      actions={
+        installments.length > 0 && (
           <Button
             type="button"
             variant="link"
-            className="max-md:min-h-11"
             aria-label={typed ? undefined : t('sharing.editNamed')}
             onClick={typed ? onReset : onEdit}
             data-testid={typed ? 'sharing-reset' : 'sharing-edit'}
           >
             {typed ? t('sharing.reset') : t('sharing.edit')}
           </Button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {typed ? (
         <SharingFields
           installments={installments}
@@ -91,10 +94,10 @@ export function SharingPanel({
           onChange={onChange}
         />
       ) : installments.length === 0 && groups.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('sharing.empty')}</p>
+        <p className="text-sm text-muted-foreground">{t('sharing.empty')}</p>
       ) : groups.length === 0 ? (
         !state && (
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-sm text-muted-foreground">
             {loading ? t('sharing.loading') : t('sharing.start')}
           </p>
         )
@@ -107,7 +110,7 @@ export function SharingPanel({
           <ul>{groups.slice(0, VISIBLE).map(row)}</ul>
           {groups.length > VISIBLE && (
             <details>
-              <summary className="flex min-h-9 cursor-pointer items-center text-brand-600 max-md:min-h-11 dark:text-brand-400">
+              <summary className="flex w-fit cursor-pointer items-center py-2 text-link max-md:min-h-11">
                 {t('sharing.others', { count: groups.length - VISIBLE })}
               </summary>
               <ul>{groups.slice(VISIBLE).map(row)}</ul>
@@ -120,32 +123,25 @@ export function SharingPanel({
         <ActionErrorMessage code={state.code} testId="sharing-refused" />
       )}
       {state?.status === 'expired' && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <Notice tone="destructive" role="alert">
           {t('effect.expired')}
-        </p>
+        </Notice>
       )}
       {state?.status === 'failed' && (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <p role="alert" className="text-red-700 dark:text-red-400">
-            {t('sharing.failed')}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-md:h-11"
-            onClick={sharing.reload}
-          >
-            {t('retry')}
-          </Button>
-        </div>
+        <Notice
+          tone="destructive"
+          role="alert"
+          action={
+            <Button type="button" variant="outline" size="sm" onClick={sharing.reload}>
+              {t('retry')}
+            </Button>
+          }
+        >
+          {t('sharing.failed')}
+        </Notice>
       )}
 
-      <dl
-        className="border-t border-gray-200 pt-2 text-sm dark:border-gray-800"
-        aria-live="polite"
-        data-testid="sharing-sums"
-      >
+      <dl className="border-t pt-3 text-sm" aria-live="polite" data-testid="sharing-sums">
         <Sum label={t('sharing.total')} strong testId="sum-total">
           {formatMoney(total, locale)}
         </Sum>
@@ -166,7 +162,8 @@ export function SharingPanel({
           <FromTo from={before} to={subtractAmounts(before, shared)} />
         </Sum>
       </dl>
-    </>
+      {children}
+    </SectionCard>
   );
 }
 
@@ -189,9 +186,9 @@ function Sum({
     <div
       className={cn(
         'flex justify-between gap-3 py-0.5',
-        strong && 'text-base font-semibold text-gray-800 dark:text-white/90',
-        bold && 'font-semibold',
-        wrong && 'text-red-700 dark:text-red-400',
+        strong && 'text-base font-semibold',
+        bold && 'font-medium',
+        wrong && 'text-destructive',
       )}
     >
       <dt>{label}</dt>

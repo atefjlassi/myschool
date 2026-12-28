@@ -1,14 +1,10 @@
 'use client';
 
-import {
-  FileSpreadsheetIcon,
-  TriangleAlertIcon,
-  UserPlusIcon,
-  UsersIcon,
-  WalletIcon,
-} from 'lucide-react';
+import { FileSpreadsheetIcon, UserPlusIcon, UsersIcon, WalletIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { FormFeedback } from '@/components/FormFeedback';
+import { Notice } from '@/components/Notice';
+import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import {
@@ -70,28 +66,20 @@ export function SetupSummary({
     <div className="flex flex-col gap-6" data-testid="setup-summary">
       <FormFeedback failure={failure} testId="done" />
       {progress.completed ? (
-        <p
-          role="status"
-          data-testid="setup-completed"
-          className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300"
-        >
+        <Notice tone="success" role="status" testId="setup-completed">
           {t('done.completed')}
-        </p>
+        </Notice>
       ) : (
         missing.length > 0 && (
-          <div
-            data-testid="setup-missing"
-            className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+          <Notice
+            tone="warning"
+            testId="setup-missing"
+            title={t('done.missing', { count: missing.length })}
           >
-            <p className="font-medium">{t('done.missing', { count: missing.length })}</p>
             <ul className="flex flex-col gap-1">
               {missing.map((ref) => (
                 <li key={stepHref(ref)}>
-                  <Link
-                    href={stepHref(ref)}
-                    className="underline"
-                    data-testid={`missing-${ref.step}`}
-                  >
+                  <Link href={stepHref(ref)} data-testid={`missing-${ref.step}`}>
                     {t(`steps.${ref.step}`)}
                     {ref.establishmentId && (
                       <>
@@ -103,98 +91,94 @@ export function SetupSummary({
                 </li>
               ))}
             </ul>
-          </div>
+          </Notice>
         )
       )}
 
       {rows.length > 0 && (
-        <Table data-testid="summary-table">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('done.establishment')}</TableHead>
-              <TableHead>{t('done.year')}</TableHead>
-              <TableHead>{t('done.levels')}</TableHead>
-              <TableHead>{t('steps.CLASSES')}</TableHead>
-              <TableHead>{t('steps.SERVICES')}</TableHead>
-              <TableHead>
-                <span className="sr-only">{t('common.actions')}</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.establishmentId} data-testid="summary-row">
-                <TableCell className="font-medium text-gray-800 dark:text-white/90">
-                  <bdi>{nameById(row.establishmentId)}</bdi>
-                </TableCell>
-                <TableCell>
-                  <bdi dir="ltr" className="tabular-nums">
-                    {row.yearLabel ?? '—'}
-                  </bdi>
-                </TableCell>
-                <TableCell className="tabular-nums">{row.levels}</TableCell>
-                <TableCell className="tabular-nums">{row.classes}</TableCell>
-                <TableCell className="tabular-nums">{row.services}</TableCell>
-                <TableCell className="text-end">
-                  <Link
-                    href={stepHref({ step: 'ACADEMIC_YEAR', establishmentId: row.establishmentId })}
-                    aria-label={`${t('common.edit')} ${nameById(row.establishmentId)}`}
-                    className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400"
-                  >
-                    {t('common.edit')}
-                  </Link>
-                </TableCell>
+        <TableFrame>
+          <Table data-testid="summary-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('done.establishment')}</TableHead>
+                <TableHead>{t('done.year')}</TableHead>
+                <TableHead>{t('done.levels')}</TableHead>
+                <TableHead>{t('steps.CLASSES')}</TableHead>
+                <TableHead>{t('steps.SERVICES')}</TableHead>
+                <TableHead>
+                  <span className="sr-only">{t('common.actions')}</span>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.establishmentId} data-testid="summary-row">
+                  <TableCell className="font-medium">
+                    <bdi>{nameById(row.establishmentId)}</bdi>
+                  </TableCell>
+                  <TableCell>
+                    <bdi dir="ltr" className="tabular-nums">
+                      {row.yearLabel ?? '—'}
+                    </bdi>
+                  </TableCell>
+                  <TableCell className="tabular-nums">{row.levels}</TableCell>
+                  <TableCell className="tabular-nums">{row.classes}</TableCell>
+                  <TableCell className="tabular-nums">{row.services}</TableCell>
+                  <TableCell className="text-end">
+                    <Link
+                      href={stepHref({
+                        step: 'ACADEMIC_YEAR',
+                        establishmentId: row.establishmentId,
+                      })}
+                      aria-label={`${t('common.edit')} ${nameById(row.establishmentId)}`}
+                      className="font-medium text-link"
+                    >
+                      {t('common.edit')}
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableFrame>
       )}
 
       {documentGaps.length > 0 && (
-        <div
-          data-testid="document-gaps"
-          className="flex flex-col gap-1.5 rounded-xl border border-gray-200 p-4 text-sm dark:border-gray-800"
-        >
-          <p className="flex items-center gap-2 font-medium text-gray-800 dark:text-white/90">
-            <TriangleAlertIcon aria-hidden className="size-4 text-amber-600" />
-            {t('done.beforePrinting')}
-          </p>
-          <ul className="list-disc ps-6 text-gray-600 dark:text-gray-400">
+        <Notice tone="warning" testId="document-gaps" title={t('done.beforePrinting')}>
+          <ul className="list-disc ps-4">
             {documentGaps.map((gap) => (
               <li key={gap}>{gap}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
-          {t('done.nextActions')}
-        </h2>
+        <h2 className="text-base font-medium">{t('done.nextActions')}</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
           <NextAction
-            icon={<FileSpreadsheetIcon aria-hidden className="size-5" />}
+            icon={<FileSpreadsheetIcon aria-hidden className="size-5 shrink-0" />}
             title={t('done.importStudents')}
             text={t('done.importStudentsHelp')}
             href="/students/import"
             testId="next-import-students"
           />
           <NextAction
-            icon={<UsersIcon aria-hidden className="size-5" />}
+            icon={<UsersIcon aria-hidden className="size-5 shrink-0" />}
             title={t('done.registerStudent')}
             text={t('done.registerStudentHelp')}
             href="/students/new"
             testId="next-register-student"
           />
           <NextAction
-            icon={<WalletIcon aria-hidden className="size-5" />}
+            icon={<WalletIcon aria-hidden className="size-5 shrink-0" />}
             title={t('done.feePlan')}
             text={t('done.feePlanHelp')}
             href="/fee-plan"
             testId="next-fee-plan"
           />
           <NextAction
-            icon={<UserPlusIcon aria-hidden className="size-5" />}
+            icon={<UserPlusIcon aria-hidden className="size-5 shrink-0" />}
             title={t('done.inviteStaff')}
             text={t('done.inviteStaffHelp')}
             soon={t('common.soon')}
@@ -205,10 +189,10 @@ export function SetupSummary({
 
       {isOwner && missing.length > 0 && !progress.completed ? (
         // Finishing would be refused: go on with the first step left.
-        <div className="flex justify-end border-t border-gray-200 pt-4 dark:border-gray-800">
+        <div className="flex justify-end border-t pt-4">
           <Link
             href={stepHref(missing[0])}
-            className={buttonVariants({ className: 'h-11' })}
+            className={buttonVariants()}
             data-testid="setup-continue"
           >
             {t('resume.action')}
@@ -223,8 +207,8 @@ export function SetupSummary({
           onNext={() => run(() => action({ tenantId }))}
         />
       ) : (
-        <div className="flex justify-end border-t border-gray-200 pt-4 dark:border-gray-800">
-          <Link href="/" className={buttonVariants({ className: 'h-11' })} data-testid="setup-home">
+        <div className="flex justify-end border-t pt-4">
+          <Link href="/" className={buttonVariants()} data-testid="setup-home">
             {t('done.home')}
           </Link>
         </div>
@@ -254,32 +238,25 @@ function NextAction({
       {icon}
       <span className="flex min-w-0 flex-col">
         <span className="font-medium">{title}</span>
-        <span className="text-gray-600 dark:text-gray-400">{text}</span>
+        <span className="text-muted-foreground">{text}</span>
       </span>
     </>
   );
-  const shape =
-    'flex h-full items-start gap-3 rounded-xl border border-gray-200 p-4 text-sm dark:border-gray-800';
+  const shape = 'flex h-full items-start gap-3 rounded-lg border p-3 text-sm';
   return (
     <li>
       {href ? (
-        <Link
-          href={href}
-          data-testid={testId}
-          className={`${shape} text-brand-600 hover:bg-gray-50 dark:text-brand-400 dark:hover:bg-white/3`}
-        >
+        <Link href={href} data-testid={testId} className={`${shape} hover:bg-muted/50`}>
           {body}
         </Link>
       ) : (
         <div
           aria-disabled="true"
           data-testid={testId}
-          className={`${shape} flex-wrap text-gray-600 dark:text-gray-400`}
+          className={`${shape} flex-wrap text-muted-foreground`}
         >
           {body}
-          <Badge color="light" size="sm">
-            {soon}
-          </Badge>
+          <Badge variant="outline">{soon}</Badge>
         </div>
       )}
     </li>

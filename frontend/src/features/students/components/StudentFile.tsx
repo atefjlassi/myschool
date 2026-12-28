@@ -12,7 +12,6 @@ import { establishmentName, otherName, scriptAttrs, type Script } from '../names
 import type { DocumentGap, StudentDetail } from '../types';
 import {
   CallLink,
-  Card,
   MatriculeText,
   OtherEstablishmentBadge,
   PersonName,
@@ -20,6 +19,16 @@ import {
   PrimaryBadge,
   StatusBadge,
 } from './bits';
+import { SectionCard } from '@/components/SectionCard';
+import { TableFrame } from '@/components/TableFrame';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 /** Class, age, matricule and establishment under the student's name. */
 export function StudentFacts({ student, today }: { student: StudentDetail; today: string }) {
@@ -48,17 +57,11 @@ export function StudentFacts({ student, today }: { student: StudentDetail; today
     ['establishment', t('f.establishment'), establishmentName(student.establishment, locale)],
   ];
   return (
-    <dl
-      data-testid="student-facts"
-      className="grid grid-cols-2 gap-x-5 gap-y-3 p-4 sm:grid-cols-4 sm:px-5.5"
-    >
+    <dl data-testid="student-facts" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       {facts.map(([key, label, value]) => (
         <div key={key} className="min-w-0">
-          <dt className="text-sm text-gray-600 dark:text-gray-400">{label}</dt>
-          <dd
-            data-testid={`fact-${key}`}
-            className="text-base font-medium text-gray-800 dark:text-white/90"
-          >
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd data-testid={`fact-${key}`} className="font-medium">
             {value}
           </dd>
         </div>
@@ -79,7 +82,7 @@ export function MissingInfo({ gaps, action }: { gaps: DocumentGap[]; action?: Re
   };
   return (
     <WarningCallout testId="incomplete-callout" action={action}>
-      <strong className="font-semibold">{gaps.map((gap) => messages[gap]).join(' ')}</strong>
+      <strong className="font-medium">{gaps.map((gap) => messages[gap]).join(' ')}</strong>
       <span>{t('warn.needed')}</span>
     </WarningCallout>
   );
@@ -101,35 +104,35 @@ export function StudentFamilyCard({
   const locale = useLocale();
   const { family } = student;
   return (
-    <Card
+    <SectionCard
       title={familyName}
       testId="family-card"
       actions={
         <Link
           href={`/families/${family.id}`}
           prefetch={false}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-600 underline-offset-4 hover:underline dark:text-brand-400"
+          className="inline-flex items-center font-medium text-link max-md:min-h-11"
           data-testid="open-family"
         >
           {t('detail.openFamily')}
         </Link>
       }
     >
-      <h3 className="text-sm font-semibold">{t('detail.guardians')}</h3>
+      <h3 className="font-medium">{t('detail.guardians')}</h3>
       <ul className="flex flex-col gap-3" data-testid="family-guardians">
         {family.guardians.map((g) => {
           const other = otherName(g, locale, 'natural');
           return (
             <li
               key={g.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 px-3.5 py-3 text-sm dark:border-gray-800"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
             >
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2">
                   <PersonName names={g} order="natural" className="font-medium" />
                   {g.primary && <PrimaryBadge />}
                 </span>
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-muted-foreground">
                   {t(`rel.${g.relationship}`)}
                   {other && (
                     <>
@@ -141,7 +144,7 @@ export function StudentFamilyCard({
                   )}
                 </span>
                 {g.secondPhone && (
-                  <span className="text-gray-600 dark:text-gray-400">
+                  <span className="text-muted-foreground">
                     {t('f.secondPhone')} : <PhoneText phone={g.secondPhone} link />
                   </span>
                 )}
@@ -152,31 +155,23 @@ export function StudentFamilyCard({
         })}
       </ul>
 
-      <h3 className="text-sm font-semibold">{t('detail.siblings')}</h3>
+      <h3 className="font-medium">{t('detail.siblings')}</h3>
       {family.siblings.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('detail.noSiblings')}</p>
+        <p className="text-muted-foreground">{t('detail.noSiblings')}</p>
       ) : (
         <ul className="flex flex-col gap-2" data-testid="siblings">
           {family.siblings.map((c, i) => (
             <li
               key={c.id ?? `out-${i}`}
               data-testid={c.inScope ? 'sibling-in-scope' : 'sibling-out-of-scope'}
-              className="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400"
+              className="flex flex-wrap items-center gap-2 text-muted-foreground"
             >
               {c.inScope && c.id ? (
-                <Link
-                  href={`/students/${c.id}`}
-                  prefetch={false}
-                  className="font-medium text-brand-600 hover:underline dark:text-brand-400"
-                >
+                <Link href={`/students/${c.id}`} prefetch={false} className="font-medium text-link">
                   <PersonName names={c} order="natural" />
                 </Link>
               ) : (
-                <PersonName
-                  names={c}
-                  order="natural"
-                  className="font-medium text-gray-800 dark:text-white/90"
-                />
+                <PersonName names={c} order="natural" className="font-medium text-foreground" />
               )}
               {c.inScope && (
                 <span>
@@ -203,14 +198,14 @@ export function StudentFamilyCard({
       {canAddSibling && (
         <Link
           href={`/students/new?familyId=${family.id}`}
-          className={buttonVariants({ variant: 'outline', className: 'h-11 self-start' })}
+          className={buttonVariants({ variant: 'outline', className: 'self-start' })}
           data-testid="add-sibling"
         >
-          <PlusIcon />
+          <PlusIcon data-icon="inline-start" />
           {t('action.addSibling')}
         </Link>
       )}
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -222,36 +217,31 @@ export function StudentIdentityCard({ student }: { student: StudentDetail }) {
     [t('detail.lastName'), student.lastNameFr, student.lastNameAr],
     [t('detail.firstName'), student.firstNameFr, student.firstNameAr],
   ];
-  const head = 'px-3 py-2 text-start text-xs font-medium text-gray-600 dark:text-gray-400';
   return (
-    <Card title={t('detail.identity')} testId="identity-card">
-      <div className="overflow-hidden rounded-xl border border-table-line dark:border-gray-700">
-        <table className="data-table w-full table-fixed text-sm">
-          <thead>
-            <tr>
-              <td className="w-1/4" />
-              <th scope="col" className={head}>
-                {t('reg.namesFr')}
-              </th>
-              <th scope="col" className={head}>
-                {t('reg.namesAr')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+    <SectionCard title={t('detail.identity')} testId="identity-card">
+      <TableFrame>
+        <Table className="table-fixed">
+          <TableHeader>
+            <TableRow>
+              <TableCell className="w-1/4" />
+              <TableHead scope="col">{t('reg.namesFr')}</TableHead>
+              <TableHead scope="col">{t('reg.namesAr')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map(([label, fr, ar]) => (
-              <tr key={label}>
-                <th scope="row" className={head}>
+              <TableRow key={label}>
+                <TableHead scope="row" className="whitespace-normal">
                   {label}
-                </th>
+                </TableHead>
                 <NameCell value={fr} script="fr" />
                 <NameCell value={ar} script="ar" />
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
-      <dl className="grid gap-3.5 text-sm sm:grid-cols-2">
+          </TableBody>
+        </Table>
+      </TableFrame>
+      <dl className="grid gap-4 sm:grid-cols-2">
         <Field label={t('f.birthDate')}>
           {student.birthDate ? formatPlainDate(student.birthDate, locale) : <Missing />}
         </Field>
@@ -270,13 +260,13 @@ export function StudentIdentityCard({ student }: { student: StudentDetail }) {
           </Field>
         </div>
       </dl>
-    </Card>
+    </SectionCard>
   );
 }
 
 function NameCell({ value, script }: { value?: string | null; script: Script }) {
   return (
-    <td className="px-3 py-2.5 text-start wrap-break-word text-gray-800 dark:text-white/90">
+    <TableCell className="wrap-break-word">
       {value ? (
         <bdi {...scriptAttrs(script)} className="ar-text">
           {value}
@@ -284,15 +274,15 @@ function NameCell({ value, script }: { value?: string | null; script: Script }) 
       ) : (
         <Missing />
       )}
-    </td>
+    </TableCell>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-gray-600 dark:text-gray-400">{label}</dt>
-      <dd className="font-medium text-gray-800 dark:text-white/90">{children}</dd>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium">{children}</dd>
     </div>
   );
 }
@@ -301,7 +291,7 @@ function Missing() {
   const t = useTranslations('students');
   return (
     <span
-      className="inline-flex items-center gap-1 text-sm font-normal text-amber-700 dark:text-amber-400"
+      className="inline-flex items-center gap-1 font-normal text-warning"
       data-testid="not-provided"
     >
       <TriangleAlertIcon className="size-3.5 shrink-0" aria-hidden />

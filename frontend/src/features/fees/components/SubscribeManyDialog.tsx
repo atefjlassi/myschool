@@ -3,9 +3,15 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FieldErrorText, FieldText } from '@/components/FieldText';
+import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import {
+  NativeSelect,
+  NativeSelectOptGroup,
+  NativeSelectOption,
+} from '@/components/ui/native-select';
 import {
   type Candidate,
   type CandidatePage,
@@ -150,23 +156,18 @@ export function SubscribeManyDialog({
       onSubmit={submit}
     >
       {refused.length > 0 && (
-        <div
-          role="alert"
-          data-testid="many-refused"
-          className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-        >
-          <p>{t('service.refused')}</p>
-          <ul className="mt-1 flex flex-col gap-1">
+        <Notice tone="destructive" role="alert" testId="many-refused" title={t('service.refused')}>
+          <ul className="flex flex-col gap-1">
             {refused.map(({ student, code }) => (
               <li key={student.id}>
-                <strong className="font-semibold">
+                <strong className="font-medium">
                   <bdi>{displayName(student, locale).text}</bdi>
                 </strong>
                 <FieldErrorText code={code} />
               </li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <MonthSelect
@@ -193,33 +194,37 @@ export function SubscribeManyDialog({
           onValueChange={setQ}
           data-testid="many-search"
         />
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="many-group">{t('service.group')}</Label>
+        <Field>
+          <FieldLabel htmlFor="many-group">{t('service.group')}</FieldLabel>
           <NativeSelect
             id="many-group"
             value={group}
             onChange={(e) => setGroup(e.target.value)}
             data-testid="many-group"
           >
-            {(isCurrentYear || !levels[0]) && <option value="">{t('service.everyone')}</option>}
+            {(isCurrentYear || !levels[0]) && (
+              <NativeSelectOption value="">{t('service.everyone')}</NativeSelectOption>
+            )}
             {levels.map((l) => (
-              <optgroup key={l.level.id} label={label(l.level, locale)}>
-                <option value={`l:${l.level.id}`}>{label(l.level, locale)}</option>
+              <NativeSelectOptGroup key={l.level.id} label={label(l.level, locale)}>
+                <NativeSelectOption value={`l:${l.level.id}`}>
+                  {label(l.level, locale)}
+                </NativeSelectOption>
                 {l.classes.map((c) => (
-                  <option key={c.id} value={`c:${c.id}`}>
+                  <NativeSelectOption key={c.id} value={`c:${c.id}`}>
                     {`\u2066${c.name}\u2069`}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </optgroup>
+              </NativeSelectOptGroup>
             ))}
           </NativeSelect>
-        </div>
+        </Field>
       </div>
 
       {list.status !== 'ready' ? (
         <p
           role={list.status === 'loading' ? 'status' : 'alert'}
-          className="text-sm text-gray-600 dark:text-gray-400"
+          className="text-sm text-muted-foreground"
         >
           {list.status === 'loading'
             ? t('service.loading')
@@ -228,16 +233,16 @@ export function SubscribeManyDialog({
               : t('service.listError')}
         </p>
       ) : students.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="many-empty">
+        <p className="text-sm text-muted-foreground" data-testid="many-empty">
           {query ? t('service.noMatch') : t('service.noCandidate')}
         </p>
       ) : (
         <div className="flex flex-col gap-2">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="self-start text-brand-600 max-md:h-11 dark:text-brand-400"
+            className="self-start"
             onClick={toggleAll}
             data-testid="many-all"
           >
@@ -246,21 +251,20 @@ export function SubscribeManyDialog({
           <ul
             aria-label={t('service.student')}
             data-testid="many-candidates"
-            className="max-h-72 divide-y divide-gray-200 overflow-y-auto rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800"
+            className="max-h-72 divide-y overflow-y-auto rounded-lg border"
           >
             {students.map((s) => (
               <li key={s.id}>
-                <label className="flex min-h-12 items-center gap-3 px-3.5 py-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="size-4.5 shrink-0"
+                <label className="relative flex min-h-10 items-center gap-3 px-3 py-2 text-sm has-data-checked:bg-accent max-md:min-h-11">
+                  <Checkbox
+                    name="many-candidate"
                     checked={picked.has(s.id)}
-                    onChange={() => toggle(s)}
+                    onCheckedChange={() => toggle(s)}
                     data-testid="many-candidate"
                   />
                   <PersonName names={s} context="table" className="min-w-0 flex-1 font-medium" />
                   {s.className && (
-                    <bdi dir="ltr" className="text-gray-600 dark:text-gray-400">
+                    <bdi dir="ltr" className="text-muted-foreground">
                       {s.className}
                     </bdi>
                   )}
@@ -271,18 +275,14 @@ export function SubscribeManyDialog({
         </div>
       )}
       {list.data && list.data.total > MAX_CANDIDATES && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('service.more')}</p>
+        <p className="text-sm text-muted-foreground">{t('service.more')}</p>
       )}
       {picked.size >= MAX_CANDIDATES && (
-        <p role="status" className="text-sm text-gray-600 dark:text-gray-400">
+        <p role="status" className="text-sm text-muted-foreground">
           {t('service.max')}
         </p>
       )}
-      {none && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400" data-testid="many-none">
-          {t('service.pick')}
-        </p>
-      )}
+      {none && <FieldError data-testid="many-none">{t('service.pick')}</FieldError>}
     </FeeFormDialog>
   );
 }

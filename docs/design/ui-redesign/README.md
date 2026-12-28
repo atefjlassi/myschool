@@ -1,5 +1,7 @@
 # UI redesign of the existing screens
 
+> **2026-12-28:** the colours, fonts and component styles on this page are replaced by stock shadcn/ui components (ADR-0021) in the school look (ADR-0022). The home page follows ADR-0022 §4. The family page, the student's "Frais" tab, the new payment, the classes page and the search in the top bar follow ADR-0023. The other layouts, the states and the FR/AR copy still apply.
+
 > **2026-12-27:** newer designs were approved on a [Claude Design canvas](https://claude.ai/artifact/LQf3e6TLTYS9QQRk83uCyW) (private to the owner): home page with charts and 12 other screens. Where they differ from this page, the canvas wins. Built so far: colours, title banner, table style and yellow payment buttons (ADR-0020).
 
 - **Status:** design approved screen by screen by the product owner, 2026-12-22. Built: step 1 (shell), step 2 (student page, family page, registration form) step 3 (student list, family list, home) step 4 (settings, setup wizard) and step 5 (classes, F-103; branch `feature/f-103-enrollment`). The rest is not built.

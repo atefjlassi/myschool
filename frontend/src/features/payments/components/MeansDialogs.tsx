@@ -37,7 +37,7 @@ export type MeansDialogProps = {
   onDone: () => void;
 };
 
-const help = 'text-sm text-gray-600 dark:text-gray-400';
+const help = 'text-sm text-muted-foreground';
 
 /** Today by default, between the payment date and today. */
 function useStatusDate(payment: Payment) {
@@ -388,8 +388,7 @@ export function CancelPaymentDialog({
         first && (
           <Button
             type="button"
-            variant="outline"
-            className="border-red-300 text-red-700 dark:text-red-400"
+            variant="destructive"
             onClick={() => onCancelRefund(first)}
             data-testid="cancel-refund-first"
           >

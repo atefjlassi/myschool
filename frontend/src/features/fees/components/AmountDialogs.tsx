@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FieldText } from '@/components/FieldText';
+import { FieldError } from '@/components/ui/field';
 import { BalanceBox } from '@/features/payments/components/effect';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import {
@@ -93,7 +94,7 @@ export function CorrectDialog({
       onClose={onClose}
       onSubmit={submit}
     >
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <FieldText
           id="correct-amount"
           label={t('correct.amount')}
@@ -108,9 +109,9 @@ export function CorrectDialog({
           data-testid="correct-amount"
         />
         {touched && !amount && (
-          <p id="correct-amount-wrong" className="text-sm text-red-700 dark:text-red-400">
+          <FieldError id="correct-amount-wrong" role={undefined}>
             {t('amountError')}
-          </p>
+          </FieldError>
         )}
       </div>
       <ReasonField
@@ -131,13 +132,13 @@ export function CorrectDialog({
                 </Row>
                 {compareAmounts(amount, received) < 0 ? (
                   <Row label={t('correct.credit')} testId="correct-credit">
-                    <strong className="font-semibold">
+                    <strong className="font-medium">
                       {formatMoney(subtractAmounts(received, amount), locale)}
                     </strong>
                   </Row>
                 ) : (
                   <Row label={t('correct.left')} testId="correct-left">
-                    <strong className="font-semibold">
+                    <strong className="font-medium">
                       {formatMoney(subtractAmounts(amount, received), locale)}
                     </strong>
                   </Row>
@@ -154,7 +155,7 @@ export function CorrectDialog({
           toOtherFamily={effect.effect.creditToOtherFamily}
         />
       )}
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('correct.keeps')}</p>
+      <p className="text-sm text-muted-foreground">{t('correct.keeps')}</p>
     </FeeFormDialog>
   );
 }

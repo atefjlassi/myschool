@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server';
+import { pageTitleClass } from '@/components/page-title-class';
+import { PageHeader } from '@/components/PageHeader';
 import { AuditFilters } from '@/features/platform/AuditFilters';
 import { AuditTable } from '@/features/platform/AuditTable';
 import { listAuditEvents, listOrganizations, requirePlatformAdmin } from '@/features/platform/data';
@@ -30,10 +32,12 @@ export default async function AuditPage({ searchParams }: PageProps<'/[locale]/p
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('description')}</p>
-      </div>
+      <PageHeader>
+        <div className="flex flex-col gap-1">
+          <h1 className={pageTitleClass}>{t('title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('description')}</p>
+        </div>
+      </PageHeader>
       <AuditFilters
         filters={filters}
         organizations={organizations.content}

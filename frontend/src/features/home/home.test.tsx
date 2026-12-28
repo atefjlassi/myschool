@@ -59,6 +59,7 @@ function renderHome(
       name="Nadia Ben Amor"
       data={{ ...DATA, ...data }}
       canWrite
+      canPay
       showEstablishment
       today="2026-12-22"
       {...props}
@@ -68,12 +69,13 @@ function renderHome(
 }
 
 describe('HomeDashboard (AC-37)', () => {
-  it('fr: date and school year, five figures, latest registrations, files to complete', () => {
+  it('fr: date, daily actions, what waits, the school in figures, latest registrations', () => {
     renderHome();
     expect(screen.getByTestId('home-welcome')).toHaveTextContent('Bonjour Nadia Ben Amor');
-    expect(screen.getByTestId('home-date')).toHaveTextContent(
-      'mardi 22 décembre 2026 · Année scolaire 2026-2027',
-    );
+    expect(screen.getByTestId('home-date')).toHaveTextContent('mardi 22 décembre 2026');
+    expect(screen.getByTestId('home-school')).toHaveTextContent(/Année scolaire \S?2026-2027/);
+    expect(screen.getByTestId('home-new')).toHaveAttribute('href', '/students/new');
+    expect(screen.getByTestId('home-pay')).toHaveAttribute('href', '/payments/new');
     expect(screen.getByTestId('home-count-students')).toHaveTextContent('132');
     expect(screen.getByTestId('home-count-families')).toHaveTextContent('96');
     expect(screen.getByTestId('home-count-classes')).toHaveTextContent('14');
@@ -83,7 +85,10 @@ describe('HomeDashboard (AC-37)', () => {
     expect(screen.getByTestId('home-latest-row')).toHaveTextContent('Non inscrit');
     expect(screen.getByTestId('home-latest-row')).toHaveTextContent('22/12/2026');
     expect(screen.getByTestId('home-incomplete-row')).toHaveTextContent('Nom arabe manquant');
-    expect(screen.getByRole('link', { name: 'Voir les 7 fiches' })).toHaveAttribute(
+    expect(screen.getByTestId('home-incomplete')).toHaveTextContent('À faire10');
+    expect(screen.getByText(/fiches incomplètes/)).toHaveTextContent('7 fiches incomplètes');
+    expect(screen.getByText(/élèves sans classe/)).toHaveTextContent('3 élèves sans classe');
+    expect(screen.getByRole('link', { name: 'Compléter' })).toHaveAttribute(
       'href',
       '/students?status=INCOMPLETE',
     );
@@ -96,12 +101,14 @@ describe('HomeDashboard (AC-37)', () => {
     expect(form).toHaveAttribute('action', '/ar/students');
     expect(form).toHaveAttribute('method', 'get');
     expect(screen.getByTestId('home-search')).toHaveAttribute('name', 'q');
-    expect(screen.getByRole('link', { name: 'عرض 7 ملفات' })).toBeInTheDocument();
+    expect(screen.getByText(/من الملفات منقوصة/)).toHaveTextContent('7 من الملفات منقوصة');
+    expect(screen.getByRole('link', { name: 'إكمال الملفات' })).toBeInTheDocument();
   });
 
-  it('accountant: no registration, may open the classes but places nobody', () => {
+  it('accountant: takes payments and may open the classes, but registers and places nobody', () => {
     renderHome({}, { canWrite: false });
     expect(screen.queryByTestId('home-new')).not.toBeInTheDocument();
+    expect(screen.getByTestId('home-pay')).toBeInTheDocument();
     expect(screen.getByTestId('home-count-classes')).toHaveTextContent('14');
     expect(screen.getAllByRole('link', { name: 'Voir les classes' })[0]).toHaveAttribute(
       'href',
@@ -119,6 +126,9 @@ describe('HomeDashboard (AC-37)', () => {
     });
     expect(screen.getByTestId('home-empty')).toBeInTheDocument();
     expect(screen.queryByTestId('home-count-students')).not.toBeInTheDocument();
+    expect(screen.getByTestId('home-new')).toBeInTheDocument();
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('home-pay')).not.toBeInTheDocument();
   });
 
   it('secretary of a school not set up yet: told to wait for the setup', () => {
@@ -136,11 +146,18 @@ describe('HomeDashboard (AC-37)', () => {
     expect(screen.getByTestId('home-error')).toBeInTheDocument();
   });
 
-  it('every file complete: says so', () => {
-    renderHome({ counts: { ...COUNTS, incomplete: 0 }, incomplete: [] });
+  it('nothing waits: says so', () => {
+    renderHome({ counts: { ...COUNTS, incomplete: 0, withoutClass: 0 }, incomplete: [] });
     expect(screen.getByTestId('home-incomplete')).toHaveTextContent(
-      'Toutes les fiches des élèves actifs sont complètes.',
+      'Rien à faire : les fiches sont complètes et tous les élèves inscrits ont une classe.',
     );
+  });
+
+  it('without the counts, does not say that nothing waits', () => {
+    renderHome({ counts: null, latest: null, incomplete: null });
+    expect(screen.queryByTestId('home-incomplete')).not.toBeInTheDocument();
+    expect(screen.getByTestId('home-count-students')).toHaveTextContent('—');
+    expect(screen.getByTestId('home-error')).toBeInTheDocument();
   });
 });
 

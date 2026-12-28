@@ -3,6 +3,7 @@
     "title": "MySchool"
   },
   "common": {
+    "breadcrumb": "Fil d'Ariane",
     "appName": "MySchool",
     "loading": "Chargement…"
   },
@@ -26,7 +27,12 @@
       "current": "Organisation active",
       "switching": "Changement en cours…"
     },
-    "platformConsole": "Console plateforme"
+    "platformConsole": "Console plateforme",
+    "theme": {
+      "label": "Affichage",
+      "light": "Clair",
+      "dark": "Sombre"
+    }
   },
   "nav": {
     "home": "Tableau de bord",
@@ -58,18 +64,14 @@
     "noTenant": "Aucune organisation active. Contactez l'administrateur de votre école.",
     "tenantChanged": "Votre organisation active a été changée depuis une autre session. Vous êtes maintenant dans : {organization}.",
     "platformAdminNoTenant": "Vous êtes administrateur de la plateforme, sans organisation active. Gérez les organisations depuis la console.",
-    "dateAndYear": "{date} · Année scolaire {year}",
     "new": "Nouvelle inscription",
     "searchLabel": "Trouver un élève",
     "searchPlaceholder": "Nom, matricule ou téléphone",
     "searchSubmit": "Rechercher",
     "students": "Élèves actifs",
-    "studentsLink": "Voir les élèves",
     "families": "Familles",
-    "familiesLink": "Voir les familles",
     "classes": "Classes",
-    "classesLink": "Voir les classes",
-    "incomplete": "Fiches incomplètes",
+    "incomplete": "{count, plural, one {<n>#</n> fiche incomplète} other {<n>#</n> fiches incomplètes}}",
     "incompleteLink": "Compléter",
     "latest": "Dernières inscriptions",
     "latestAll": "Tous les élèves",
@@ -77,16 +79,14 @@
     "colMatricule": "Matricule",
     "colEstablishment": "Établissement",
     "colRegistered": "Inscrit le",
-    "todo": "À compléter",
-    "todoHelp": "Il manque des informations pour les documents officiels.",
-    "todoNone": "Toutes les fiches des élèves actifs sont complètes.",
-    "todoAll": "{count, plural, one {Voir la fiche} other {Voir les # fiches}}",
+    "todo": "À faire",
+    "todoNone": "Rien à faire : les fiches sont complètes et tous les élèves inscrits ont une classe.",
     "emptyTitle": "Aucun élève pour le moment",
     "emptyBody": "Inscrivez votre premier élève avec ses parents.",
     "emptyReadOnly": "Les élèves apparaîtront ici dès qu'ils seront inscrits par le secrétariat.",
     "loadError": "Certaines informations n’ont pas pu être chargées. Rechargez la page.",
     "emptySetup": "Vous pourrez inscrire vos élèves dès que votre école sera configurée.",
-    "withoutClass": "Élèves sans classe",
+    "withoutClass": "{count, plural, one {<n>#</n> élève sans classe} other {<n>#</n> élèves sans classe}}",
     "withoutClassLink": "Les placer",
     "withoutClassSee": "Voir les classes",
     "colClass": "Classe",
@@ -97,7 +97,9 @@
       "reviewTitle": "Frais à vérifier",
       "reviewBody": "Remises et montants qui attendent votre décision.",
       "see": "Voir"
-    }
+    },
+    "school": "L'école",
+    "schoolYear": "Année scolaire {year}"
   },
   "errors": {
     "forbidden": {
@@ -1325,10 +1327,7 @@
       "noYear": "Aucune année scolaire pour le moment. Les classes apparaîtront quand l’année et les niveaux seront créés dans Paramètres.",
       "noLevel": "Aucun niveau ouvert cette année.",
       "none": "Aucune classe pour ce niveau.",
-      "allPlaced": "Tous les élèves ont une classe",
-      "students": "Élèves",
-      "places": "Places",
-      "open": "Ouvrir"
+      "students": "Élèves"
     },
     "class": {
       "free": "Places libres",
@@ -1815,9 +1814,8 @@
       "ended": "Cet élève est parti. Voici les échéances gardées.",
       "total": "Total de l’année",
       "installments": "Échéances",
-      "openMonth": "Ouvrir un mois pour le détail",
+      "openMonth": "Choisir un mois pour voir le détail",
       "none": "Aucune échéance.",
-      "past": "Mois passés",
       "dueBefore": "À payer avant le {date}",
       "listPrice": "Prix normal",
       "corrected": "Montant corrigé · avant {amount}",
@@ -1839,7 +1837,6 @@
       "give": "Remise individuelle",
       "on": "Sur : {fees}",
       "automatic": "Appliquée automatiquement. Une seule remise compte par frais : la meilleure.",
-      "late": "En retard : {amount}",
       "left": "reste {amount}",
       "money": "payé {paid} · couvert {covered} · reste {left}"
     },
@@ -2030,6 +2027,16 @@
       },
       "secretary": "Ces mois restent payés pour le moment. La direction décidera : garder ou libérer.",
       "creditStays": "L’avoir reste dans cet établissement. Pour l’utiliser dans l’autre : le rembourser ici, puis le payer là-bas."
+    },
+    "strip": {
+      "name": "Année scolaire : {name}",
+      "done": "{month} : {label}, {amount}",
+      "open": "{month} : {label}, reste {left} sur {total}",
+      "none": "{month} : rien à payer",
+      "settled": "Réglé par ce paiement",
+      "lateToday": "En retard aujourd’hui",
+      "nothingLate": "Rien en retard",
+      "settledAll": "Tout est réglé"
     }
   },
   "payments": {
@@ -2150,7 +2157,7 @@
       "creditAvailable": "Avoir disponible",
       "gives": "Ce que la famille donne",
       "cashLabel": "Espèces, en dinars",
-      "dueToday": "Dû à ce jour : {amount}",
+      "dueToday": "Tout le dû à ce jour : {amount}",
       "amount": "Montant",
       "bank": "Banque",
       "bankOptional": "Banque (facultatif)",
@@ -2185,7 +2192,10 @@
       "conflict": "Quelqu’un vient d’enregistrer un paiement pour cette famille. Rien n’a été enregistré deux fois. Voici la nouvelle répartition : vérifiez et enregistrez.",
       "network": "Pas de réponse du serveur. Appuyez encore sur « Enregistrer » : le paiement ne sera pas enregistré deux fois.",
       "checkCredit": "Une partie devient un avoir. Vérifiez, puis enregistrez.",
-      "otherHolderNamed": "Autre titulaire"
+      "otherHolderNamed": "Autre titulaire",
+      "months": "Les mois à payer",
+      "late": "En retard aujourd’hui :",
+      "lateAfter": "En retard après ce paiement :"
     },
     "sharing": {
       "proposed": "Répartition proposée",

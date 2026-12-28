@@ -55,10 +55,10 @@ export function DuplicateDialog({
             <li
               key={d.id ?? `out-${i}`}
               data-testid="duplicate-match"
-              className="flex flex-col gap-1 rounded-xl border border-gray-200 p-3 dark:border-gray-800"
+              className="flex flex-col gap-1 rounded-lg border p-3"
             >
               <PersonName names={d} withOther className="font-medium" />
-              <span className="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+              <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 {d.inScope && <MatriculeText value={d.matricule} />}
                 {d.inScope && d.birthDate && <span>· {formatPlainDate(d.birthDate, locale)}</span>}
                 <span>· {establishmentName(d.establishment, locale)}</span>

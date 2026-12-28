@@ -120,7 +120,7 @@ The layout, components, wording (FR/AR) and states are those of the design: READ
 ## Data
 - **No new tenant data, no migration, no new PII.** Everything shown is Keycloak model data (design §5). There are no student fields anywhere.
 - Keycloak realm changes (`myschool-realm.json`): `loginTheme: myschool`, `emailTheme: myschool`; user profile: `email` view-only for users, `username` hidden, `firstName`/`lastName` required with length 1–255 and the person-name validator; a protocol mapper exposing the user's `locale` in the token if not already present (for AC-34). The realm change needs `docker compose down -v` locally (release note).
-- Theme files: `docker/keycloak/themes/myschool/` (login templates, `messages_fr/ar.properties`, CSS with TailAdmin tokens copied from `globals.css`, self-hosted fonts under the OFL licence, e-mail templates HTML + text).
+- Theme files: `docker/keycloak/themes/myschool/` (login templates, `messages_fr/ar.properties`, CSS with the theme colours copied from `globals.css` (ADR-0022), self-hosted fonts under the OFL licence, e-mail templates HTML + text).
 
 ## API
 - **No new endpoint and no change to the backend contract** is expected. Everything goes through Keycloak forms.

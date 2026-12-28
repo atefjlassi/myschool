@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { clearAllDrafts } from '@/components/use-form-draft';
 import { PLATFORM_CONSOLE_PATH } from './nav-items';
+import { ThemeMenuItems } from './ThemeMenuItems';
 
 function initials(name: string): string {
   return (
@@ -54,22 +55,20 @@ export function UserMenu({
           render={
             <Button
               variant="ghost"
-              className="h-11 gap-2.5 px-1.5"
+              className="h-10 px-1.5"
               aria-label={t('userMenu')}
               data-testid="user-menu"
             />
           }
         >
           <Avatar>
-            <AvatarFallback className="bg-brand-50 font-semibold text-brand-600">
-              {initials(displayName)}
-            </AvatarFallback>
+            <AvatarFallback>{initials(displayName)}</AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-44 min-w-0 flex-col text-start leading-tight sm:flex">
+          <span className="hidden max-w-52 min-w-0 flex-col text-start leading-tight sm:flex">
             <span className="truncate">{displayName}</span>
             {roleLabels && <span className="truncate meta-line">{roleLabels}</span>}
           </span>
-          <ChevronDownIcon aria-hidden className="size-4" />
+          <ChevronDownIcon data-icon="inline-end" aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
           <DropdownMenuGroup>
@@ -85,6 +84,8 @@ export function UserMenu({
               )}
             </DropdownMenuLabel>
           </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <ThemeMenuItems />
           <DropdownMenuSeparator />
           {platformAdmin && (
             <DropdownMenuItem

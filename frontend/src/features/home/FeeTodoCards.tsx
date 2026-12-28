@@ -5,6 +5,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { planHref } from '@/features/fees/plan';
 import type { FeeTodo } from '@/features/fees/types';
 import { Link } from '@/i18n/navigation';
+import { Card, CardContent } from '@/components/ui/card';
 
 /** Home of OWNER and DIRECTOR (F-104 AC-30, screen 7): plans to activate, fees to verify. */
 export function FeeTodoCards({
@@ -39,7 +40,7 @@ export function FeeTodoCards({
           title={
             <>
               {t('fees.reviewTitle')}{' '}
-              <Badge color="warning" size="sm" data-testid="home-fee-reviews-count">
+              <Badge variant="warning" data-testid="home-fee-reviews-count">
                 {todo.reviews}
               </Badge>
             </>
@@ -69,25 +70,22 @@ function TodoCard({
   primary?: boolean;
 }) {
   return (
-    <section
-      data-testid={testId}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs sm:p-5 dark:border-gray-800 dark:bg-white/3"
-    >
-      <div className="min-w-0 flex-1 basis-60">
-        <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold text-gray-800 dark:text-white/90">
-          {title}
-        </h2>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{text}</p>
-      </div>
-      <Link
-        href={href}
-        className={buttonVariants({
-          variant: primary ? 'default' : 'outline',
-          className: 'h-11 max-sm:w-full',
-        })}
-      >
-        {link}
-      </Link>
-    </section>
+    <Card data-testid={testId}>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <h2 className="flex flex-wrap items-center gap-2 text-base font-medium">{title}</h2>
+          <p className="text-muted-foreground">{text}</p>
+        </div>
+        <Link
+          href={href}
+          className={buttonVariants({
+            variant: primary ? 'default' : 'outline',
+            className: 'max-sm:w-full',
+          })}
+        >
+          {link}
+        </Link>
+      </CardContent>
+    </Card>
   );
 }

@@ -40,7 +40,7 @@ describe.each(['fr', 'ar'] as const)('NavList (%s)', (locale) => {
     const current = currentLinks();
     expect(current).toHaveLength(1);
     expect(current[0]).toHaveAttribute('data-testid', testId);
-    expect(current[0]).toHaveClass('menu-item-active');
+    expect(current[0]).toHaveAttribute('data-active');
   });
 
   it('the submenu is closed outside Settings and opens and closes on click', async () => {
@@ -62,11 +62,13 @@ describe.each(['fr', 'ar'] as const)('NavList (%s)', (locale) => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('collapsed: icons keep their name, Settings is a link and nothing expands', () => {
+  it('collapsed: icons keep their name, Settings is a link and nothing expands', async () => {
+    const user = userEvent.setup();
     path.current = '/settings/matricules';
     renderWithIntl(<NavList items={owner} collapsed />, locale);
     const students = screen.getByRole('link', { name: locale === 'fr' ? 'Élèves' : 'التلاميذ' });
-    expect(students).toHaveAttribute('title', locale === 'fr' ? 'Élèves' : 'التلاميذ');
+    await user.hover(students);
+    expect(await screen.findByText(students.textContent!, { ignore: 'a *' })).toBeVisible();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByTestId('nav-settings')).toHaveAttribute('href', '/settings');
     expect(currentLinks()).toHaveLength(1);
@@ -86,7 +88,7 @@ it('a closed submenu still shows that the current page is inside it', async () =
   path.current = '/settings/matricules';
   renderWithIntl(<NavList items={owner} />);
   await user.click(screen.getByTestId('nav-settings'));
-  expect(screen.getByTestId('nav-settings')).toHaveClass('menu-item-section');
+  expect(screen.getByTestId('nav-settings')).toHaveAttribute('data-active');
 });
 
 it('calls onNavigate for links (the phone menu closes), not when a submenu opens', async () => {

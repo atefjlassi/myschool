@@ -1,6 +1,6 @@
 # ADR-0012 — Design system: TailAdmin tokens on shadcn/ui with Base UI primitives
 
-**Status:** accepted · 2026-12-16 · amends ADR-0007 §5 and ADR-0004 (UI primitives: Base UI replaces Radix; theme: TailAdmin replaces shadcn "neutral")
+**Status:** accepted · 2026-12-16 · §2 superseded and §1, §3 amended by [ADR-0021](0021-shadcn-neutral-theme.md) (2026-12-28) · amends ADR-0007 §5 and ADR-0004 (UI primitives: Base UI replaces Radix; theme: TailAdmin replaces shadcn "neutral")
 
 ## Context
 - ADR-0007 chose Tailwind v4 + shadcn/ui on Radix. The theme was still shadcn's default neutral palette: no brand colour, no status colours for school data (payments, attendance, grade bands).

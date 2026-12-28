@@ -75,13 +75,14 @@ flowchart LR
 
 1. **"Caisse du jour" is a tab of "Paiements"**, beside "Annulés et remboursements". No new line in the sidebar.
 2. **The usual case takes four actions:** find the family, click it, type the amount, press Enter. The button repeats the amount.
-3. **"Dû à ce jour"** fills the cash field with what is due up to today. It is a shortcut, not a rule.
+3. **"Tout le dû à ce jour"** fills the cash field with what is due up to today. It is a shortcut, not a rule.
 4. **"Ajouter un autre chèque"** copies the bank and takes the next month. The amount and the number stay empty, because they must be read on the paper.
 5. Under each cheque: "Couvre : octobre (Meriem 212,000, Yassine 342,000)…". It changes while you type.
 6. **"Modifier" the sharing** opens one field per installment. "Revenir à la proposition" goes back.
 7. **Every dialog that moves money shows paid, covered, left and credit, before and after.** Rejected, returned and cancelled also list what is due again, with its label.
 8. **Archive, level, move:** three choices: Garder, Libérer, Décider plus tard. "Plus tard" is selected first, so nobody releases money by mistake.
-9. **The student's tab keeps one line per month.** The label of the month uses the rule of AC-16 on the sum of the month. "Mois passés" is open when something is left.
+9. **The student's tab has one box per month** (ADR-0023; before: one line per month, with the past months folded). The state of the month uses the rule of AC-16 on the sum of the month. The oldest late month is open first.
+   The same boxes are on the family page, one row per child, and on screen 2, where they fill in while the amount is typed.
 10. **Status of a payment in the list** is the most urgent one: Annulé, rejeté, rendu, à encaisser, encaissé.
 11. **Family in two schools:** the OWNER chooses the school first. The four totals on top are for one school; a small table shows both.
 12. In the dialogs, the way out is "Fermer", not "Annuler", because "Annuler" here means cancelling money.
@@ -107,7 +108,7 @@ flowchart LR
 | payment.search | Chercher une famille ou un élève | البحث عن عائلة أو تلميذ |
 | payment.former | Ancien élève | تلميذ سابق |
 | payment.gives | Ce que la famille donne | ما تدفعه العائلة |
-| payment.dueToday | Dû à ce jour | المطلوب إلى اليوم |
+| payment.dueToday | Tout le dû à ce jour | كل المطلوب إلى اليوم |
 | means | Espèces / Chèque / Traite / Virement | نقدا / صك / كمبيالة / تحويل بنكي |
 | means.addCheque | Ajouter un autre chèque | إضافة صك آخر |
 | means.covers | Couvre | يغطي |

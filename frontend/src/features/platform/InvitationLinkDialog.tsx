@@ -1,8 +1,10 @@
 'use client';
 
-import { CheckIcon, CopyIcon } from 'lucide-react';
+import { CheckIcon, CircleAlertIcon, CircleCheckIcon, CopyIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Notice } from '@/components/Notice';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -28,6 +30,7 @@ export function InvitationLinkDialog({
 }) {
   const t = useTranslations('platform.invitations.link');
   const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
+  const emailFailed = issued?.emailDelivery === 'FAILED';
 
   async function copy() {
     if (!issued) return;
@@ -64,23 +67,25 @@ export function InvitationLinkDialog({
             onFocus={(e) => e.currentTarget.select()}
           />
           <Button onClick={copy} data-testid="invitation-link-copy">
-            {copied === 'ok' ? <CheckIcon /> : <CopyIcon />}
+            {copied === 'ok' ? (
+              <CheckIcon data-icon="inline-start" />
+            ) : (
+              <CopyIcon data-icon="inline-start" />
+            )}
             {copied === 'ok' ? t('copied') : t('copy')}
           </Button>
         </div>
-        {copied === 'failed' && <p className="text-sm text-destructive">{t('copyFailed')}</p>}
-        <p
+        {copied === 'failed' && <Notice tone="destructive">{t('copyFailed')}</Notice>}
+        <Alert
+          role={undefined}
+          variant={emailFailed ? 'destructive' : 'success'}
           data-testid="invitation-email-delivery"
           data-delivery={issued?.emailDelivery}
-          className={
-            issued?.emailDelivery === 'FAILED'
-              ? 'rounded-md bg-red-50 p-3 text-sm text-red-900'
-              : 'rounded-md bg-emerald-50 p-3 text-sm text-emerald-900'
-          }
         >
-          {issued?.emailDelivery === 'FAILED' ? t('emailFailed') : t('emailSent')}
-        </p>
-        <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{t('shownOnce')}</p>
+          {emailFailed ? <CircleAlertIcon aria-hidden /> : <CircleCheckIcon aria-hidden />}
+          <AlertDescription>{emailFailed ? t('emailFailed') : t('emailSent')}</AlertDescription>
+        </Alert>
+        <Notice tone="warning">{t('shownOnce')}</Notice>
         <DialogFooter>
           <Button
             variant="outline"

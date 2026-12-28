@@ -1,11 +1,13 @@
 'use client';
 
-import { CheckCircle2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Notice } from '@/components/Notice';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useHydrated } from '@/components/use-hydrated';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { useStaffName } from '@/features/payments/components/bits';
@@ -22,7 +24,7 @@ import { monthName } from '../plan';
 import { addMonths, moneyOf, monthOf, pickMonth } from '../student';
 import type { decideReview } from '../student-actions';
 import type { FeeReview, FeeReviewPage } from '../types';
-import { feeName, MonthSelect, Row } from './bits';
+import { DialogCard, feeName, MonthSelect, Row } from './bits';
 import { EndDiscountDialog } from './DiscountDialogs';
 import { FeeFormDialog } from './effect';
 import { Empty } from './FeePlanView';
@@ -123,59 +125,59 @@ export function FeeReviewsView({
   };
 
   return (
-    <div className="flex flex-col gap-5" data-testid="reviews-page">
-      <div className="page-banner">
+    <div className="flex flex-col gap-6" data-testid="reviews-page">
+      <PageHeader>
         <PageTitle testId="reviews-title">{t('review.title')}</PageTitle>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('review.intro')}</p>
-      </div>
+        <p className="text-sm text-muted-foreground">{t('review.intro')}</p>
+      </PageHeader>
       {done && (
-        <div
+        <Notice
+          tone="success"
           role="status"
-          data-testid="review-done"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300"
+          testId="review-done"
+          action={
+            done.undo && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pending}
+                onClick={() => undo(done.undo!)}
+                data-testid="review-undo"
+              >
+                {t('review.undo')}
+              </Button>
+            )
+          }
         >
-          <CheckCircle2Icon aria-hidden className="size-4 shrink-0" />
-          <span className="flex-1">
-            {t(done.undo ? 'review.kept' : 'review.decided', { name: done.name })}
-          </span>
-          {done.undo && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="max-md:h-11"
-              disabled={pending}
-              onClick={() => undo(done.undo!)}
-              data-testid="review-undo"
-            >
-              {t('review.undo')}
-            </Button>
-          )}
-        </div>
+          {t(done.undo ? 'review.kept' : 'review.decided', { name: done.name })}
+        </Notice>
       )}
       {!opened && <ActionErrorMessage code={failure?.code} testId="review-error" />}
 
       {reviews.content.length === 0 ? (
         <Empty testId="reviews-empty" title={t('review.empty')} />
       ) : (
-        <ul className="divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white px-4 shadow-theme-xs sm:px-5 dark:divide-gray-800 dark:border-gray-800 dark:bg-white/3">
-          {reviews.content.map((r) => (
-            <Item
-              key={r.id}
-              review={r}
-              showEstablishment={showEstablishment}
-              disabled={!hydrated || pending}
-              onKeep={readOnly ? undefined : () => decide(r, 'KEEP')}
-              onAct={() => {
-                setFailure(null);
-                setDone(null);
-                setOpenedId(r.id);
-              }}
-            />
-          ))}
-        </ul>
+        <Card className="py-0">
+          <ul className="divide-y px-4">
+            {reviews.content.map((r) => (
+              <Item
+                key={r.id}
+                review={r}
+                showEstablishment={showEstablishment}
+                disabled={!hydrated || pending}
+                onKeep={readOnly ? undefined : () => decide(r, 'KEEP')}
+                onAct={() => {
+                  setFailure(null);
+                  setDone(null);
+                  setOpenedId(r.id);
+                }}
+              />
+            ))}
+          </ul>
+        </Card>
       )}
       {reviews.content.some((r) => isPaid(r.type)) && (
-        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="review-paid-help">
+        <p className="text-sm text-muted-foreground" data-testid="review-paid-help">
           {t('review.paidHelp')}
         </p>
       )}
@@ -241,13 +243,8 @@ function Item({
   const paid = isPaid(r.type);
   const button = (word: typeof keep | typeof act, onClick: () => void, red: boolean) => (
     <Button
-      variant="outline"
+      variant={red ? 'destructive' : 'outline'}
       size="sm"
-      className={
-        red
-          ? 'border-red-300 text-red-700 hover:bg-red-50 hover:text-red-700 max-md:h-11 dark:border-red-500/40 dark:text-red-400'
-          : 'max-md:h-11'
-      }
       disabled={disabled}
       aria-label={t('review.named', { action: t(`review.${word}`), name })}
       onClick={onClick}
@@ -262,16 +259,16 @@ function Item({
       data-testid="review-item"
       data-type={r.type}
     >
-      <div className="min-w-0 flex-1 basis-64 text-sm text-gray-600 dark:text-gray-400">
+      <div className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
         <Link
           href={`/student-fees/${r.establishment.id}/${r.academicYearId}/${r.student.id}`}
           prefetch={false}
-          className="text-brand-600 hover:underline dark:text-brand-400"
+          className="font-medium text-foreground underline-offset-4 hover:underline"
         >
-          <PersonName names={r.student} order="natural" context="table" className="font-medium" />
+          <PersonName names={r.student} order="natural" context="table" />
         </Link>
         {paid && (
-          <Badge color="warning" size="sm" className="ms-2" data-testid="review-paid">
+          <Badge variant="warning" className="ms-2" data-testid="review-paid">
             {t('review.paidTag')}
           </Badge>
         )}
@@ -282,7 +279,7 @@ function Item({
             {showEstablishment && establishmentName(r.establishment, locale)}
           </span>
         )}
-        <span className="block text-gray-800 dark:text-white/90">
+        <span className="block text-foreground">
           {paid ? (
             <PaidEvent review={r} />
           ) : (
@@ -304,7 +301,7 @@ function Item({
               .sort()
               .map((m) => monthName(m, locale, false))
               .join(', ')}{' '}
-            · <strong className="font-semibold">{formatMoney(total, locale)}</strong>
+            · <strong className="font-medium">{formatMoney(total, locale)}</strong>
           </span>
         )}
       </div>
@@ -352,7 +349,7 @@ function PaidSummary({ review: r }: { review: FeeReview }) {
       {received && (
         <span className="block" data-testid="review-paid-months">
           {t('review.paidList', { list: received })}{' '}
-          <strong className="font-semibold text-gray-800 dark:text-white/90">
+          <strong className="font-medium text-foreground">
             {formatMoney(sumAmounts(r.installments.map((i) => moneyOf(i).received)), locale)}
           </strong>
         </span>
@@ -451,7 +448,7 @@ function ReleaseDialog({
       onSubmit={onSubmit}
       onClose={onClose}
     >
-      <div className="text-sm text-gray-600 dark:text-gray-400">
+      <div className="text-sm text-muted-foreground">
         <PaidSummary review={review} />
       </div>
       <p className="text-sm">
@@ -507,11 +504,7 @@ function DueDialog({
       onSubmit={onSubmit}
       onClose={onClose}
     >
-      <section
-        data-testid="due-list"
-        className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-800 dark:bg-white/3"
-      >
-        <h3 className="font-semibold text-gray-800 dark:text-white/90">{t('review.dueList')}</h3>
+      <DialogCard title={t('review.dueList')} data-testid="due-list">
         <dl className="flex flex-col gap-1.5">
           {review.installments.map((i) => (
             <Row
@@ -522,12 +515,12 @@ function DueDialog({
             </Row>
           ))}
           <Row label={t('review.dueTotal')} testId="due-total">
-            <strong className="font-semibold">
+            <strong className="font-medium">
               {formatMoney(sumAmounts(review.installments.map((i) => i.amount)), locale)}
             </strong>
           </Row>
         </dl>
-      </section>
+      </DialogCard>
       <MoneyEffectBox state={effect} students={[]} />
     </FeeFormDialog>
   );

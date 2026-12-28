@@ -2,8 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { dayText } from '../format';
 
@@ -21,13 +21,13 @@ export function useErrorText(earliest?: string) {
 export function ErrorText({ id, children }: { id: string; children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p id={id} data-testid={id} className="text-sm text-red-700 dark:text-red-400">
+    <FieldError id={id} role={undefined} data-testid={id}>
       {children}
-    </p>
+    </FieldError>
   );
 }
 
-/** Labelled input of the money forms: 44 px high, its message right below. */
+/** Labelled input of the money forms, its message right below. */
 export function MoneyField({
   id,
   label,
@@ -35,7 +35,6 @@ export function MoneyField({
   onValueChange,
   error,
   className,
-  inputClassName,
   ...input
 }: {
   id: string;
@@ -44,11 +43,10 @@ export function MoneyField({
   onValueChange: (value: string) => void;
   /** Translated. */
   error?: string;
-  inputClassName?: string;
 } & Omit<ComponentProps<'input'>, 'id' | 'value' | 'onChange'>) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <Label htmlFor={id}>{label}</Label>
+    <Field data-invalid={error ? true : undefined} className={cn('min-w-0', className)}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         id={id}
         value={value}
@@ -58,10 +56,9 @@ export function MoneyField({
         data-testid={id}
         dir="ltr"
         autoComplete="off"
-        className={inputClassName}
         {...input}
       />
       <ErrorText id={`${id}-error`}>{error}</ErrorText>
-    </div>
+    </Field>
   );
 }

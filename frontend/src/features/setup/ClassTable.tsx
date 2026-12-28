@@ -3,9 +3,13 @@
 import { PencilIcon, PlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { FieldSelect } from '@/components/FieldSelect';
 import { FieldErrorText, FieldText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
 import { InUseDialog } from '@/components/InUseDialog';
+import { TableFrame } from '@/components/TableFrame';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,8 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -83,36 +85,34 @@ export function ClassTable({
   };
 
   return (
-    <div className="flex flex-col gap-5" data-testid="class-table">
+    <div className="flex flex-col gap-6" data-testid="class-table">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="class-count">
+        <p className="text-sm text-muted-foreground" data-testid="class-count">
           {t('classes.total', { count: classes.filter((c) => c.active).length })}
         </p>
         {active.length > 0 && (
           <Button
-            className="h-11 w-full sm:w-auto"
+            className="w-full sm:w-auto"
             onClick={() => setCreating({ levelId: active[0].id, single: false })}
             data-testid="classes-create-many"
           >
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" />
             {t('classes.createMany')}
           </Button>
         )}
       </div>
       <FormFeedback failure={null} saved={saved} testId="class-table" />
       {active.length === 0 && (
-        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="classes-no-levels">
-          {t('classes.noLevels')}
-        </p>
+        <EmptyState testId="classes-no-levels" title={t('classes.noLevels')} />
       )}
       {groups.map(({ level, items }) => (
         <section
           key={level.id}
           data-testid={`class-group-${level.shortCode}`}
-          className="flex flex-col gap-2.5"
+          className="flex flex-col gap-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex flex-wrap items-center gap-2 font-semibold text-gray-800 dark:text-white/90">
+            <h2 className="flex flex-wrap items-center gap-2 text-base font-medium">
               {label(level, locale)}
               {!level.active && <ActiveBadge active={false} />}
             </h2>
@@ -123,55 +123,57 @@ export function ClassTable({
                 onClick={() => setCreating({ levelId: level.id, single: true })}
                 data-testid="class-add"
               >
-                <PlusIcon />
+                <PlusIcon data-icon="inline-start" />
                 {t('classes.addOne')}
               </Button>
             )}
           </div>
           {items.length === 0 ? (
-            <p className="text-sm text-gray-600 dark:text-gray-400">{t('classes.none')}</p>
+            <p className="text-sm text-muted-foreground">{t('classes.none')}</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('classes.class')}</TableHead>
-                  <TableHead>{t('classes.students')}</TableHead>
-                  <TableHead>{t('classes.capacity')}</TableHead>
-                  <TableHead>{t('common.status')}</TableHead>
-                  <TableHead>
-                    <span className="sr-only">{t('common.actions')}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((c) => (
-                  <TableRow key={c.id} data-testid="class-row" data-name={c.name}>
-                    <TableCell className="font-medium text-gray-800 dark:text-white/90">
-                      <bdi dir="ltr">{c.name}</bdi>
-                    </TableCell>
-                    <TableCell className="tabular-nums" data-testid="class-students">
-                      {studentCounts[c.id] ?? 0}
-                    </TableCell>
-                    <TableCell className="tabular-nums">{c.capacity ?? '—'}</TableCell>
-                    <TableCell>
-                      <ActiveBadge active={c.active} />
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setEditingId(c.id)}
-                        aria-label={`${t('common.edit')} ${c.name}`}
-                        data-testid="class-edit"
-                      >
-                        <PencilIcon />
-                        {t('common.edit')}
-                      </Button>
-                    </TableCell>
+            <TableFrame>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('classes.class')}</TableHead>
+                    <TableHead>{t('classes.students')}</TableHead>
+                    <TableHead>{t('classes.capacity')}</TableHead>
+                    <TableHead>{t('common.status')}</TableHead>
+                    <TableHead>
+                      <span className="sr-only">{t('common.actions')}</span>
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {items.map((c) => (
+                    <TableRow key={c.id} data-testid="class-row" data-name={c.name}>
+                      <TableCell className="font-medium">
+                        <bdi dir="ltr">{c.name}</bdi>
+                      </TableCell>
+                      <TableCell className="tabular-nums" data-testid="class-students">
+                        {studentCounts[c.id] ?? 0}
+                      </TableCell>
+                      <TableCell className="tabular-nums">{c.capacity ?? '—'}</TableCell>
+                      <TableCell>
+                        <ActiveBadge active={c.active} />
+                      </TableCell>
+                      <TableCell className="text-end">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditingId(c.id)}
+                          aria-label={`${t('common.edit')} ${c.name}`}
+                          data-testid="class-edit"
+                        >
+                          <PencilIcon data-icon="inline-start" />
+                          {t('common.edit')}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableFrame>
           )}
         </section>
       ))}
@@ -264,24 +266,17 @@ function CreateClassesDialog({
         </DialogHeader>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <FormFeedback failure={failure} testId="create-classes" />
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="create-level">{t('classes.level')}</Label>
-            <NativeSelect
-              id="create-level"
-              value={level.id}
-              onChange={(e) => {
-                setLevelId(e.target.value);
-                setTypedName(null);
-              }}
-              data-testid="create-level"
-            >
-              {levels.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {label(l, locale)}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
+          <FieldSelect
+            id="create-level"
+            label={t('classes.level')}
+            value={level.id}
+            onValueChange={(value) => {
+              setLevelId(value);
+              setTypedName(null);
+            }}
+            options={levels.map((l) => ({ value: l.id, label: label(l, locale) }))}
+            data-testid="create-level"
+          />
           {single ? (
             <FieldText
               id="create-name"
@@ -308,20 +303,13 @@ function CreateClassesDialog({
                 dir="ltr"
                 required
               />
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="create-pattern">{t('classes.names')}</Label>
-                <NativeSelect
-                  id="create-pattern"
-                  value={pattern}
-                  onChange={(e) => setPattern(e.target.value)}
-                >
-                  {CLASS_PATTERNS.map((p) => (
-                    <option key={p} value={p}>
-                      {sample(p)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
+              <FieldSelect
+                id="create-pattern"
+                label={t('classes.names')}
+                value={pattern}
+                onValueChange={setPattern}
+                options={CLASS_PATTERNS.map((p) => ({ value: p, label: sample(p) }))}
+              />
             </div>
           )}
           <FieldText
@@ -338,17 +326,16 @@ function CreateClassesDialog({
             optional
           />
           {!single && names.length > 0 && (
-            <div className="flex flex-col gap-1.5" data-testid="create-preview">
-              <span className="text-sm font-medium text-gray-800 dark:text-white/90">
+            <div className="flex flex-col gap-2" data-testid="create-preview">
+              <span className="text-sm font-medium">
                 {t('classes.toCreate', { count: names.length })}
               </span>
               <ul className="flex flex-wrap gap-1.5">
                 {names.map((name) => (
-                  <li
-                    key={name}
-                    className="rounded-lg bg-brand-50 px-2.5 py-1 text-sm font-medium text-brand-600 dark:bg-brand-500/12 dark:text-brand-400"
-                  >
-                    <bdi dir="ltr">{name}</bdi>
+                  <li key={name}>
+                    <Badge variant="secondary">
+                      <bdi dir="ltr">{name}</bdi>
+                    </Badge>
                   </li>
                 ))}
               </ul>
@@ -460,7 +447,7 @@ function EditClassDialog({
           />
           {/* e.g. class.offeredLevelInvalid: its level is deactivated */}
           <FieldErrorText code={err?.active} testId="class-active-error" />
-          <div className="flex flex-wrap gap-2 border-t border-gray-200 pt-4 dark:border-gray-800">
+          <div className="flex flex-wrap gap-2 border-t pt-4">
             <Button
               type="button"
               variant="outline"

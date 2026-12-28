@@ -1,8 +1,8 @@
 'use client';
 
-import { CheckCircle2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
+import { Notice } from './Notice';
 
 /** The failure shape of Server Actions (`errors.codes.*` code and field errors by API path). */
 export type FeedbackFailure = { code?: string; fieldErrors?: Record<string, string> };
@@ -26,23 +26,14 @@ export function FormFeedback({
     <>
       <ActionErrorMessage code={failure?.code} testId={`${testId}-error`} />
       {hasFields && !failure?.code && (
-        <p
-          role="alert"
-          data-testid={`${testId}-field-errors`}
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-        >
+        <Notice tone="destructive" role="alert" testId={`${testId}-field-errors`}>
           {t('common.fixErrors')}
-        </p>
+        </Notice>
       )}
       {saved && !failure && (
-        <p
-          role="status"
-          data-testid={`${testId}-saved`}
-          className="flex items-center gap-2 text-sm text-green-800 dark:text-green-500"
-        >
-          <CheckCircle2Icon className="size-4" />
+        <Notice tone="success" role="status" testId={`${testId}-saved`}>
           {t('common.saved')}
-        </p>
+        </Notice>
       )}
     </>
   );

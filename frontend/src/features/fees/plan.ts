@@ -29,6 +29,16 @@ export function monthName(month: string, locale: string, withYear = true): strin
   }).format(new Date(`${month}-01T00:00:00Z`));
 }
 
+/** `2026-10` → "oct." / "أكتوبر", with the year when asked: "oct. 26". */
+export function shortMonthName(month: string, locale: string, withYear = false): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    month: 'short',
+    ...(withYear ? { year: '2-digit' as const } : {}),
+    timeZone: 'UTC',
+    numberingSystem: 'latn',
+  }).format(new Date(`${month}-01T00:00:00Z`));
+}
+
 /** First months offered for a change of an active plan; the next month is proposed (AC-10). */
 export function changeMonths(
   months: readonly string[],

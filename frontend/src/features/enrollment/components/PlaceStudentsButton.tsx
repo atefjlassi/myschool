@@ -33,17 +33,17 @@ export function PlaceStudentsButton({
   const [added, setAdded] = useState(0);
   return (
     <>
-      <span role="status" className="text-sm text-green-800 dark:text-green-400">
+      <span role="status" className="text-sm text-success">
         {added > 0 && t('add.done', { n: added })}
       </span>
       {fixedClassId ? (
         <Button
-          className="h-11 w-full sm:w-auto"
+          className="w-full sm:w-auto"
           disabled={!hydrated}
           onClick={() => setOpen(true)}
           data-testid="class-add-students"
         >
-          <PlusIcon />
+          <PlusIcon data-icon="inline-start" />
           {t('add.action')}
         </Button>
       ) : (

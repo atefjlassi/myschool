@@ -1,8 +1,13 @@
-import { ArrowLeftIcon, SearchIcon } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Notice } from '@/components/Notice';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
+import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
-import { buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -72,49 +77,35 @@ export function ClassView({
     ['boys', schoolClass.boyCount, t('class.boys')],
   ];
   return (
-    <div className="flex flex-col gap-5" data-testid="class-page">
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1 self-start text-sm text-gray-600 hover:text-brand-600 dark:text-gray-400"
-      >
-        <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-        {t('classes.title')}
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3 page-banner">
-        <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-6" data-testid="class-page">
+      <PageBreadcrumb
+        parents={[{ href: backHref, label: t('classes.title') }]}
+        current={<ClassName name={schoolClass.name} />}
+      />
+      <PageHeader>
+        <div className="flex flex-col gap-1">
           <PageTitle testId="class-title">
             <ClassName name={schoolClass.name} />
           </PageTitle>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-sm text-muted-foreground">
             {label(level, locale)} · {establishment} · <bdi dir="ltr">{yearLabel}</bdi>
           </p>
         </div>
         {add && <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">{add}</div>}
-      </div>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="class-figures">
+      </PageHeader>
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="class-figures">
         {figures.map(([key, value, text]) => (
-          <div
-            key={key}
-            className="flex flex-col-reverse justify-end rounded-2xl border border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-white/3"
-          >
-            <dt className="text-sm text-gray-600 dark:text-gray-400">{text}</dt>
-            <dd
-              className="text-2xl font-semibold text-gray-800 tabular-nums dark:text-white/90"
-              data-testid={`class-${key}`}
-            >
+          <Card key={key} className="gap-1 px-4">
+            <dt className="text-muted-foreground">{text}</dt>
+            <dd className="text-2xl font-semibold tabular-nums" data-testid={`class-${key}`}>
               {value}
             </dd>
-          </div>
+          </Card>
         ))}
       </dl>
       <ListCard testId="class-list">
         {/* A plain GET form: works before hydration. */}
-        <form
-          role="search"
-          action={`/${locale}${href}`}
-          method="get"
-          className="flex gap-2.5 p-4 sm:p-5"
-        >
+        <form role="search" action={`/${locale}${href}`} method="get" className="flex gap-2 p-4">
           <Input
             name="q"
             type="search"
@@ -126,27 +117,20 @@ export function ClassView({
             placeholder={t('class.search')}
             data-testid="class-search"
           />
-          <button
-            type="submit"
-            className={buttonVariants({ variant: 'outline', className: 'h-11' })}
-            data-testid="class-search-submit"
-          >
-            <SearchIcon aria-hidden />
+          <Button type="submit" variant="outline" data-testid="class-search-submit">
+            <SearchIcon data-icon="inline-start" aria-hidden />
             <span className="max-sm:sr-only">{t('class.searchSubmit')}</span>
-          </button>
+          </Button>
         </form>
-        <div className="border-t border-gray-200 dark:border-gray-800">
+        <div className="border-t">
           {!data ? (
-            <p role="alert" className="p-5 text-sm text-red-700" data-testid="class-error">
-              {t('loadError')}
-            </p>
+            <div className="p-4">
+              <Notice tone="destructive" role="alert" testId="class-error">
+                {t('loadError')}
+              </Notice>
+            </div>
           ) : data.content.length === 0 ? (
-            <p
-              className="p-8 text-center text-sm text-gray-600 dark:text-gray-400"
-              data-testid="class-empty"
-            >
-              {q ? t('add.noMatch') : t('class.empty')}
-            </p>
+            <EmptyState testId="class-empty" title={q ? t('add.noMatch') : t('class.empty')} />
           ) : (
             <>
               <Table data-testid="class-table">
@@ -170,26 +154,26 @@ export function ClassView({
                     const gender = s.gender ? t(`gender.${s.gender}`) : '—';
                     return (
                       <ClickableRow key={s.id} href={`/students/${s.id}`} testId="class-student">
-                        <TableCell className="align-top">
+                        <TableCell>
                           <Link
                             href={`/students/${s.id}`}
                             prefetch={false}
-                            className="font-medium text-gray-800 hover:text-brand-600 dark:text-white/90"
+                            className="font-medium underline-offset-4 hover:underline"
                           >
                             <PersonName names={s} withOther context="table" />
                           </Link>
-                          <span className="mt-1 block text-sm text-gray-600 md:hidden dark:text-gray-400">
+                          <span className="mt-1 block text-muted-foreground md:hidden">
                             {age} · {gender}
                           </span>
                         </TableCell>
-                        <TableCell className="hidden align-top whitespace-nowrap md:table-cell">
+                        <TableCell className="hidden whitespace-nowrap md:table-cell">
                           {age}
                         </TableCell>
-                        <TableCell className="hidden align-top lg:table-cell">{gender}</TableCell>
-                        <TableCell className="hidden align-top sm:table-cell">
+                        <TableCell className="hidden lg:table-cell">{gender}</TableCell>
+                        <TableCell className="hidden sm:table-cell">
                           <MatriculeText value={s.matricule} />
                         </TableCell>
-                        <TableCell className="hidden align-top md:table-cell">
+                        <TableCell className="hidden md:table-cell">
                           {s.primaryGuardian && (
                             <span className="block">
                               <PersonName
@@ -202,7 +186,7 @@ export function ClassView({
                           <PhoneText phone={s.primaryGuardianPhone} link />
                         </TableCell>
                         {change && (
-                          <TableCell className="text-end align-top">
+                          <TableCell className="text-end">
                             <RowChangeClass {...change} student={s} />
                           </TableCell>
                         )}
@@ -211,7 +195,7 @@ export function ClassView({
                   })}
                 </TableBody>
               </Table>
-              <div className="border-t border-gray-200 px-4 py-3 sm:px-5 dark:border-gray-800">
+              <div className="border-t px-4 py-3">
                 <ListPager page={data.page} hrefFor={(n) => pageHref(href, { q }, n)} />
               </div>
             </>

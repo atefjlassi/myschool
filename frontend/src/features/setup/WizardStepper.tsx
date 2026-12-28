@@ -17,12 +17,12 @@ export function WizardStepper({ groups }: { groups: StepperGroup[] }) {
   const pathname = usePathname();
   return (
     <nav aria-label={t('stepper.label')} data-testid="wizard-stepper">
-      <ol className="flex flex-col gap-3.5">
+      <ol className="flex flex-col gap-4">
         {groups.map((group) => (
           <li key={group.key} className="flex flex-col gap-1">
             {group.key !== 'done' && (
               <span
-                className="px-2.5 text-xs font-medium text-gray-600 dark:text-gray-400"
+                className="px-2 text-xs font-medium text-muted-foreground"
                 data-testid={`stepper-establishment-${group.key}`}
               >
                 {group.establishment ? nameOf(group.establishment, locale) : t('stepper.group')}
@@ -39,21 +39,19 @@ export function WizardStepper({ groups }: { groups: StepperGroup[] }) {
                       data-testid={`step-${item.step}${item.establishmentId ? `-${item.establishmentId}` : ''}`}
                       data-state={current ? 'current' : item.completed ? 'completed' : 'pending'}
                       className={cn(
-                        'flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none focus-visible:shadow-focus-ring lg:min-h-9',
-                        current
-                          ? 'bg-brand-50 font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'
-                          : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5',
+                        'flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 lg:min-h-9',
+                        current && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
                       )}
                     >
                       <span
                         aria-hidden
                         className={cn(
-                          'flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] tabular-nums',
+                          'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums',
                           item.completed
-                            ? 'border-green-700 bg-green-700 text-white'
+                            ? 'border-success bg-success text-background'
                             : current
-                              ? 'border-brand-500 text-brand-600 dark:text-brand-400'
-                              : 'border-gray-300 text-gray-600 dark:border-gray-700 dark:text-gray-400',
+                              ? 'border-primary text-primary'
+                              : 'text-muted-foreground',
                         )}
                       >
                         {item.completed ? <CheckIcon className="size-3" /> : item.number}

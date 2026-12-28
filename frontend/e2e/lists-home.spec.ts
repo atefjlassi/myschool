@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { login, openFilters, stub } from './helpers';
 import { ACCOUNTANT_E1, OWNER, SECRETARY_E1 } from './students-helpers';
 
 // F-102 AC-19a…AC-20b and AC-37 (docs/design/ui-redesign, step 3) on the stub.
@@ -22,6 +22,7 @@ test('AC-19a/AC-19b: tabs with totals, filters as chips, all kept in the URL', a
   await expect(salma.getByTestId('student-age')).toHaveText('—');
 
   // Filters keep the tab; the totals follow them.
+  await openFilters(page);
   await page.getByTestId('students-gender').selectOption({ label: 'Fille' });
   await expect(page).toHaveURL(/status=INCOMPLETE&gender=FEMALE/);
   await expect(page.getByTestId('student-row')).toHaveCount(1);

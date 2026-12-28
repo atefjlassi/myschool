@@ -4,13 +4,22 @@ import { FileSpreadsheetIcon, UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type DragEvent, type FormEvent, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
+import { Notice } from '@/components/Notice';
+import { SectionCard } from '@/components/SectionCard';
 import { Button } from '@/components/ui/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import { useHydrated } from '@/components/use-hydrated';
 import {
   PlacementFields,
   usePlacementData,
 } from '@/features/enrollment/components/PlacementFields';
-import { Card } from '@/features/students/components/bits';
 import { cn } from '@/lib/utils';
 import { type Draft, draftOf } from './model';
 import { MAX_FILE_BYTES, type StudentImportPreview } from './types';
@@ -96,9 +105,9 @@ export function ImportFileStep({
   }
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
+    <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
       <form noValidate onSubmit={submit} data-testid="import-file-form">
-        <Card>
+        <SectionCard>
           {establishments.length > 1 ? (
             <FieldSelect
               id="import-establishment"
@@ -117,114 +126,105 @@ export function ImportFileStep({
               data-testid="import-establishment"
             />
           ) : (
-            <p className="text-sm text-gray-600 dark:text-gray-400">{establishments[0]?.label}</p>
+            <p className="text-muted-foreground">{establishments[0]?.label}</p>
           )}
-          <div
+          <Empty
             onDragOver={(e) => {
               e.preventDefault();
               setOver(true);
             }}
             onDragLeave={() => setOver(false)}
             onDrop={drop}
-            className={cn(
-              'flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-5 py-9 text-center text-sm',
-              over
-                ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/12'
-                : 'border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-white/3',
-            )}
+            className={cn('border', over && 'border-primary bg-accent')}
           >
-            <FileSpreadsheetIcon aria-hidden className="size-8 text-gray-400" />
-            <p
-              className="font-medium text-gray-800 dark:text-white/90"
-              data-testid="import-file-name"
-            >
-              {file ? <bdi>{file.name}</bdi> : t('file.drop')}
-            </p>
-            <input
-              ref={input}
-              type="file"
-              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              className="sr-only"
-              tabIndex={-1}
-              aria-label={t('file.pick')}
-              disabled={!hydrated}
-              onChange={(e) => {
-                choose(e.target.files?.[0]);
-                // The same file corrected and chosen again must fire.
-                e.target.value = '';
-              }}
-              data-testid="import-file"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11"
-              disabled={!hydrated}
-              onClick={() => input.current?.click()}
-              aria-describedby="import-file-help"
-            >
-              <UploadIcon />
-              {file ? t('file.other') : t('file.pick')}
-            </Button>
-            <p id="import-file-help" className="text-gray-600 dark:text-gray-400">
-              {t('file.help')}
-            </p>
-          </div>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileSpreadsheetIcon aria-hidden />
+              </EmptyMedia>
+              <EmptyTitle className="wrap-anywhere" data-testid="import-file-name">
+                {file ? <bdi>{file.name}</bdi> : t('file.drop')}
+              </EmptyTitle>
+              <EmptyDescription id="import-file-help">{t('file.help')}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <input
+                ref={input}
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                className="sr-only"
+                tabIndex={-1}
+                aria-label={t('file.pick')}
+                disabled={!hydrated}
+                onChange={(e) => {
+                  choose(e.target.files?.[0]);
+                  // The same file corrected and chosen again must fire.
+                  e.target.value = '';
+                }}
+                data-testid="import-file"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!hydrated}
+                onClick={() => input.current?.click()}
+                aria-describedby="import-file-help"
+              >
+                <UploadIcon data-icon="inline-start" />
+                {file ? t('file.other') : t('file.pick')}
+              </Button>
+            </EmptyContent>
+          </Empty>
           {error && (
-            <p
-              role="alert"
-              data-testid="import-file-error"
-              className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-            >
+            <Notice tone="destructive" role="alert" testId="import-file-error">
               {t(`file.error.${error}`)}
-            </p>
+            </Notice>
           )}
           {placement && placement.levels.length > 0 && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <PlacementFields
                 idPrefix="import"
                 data={placement}
                 {...place}
                 onChange={(levelId, classId) => setPlace({ levelId, classId })}
               />
-              <p className="text-sm text-gray-600 dark:text-gray-400">{t('file.oneClass')}</p>
+              <p className="text-muted-foreground">{t('file.oneClass')}</p>
             </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <a
               href="/bff/student-imports/template"
               download
-              className="inline-flex min-h-11 items-center text-sm font-medium text-brand-600 hover:underline dark:text-brand-400"
+              className="inline-flex items-center text-link max-md:min-h-11"
               data-testid="import-template"
             >
               {t('file.template')}
             </a>
             <Button
               type="submit"
-              className="h-11 max-sm:w-full"
+              className="max-sm:w-full"
               disabled={!hydrated || pending}
               data-testid="import-read"
             >
               {pending ? t('file.reading') : t('file.continue')}
             </Button>
           </div>
-        </Card>
+        </SectionCard>
       </form>
-      <Card title={t('file.reads')}>
-        <dl className="divide-y divide-gray-200 text-sm dark:divide-gray-800">
+      <SectionCard title={t('file.reads')}>
+        <dl className="divide-y">
           {COLUMNS.map(([header, key]) => (
-            <div key={key} className="grid grid-cols-2 gap-3 py-2.5">
-              <dt className="font-semibold text-gray-800 dark:text-white/90">
+            <div key={key} className="grid grid-cols-2 gap-3 py-2.5 first:pt-0">
+              <dt className="font-medium">
                 <bdi lang="ar" dir="rtl">
                   {header}
                 </bdi>
               </dt>
-              <dd className="text-gray-600 dark:text-gray-400">{t(`file.column.${key}`)}</dd>
+              <dd className="text-muted-foreground">{t(`file.column.${key}`)}</dd>
             </div>
           ))}
         </dl>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t('file.ignored')}</p>
-      </Card>
+        <p className="text-muted-foreground">{t('file.ignored')}</p>
+      </SectionCard>
     </div>
   );
 }
