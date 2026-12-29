@@ -1,6 +1,6 @@
 # Frontend conventions
 
-Stack (ADR-0007, ADR-0012, ADR-0021 to ADR-0023): Next.js 16 App Router, React 19, TypeScript, next-intl, Tailwind CSS v4 + stock shadcn/ui on Base UI with the school theme, zod + React 19 `useActionState` forms, TanStack Query (only where needed), openapi-typescript + openapi-fetch, Vitest + Testing Library, Playwright.
+Stack (ADR-0007, ADR-0012, ADR-0021 to ADR-0025): Next.js 16 App Router, React 19, TypeScript, next-intl, Tailwind CSS v4 + stock shadcn/ui on Base UI with the school theme, zod + React 19 `useActionState` forms, TanStack Query (only where needed), openapi-typescript + openapi-fetch, Vitest + Testing Library, Playwright.
 
 **Next.js is the BFF**: the browser talks only to Next; Next talks to Spring with the user's token. Tokens and the backend URL never reach the browser.
 
@@ -33,6 +33,7 @@ e2e/                              # Playwright specs; stub OIDC + API in e2e/stu
 - **Design system (ADR-0021, look ADR-0022)**: stock shadcn/ui, school theme, light and dark. Build a screen from the shared parts in `src/components` (`PageHeader`, `PageBreadcrumb` on pages outside the menu, `SectionCard`, `Notice`, `ResultToast` (result of an action, ADR-0024), `EmptyState`, `NavTabs`, `TableFrame` + `ui/table`, `FieldText`/`FieldSelect`/`FieldTextarea`, `ListLoading`) before writing markup. `className` is for layout.
   - Colours by theme name only (`text-muted-foreground`, `bg-card`, `text-destructive`): no palette colour, no `dark:` colour (`src/test/theme-tokens.test.ts`). A new theme colour must pass `src/test/theme-contrast.test.ts`.
   - A hue means a menu section (`SECTION_HUES`) or a level (`levelHue`), nothing else: set it with `tint(hue)`, then use `bg-tint`, `text-tint-foreground`, `border-tint-line`. Write the name or code beside it.
+  - The menu is a chalkboard (ADR-0025): only `sidebar-*` colours, `chalk*` and `text-tint-chalk` there.
   - The months of a school year are always `YearStrip` (ADR-0023), in status colours, never in a hue.
   - Movement answers an action, in CSS (`src/app/school.css`), in about half a second. Only the home board moves by itself, once a day.
   - Compose with Base UI `render`, never `asChild`; a link styled as a button is `<Link className={buttonVariants()}>`; a link inside text gets `text-link`. Icons in a button or badge take `data-icon`, no size.

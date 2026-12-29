@@ -31,7 +31,7 @@ export function WizardSidebar({
       <div className="hidden h-14 shrink-0 items-center px-2 lg:flex">
         <BrandMark />
       </div>
-      <div className="lg:px-2">
+      <div className="lg:px-2 [&_[data-slot=progress-indicator]]:bg-chalk-yellow [&_[data-slot=progress-track]]:bg-sidebar-accent [&_[data-slot=progress-value]]:text-sidebar-foreground">
         <SetupProgressBar label={t('progress.label')} percent={summary.percent} showLabel />
       </div>
       <Button
@@ -41,7 +41,7 @@ export function WizardSidebar({
         aria-controls="wizard-steps"
         onClick={() => setOpenOn(open ? null : pathname)}
         data-testid="wizard-steps-toggle"
-        className="justify-between lg:hidden"
+        className="justify-between hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground lg:hidden dark:hover:bg-sidebar-accent"
       >
         {t('progress.showSteps')}
         <ChevronDownIcon
@@ -56,7 +56,7 @@ export function WizardSidebar({
       <Link
         href="/"
         data-testid="setup-later"
-        className={buttonVariants({ variant: 'outline', className: 'lg:mx-2' })}
+        className={buttonVariants({ variant: 'chalk', className: 'lg:mx-2' })}
       >
         {t('nav.later')}
       </Link>

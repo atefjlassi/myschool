@@ -64,9 +64,9 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Log in | Sidebar with the logo, "Tableau de bord" (current item, gray ground), Élèves, Paramètres; no item for a feature that is not built. Top bar: school name, language, name with role |
+| 1 | Log in | Sidebar with the logo, "Tableau de bord" (current item: a light tab joined to the page), Élèves, Paramètres; no item for a feature that is not built. Top bar: school name, language, name with role |
 | 2 | Click "Paramètres" | Submenu opens: Organisation, Établissements, Matricules; no page change |
-| 3 | Open "Matricules", then close the submenu | The page stays; "Paramètres" is tinted because the current page is inside |
+| 3 | Open "Matricules", then close the submenu | The page stays; the light tab is on "Paramètres" because the current page is inside |
 | 4 | Click the round handle on the sidebar edge, then reload | Icons only, with a tooltip on each; still collapsed after the reload |
 | 5 | Click the handle again, switch to العربية | Full sidebar on the right; arrows point the other way |
 | 6 | Reduce the window under 768 px, open the menu button | Same menu in a panel; choosing a page closes it |
@@ -417,22 +417,22 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 **Result:** ☐ pass ☐ fail —
 
-### MT-F102-01d — Look of the app (ADR-0021 to ADR-0023)
+### MT-F102-01d — Look of the app (ADR-0021 to ADR-0023, ADR-0025)
 Any staff account, on a computer, on a phone and in Arabic.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Open the home page for the first time today, then reload | The chalk writes the date and the greeting in under 2 seconds; after the reload the board is already written. Pale green page, one colour per menu icon, dark green main button |
-| 2 | Open Élèves, Paiements, Services, Tarifs, Classes | The menu highlight slides to the current item; the line under the title has the colour of the menu icon; same title row, tables and tabs on each |
+| 1 | Open the home page for the first time today, then reload | The chalk writes the date and the greeting in under 2 seconds; after the reload the board is already written. Pale green page, dark green menu with one light colour per icon, dark green main button |
+| 2 | Open Élèves, Paiements, Services, Tarifs, Classes | The light tab of the menu slides to the current item and is joined to the page by two curves; the line under the title has the colour of the menu icon; same title row, tables and tabs on each |
 | 3 | User menu (your name), "Affichage" → "Sombre" | The page turns dark at once and stays dark after a reload, on every page and after changing the language |
 | 4 | Still in dark, open a student with missing data, then Paiements | Green, amber and red labels are easy to read; no white block |
 | 5 | Open a receipt and print it, in dark | Black on white on paper |
 | 6 | "Affichage" → "Clair" | Back to light |
-| 7 | Click the button before the school name, or press Ctrl + B (Cmd + B on a Mac) | The menu becomes a row of icons with their name on hover; the choice stays after a reload |
+| 7 | Click the button before the school name, or press Ctrl + B (Cmd + B on a Mac) | The menu becomes a row of icons with their name on hover, and the icons do not move sideways; the choice stays after a reload |
 | 8 | Open a student, then a family, a class and a payment | A trail above the title ("Élèves > name"); its first part goes back to the list |
-| 9 | On a phone, open Élèves | Columns are hidden as before; nothing cut off; no sideways scroll of the page |
+| 9 | On a phone, open Élèves | Columns are hidden as before; nothing cut off; no sideways scroll of the page. In the menu, the current page is a light block with round corners |
 | 10 | Tarifs, scroll the prices sideways | The first column stays and hides what passes under it |
-| 11 | Switch to العربية | Menu on the right, arrows of the trail reversed |
+| 11 | Switch to العربية | Menu on the right, its tab joined to the page on the left side; arrows of the trail reversed |
 | 12 | Compare a student in the list, on the student page and in Classes | Same colour for the level everywhere (initials, class label, class bars); a student without a class level has a plain ring |
 | 13 | Save a payment | A green tick is drawn above "Enregistré" |
 | 14 | Turn on "reduce motion" in the system settings, delete the cookie `myschool_board`, open the home page | Everything is shown at once, nothing moves |

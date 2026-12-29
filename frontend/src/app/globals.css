@@ -47,6 +47,7 @@
   --color-tint: oklch(var(--tint-l) var(--tint-c) var(--tint-h));
   --color-tint-foreground: oklch(var(--tint-text-l) var(--tint-text-c) var(--tint-h));
   --color-tint-line: oklch(var(--tint-line-l) var(--tint-line-c) var(--tint-h));
+  --color-tint-chalk: oklch(var(--tint-chalk-l) var(--tint-chalk-c) var(--tint-h));
   --color-board: var(--board);
   --color-chalk: var(--chalk);
   --color-chalk-yellow: var(--chalk-yellow);
@@ -68,7 +69,8 @@
 /*
  * The school theme (ADR-0022): the green of a blackboard, on soft grounds. Each text colour reaches 4.5:1
  * on its grounds (src/test/theme-contrast.test.ts). A `tint` is one pastel whose hue comes from `--tint-h`:
- * the section of the menu (`SectionTint`) or the level of a class (`levelTint`).
+ * the section of the menu (`SectionTint`) or the level of a class (`levelTint`). The menu is the board itself
+ * (ADR-0025): its icons are drawn in `tint-chalk`.
  */
 :root {
   --radius: 0.75rem;
@@ -95,14 +97,14 @@
   --border: oklch(0.905 0.015 165);
   --input: oklch(0.86 0.02 165);
   --ring: oklch(0.62 0.08 165);
-  --sidebar: oklch(0.985 0.004 165);
-  --sidebar-foreground: oklch(0.38 0.03 165);
-  --sidebar-primary: oklch(0.42 0.062 165);
-  --sidebar-primary-foreground: oklch(0.99 0.008 165);
-  --sidebar-accent: oklch(0.942 0.022 165);
-  --sidebar-accent-foreground: oklch(0.29 0.025 165);
-  --sidebar-border: oklch(0.905 0.015 165);
-  --sidebar-ring: oklch(0.62 0.08 165);
+  --sidebar: oklch(0.375 0.045 165);
+  --sidebar-foreground: oklch(0.89 0.012 140);
+  --sidebar-primary: oklch(0.965 0.008 120);
+  --sidebar-primary-foreground: oklch(0.375 0.045 165);
+  --sidebar-accent: oklch(0.465 0.04 165);
+  --sidebar-accent-foreground: oklch(0.965 0.008 120);
+  --sidebar-border: oklch(0.52 0.036 165);
+  --sidebar-ring: oklch(0.89 0.095 95);
   --board: oklch(0.375 0.045 165);
   --chalk: oklch(0.965 0.008 120);
   --chalk-yellow: oklch(0.89 0.095 95);
@@ -119,6 +121,8 @@
   --tint-text-c: 0.085;
   --tint-line-l: 0.7;
   --tint-line-c: 0.1;
+  --tint-chalk-l: 0.86;
+  --tint-chalk-c: 0.075;
 }
 
 .dark {
@@ -146,14 +150,14 @@
   --border: oklch(0.36 0.016 165);
   --input: oklch(0.43 0.02 165);
   --ring: oklch(0.62 0.08 165);
-  --sidebar: oklch(0.245 0.013 165);
-  --sidebar-foreground: oklch(0.83 0.015 165);
-  --sidebar-primary: oklch(0.8 0.075 160);
-  --sidebar-primary-foreground: oklch(0.22 0.03 165);
-  --sidebar-accent: oklch(0.335 0.024 165);
-  --sidebar-accent-foreground: oklch(0.94 0.015 165);
-  --sidebar-border: oklch(0.36 0.016 165);
-  --sidebar-ring: oklch(0.62 0.08 165);
+  --sidebar: oklch(0.31 0.036 165);
+  --sidebar-foreground: oklch(0.88 0.012 140);
+  --sidebar-primary: oklch(0.965 0.008 120);
+  --sidebar-primary-foreground: oklch(0.31 0.036 165);
+  --sidebar-accent: oklch(0.41 0.034 165);
+  --sidebar-accent-foreground: oklch(0.965 0.008 120);
+  --sidebar-border: oklch(0.47 0.03 165);
+  --sidebar-ring: oklch(0.89 0.095 95);
   --board: oklch(0.31 0.036 165);
   --ledge: oklch(0.5 0.045 70);
   --ledge-edge: oklch(0.42 0.045 68);

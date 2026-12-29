@@ -33,14 +33,14 @@ export function MobileNav({ items }: { items: NavItem[] }) {
         closeLabel={t('shell.closeNavigation')}
         aria-describedby={undefined}
         data-testid="mobile-nav"
-        className="gap-0 bg-sidebar text-sidebar-foreground"
+        className="gap-0 rounded-e-3xl border-e-0! bg-sidebar text-sidebar-foreground"
       >
         <SheetHeader>
           <SheetTitle>
             <BrandMark />
           </SheetTitle>
         </SheetHeader>
-        <nav aria-label={t('shell.navigation')} className="overflow-y-auto p-2">
+        <nav aria-label={t('shell.navigation')} className="overflow-y-auto px-3 py-2">
           <NavList items={items} onNavigate={() => setOpen(false)} />
         </nav>
       </SheetContent>

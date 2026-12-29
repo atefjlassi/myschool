@@ -15,7 +15,7 @@ Ideas from the manual tests: the application works as specified, but could do mo
 | [IMP-007](#imp-007--families-inside-élèves-without-their-own-menu) | Families inside "Élèves", without their own menu | F-102 | 2026-12-29 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
 | [IMP-008](#imp-008--excel-import-a-column-for-the-birth-date) | Excel import: a column for the birth date | F-109 | 2026-12-29 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
 | [IMP-009](#imp-009--prices-a-different-window-for-each-discount) | Prices: a different window for each discount | F-104 | 2026-12-29 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
-| [IMP-010](#imp-010--dark-green-menu-joined-to-the-page) | Dark green menu, joined to the page | all screens | 2026-12-29 | small | approved |
+| [IMP-010](#imp-010--dark-green-menu-joined-to-the-page) | Dark green menu, joined to the page | all screens | 2026-12-29 | small | built ([#39](https://github.com/atefjlassi/myschool/pull/39)) |
 
 > Drawings approved on 2026-12-29: [six improvements](https://claude.ai/artifact/PzSAjHTWfrSrSXw2hPL7y6). Choices: IMP-001 comes back "Suspendue"; IMP-005 flag with a short text; IMP-006 with `sonner` (ADR-0024).
 

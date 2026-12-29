@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
  * the app shows the same menu in a Sheet (`MobileNav`), so there is no width check in JavaScript.
  */
 const SIDEBAR_WIDTH = '16rem';
-const SIDEBAR_WIDTH_ICON = '3rem';
+const SIDEBAR_WIDTH_ICON = '4rem';
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
 
 type SidebarContextProps = {

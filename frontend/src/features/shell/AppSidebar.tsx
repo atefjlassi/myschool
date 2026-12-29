@@ -17,14 +17,15 @@ export function AppSidebar({ items }: { items: NavItem[] }) {
   const t = useTranslations('shell');
   const collapsed = useSidebar().state === 'collapsed';
   return (
-    <Sidebar data-testid="app-sidebar" data-collapsed={collapsed}>
-      <SidebarHeader className="h-14 justify-center">
+    <Sidebar className="border-e-0" data-testid="app-sidebar" data-collapsed={collapsed}>
+      <SidebarHeader className="h-14 justify-center px-4">
         <BrandMark />
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
+        {/* To the edge of the page, with room for the curve above the first item. */}
+        <SidebarGroup className="py-4 ps-2.5 pe-0">
           <nav aria-label={t('navigation')}>
-            <NavList items={items} collapsed={collapsed} />
+            <NavList items={items} collapsed={collapsed} joined />
           </nav>
         </SidebarGroup>
       </SidebarContent>
