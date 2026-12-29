@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { login, settled, stub } from './helpers';
+import { animationsDone, login, settled, stub } from './helpers';
 import { ACCOUNTANT_E1, DIRECTOR_E1, openDialog, OWNER, SECRETARY_E1 } from './students-helpers';
 
 // F-104 on the stub (e2e/stub/fee-plans.mjs): no plan at the start; 8 students are enrolled in E1
@@ -208,11 +208,20 @@ for (const locale of ['fr', 'ar'] as const) {
   test(`AC-45: ${locale}, phone: no sideways page scroll, no accessibility error`, async ({
     page,
   }) => {
-    test.slow(); // four accessibility scans
+    test.slow(); // five accessibility scans
     await page.setViewportSize({ width: 375, height: 812 });
     await login(page, DIRECTOR_E1, `/${locale}/fee-plan`);
     await start(page);
     await price(page, 'TUITION', '280');
+    // The toast alone: with the pointer on it, it does not close during the scan.
+    await page.getByTestId('fee-plan-saved').hover();
+    await animationsDone(page);
+    const toast = await new AxeBuilder({ page })
+      .include('[data-sonner-toast]')
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(toast.violations.map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+    await page.mouse.move(0, 0);
     const check = async () => {
       const wide = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
