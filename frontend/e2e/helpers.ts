@@ -90,7 +90,7 @@ export async function openFilters(page: Page) {
  * contrast in the middle of the fade. Only what is visible: in a closed <details>, Chromium never settles
  * `finished`, and the test would wait until its time limit.
  */
-export const settled = (page: Page) =>
+export const animationsDone = (page: Page) =>
   page.evaluate(() =>
     Promise.all(
       document
@@ -102,3 +102,13 @@ export const settled = (page: Page) =>
         .map((a) => a.finished.catch(() => null)),
     ).then(() => undefined),
   );
+
+/**
+ * Before axe on a page. A success toast closes by itself after 4 s: its fade can start after
+ * `animationsDone`, in the middle of the scan, and axe then reads a colour that is half gone. So the toasts
+ * must have left first. A toast that stays (warning, error) makes this fail: close it before the scan.
+ */
+export async function settled(page: Page) {
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+  await animationsDone(page);
+}
