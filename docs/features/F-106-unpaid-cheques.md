@@ -1,7 +1,7 @@
 # F-106 — Payment table by class, unpaid dashboard and cheque due-date tracking
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-29), with every recommendation · design waiting for approval (Gate 2) · screens approved (Gate 1b, 2026-12-29) in [`docs/design/F-106-unpaid-cheques/`](../design/F-106-unpaid-cheques/README.md) · payment table by class added at the user's request the same day
+- **Status:** approved (Gate 1, 2026-12-29), with every recommendation · design approved (Gate 2, 2026-12-29) · screens approved (Gate 1b, 2026-12-29) in [`docs/design/F-106-unpaid-cheques/`](../design/F-106-unpaid-cheques/README.md) · payment table by class added at the user's request the same day
 - **Modules:** `finance` (payment table, late amounts, cheques, totals); `student` (names, classes, phones)
 - **Roles:** OWNER, DIRECTOR, ACCOUNTANT, SECRETARY; TEACHER, PARENT, STUDENT none in R1
 - **Depends on:** F-102 (families, phones), F-103 (classes), F-104 (installments, due dates), F-105 (payments, cheques, credit)
@@ -264,7 +264,7 @@ Main texts, to complete with the mockups:
 | Aucune famille en retard aujourd'hui | لا توجد عائلة متأخرة اليوم |
 | Les tarifs ne sont pas activés | التعريفة غير مفعّلة |
 
-## Design (Gate 2, proposed 2026-12-29)
+## Design (Gate 2, approved 2026-12-29)
 
 Decision record: [ADR-0026](../adr/0026-payment-table-and-cheque-deposit.md). Contract: `docs/api/openapi.yaml`, tag `payment-tracking`; the 12 new operations are marked `x-planned` until they are built.
 
@@ -376,7 +376,9 @@ Every AC has a test. Beyond them:
 - **"Paiements" opens on the table.** The list of today moves to its own tab; old links with a filter still open the list.
 - **To update while building:** `docs/architecture/03`, `04`, `05` (a click), `06` (deposit); `docs/testing/manual-test-scenarios.md`.
 
-### Gaps found, to decide at Gate 2
+### Gaps found, and what was decided
+The user accepted both proposals at Gate 2 (2026-12-29).
+
 1. **Warning "same amount, same day".** With it, the second month of the same price would be stopped at almost every family. **Proposal:** no warning for a click. *Alternative:* keep it, and lose the one click.
 2. **Undo after printing.** The parent may already hold the receipt. **Proposal:** once the receipt PDF was opened, only OWNER or DIRECTOR can cancel. *Alternative:* undo for 10 minutes in every case; then a paper that looks valid can be outside the school.
 
