@@ -25,7 +25,7 @@ flowchart LR
 | Drawing | Who | Acceptance criteria |
 |---|---|---|
 | `Main`, `Tableau-arabe` | all four; totals for OWNER only | AC-45 to 48, 52, 54 to 59, 29 |
-| `Classe-entiere` | the table with 26 students, scrolled down | AC-60 |
+| `Classe-entiere` | the table with 26 students: scroll it | AC-60 |
 | `Fenetre-paiement` | all four | AC-49, 50, 54 |
 | `Fenetre-cheque`, `Fenetre-cheque-arabe` | all four; status by OWNER, DIRECTOR, ACCOUNTANT | AC-51, 21 to 27 |
 | `Fenetre-annuler` | OWNER, DIRECTOR | AC-53 |
