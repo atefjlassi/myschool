@@ -6,15 +6,15 @@ Ideas from the manual tests: the application works as specified, but could do mo
 
 | ID | Title | Feature | Added | Size | Status |
 |---|---|---|---|---|---|
-| [IMP-001](#imp-001--reactivate-an-archived-organization) | Reactivate an archived organization | F-004 | 2026-12-25 | small | built, not in a pull request yet |
+| [IMP-001](#imp-001--reactivate-an-archived-organization) | Reactivate an archived organization | F-004 | 2026-12-25 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
 | [IMP-002](#imp-002--delete-an-organization) | Delete an organization | F-004, F-005 | 2026-12-25 | large | idea |
-| [IMP-003](#imp-003--settings-save-a-change-from-its-own-row) | Settings: save a change from its own row | F-101 | 2026-12-28 | medium | built, not in a pull request yet |
-| [IMP-004](#imp-004--block-the-sign-in-after-5-wrong-passwords) | Block the sign-in after 5 wrong passwords | F-007 | 2026-12-28 | small | built, not in a pull request yet |
-| [IMP-005](#imp-005--choose-the-language-with-flags) | Choose the language with flags | F-002, F-007 | 2026-12-28 | small | built, not in a pull request yet |
-| [IMP-006](#imp-006--show-the-result-of-every-action-in-a-toast) | Show the result of every action in a toast | all screens | 2026-12-28 | medium | built, not in a pull request yet |
-| [IMP-007](#imp-007--families-inside-élèves-without-their-own-menu) | Families inside "Élèves", without their own menu | F-102 | 2026-12-29 | medium | built, not in a pull request yet |
-| [IMP-008](#imp-008--excel-import-a-column-for-the-birth-date) | Excel import: a column for the birth date | F-109 | 2026-12-29 | medium | built, not in a pull request yet |
-| [IMP-009](#imp-009--prices-a-different-window-for-each-discount) | Prices: a different window for each discount | F-104 | 2026-12-29 | small | built, not in a pull request yet |
+| [IMP-003](#imp-003--settings-save-a-change-from-its-own-row) | Settings: save a change from its own row | F-101 | 2026-12-28 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-004](#imp-004--block-the-sign-in-after-5-wrong-passwords) | Block the sign-in after 5 wrong passwords | F-007 | 2026-12-28 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-005](#imp-005--choose-the-language-with-flags) | Choose the language with flags | F-002, F-007 | 2026-12-28 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-006](#imp-006--show-the-result-of-every-action-in-a-toast) | Show the result of every action in a toast | all screens | 2026-12-28 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-007](#imp-007--families-inside-élèves-without-their-own-menu) | Families inside "Élèves", without their own menu | F-102 | 2026-12-29 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-008](#imp-008--excel-import-a-column-for-the-birth-date) | Excel import: a column for the birth date | F-109 | 2026-12-29 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-009](#imp-009--prices-a-different-window-for-each-discount) | Prices: a different window for each discount | F-104 | 2026-12-29 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
 | [IMP-010](#imp-010--dark-green-menu-joined-to-the-page) | Dark green menu, joined to the page | all screens | 2026-12-29 | small | approved |
 
 > Drawings approved on 2026-12-29: [six improvements](https://claude.ai/artifact/PzSAjHTWfrSrSXw2hPL7y6). Choices: IMP-001 comes back "Suspendue"; IMP-005 flag with a short text; IMP-006 with `sonner` (ADR-0024).

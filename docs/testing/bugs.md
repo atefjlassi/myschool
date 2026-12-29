@@ -6,8 +6,8 @@ Found during the manual tests. They are collected here first and fixed later. No
 
 | ID | Title | Feature | Found | Status |
 |---|---|---|---|---|
-| [BUG-001](#bug-001--a-person-who-accepted-an-invitation-can-be-invited-again) | A person who accepted an invitation can be invited again | F-004 | 2026-12-25 | fixing |
-| [BUG-002](#bug-002--invitation-form-the-fields-are-not-on-one-line-when-there-is-an-error) | Invitation form: the fields are not on one line when there is an error | F-004 | 2026-12-25 | fixing |
+| [BUG-001](#bug-001--a-person-who-accepted-an-invitation-can-be-invited-again) | A person who accepted an invitation can be invited again | F-004 | 2026-12-25 | fixed ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [BUG-002](#bug-002--invitation-form-the-fields-are-not-on-one-line-when-there-is-an-error) | Invitation form: the fields are not on one line when there is an error | F-004 | 2026-12-25 | fixed ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
 
 ---
 
