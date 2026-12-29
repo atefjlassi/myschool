@@ -1,7 +1,7 @@
 # F-106 — Payment table by class, unpaid dashboard and cheque due-date tracking
 
 - **Release:** R1
-- **Status:** spec (2026-12-29), waiting for the user's approval (Gate 1) · version 2: payment table by class, asked by the user on 2026-12-29
+- **Status:** approved (Gate 1, 2026-12-29), with every recommendation · payment table by class added at the user's request the same day
 - **Modules:** `finance` (payment table, late amounts, cheques, totals); `student` (names, classes, phones)
 - **Roles:** OWNER, DIRECTOR, ACCOUNTANT, SECRETARY; TEACHER, PARENT, STUDENT none in R1
 - **Depends on:** F-102 (families, phones), F-103 (classes), F-104 (installments, due dates), F-105 (payments, cheques, credit)
@@ -276,14 +276,16 @@ Main texts, to complete with the mockups:
 - Charts by month, comparison between years, forecast.
 
 ## Impact on other specs
-- **F-105 AC-38 and decision 4:** the person who clicked can cancel their own click for 10 minutes (AC-52), if question 8 is accepted. All the rest of F-105 stays: "Nouveau paiement" is still there for the other cases.
+- **F-105 AC-38 and decision 4:** the person who clicked can cancel their own click for 10 minutes (AC-52), as decided in question 8. All the rest of F-105 stays: "Nouveau paiement" is still there for the other cases.
 - **F-105 AC-21:** a deposited cheque cannot be returned until the mark is removed (AC-27).
 - **F-105, "What F-105 gives":** deposit slips, a new deposit date and replacing in bulk were named for F-106. They are left out here.
 - **F-105 AC-17:** no change; the same amounts are added up for the school.
 - **ADR-0023:** its last line (late families need new data) is answered by this feature.
-- **ADR-0014 §1b (h):** no change if question 5 is accepted as recommended.
+- **ADR-0014 §1b (h):** no change (question 5).
 
-## Open questions
+## Decisions (Gate 1, 2026-12-29)
+
+The user approved the spec and every recommendation below.
 
 1. **Who sees the money?** On the home page you decided: only the OWNER. Does this apply here too?
    **Recommend:** the four roles see each family with its amount, because they call the parents and they already see it in F-105. Only the OWNER sees the **totals of the school**, here and on the home page. *Alternative A:* DIRECTOR and ACCOUNTANT see the totals too. *Alternative B:* only the OWNER opens "Impayés". *Consequence:* with B, the secretary cannot call late families from the list. With the recommendation, a person can still add up the lines by hand.
