@@ -31,10 +31,10 @@ test('the sidebar collapses to icons and stays collapsed after a reload', async 
   const sidebar = page.getByTestId('app-sidebar');
   await expect(sidebar).toHaveCSS('width', '256px');
   await page.getByTestId('sidebar-toggle').click();
-  await expect(sidebar).toHaveCSS('width', '48px');
+  await expect(sidebar).toHaveCSS('width', '64px');
 
   await page.reload();
-  await expect(sidebar).toHaveCSS('width', '48px');
+  await expect(sidebar).toHaveCSS('width', '64px');
   await sidebar.getByRole('link', { name: 'Élèves' }).click();
   await expect(page).toHaveURL('/fr/students');
   await page.getByTestId('sidebar-toggle').click();

@@ -24,7 +24,21 @@ const ICONS: Record<SectionKey, LucideIcon> = {
   settings: Settings2Icon,
 };
 
-/** Icon of a section, on a notebook cover of its colour. */
+/** Icon of a section in the menu, in chalk of its colour. The current page is on a light tab: dark there. */
+export function NavIcon({ section }: { section: SectionKey }) {
+  const Icon = ICONS[section];
+  return (
+    <span
+      aria-hidden
+      style={tint(SECTION_HUES[section])}
+      className="shrink-0 text-tint-chalk group-data-active/menu-button:text-tint-foreground"
+    >
+      <Icon />
+    </span>
+  );
+}
+
+/** Icon of a section in a page, on a notebook cover of its colour. */
 export function SectionIcon({ section }: { section: SectionKey }) {
   const Icon = ICONS[section];
   return (

@@ -29,11 +29,24 @@ describe.each([
     ['muted-foreground', 'muted'],
     ['sidebar-foreground', 'sidebar'],
     ['sidebar-accent-foreground', 'sidebar-accent'],
+    ['sidebar-primary-foreground', 'sidebar-primary'],
+    ['sidebar-ring', 'sidebar'],
     ['warning', 'warning-ground'],
     ['chalk', 'board'],
     ['chalk-yellow', 'board'],
   ])('%s on %s', (text, ground) => {
     expect(contrast(theme[text], theme[ground])).toBeGreaterThanOrEqual(AA);
+  });
+
+  it('the menu is the blackboard: icons in chalk, the current one in dark on the page', () => {
+    expect(theme.sidebar).toEqual(theme.board);
+    const numbers = { ...themeNumbers(':root'), ...themeNumbers(selector) };
+    for (const hue of Object.values(SECTION_HUES)) {
+      const chalk = toLinearRgb(numbers['tint-chalk-l'], numbers['tint-chalk-c'], hue);
+      const current = toLinearRgb(numbers['tint-text-l'], numbers['tint-text-c'], hue);
+      expect(contrast(chalk, theme.sidebar), `hue ${hue}`).toBeGreaterThanOrEqual(AA);
+      expect(contrast(current, theme.background), `hue ${hue}`).toBeGreaterThanOrEqual(AA);
+    }
   });
 
   it('text on a tint, whatever the hue of the section or level', () => {

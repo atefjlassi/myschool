@@ -22,7 +22,7 @@ export function WizardStepper({ groups }: { groups: StepperGroup[] }) {
           <li key={group.key} className="flex flex-col gap-1">
             {group.key !== 'done' && (
               <span
-                className="px-2 text-xs font-medium text-muted-foreground"
+                className="px-2 text-xs font-medium text-sidebar-foreground"
                 data-testid={`stepper-establishment-${group.key}`}
               >
                 {group.establishment ? nameOf(group.establishment, locale) : t('stepper.group')}
@@ -39,8 +39,9 @@ export function WizardStepper({ groups }: { groups: StepperGroup[] }) {
                       data-testid={`step-${item.step}${item.establishmentId ? `-${item.establishmentId}` : ''}`}
                       data-state={current ? 'current' : item.completed ? 'completed' : 'pending'}
                       className={cn(
-                        'flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 lg:min-h-9',
-                        current && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+                        'flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring lg:min-h-9',
+                        current &&
+                          'bg-background font-semibold text-foreground hover:bg-background hover:text-foreground',
                       )}
                     >
                       <span
@@ -48,10 +49,12 @@ export function WizardStepper({ groups }: { groups: StepperGroup[] }) {
                         className={cn(
                           'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums',
                           item.completed
-                            ? 'border-success bg-success text-background'
+                            ? current
+                              ? 'border-success bg-success text-background'
+                              : 'border-chalk bg-chalk text-board'
                             : current
                               ? 'border-primary text-primary'
-                              : 'text-muted-foreground',
+                              : 'border-sidebar-foreground/50',
                         )}
                       >
                         {item.completed ? <CheckIcon className="size-3" /> : item.number}

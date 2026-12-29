@@ -42,6 +42,8 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Settings, "Niveaux": a changed row is saved or undone in place. One window for the sibling discount, one for the staff discount. The Excel import reads the birth date, and the model has its column.
   - An archived organization can be reactivated; an account is blocked for a minute after 5 wrong passwords.
   - **FR :** Résultat de chaque action dans un message, langue avec des drapeaux, familles dans « Élèves », enregistrement dans la ligne, date de naissance dans l'import Excel.
+- **Dark green menu** (IMP-010, ADR-0025): the current page is a light tab joined to the content, with one chalk colour per section; also on a phone and in the setup wizard.
+  - **FR :** Menu vert foncé, avec la page en cours en onglet clair et une couleur par rubrique.
 - **New look** (ADR-0021, ADR-0022): stock shadcn/ui components on every page, soft green theme in light and dark, chalkboard home page, one colour per menu section and per level; the login page and the emails follow. It replaces the violet look of ADR-0020.
   - **FR :** Nouvelle apparence : tableau d'accueil, couleurs douces, mode sombre, une couleur par rubrique et par niveau.
 - **Months of the school year** (ADR-0023): one box per month, paid, covered, late or to come, on the family page, in the student's "Frais" tab and on a new payment, where they fill in while the amount is typed. Student search in the top bar of every page (Ctrl + K), all the classes on one screen, plan-expiry banner on the home page only.

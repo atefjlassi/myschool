@@ -1,6 +1,6 @@
 # ADR-0022: School look, with a chalkboard, soft colours and little movement
 
-**Status:** accepted · 2026-12-28 · supersedes ADR-0021 §2 (theme values) and §8 (fonts) · amends ADR-0021 §9 and ADR-0015 (login page colours)
+**Status:** accepted · 2026-12-28 · menu colours and icons (§2, §3) amended by [ADR-0025](0025-dark-green-menu.md) · supersedes ADR-0021 §2 (theme values) and §8 (fonts) · amends ADR-0021 §9 and ADR-0015 (login page colours)
 
 ## Context
 
