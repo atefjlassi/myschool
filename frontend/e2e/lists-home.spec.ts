@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { login, openFilters, stub } from './helpers';
 import { ACCOUNTANT_E1, OWNER, SECRETARY_E1 } from './students-helpers';
 
@@ -46,6 +46,59 @@ test('"Effacer la recherche" also empties the search box', async ({ page }) => {
   await expect(page).toHaveURL('/fr/students');
   await expect(page.getByTestId('students-search')).toHaveValue('');
   await expect(page.getByTestId('student-row')).toHaveCount(10);
+});
+
+/** Answers `path` late, prefetch included: the list stays on screen while the next page loads. */
+async function slow(page: Page, path: string) {
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      await new Promise((done) => setTimeout(done, 1_000));
+      await route.continue();
+    },
+  );
+}
+
+test('BUG-003: a link clicked right after typing wins over the search', async ({ page }) => {
+  await login(page, SECRETARY_E1, '/fr');
+  await slow(page, '/fr/families');
+  await page.getByTestId('app-sidebar').getByTestId('nav-students').click();
+  await page.getByTestId('students-search').fill('Trabelsi');
+  await page.getByTestId('students-families').click();
+  await expect(page.getByTestId('families-search')).toBeEnabled();
+  // Longer than the debounce: nothing may bring the student list back.
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL('/fr/families');
+
+  // Same component on the family list; a row opens its page without a link.
+  const row = page.getByTestId('family-row').filter({ hasText: 'Famille Sassi' });
+  await expect(row).toHaveCount(1);
+  await slow(
+    page,
+    new URL((await row.getByRole('link').first().getAttribute('href'))!, page.url()).pathname,
+  );
+  await page.getByTestId('families-search').fill('Trabelsi');
+  await row.getByRole('cell').last().click();
+  await expect(page.getByTestId('family-title')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/fr\/families\/[^/?]+$/);
+
+  // Back: the list opens without the search that was never sent.
+  await page.goBack();
+  await expect(page).toHaveURL('/fr/families');
+  await expect(page.getByTestId('families-search')).toHaveValue('');
+});
+
+test('BUG-003: a tab clicked right after typing opens, then the search applies to it', async ({
+  page,
+}) => {
+  await login(page, SECRETARY_E1, '/fr/students');
+  await expect(page.getByTestId('students-search')).toBeEnabled();
+  await slow(page, '/fr/students');
+  await page.getByTestId('students-search').fill('Trabelsi');
+  await page.getByTestId('tab-ALL').click();
+  await expect(page).toHaveURL('/fr/students?status=ALL&q=Trabelsi');
+  await expect(page.getByTestId('students-search')).toHaveValue('Trabelsi');
 });
 
 test('AC-20a/AC-20b: families by tab, found by a child, children linked', async ({ page }) => {

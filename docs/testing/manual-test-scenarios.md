@@ -440,6 +440,7 @@ Any staff account, on a computer, on a phone and in Arabic.
 | 16 | On a computer, open a class, press Ctrl + K (Cmd + K on a Mac), type a name, Enter | The cursor goes to the search of the top bar; the student list opens with the result, archived students included |
 | 17 | Press the same keys on the home page, then on Élèves | The cursor goes to the search of the page; there is no second field in the top bar |
 | 18 | On a phone, touch the magnifier in the top bar | The student list opens |
+| 19 | On Élèves, type a name and at once click "Familles"; again with a tab in place of "Familles" (slow network in the browser tools) | The family list opens and stays; the tab opens, then the search applies to it |
 
 ### MT-F102-02 — New registration with two guardians
 **Covers:** AC-1…AC-7, AC-25, design §3.3 · **As:** `owner.a@`

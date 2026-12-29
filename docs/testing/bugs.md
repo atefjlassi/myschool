@@ -8,6 +8,7 @@ Found during the manual tests. They are collected here first and fixed later. No
 |---|---|---|---|---|
 | [BUG-001](#bug-001--a-person-who-accepted-an-invitation-can-be-invited-again) | A person who accepted an invitation can be invited again | F-004 | 2026-12-25 | fixed ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
 | [BUG-002](#bug-002--invitation-form-the-fields-are-not-on-one-line-when-there-is-an-error) | Invitation form: the fields are not on one line when there is an error | F-004 | 2026-12-25 | fixed ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [BUG-003](#bug-003--a-search-still-pending-brings-the-user-back-to-the-list) | A search still pending brings the user back to the list | F-102 | 2026-12-29 | fixed ([#40](https://github.com/atefjlassi/myschool/pull/40)) |
 
 ---
 
@@ -51,3 +52,22 @@ Found during the manual tests. They are collected here first and fixed later. No
 - Check with a short error, a long error on two lines, and in Arabic.
 - Other forms use the same alignment, look at them with an error too: `MeansFields.tsx` (payments), `student-import/rows.tsx`, `DiscountDialogs.tsx`, `AuditFilters.tsx`, `OrganizationFilters.tsx`.
 - **Done:** the row is aligned at the top (`FieldAction.tsx` keeps the button on the line of the fields). The cash line of a payment had the same problem and is fixed too. In the four other files, the error is not inside the row, or there is none: no change.
+
+---
+
+## BUG-003 — A search still pending brings the user back to the list
+
+**Screen:** Élèves, Familles · **As:** anyone who sees the lists
+
+**Steps**
+1. Open "Élèves". Type a name in the search.
+2. At once, click "Familles" (or a row, or another tab). It is easier to see on a slow network.
+
+**Today:** the page does not open: the user stays on `/students?q=…`. With a tab, the search wins and the tab is lost.
+
+**Expected:** the page the user clicked opens and stays. With a tab of the same list, the tab opens and then the search applies to it.
+
+**Notes for the fix**
+- Cause: `ListFilters.tsx` waits 300 ms, then calls `router.replace`. The list stays mounted while the next page loads, so the timer still runs, and Next drops the older navigation for the newer one. Clearing the timer on unmount is too late.
+- **Done:** Next tells when a navigation starts (`instrumentation-client.ts`, `lib/navigation-start.ts`). A link, a row or Back stops the pending search. If the user stays on the same list, the search starts again there. The family list uses the same component.
+- Found by a test that failed once: `e2e/families.spec.ts`, AC-20. Tests: "BUG-003" in `e2e/lists-home.spec.ts` and `ListFilters.test.tsx`.
