@@ -179,7 +179,7 @@ test('AC-17: a class with students cannot be deactivated', async ({ page }) => {
   await expect(row.getByTestId('class-students')).toHaveText('1');
   await openDialog(page, row.getByTestId('class-edit'), 'edit-class-dialog');
   await page.getByTestId('class-toggle').click();
-  await expect(page.getByTestId('edit-class-dialog')).toContainText('Des élèves sont inscrits ici');
+  await expect(page.getByRole('alert')).toContainText('Des élèves sont inscrits ici');
 });
 
 test('AR: the accountant reads the classes, places nobody', async ({ page }) => {

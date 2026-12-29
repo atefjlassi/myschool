@@ -6,7 +6,9 @@ export type MembershipRole = components['schemas']['MembershipRole'];
 export const PLATFORM_CONSOLE_PATH = '/fr/platform/organizations';
 
 export type NavKey =
-  'home' | 'students' | 'families' | 'payments' | 'classes' | 'services' | 'feePlan' | 'settings';
+  'home' | 'students' | 'payments' | 'classes' | 'services' | 'feePlan' | 'settings';
+/** Sections with their own colour and icon: the menu, and Familles inside Élèves (IMP-007). */
+export type SectionKey = NavKey | 'families';
 export type NavChildKey = 'settingsOrganization' | 'settingsEstablishments' | 'settingsMatricules';
 
 /** Page of a submenu. */
@@ -21,6 +23,8 @@ export type NavItem = {
   key: NavKey;
   /** Path without the locale prefix. */
   href: string;
+  /** Other pages of the section, outside `href`. */
+  also?: readonly string[];
   /** Roles that see the item; `'all'` = every signed-in user. */
   roles: readonly MembershipRole[] | 'all';
   /** Submenu; `navItemsFor` leaves it out when the user would see fewer than two pages. */
@@ -33,9 +37,13 @@ export type NavItem = {
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'home', href: '/', roles: 'all' },
-  // F-102 (design §2, Q1): Élèves, then Familles right below it; ACCOUNTANT reads both.
-  { key: 'students', href: '/students', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
-  { key: 'families', href: '/families', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
+  // F-102: Familles is opened from Élèves (IMP-007); ACCOUNTANT reads both.
+  {
+    key: 'students',
+    href: '/students',
+    also: ['/families'],
+    roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'],
+  },
   // F-105: the four roles receive money.
   { key: 'payments', href: '/payments', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   // F-103: every reader of students sees the classes.
@@ -80,6 +88,10 @@ export function navItemsFor(roles: readonly MembershipRole[]): NavItem[] {
     return visible.length >= 2 ? { ...item, children: visible } : item;
   });
 }
+
+/** The item of the current page, with the pages it opens elsewhere (`also`). */
+export const isItemActive = (item: Pick<NavItem, 'href' | 'also'>, pathname: string) =>
+  [item.href, ...(item.also ?? [])].some((href) => isNavItemActive(href, pathname));
 
 /**
  * Current-page match of a nav item (`pathname` without the locale): home only on `/`, a section

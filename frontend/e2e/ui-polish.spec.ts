@@ -19,8 +19,7 @@ test('sidebar: the section of the current page has aria-current (records include
 
   await page.goto(`/fr/families/${FAMILY_BEN_SALAH}`);
   await expect(page.getByTestId('family-title')).toBeVisible();
-  await expect(sidebar.getByTestId('nav-families')).toHaveAttribute('aria-current', 'page');
-  await expect(sidebar.getByTestId('nav-students')).not.toHaveAttribute('aria-current', 'page');
+  await expect(sidebar.getByTestId('nav-students')).toHaveAttribute('aria-current', 'page');
 
   await page.goto('/fr/settings/matricules');
   await expect(sidebar.getByTestId('nav-settings-matricules')).toHaveAttribute(
@@ -97,6 +96,6 @@ test.describe('375 px lists', () => {
     await expect(page.getByTestId('families-title')).toBeVisible();
     await page.getByTestId('mobile-nav-trigger').click();
     const sheet = page.getByTestId('mobile-nav');
-    await expect(sheet.getByTestId('nav-families')).toHaveAttribute('aria-current', 'page');
+    await expect(sheet.getByTestId('nav-students')).toHaveAttribute('aria-current', 'page');
   });
 });

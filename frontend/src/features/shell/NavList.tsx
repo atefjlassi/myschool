@@ -14,7 +14,7 @@ import {
 import { useHydrated } from '@/components/use-hydrated';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
-import { isNavItemActive, type NavItem } from './nav-items';
+import { isItemActive, isNavItemActive, type NavItem } from './nav-items';
 import { NavHighlight } from './NavHighlight';
 import { SectionIcon } from './SectionIcon';
 
@@ -44,7 +44,7 @@ export function NavList({
           if (item.children && !collapsed) {
             return <NavSection key={item.key} item={item} onNavigate={onNavigate} />;
           }
-          const active = isNavItemActive(item.href, pathname);
+          const active = isItemActive(item, pathname);
           return (
             <SidebarMenuItem key={item.key}>
               <SidebarMenuButton
@@ -72,7 +72,7 @@ function NavSection({ item, onNavigate }: { item: NavItem; onNavigate?: () => vo
   const pathname = usePathname();
   const hydrated = useHydrated();
   const listId = useId();
-  const active = isNavItemActive(item.href, pathname);
+  const active = isItemActive(item, pathname);
   const [toggled, setToggled] = useState<boolean | null>(null);
   const open = toggled ?? active;
   return (

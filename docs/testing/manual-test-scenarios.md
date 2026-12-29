@@ -64,7 +64,7 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Log in | Sidebar with the logo, "Tableau de bord" (current item, gray ground), Élèves, Familles, Paramètres; no item for a feature that is not built. Top bar: school name, language, name with role |
+| 1 | Log in | Sidebar with the logo, "Tableau de bord" (current item, gray ground), Élèves, Paramètres; no item for a feature that is not built. Top bar: school name, language, name with role |
 | 2 | Click "Paramètres" | Submenu opens: Organisation, Établissements, Matricules; no page change |
 | 3 | Open "Matricules", then close the submenu | The page stays; "Paramètres" is tinted because the current page is inside |
 | 4 | Click the round handle on the sidebar edge, then reload | Icons only, with a tooltip on each; still collapsed after the reload |
@@ -102,12 +102,13 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 | 3 | As `admin@`, suspend Les Oliviers | Only allowed transitions offered |
 | 4 | As `owner.a@` or `teacher.a@`, reload | "Suspended" banner on every page, read-only |
 | 5 | As `admin@`, reactivate Les Oliviers | Banner gone |
-| 6 | Archive "École Test" (only a test organization): type the slug to confirm | Archived; no transition out |
+| 6 | Archive "École Test" (only a test organization): type the slug to confirm | Archived; the only button is "Réactiver" |
+| 7 | "Réactiver", confirm | "Suspendue": its data and users are back, read-only. "Activer" opens it completely |
 
 **Result:** ☐ pass ☐ fail —
 
 ### MT-F004-03 — Owner invitation, end to end
-**Covers:** AC-2…6, AC-14, AC-15 · **As:** `admin@`, then the invitee · **Preconditions:** an open organization (e.g. École Test)
+**Covers:** AC-2…6, AC-14, AC-15, AC-22 · **As:** `admin@`, then the invitee · **Preconditions:** an open organization (e.g. École Test)
 
 | # | Action | Expected result |
 |---|---|---|
@@ -120,6 +121,7 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 | 7 | Invite someone else, then "Renvoyer" | Old link shows invalid; new link works |
 | 8 | "Révoquer" another invitation | Link shows revoked |
 | 9 | Change one character of a link | "Not found" |
+| 10 | On a computer, invite `owner.test@myschool.local` again (accepted in step 6) | Refused under the email field: "Cette adresse appartient déjà à un membre de cette organisation…"; no new e-mail in Mailpit. The field, the language list and the button stay on one line |
 
 **Result:** ☐ pass ☐ fail —
 
@@ -254,6 +256,8 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 | 5 | Tick the level again, save | Active again; the class can now be reactivated ("Modifier" → "Réactiver") |
 | 5b | "Classes": "Ajouter une classe", then "Créer plusieurs classes" | The next name is proposed; the preview lists the names before creating |
 | 5c | Add an establishment | Its card shows the steps left; "Terminer la configuration" opens its first step and ends in its settings |
+| 5d | "Niveaux": change the short codes of two levels, "Enregistrer" in the row of the first | Both rows were marked "Non enregistré"; only the first is saved, a green toast says "Enregistré."; the bar at the bottom says "1 changement non enregistré" |
+| 5e | "Annuler" in the second row; change it again and click another menu item | The old code is back; then "Quitter sans enregistrer ?" |
 | 6 | As `admin@`, open the audit page | Organization / establishment changes and "setup completed" listed |
 
 **Result:** ☐ pass ☐ fail —
@@ -271,7 +275,7 @@ Precondition for every F-007 scenario: the stack was recreated once after F-007 
 |---|---|---|
 | 1 | Open http://localhost:3000/fr on a desktop-width window | MySchool login page: form on the left, black panel on the right with "M", "MySchool", "Bienvenue sur MySchool" **and** "مرحبًا بكم في MySchool", tagline in French. Tab title "Connexion · MySchool". Focus in the e-mail field |
 | 2 | Check the form | "Adresse e-mail", "Mot de passe" with an eye button, "Mot de passe oublié ?" under the password, "Se connecter", line "Les comptes MySchool sont créés sur invitation." No "remember me", no "create account" |
-| 3 | Click "العربية" (top corner) | Same page in Arabic, right to left: form on the right, panel on the left. E-mail and password text still typed left to right |
+| 3 | Click the flag of Tunisia, "ع" (top corner) | Same page in Arabic, right to left: form on the right, panel on the left. E-mail and password text still typed left to right |
 | 4 | Open http://localhost:3000/ar in a fresh private window | The login page opens directly in Arabic |
 | 5 | Phone width (DevTools, 390 px) in FR and AR | Panel becomes a dark band at the top ("M MySchool · Bienvenue · مرحبًا بكم"), form below, no sideways scroll, typing in a field does not zoom (iPhone) |
 | 6 | DevTools → Network, reload | Every request goes to `localhost:8180` (no Google Fonts, no CDN) |
@@ -285,7 +289,7 @@ Precondition for every F-007 scenario: the stack was recreated once after F-007 
 |---|---|---|
 | 1 | Sign in as `teacher.b@myschool.local` with a wrong password | Red alert "Adresse e-mail ou mot de passe incorrect." plus the hint about a block of a few minutes. E-mail kept, password empty, screen reader announces the alert |
 | 2 | Sign in with `nobody@myschool.local` and any password | **Exactly the same** alert |
-| 3 | Quickly submit two wrong passwords for `teacher.b@`, then the right one | Still the same alert (temporary lock), no "account locked" text and no minutes. Wait one minute: the right password works |
+| 3 | Submit five wrong passwords for `teacher.b@`, then the right one | Still the same alert (temporary lock), no "account locked" text and no minutes. Wait one minute without trying: the right password works |
 | 4 | Keycloak admin: disable `teacher.b@`; sign in with the **right** password | "Ce compte est désactivé. Contactez l'administration de votre école." With a wrong password: the step 1 alert. Re-enable the user afterwards |
 | 5 | Double-click "Se connecter" with valid credentials | Button shows "Connexion en cours…" and is disabled; you land in the app once |
 
@@ -326,11 +330,11 @@ Precondition for every F-007 scenario: the stack was recreated once after F-007 
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Private window: open http://localhost:3000/fr?x=1; on the login page click "العربية"; sign in as `teacher.b@` | The app opens at `/ar?x=1`, in Arabic. A later login from another browser also opens in Arabic (preference saved) |
-| 2 | New private window: open `/ar`, click "Français" on the login page, sign in as `teacher.b@` | The app opens at `/fr` (restores the French preference) |
+| 1 | Private window: open http://localhost:3000/fr?x=1; on the login page click the flag of Tunisia; sign in as `teacher.b@` | The app opens at `/ar?x=1`, in Arabic. A later login from another browser also opens in Arabic (preference saved) |
+| 2 | New private window: open `/ar`, click the flag of France on the login page, sign in as `teacher.b@` | The app opens at `/fr` (restores the French preference) |
 | 3 | New private window: open `/fr`, sign in as `teacher.a@` **without** touching the language switch | Stays on `/fr` (no switch happened) |
-| 4 | New private window: login page, click "العربية", sign in as `admin@` | The platform console opens in French, no error. Then repeat choosing "Français" to restore |
-| 5 | Stop Keycloak (`docker compose stop keycloak`), then in the app change the language in the header; start Keycloak again | Error "Le service d'identité est indisponible…"; the language does **not** change (nothing saved) |
+| 4 | New private window: login page, click the flag of Tunisia, sign in as `admin@` | The platform console opens in French, no error. Then repeat with the flag of France to restore |
+| 5 | Stop Keycloak (`docker compose stop keycloak`), then in the app change the language in the header; start Keycloak again | A red toast "Le service d'identité est indisponible…", which stays until it is closed; the language does **not** change (nothing saved) |
 
 *Known limitation (accepted):* with a French preference, opening `/ar/...` and clicking "Français" on the login page is not detected; you land on `/ar/...`.
 
@@ -371,7 +375,7 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Sidebar "Élèves" (then "Familles" just below it exists) | Tabs Actifs 10, À compléter, Archivés 2, Tous 12; 10 active students sorted by last name, 25 per page; columns Élève, Âge, Matricule, Tuteur principal (name and phone); no establishment column (one establishment); "Élèves" is highlighted in the sidebar, and stays so on a student's file |
+| 1 | Sidebar "Élèves" (no "Familles" in the menu: it is a button next to the title, with the number "à compléter") | Tabs Actifs 10, À compléter, Archivés 2, Tous 12; 10 active students sorted by last name, 25 per page; columns Élève, Âge, Matricule, Tuteur principal (name and phone); no establishment column (one establishment); "Élèves" is highlighted in the sidebar, and stays so on a student's file |
 | 2 | Look at `00007` and `00006` | `00007` shows the Arabic name with the tag "en arabe" and the badges "Nom français manquant" and "Date de naissance manquante", age "—"; `00006` shows "Nom arabe manquant" |
 | 3 | Search `ياسين`, then `00009`, then `20 000 109` (with spaces), then `y` | 1 row (Yassine); 1 row (Aziz); 2 rows (Sassi children); the hint "Saisissez au moins 2 caractères." |
 | 4 | Search `Zzzz` | "Aucun élève trouvé" with "Effacer la recherche"; with `Dridi` (archived) there is also "Chercher aussi parmi les archivés" |
@@ -389,7 +393,7 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Sidebar "Familles" | Tabs Avec élèves actifs, À compléter, Sans élève actif with their totals; each row: family name in French and Arabic, primary guardian and relationship, call button, one button per active child |
+| 1 | "Élèves" → button "Familles" | Tabs Avec élèves actifs, À compléter, Sans élève actif with their totals; each row: family name in French and Arabic, primary guardian and relationship, call button, one button per active child |
 | 2 | Search `Yassine` (a child), then `Trabelsi` (a guardian), then `20 000 109` | Famille Ben Salah; Famille Ben Salah; Famille Sassi |
 | 3 | Click a child's name; go back; click the phone | The student's page; the phone app opens |
 | 4 | Tab "À compléter" | Families with an active child and a guardian name missing in one language, with the badge "Nom arabe manquant" or "Nom français manquant" |
@@ -419,7 +423,7 @@ Any staff account, on a computer, on a phone and in Arabic.
 | # | Do | Expect |
 |---|---|---|
 | 1 | Open the home page for the first time today, then reload | The chalk writes the date and the greeting in under 2 seconds; after the reload the board is already written. Pale green page, one colour per menu icon, dark green main button |
-| 2 | Open Élèves, Familles, Paiements, Services, Tarifs, Classes | The menu highlight slides to the current item; the line under the title has the colour of the menu icon; same title row, tables and tabs on each |
+| 2 | Open Élèves, Paiements, Services, Tarifs, Classes | The menu highlight slides to the current item; the line under the title has the colour of the menu icon; same title row, tables and tabs on each |
 | 3 | User menu (your name), "Affichage" → "Sombre" | The page turns dark at once and stays dark after a reload, on every page and after changing the language |
 | 4 | Still in dark, open a student with missing data, then Paiements | Green, amber and red labels are easy to read; no white block |
 | 5 | Open a receipt and print it, in dark | Black on white on paper |

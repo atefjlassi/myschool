@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import userEvent from '@testing-library/user-event';
@@ -66,6 +67,7 @@ describe('Decision 1: one establishment per cycle', () => {
     const { rerender } = render(<EstablishmentsManager {...props} establishments={[]} />, {
       wrapper: ({ children }) => (
         <NextIntlClientProvider locale="fr" messages={messages.fr} timeZone="Africa/Tunis">
+          <Toaster dir="ltr" label="toasts" />
           {children}
         </NextIntlClientProvider>
       ),

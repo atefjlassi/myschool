@@ -6,6 +6,7 @@ import com.myschool.shared.excel.SheetReader;
 import com.myschool.shared.excel.SheetRow;
 import com.myschool.student.Gender;
 import com.myschool.testsupport.Workbooks;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -52,6 +53,23 @@ class StudentSheetTest {
         assertThat(sheet.students())
                 .singleElement()
                 .satisfies(row -> assertThat(row.phones()).containsExactly("+21622456781"));
+    }
+
+    // IMP-008: a real date, the day first, or as typed when it is no date
+    @Test
+    void of_birthDate() {
+        StudentSheet sheet = sheet(List.of(
+                Arrays.asList("الاسم و اللقب", "مكان الولادة", "تاريخ الولادة"),
+                Arrays.asList("ياسين محمد الزواري", "أريانة", LocalDate.of(2018, 9, 5)),
+                Arrays.asList("لينا سامي الشعري", "أريانة", "5/9/2018"),
+                Arrays.asList("آدم حاتم الماجري", "أريانة", "٠٥-٠٩-٢٠١٨"),
+                Arrays.asList("ريان كمال الساسي", "أريانة", "31/02/2017"),
+                Arrays.asList("نور علي حداد", "أريانة", "سبتمبر 2018"),
+                Arrays.asList("سلمى نبيل العياري", "أريانة", null)));
+
+        assertThat(sheet.students())
+                .extracting(StudentSheet.Row::birthDate)
+                .containsExactly("2018-09-05", "2018-09-05", "2018-09-05", "31/02/2017", "سبتمبر 2018", null);
     }
 
     @Test

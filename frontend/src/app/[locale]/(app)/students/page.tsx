@@ -3,6 +3,7 @@ import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
 import { ListFilters } from '@/features/students/components/ListFilters';
 import { StudentList, type StudentListState } from '@/features/students/components/StudentList';
 import {
+  listFamilies,
   listStudents,
   requireStudentsAccess,
   type StudentsAccess,
@@ -31,6 +32,7 @@ export default async function StudentsPage({
   const t = await getTranslations('students');
   const uiLocale = await getLocale();
   const classFilters = loadClassFilters(access, listParams, uiLocale);
+  const incompleteFamilies = countIncompleteFamilies(access, uiLocale);
 
   let state: StudentListState;
   try {
@@ -63,6 +65,7 @@ export default async function StudentsPage({
       canWrite={access.canWrite}
       awaitingSetup={access.awaitingSetup}
       isOwner={access.isOwner}
+      incompleteFamilies={await incompleteFamilies}
       done={sp.done === 'deleted' ? t('list.deleted') : null}
       focusKey={sp.done === 'deleted' ? 'deleted' : null}
       filters={
@@ -77,6 +80,17 @@ export default async function StudentsPage({
       }
     />
   );
+}
+
+/** Number on the "Familles" button; the button works without it. */
+async function countIncompleteFamilies(access: StudentsAccess, locale: string) {
+  try {
+    return (await listFamilies(access.session, { page: 0, size: 1 }, locale)).counts.incomplete;
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error('Failed to count the families to complete', e instanceof Error ? e.message : e);
+    return 0;
+  }
 }
 
 /**

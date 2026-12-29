@@ -2,6 +2,7 @@
 
 import { PlusIcon, XIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { FieldAction } from '@/components/FieldAction';
 import { Button } from '@/components/ui/button';
 import { isZero } from '@/lib/money';
 import { BANKS, countedRows, type FormErrors, isPaper, MAX_MEANS, type MeansRow } from '../form';
@@ -118,7 +119,7 @@ export function MeansFields({
           if (row.method === 'CASH') {
             return (
               <div key={row.key} className="flex flex-col gap-2" data-testid="means-cash">
-                <div className="flex flex-wrap items-end gap-2">
+                <div className="flex flex-wrap items-end gap-2 sm:items-start">
                   <MoneyField
                     {...amount}
                     label={t('form.cashLabel')}
@@ -127,16 +128,18 @@ export function MeansFields({
                     data-first
                   />
                   {!isZero(dueToday) && !row.amount && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => onDueToday(row.key)}
-                      data-testid="due-today"
-                    >
-                      {t('form.dueToday', { amount: amountText(dueToday) })}
-                    </Button>
+                    <FieldAction>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => onDueToday(row.key)}
+                        data-testid="due-today"
+                      >
+                        {t('form.dueToday', { amount: amountText(dueToday) })}
+                      </Button>
+                    </FieldAction>
                   )}
-                  {rows.length > 1 && remove}
+                  {rows.length > 1 && <FieldAction>{remove}</FieldAction>}
                 </div>
                 {coverLine}
               </div>

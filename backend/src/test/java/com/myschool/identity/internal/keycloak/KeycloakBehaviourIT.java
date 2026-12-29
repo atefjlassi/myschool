@@ -143,6 +143,33 @@ class KeycloakBehaviourIT {
                 .contains("message[error]=[accountTemporarilyDisabledMessage] field[username]=");
     }
 
+    // IMP-004: five wrong passwords typed at the speed of a person lock the account, four do not
+    @Test
+    void lockout_fifthSlowFailure_locks() throws Exception {
+        String email = createUser("fr", true);
+        KeycloakBrowser browser = browser();
+        Page page = browser.openLogin(Map.of("ui_locales", "fr"));
+        for (int i = 1; i <= 5; i++) {
+            // more than the 1 s of the quick-login check, which locks after two
+            Thread.sleep(1_300);
+            page = browser.submit(page, credentials(email, WRONG));
+            Thread.sleep(300);
+            assertThat(isLocked(email)).as("after failure %d", i).isEqualTo(i == 5);
+        }
+
+        assertThat(describe(browser.submit(page, credentials(email, PASSWORD))))
+                .contains("message[error]=[accountTemporarilyDisabledMessage]");
+    }
+
+    private static boolean isLocked(String email) throws Exception {
+        return JSON.readTree(admin().get()
+                        .uri("/attack-detection/brute-force/users/{id}", userId(email))
+                        .retrieve()
+                        .body(String.class))
+                .get("disabled")
+                .asBoolean();
+    }
+
     // design 5 item 2 (AC-11): disabled account, wrong then correct password
     @Test
     void disabledAccount_wrongThenCorrectPassword_keys() throws Exception {

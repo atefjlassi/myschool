@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { PlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
@@ -52,7 +53,7 @@ import { Amount, feeName } from './bits';
 import { CopyDialog } from './CopyDialog';
 import { DatesDialog } from './DatesDialog';
 import { FeeDialog } from './FeeDialog';
-import { RulesDialog } from './RulesDialog';
+import { type DiscountType, RulesDialog } from './RulesDialog';
 
 export type FeePlanActions = {
   create: typeof createPlan;
@@ -64,7 +65,11 @@ export type FeePlanActions = {
   preview: typeof previewChange;
 };
 
-type Opened = { kind: 'fee'; feeId: string | null } | { kind: 'rules' | 'dates' | 'copy' } | null;
+type Opened =
+  | { kind: 'fee'; feeId: string | null }
+  | { kind: 'rules'; type: DiscountType }
+  | { kind: 'dates' | 'copy' }
+  | null;
 
 /**
  * "Tarifs" (F-104 AC-1..AC-5, AC-8..AC-11, AC-24, AC-27; docs/design/F-104-services-fee-plans,
@@ -156,9 +161,7 @@ export function FeePlanView({
         )}
       </PageHeader>
       {filters}
-      <div role="status" className="empty:hidden">
-        {saved && <Notice tone="success">{t('saved')}</Notice>}
-      </div>
+      {saved && <ResultToast tone="success" text={t('saved')} testId="fee-plan-saved" />}
       {notCopied.length > 0 && (
         <WarningCallout testId="fee-plan-not-copied">
           {t('copy.notCopied', { names: notCopied.join(', ') })}
@@ -175,7 +178,11 @@ export function FeePlanView({
         >
           {canEdit && (
             <>
-              <ActionErrorMessage code={create.failure?.code} testId="fee-plan-create-error" />
+              <ActionErrorMessage
+                code={create.failure?.code}
+                trigger={create.failure}
+                testId="fee-plan-create-error"
+              />
               <div className="flex w-full flex-col justify-center gap-2">
                 <Button
                   disabled={!hydrated || create.pending}
@@ -217,13 +224,13 @@ export function FeePlanView({
             <DiscountCard
               plan={plan}
               type="sibling"
-              onEdit={edits ? () => open({ kind: 'rules' }) : null}
+              onEdit={edits ? () => open({ kind: 'rules', type: 'sibling' }) : null}
               disabled={!hydrated}
             />
             <DiscountCard
               plan={plan}
               type="staff"
-              onEdit={edits ? () => open({ kind: 'rules' }) : null}
+              onEdit={edits ? () => open({ kind: 'rules', type: 'staff' }) : null}
               disabled={!hydrated}
             />
           </div>
@@ -284,6 +291,7 @@ export function FeePlanView({
       )}
       {planRef && plan && opened?.kind === 'rules' && (
         <RulesDialog
+          type={opened.type}
           planRef={planRef}
           plan={plan}
           months={months}
@@ -443,7 +451,7 @@ function DiscountCard({
   disabled,
 }: {
   plan: FeePlan;
-  type: 'sibling' | 'staff';
+  type: DiscountType;
   onEdit: (() => void) | null;
   disabled: boolean;
 }) {
@@ -488,7 +496,7 @@ function DiscountLines({
   rules,
 }: {
   plan: FeePlan;
-  type: 'sibling' | 'staff';
+  type: DiscountType;
   rules: ReturnType<typeof rulesAt>;
 }) {
   const t = useTranslations('feePlan');

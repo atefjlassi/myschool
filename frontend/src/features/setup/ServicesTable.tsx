@@ -82,9 +82,7 @@ export function ServicesTable({
                 <TableHead className="hidden sm:table-cell">{t('services.inArabic')}</TableHead>
                 <TableHead className="hidden md:table-cell">{t('services.type')}</TableHead>
                 <TableHead>{t('common.status')}</TableHead>
-                <TableHead>
-                  <span className="sr-only">{t('common.actions')}</span>
-                </TableHead>
+                <TableHead>{t('common.action')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

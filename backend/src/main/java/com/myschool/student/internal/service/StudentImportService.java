@@ -58,6 +58,7 @@ import com.myschool.student.internal.domain.StudentRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -161,6 +162,7 @@ public class StudentImportService {
                                         ? null
                                         : com.myschool.api.model.Gender.fromValue(
                                                 row.gender().name()))
+                        .birthDate(row.birthDate())
                         .phones(row.phones())
                         .addressText(row.address())
                         .knownFamily(known == null ? null : families.get(known))
@@ -201,7 +203,11 @@ public class StudentImportService {
             List<NewStudent> students) {}
 
     private record NewStudent(
-            int index, PersonNames names, @Nullable Gender gender, boolean confirmed) {}
+            int index,
+            PersonNames names,
+            @Nullable Gender gender,
+            @Nullable LocalDate birthDate,
+            boolean confirmed) {}
 
     public com.myschool.api.model.StudentImport create(UUID establishmentId, StudentImportRequest request) {
         return auditLog.guard(
@@ -254,6 +260,7 @@ public class StudentImportService {
                         child.getGender() == null
                                 ? null
                                 : Gender.valueOf(child.getGender().name()),
+                        rules.birthDate(child.getBirthDate(), prefix + "students[" + j + "].birthDate", errors),
                         Boolean.TRUE.equals(child.getConfirmDuplicate())));
             }
             count += students.size();
@@ -405,6 +412,7 @@ public class StudentImportService {
                         .establishmentId(establishmentId)
                         .matricule(matricules.get(students.size()))
                         .gender(child.gender())
+                        .birthDate(child.birthDate())
                         .importId(saved.getId())
                         .build();
                 student.setNames(child.names());

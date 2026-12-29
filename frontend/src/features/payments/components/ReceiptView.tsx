@@ -158,7 +158,7 @@ export function ReceiptView({
           )}
           {failed ? (
             <Centered className="border" title={t('receipt.failedTitle')} testId="receipt-failed">
-              <ActionErrorMessage code={print?.code ?? 'unknown'} testId="receipt-error" />
+              <ActionErrorMessage code={print?.code ?? 'unknown'} testId="receipt-error" inPage />
               <p className="text-muted-foreground">{t('receipt.again')}</p>
               {/* The PDF is here but could not be drawn: asking again would make a duplicate. */}
               <Button

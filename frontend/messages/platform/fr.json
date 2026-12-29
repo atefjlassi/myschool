@@ -106,12 +106,13 @@
     }
   },
   "statusActions": {
-    "none": "Aucun changement de statut possible (organisation archivée).",
+    "none": "Aucun changement de statut possible.",
     "to": {
       "TRIAL": "Repasser en essai",
       "ACTIVE": "Activer",
       "SUSPENDED": "Suspendre",
-      "ARCHIVED": "Archiver"
+      "ARCHIVED": "Archiver",
+      "RESTORE": "Réactiver"
     },
     "confirm": {
       "TRIAL": {
@@ -128,7 +129,11 @@
       },
       "ARCHIVED": {
         "title": "Archiver l'organisation ?",
-        "description": "Plus personne ne pourra entrer dans cette organisation et elle ne pourra plus être modifiée. Les données sont conservées. Cette action est définitive."
+        "description": "Plus personne ne pourra entrer dans cette organisation et elle ne pourra plus être modifiée. Les données sont conservées. Vous pourrez la réactiver plus tard."
+      },
+      "RESTORE": {
+        "title": "Réactiver l'organisation ?",
+        "description": "Elle revient avec ses données et ses utilisateurs, au statut « Suspendue » : consultation seule. Vérifiez la date de fin de l'abonnement, puis activez-la."
       }
     },
     "typeSlug": "Pour confirmer, saisissez le slug « {slug} »",

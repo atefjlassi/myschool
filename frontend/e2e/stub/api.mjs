@@ -18,6 +18,9 @@ const INVITATION_VALIDITY = 7 * DAY;
 const ACCOUNT_COOLDOWN_MS = 5 * 60_000;
 /** F-006 (ADR-0013): the account is bound to another organization. */
 const ACCOUNT_IN_OTHER_ORGANIZATION = 'invitation.accountInOtherOrganization';
+/** F-004 AC-22: the account has this role in this organization. */
+const isMember = (account, tenantId, role) =>
+  account?.memberships.some((m) => m.tenantId === tenantId && m.role === role);
 
 function json(res, status, body, type = 'application/json', headers = {}) {
   res.writeHead(status, { 'Content-Type': type, ...headers });
@@ -111,7 +114,7 @@ const TRANSITIONS = {
   TRIAL: ['ACTIVE', 'SUSPENDED'],
   ACTIVE: ['SUSPENDED'],
   SUSPENDED: ['ACTIVE', 'ARCHIVED'],
-  ARCHIVED: [],
+  ARCHIVED: ['SUSPENDED'],
 };
 
 const detail = (o) => ({ ...o, allowedTransitions: TRANSITIONS[o.status] });
@@ -499,6 +502,8 @@ async function handlePlatform(req, res, url, auth) {
         });
         return problem(res, 409, ACCOUNT_IN_OTHER_ORGANIZATION, 'Conflict');
       }
+      if (isMember(account, org.id, body.role))
+        return problem(res, 409, 'invitation.alreadyMember', 'Conflict');
       if (
         [...state.invitations.values()].some(
           (i) => i.organizationId === org.id && i.email === email && i.status === 'PENDING',
@@ -556,6 +561,8 @@ async function handlePlatform(req, res, url, auth) {
         });
         return problem(res, 409, ACCOUNT_IN_OTHER_ORGANIZATION, 'Conflict');
       }
+      if (isMember(account, org.id, inv.role))
+        return problem(res, 409, 'invitation.alreadyMember', 'Conflict');
       const token = newToken(); // rotates: the old link dies
       inv.tokenHash = sha256(token);
       inv.expiresAt = new Date(now.getTime() + INVITATION_VALIDITY).toISOString();

@@ -17,3 +17,6 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+
+// jsdom has no pointer capture; the toasts (sonner) ask for it when they are pressed.
+if (typeof Element !== 'undefined') Element.prototype.setPointerCapture ??= () => {};

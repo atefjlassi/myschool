@@ -1,6 +1,7 @@
 package com.myschool.identity.internal.web;
 
 import static com.myschool.testsupport.ProblemAssertions.assertProblem;
+import static com.myschool.testsupport.TenantFixture.MEMBERSHIP_OWNER_A;
 import static com.myschool.testsupport.TenantFixture.ORG_A;
 import static com.myschool.testsupport.TenantFixture.ORG_B;
 import static com.myschool.testsupport.TenantFixture.ORG_WITHOUT_MEMBERS;
@@ -284,6 +285,51 @@ class PlatformInvitationControllerIT {
         given(keycloakUserAdminClient.findUserIdByEmail(TEACHER_A.email())).willReturn(Optional.of(TEACHER_A.sub()));
 
         assertThat(create(ORG_A, TEACHER_A.email(), "fr")).hasStatus(HttpStatus.CREATED);
+    }
+
+    // F-004 AC-22 (BUG-001): accepted once, still a member -> refused, nothing stored or sent
+    @Test
+    void create_alreadyMember_409NothingStoredOrSent() {
+        given(keycloakUserAdminClient.findUserIdByEmail(OWNER_A.email())).willReturn(Optional.of(OWNER_A.sub()));
+
+        assertProblem(create(ORG_A, OWNER_A.email(), "fr"), HttpStatus.CONFLICT, "invitation.alreadyMember");
+
+        assertThat(invitationCount(ORG_A)).isZero();
+        assertThat(fixture.emails().messages()).isEmpty();
+        assertThat(fixture.auditRows("invitation.sent"))
+                .singleElement()
+                .satisfies(audit -> assertThat(audit)
+                        .containsEntry("outcome", "error")
+                        .containsEntry("error_code", "invitation.alreadyMember")
+                        .containsEntry("tenant_id", ORG_A));
+        InvitationFixture.assertAuditHasNoPersonalData(fixture, List.of("owner.a"));
+    }
+
+    // F-004 AC-22: the access was removed -> a new invitation brings the person back
+    @Test
+    void create_memberWithRemovedAccess_201() {
+        fixture.revokeMembership(MEMBERSHIP_OWNER_A);
+        given(keycloakUserAdminClient.findUserIdByEmail(OWNER_A.email())).willReturn(Optional.of(OWNER_A.sub()));
+
+        assertThat(create(ORG_A, OWNER_A.email(), "fr")).hasStatus(HttpStatus.CREATED);
+        assertThat(fixture.emails().messages()).hasSize(1);
+    }
+
+    // F-004 AC-22: resend for a person who became a member meanwhile -> 409, link unchanged, no email
+    @Test
+    void resend_alreadyMember_409NoRotation() {
+        InvitationFixture.Created invitation = InvitationFixture.pending(fixture, ORG_A, OWNER_A.email(), "fr");
+        String hashBefore =
+                (String) InvitationFixture.row(fixture, invitation.id()).get("token_hash");
+        given(keycloakUserAdminClient.findUserIdByEmail(OWNER_A.email())).willReturn(Optional.of(OWNER_A.sub()));
+
+        assertProblem(resend(ORG_A, invitation.id()), HttpStatus.CONFLICT, "invitation.alreadyMember");
+
+        assertThat(InvitationFixture.row(fixture, invitation.id()))
+                .containsEntry("token_hash", hashBefore)
+                .containsEntry("sent_count", 1)
+                .containsEntry("status", "PENDING");
+        assertThat(fixture.emails().messages()).isEmpty();
     }
 
     // F-006 AC-9: no Keycloak account -> invited as today

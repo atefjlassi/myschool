@@ -27,7 +27,7 @@ One sheet, right to left, in Arabic, about 190 rows. Only counts were taken from
 
 ## Acceptance criteria
 - **AC-1** The user sends an `.xlsx` (5 MB, 3000 rows at most) for one establishment. Another format, an empty file or one without the name column is refused with a clear message.
-- **AC-2** Four columns are read, found by their Arabic header with its spelling variants, wherever they are: `الاسم و اللقب` (required), `العنوان`, `الجنس`, `رقم الهاتف`. Every other column is ignored and not stored.
+- **AC-2** Five columns are read, found by their Arabic header with its spelling variants, wherever they are: `الاسم و اللقب` (required), `العنوان`, `الجنس`, `رقم الهاتف`, and `تاريخ الولادة` (2026-12-29, AC-15). Every other column is ignored and not stored.
 - **AC-3** A row is a student when its name cell holds at least two Arabic words and the row is not a title or a total. The others are listed under "Lignes ignorées"; the user can take one back.
 - **AC-4** The name is split: last word = family name (with `بن`, `بنت`, `بل`, `عبد`… in front of it), first word = first name (with `عبد`…), between them = father's first name. The original text stays visible.
 - **AC-5** A name with four plain words or more, or with two, is "À vérifier". The user edits first name, father and family name on the page. A row without a father's name cannot be saved until it is typed, or the row is left out.
@@ -40,6 +40,7 @@ One sheet, right to left, in Arabic, about 190 rows. Only counts were taken from
 - **AC-12** An import can be undone while none of its records was changed or used since (class, payment, edit); otherwise the reason is shown.
 - **AC-13** Users import only where they may register students; tenant and establishment isolation are tested. Neither the file nor its rows are stored on the server before the user saves. No row content in logs.
 - **AC-14** 3000 rows are checked in less than 10 seconds and saved in less than 30.
+- **AC-15** (2026-12-29, IMP-008) The birth date is optional, in the file and in the model to download. A date of Excel or a text with the day first (`05/09/2018`) is read; anything else, a day that does not exist, a date in the future or more than 30 years ago is shown to correct or to empty, and blocks the save of its row.
 
 ## Decisions (approved 2026-12-22)
 1. **Order of the name:** first name, father, family name. Recommended: 16 of the 24 families with a shared phone have both the second and the last word in common.
@@ -48,7 +49,7 @@ One sheet, right to left, in Arabic, about 190 rows. Only counts were taken from
 4. **Errors are corrected on the page**, not by sending the file again: the name has to be split there anyway.
 
 ## Out of scope
-French names, birth dates, classes per row, several sheets, `.csv`, payments and balances (F-110), photos.
+French names, classes per row, several sheets, `.csv`, payments and balances (F-110), photos.
 
 ## Design (Gate 2, approved 2026-12-22)
 

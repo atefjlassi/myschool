@@ -50,7 +50,7 @@ import type {
   PossibleDuplicate,
   SharingLineInput,
 } from '../types';
-import { useLeavePage } from '../use-leave-page';
+import { useLeavePage } from '@/components/use-leave-page';
 import { useMoneyAction } from '../use-money-action';
 import { useSharing } from '../use-sharing';
 import { BackLink, DangerNote, TaxIdWarning, useFamilyText } from './bits';
@@ -357,7 +357,7 @@ export function NewPaymentForm({
       )}
 
       {!canRecord ? (
-        <ActionErrorMessage code="organization.suspended" testId="payment-closed" />
+        <ActionErrorMessage code="organization.suspended" testId="payment-closed" inPage />
       ) : (
         <form
           ref={form}
@@ -465,7 +465,7 @@ export function NewPaymentForm({
                 {t('form.network')}
               </DangerNote>
             ) : (
-              <ActionErrorMessage code={failure?.code} testId="payment-error" />
+              <ActionErrorMessage code={failure?.code} trigger={failure} testId="payment-error" />
             )}
             <ErrorText id="payment-form-error">{errors.form && errorText('form')}</ErrorText>
             <Button

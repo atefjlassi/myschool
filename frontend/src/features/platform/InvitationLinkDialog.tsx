@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { CheckIcon, CircleAlertIcon, CircleCheckIcon, CopyIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -75,7 +76,7 @@ export function InvitationLinkDialog({
             {copied === 'ok' ? t('copied') : t('copy')}
           </Button>
         </div>
-        {copied === 'failed' && <Notice tone="destructive">{t('copyFailed')}</Notice>}
+        {copied === 'failed' && <ResultToast tone="destructive" text={t('copyFailed')} />}
         <Alert
           role={undefined}
           variant={emailFailed ? 'destructive' : 'success'}

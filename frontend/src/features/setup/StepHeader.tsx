@@ -75,9 +75,10 @@ export function WizardStepHeader({
 }
 
 /** Card holding a step's form. */
+// `overflow-clip`: with `hidden`, the bar of the levels would not stick to the bottom of the screen.
 export function StepCard({ children }: { children: ReactNode }) {
   return (
-    <Card className="min-w-0">
+    <Card className="min-w-0 overflow-clip">
       <CardContent className="flex min-w-0 flex-col gap-6">{children}</CardContent>
     </Card>
   );

@@ -5,14 +5,17 @@ import com.myschool.shared.text.PhoneNumbers;
 import com.myschool.student.Gender;
 import com.myschool.student.internal.domain.ArabicFullName;
 import com.myschool.student.internal.domain.NameNormalizer;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Finds the students in a school's own sheet (F-109 AC-2..AC-6): the header row, the four columns, and the
+ * Finds the students in a school's own sheet (F-109 AC-2..AC-6): the header row, the five columns, and the
  * rows that are students among titles, totals and notes. Pure function of the rows; never logs them.
  */
 record StudentSheet(List<Row> students, List<SheetRow> ignored, int nameColumn) {
@@ -22,13 +25,18 @@ record StudentSheet(List<Row> students, List<SheetRow> ignored, int nameColumn) 
     private static final Pattern PHONE_SEPARATOR = Pattern.compile("[/\\\\,;|\\n\\r]+|\\s[-–]\\s");
     private static final Pattern NUMERIC = Pattern.compile("^[-+]?[0-9.,\\s]+$");
     private static final Pattern DIGIT = Pattern.compile("[0-9]");
+    private static final Pattern ISO_DATE = Pattern.compile("^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})$");
+    /** Always the day first, as written in Tunisia. */
+    private static final Pattern DAY_FIRST =
+            Pattern.compile("^([0-9]{1,2})\\s*[/.\\- ]\\s*([0-9]{1,2})\\s*[/.\\- ]\\s*([0-9]{4})$");
 
-    /** A student row. {@code phones}: E.164 when readable, else as typed. */
+    /** A student row. {@code phones}: E.164, {@code birthDate}: ISO, when readable, else as typed. */
     record Row(
             int number,
             String originalName,
             ArabicFullName name,
             @Nullable Gender gender,
+            @Nullable String birthDate,
             List<String> phones,
             @Nullable String address) {}
 
@@ -47,6 +55,9 @@ record StudentSheet(List<Row> students, List<SheetRow> ignored, int nameColumn) 
         SheetRow header = rows.get(headerIndex);
         Integer address = column(header, text -> text.contains("عنوان") || text.contains("سكن"));
         Integer gender = column(header, text -> text.contains("جنس"));
+        // "تاريخ الولادة" or "تاريخ الميلاد", never the place of birth alone
+        Integer birth =
+                column(header, text -> text.contains("تاريخ") && (text.contains("ولاد") || text.contains("ميلاد")));
         Integer phone = column(header, text -> text.contains("هاتف") || text.contains("جوال"));
         List<Row> students = new ArrayList<>();
         List<SheetRow> ignored = new ArrayList<>();
@@ -64,8 +75,14 @@ record StudentSheet(List<Row> students, List<SheetRow> ignored, int nameColumn) 
                 ignored.add(row);
                 continue;
             }
-            students.add(
-                    new Row(row.number(), original, name, gender(cell(row, gender)), phones(cell(row, phone)), home));
+            students.add(new Row(
+                    row.number(),
+                    original,
+                    name,
+                    gender(cell(row, gender)),
+                    birthDate(cell(row, birth)),
+                    phones(cell(row, phone)),
+                    home));
         }
         return new StudentSheet(students, ignored, nameColumn);
     }
@@ -99,6 +116,40 @@ record StudentSheet(List<Row> students, List<SheetRow> ignored, int nameColumn) 
             case "انثي" -> Gender.FEMALE;
             default -> null;
         };
+    }
+
+    /** ISO when it is a date, else as typed: the user corrects it on the page. */
+    static @Nullable String birthDate(@Nullable String text) {
+        if (text == null) {
+            return null;
+        }
+        String typed = westernDigits(text).strip();
+        Matcher iso = ISO_DATE.matcher(typed);
+        Matcher dayFirst = DAY_FIRST.matcher(typed);
+        try {
+            if (iso.matches()) {
+                return LocalDate.of(number(iso, 1), number(iso, 2), number(iso, 3))
+                        .toString();
+            }
+            if (dayFirst.matches()) {
+                return LocalDate.of(number(dayFirst, 3), number(dayFirst, 2), number(dayFirst, 1))
+                        .toString();
+            }
+        } catch (DateTimeException e) {
+            return text; // 31/02: no such day
+        }
+        return text;
+    }
+
+    private static int number(Matcher matcher, int group) {
+        return Integer.parseInt(matcher.group(group));
+    }
+
+    /** {@code ٠٥/٠٩/٢٠١٨}, as some Arabic keyboards write it. */
+    private static String westernDigits(String text) {
+        StringBuilder digits = new StringBuilder(text.length());
+        text.chars().forEach(c -> digits.append(c >= '٠' && c <= '٩' ? (char) ('0' + c - '٠') : (char) c));
+        return digits.toString();
     }
 
     static List<String> phones(@Nullable String text) {

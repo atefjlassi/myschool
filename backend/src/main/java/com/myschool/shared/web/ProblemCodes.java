@@ -37,6 +37,9 @@ public final class ProblemCodes {
     public static final String INVITATION_ORGANIZATION_UNAVAILABLE = "invitation.organizationUnavailable";
     public static final String INVITATION_ALREADY_PENDING = "invitation.alreadyPending";
     public static final String INVITATION_NOT_PENDING = "invitation.notPending";
+    /** F-004 AC-22: the invited account already has this role in this organization. */
+    public static final String INVITATION_ALREADY_MEMBER = "invitation.alreadyMember";
+
     public static final String INVITATION_EMAIL_MISMATCH = "invitation.emailMismatch";
 
     // F-006 / ADR-0013: the account is bound to another organization (staff/family rule)

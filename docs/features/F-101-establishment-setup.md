@@ -46,6 +46,7 @@ Screens approved in `docs/design/ui-redesign/`. Contract drafted in `docs/api/op
 - **AC-3b** National calendars are reference data (catalog, one entry per school year), added by a catalog release, never in code.
 - **AC-7a** The wizard creates the classes of all levels from one table (number and capacity per level) in one request: all or nothing.
 - **AC-8a** In Settings, unticking a level that has classes deactivates it with its classes (after a confirmation); a level without classes is removed. F-103 AC-17 will refuse it while the level has active pupils.
+- **AC-8b** (2026-12-29, IMP-003) In Settings, a changed level row is marked "Non enregistré" and has its own "Enregistrer" and "Annuler"; a level is saved with its sections, and without what is not saved in the other rows, which stay on the screen. A bar at the bottom, always visible, says how many changes are not saved and saves them all. Leaving the page asks first. The setup wizard does not change.
 - **AC-13** One rule for the current school year everywhere (home, wizard, settings, later enrollment): the year containing today; otherwise the next one to start; otherwise the most recent. This changes design §6.2, which preferred the previous year.
 
 ## Reference catalog (Tunisia) — accepted as below; labels can be corrected later via a new `catalogVersion`

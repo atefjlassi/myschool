@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -30,12 +31,17 @@ export function PlaceStudentsButton({
   const router = useRouter();
   const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
-  const [added, setAdded] = useState(0);
+  const [added, setAdded] = useState<{ count: number } | null>(null);
   return (
     <>
-      <span role="status" className="text-sm text-success">
-        {added > 0 && t('add.done', { n: added })}
-      </span>
+      {added && (
+        <ResultToast
+          tone="success"
+          text={t('add.done', { n: added.count })}
+          trigger={added}
+          testId="students-added"
+        />
+      )}
       {fixedClassId ? (
         <Button
           className="w-full sm:w-auto"
@@ -63,7 +69,7 @@ export function PlaceStudentsButton({
           onClose={() => setOpen(false)}
           onDone={(n) => {
             setOpen(false);
-            setAdded(n);
+            setAdded(n > 0 ? { count: n } : null);
             router.refresh();
           }}
         />

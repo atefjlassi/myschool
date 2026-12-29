@@ -579,6 +579,12 @@ class KeycloakThemeIT {
             }
         }
         assertThat(fonts).isEqualTo(3);
+        // IMP-005: the flags of the language switch
+        Matcher flags = Pattern.compile("<img src=\"([^\"]*/img/flag-(?:fr|ar)\\.svg)\"")
+                .matcher(login.body());
+        assertThat(flags.results().map(flag -> flag.group(1)).toList())
+                .hasSize(2)
+                .allSatisfy(url -> assertThat(get(url).statusCode()).isEqualTo(200));
         assertThat(css.body()).doesNotContain("@import");
         assertThat(js.body()).doesNotContainPattern("https?://");
         String declarations = css.body().replaceAll("(?s)/\\*.*?\\*/", "");

@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
-import { login, openUserMenu, ORG_B, ORG_C, seedInvitation, signInOnStub, stub } from './helpers';
+import {
+  login,
+  openUserMenu,
+  ORG_A,
+  ORG_B,
+  ORG_C,
+  seedInvitation,
+  signInOnStub,
+  stub,
+} from './helpers';
 
 // F-004 platform console against the stub (AC-1, AC-2, AC-6, AC-7, AC-10, AC-12, AC-21).
 test.beforeEach(async () => {
@@ -67,7 +76,7 @@ test('admin: create → invite → copy link → resend → revoke → status li
 
   // AC-2: invite → one-time link + email delivery status, copy.
   await page.getByLabel('Email du promoteur').fill('Owner@Jasmins.tn');
-  await page.getByLabel("Langue de l'email").selectOption('ar');
+  await page.locator('#field-language').selectOption('ar');
   await page.getByTestId('invite-submit').click();
   const dialog = page.getByTestId('invitation-link-dialog');
   await expect(dialog).toBeVisible();
@@ -110,7 +119,7 @@ test('admin: create → invite → copy link → resend → revoke → status li
   await expect(page.getByTestId('invitation-status')).toHaveText('Révoquée');
   await expect(page.getByTestId('invitation-resend')).toHaveCount(0);
 
-  // AC-7: TRIAL → ACTIVE → SUSPENDED → ARCHIVED (buttons from allowedTransitions).
+  // AC-7: TRIAL → ACTIVE → SUSPENDED → ARCHIVED → SUSPENDED (buttons from allowedTransitions).
   await expect(page.getByTestId('status-action-ARCHIVED')).toHaveCount(0);
   await page.getByTestId('status-action-ACTIVE').click();
   await page.getByTestId('status-confirm-button').click();
@@ -124,8 +133,13 @@ test('admin: create → invite → copy link → resend → revoke → status li
   await page.getByTestId('confirm-slug').fill('ecole-les-jasmins');
   await page.getByTestId('status-confirm-button').click();
   await expect(details).toContainText('Archivée');
-  await expect(page.getByTestId('status-actions-none')).toBeVisible();
   await expect(page.getByTestId('organization-edit')).toHaveCount(0);
+  // IMP-001: it can come back, suspended first.
+  await page.getByTestId('status-action-SUSPENDED').click();
+  await expect(page.getByTestId('status-confirm')).toContainText("Réactiver l'organisation ?");
+  await page.getByTestId('status-confirm-button').click();
+  await expect(details).toContainText('Suspendue');
+  await expect(page.getByTestId('organization-edit')).toBeVisible();
 
   // AC-21: audit page filtered by this organization and by action.
   const organizationUrl = page.url();
@@ -137,8 +151,8 @@ test('admin: create → invite → copy link → resend → revoke → status li
   await page.getByTestId('audit-filters-apply').click();
   await expect(page).toHaveURL(new RegExp(`organizationId=${organizationId}`));
   const rows = page.getByTestId('audit-row');
-  await expect(rows).toHaveCount(3);
-  await expect(rows.first()).toContainText('SUSPENDED->ARCHIVED');
+  await expect(rows).toHaveCount(4);
+  await expect(rows.first()).toContainText('ARCHIVED->SUSPENDED');
   await expect(rows.first()).toContainText('Réussi');
 
   await page.getByTestId('audit-filter-action').selectOption('invitation.sent');
@@ -235,6 +249,44 @@ test('F-006 AC-8: inviting an account of another organization is refused under t
     "Le service d'identité est indisponible. Réessayez dans quelques instants.",
   );
   await expect(page.getByTestId('email-error')).toHaveCount(0);
+});
+
+test('F-004 AC-22: a member is not invited again; the form stays on one line with its error', async ({
+  page,
+}) => {
+  await adminLogin(page);
+  await page.goto(`/fr/platform/organizations/${ORG_A}`);
+  const before = await page.getByTestId('invitation-email').count();
+  const email = page.getByLabel('Email du promoteur');
+  const bottoms = () =>
+    Promise.all(
+      [email, page.locator('#field-language'), page.getByTestId('invite-submit')].map(
+        async (field) => {
+          const box = (await field.boundingBox())!;
+          return Math.round(box.y + box.height);
+        },
+      ),
+    );
+  const oneLine = async () => {
+    const [first, ...others] = await bottoms();
+    for (const other of others) expect(Math.abs(other - first)).toBeLessThanOrEqual(1);
+  };
+  await oneLine();
+
+  await email.fill('owner.a@myschool.local');
+  await page.getByTestId('invite-submit').click();
+  await expect(page.getByTestId('email-error')).toHaveText(
+    "Cette adresse appartient déjà à un membre de cette organisation. Aucune invitation n'a été envoyée.",
+  );
+  await oneLine();
+  await expect(page.getByTestId('invitation-link-dialog')).toHaveCount(0);
+  await expect(page.getByTestId('invitation-email')).toHaveCount(before);
+
+  // On a phone the fields stay one under the other.
+  await page.setViewportSize({ width: 375, height: 740 });
+  const [first, second, third] = await bottoms();
+  expect(second).toBeGreaterThan(first);
+  expect(third).toBeGreaterThan(second);
 });
 
 test('F-006 AC-8: resending to an account of another organization is refused, link unchanged', async ({

@@ -35,6 +35,7 @@ const line = (rowNumber, firstNameAr, fatherNameAr, lastNameAr, over = {}) => ({
   lastNameAr,
   nameUncertain: false,
   gender: 'MALE',
+  birthDate: null,
   phones: [],
   addressText: 'أريانة',
   knownFamily: null,
@@ -46,6 +47,7 @@ const line = (rowNumber, firstNameAr, fatherNameAr, lastNameAr, over = {}) => ({
 const FILE = [
   line(2, 'لينا', 'سامي', 'الزواري', {
     gender: 'FEMALE',
+    birthDate: '2018-09-05',
     phones: ['+21624118602', '+21629118603'],
   }),
   line(3, 'يوسف', 'سامي', 'الزواري', { phones: ['+21624118602'] }),

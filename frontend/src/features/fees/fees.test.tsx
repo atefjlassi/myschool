@@ -321,7 +321,9 @@ describe('FeePlanView', () => {
     );
     await user.click(screen.getByTestId('rules-edit-staff'));
     await user.selectOptions(screen.getByTestId('rules-from'), '2027-01');
-    expect(screen.getByTestId('rule-rank2')).toHaveValue('10');
+    // One window per discount (IMP-009): the other one is sent back as it is in January.
+    expect(screen.getByTestId('rules-dialog')).toHaveTextContent('Remise personnel');
+    expect(screen.queryByTestId('rule-rank2')).toBeNull();
     await user.type(screen.getByTestId('rule-staff'), '20');
     expect(screen.getByTestId('rules-replaced')).toHaveTextContent('mars 2027');
     await waitFor(() => expect(screen.getByTestId('rules-save')).toBeEnabled());
@@ -364,9 +366,8 @@ describe('FeePlanView', () => {
     const user = userEvent.setup();
     show(plan());
     await user.click(screen.getByTestId('rules-edit-sibling'));
+    expect(screen.queryByTestId('rule-staff')).toBeNull();
     await user.type(screen.getByTestId('rule-rank2'), '12,5');
-    await user.selectOptions(screen.getByTestId('rule-staff-unit'), 'AMOUNT');
-    await user.type(screen.getByTestId('rule-staff'), '50');
     await user.click(screen.getByTestId('rules-save'));
     await waitFor(() => expect(actions.saveRules).toHaveBeenCalled());
     expect(actions.saveRules.mock.calls[0][1]).toEqual({
@@ -374,10 +375,23 @@ describe('FeePlanView', () => {
       fromMonth: null,
       rules: {
         sibling: [{ rate: '12.5', childRank: 2 }],
-        staff: { amount: '50.000' },
+        staff: null,
         siblingFeeIds: ['f1'],
-        staffFeeIds: ['f1'],
+        staffFeeIds: [],
       },
+    });
+  });
+
+  it('staff discount: its own window, the sibling discount does not change (IMP-009)', async () => {
+    const user = userEvent.setup();
+    show(plan());
+    await user.click(screen.getByTestId('rules-edit-staff'));
+    await user.selectOptions(screen.getByTestId('rule-staff-unit'), 'AMOUNT');
+    await user.type(screen.getByTestId('rule-staff'), '50');
+    await user.click(screen.getByTestId('rules-save'));
+    await waitFor(() => expect(actions.saveRules).toHaveBeenCalled());
+    expect(actions.saveRules.mock.calls[0][1]).toMatchObject({
+      rules: { sibling: [], staff: { amount: '50.000' }, siblingFeeIds: [], staffFeeIds: ['f1'] },
     });
   });
 });

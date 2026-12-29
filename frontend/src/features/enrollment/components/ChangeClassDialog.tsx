@@ -222,7 +222,11 @@ export function ChangeClassDialog({
         ) : (
           <form noValidate className="flex flex-col gap-4" onSubmit={submit}>
             {action.failure?.code && action.failure.code !== 'class.overCapacity' && (
-              <ActionErrorMessage code={action.failure.code} testId="change-class-error" />
+              <ActionErrorMessage
+                code={action.failure.code}
+                trigger={action.failure}
+                testId="change-class-error"
+              />
             )}
             {!enrollment && years.length > 1 && (
               <FieldSelect

@@ -139,9 +139,7 @@ export function ClassTable({
                     <TableHead>{t('classes.students')}</TableHead>
                     <TableHead>{t('classes.capacity')}</TableHead>
                     <TableHead>{t('common.status')}</TableHead>
-                    <TableHead>
-                      <span className="sr-only">{t('common.actions')}</span>
-                    </TableHead>
+                    <TableHead>{t('common.action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

@@ -27,6 +27,7 @@ const GUARDIAN = {
 const student = (over: Partial<StudentListItem> = {}): StudentListItem => ({
   id: 's1',
   matricule: '00132',
+  familyId: 'f1',
   lastNameFr: 'Ben Salah',
   firstNameFr: 'Yassine',
   lastNameAr: 'بن صالح',
@@ -67,6 +68,30 @@ function renderStudents(
 }
 
 describe('StudentList (AC-19a…AC-19c)', () => {
+  it('Familles is a button next to the title, and each row links to its family (IMP-007)', () => {
+    const page = studentPage([student()]);
+    const { unmount } = renderWithIntl(
+      <StudentList
+        state={{ kind: 'filled', data: page }}
+        params={{ tab: 'ACTIVE', page: 0 }}
+        filters={null}
+        showEstablishment={false}
+        canWrite
+        isOwner={false}
+        incompleteFamilies={6}
+      />,
+      'fr',
+    );
+    expect(screen.getByTestId('students-families')).toHaveAttribute('href', '/families');
+    expect(screen.getByTestId('families-incomplete')).toHaveTextContent('6 à compléter');
+    const link = within(screen.getByTestId('student-family')).getByRole('link');
+    expect(link).toHaveTextContent('Famille Ben Salah');
+    expect(link).toHaveAttribute('href', '/families/f1');
+    unmount();
+    renderStudents(page);
+    expect(screen.queryByTestId('families-incomplete')).toBeNull();
+  });
+
   it.each(['fr', 'ar'] as const)('tabs show their totals; the current one is marked (%s)', (l) => {
     renderStudents(studentPage([student()]), { tab: 'INCOMPLETE' }, l);
     expect(screen.getByTestId('tab-ACTIVE-count')).toHaveTextContent('132');

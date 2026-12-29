@@ -15,7 +15,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 class OrganizationStatusTest {
 
     private static final Set<String> ALLOWED = Set.of(
-            "TRIAL->ACTIVE", "TRIAL->SUSPENDED", "ACTIVE->SUSPENDED", "SUSPENDED->ACTIVE", "SUSPENDED->ARCHIVED");
+            "TRIAL->ACTIVE",
+            "TRIAL->SUSPENDED",
+            "ACTIVE->SUSPENDED",
+            "SUSPENDED->ACTIVE",
+            "SUSPENDED->ARCHIVED",
+            "ARCHIVED->SUSPENDED");
 
     // AC-7
     @ParameterizedTest
@@ -39,12 +44,12 @@ class OrganizationStatusTest {
         assertThat(from.allowedTransitions()).isEqualTo(expected).doesNotContain(from);
     }
 
-    // AC-7 / AC-9: archived is terminal
+    // AC-7: an archived organization only comes back suspended
     @ParameterizedTest
     @EnumSource(OrganizationStatus.class)
     void isOpen_onlyTrialAndActive(OrganizationStatus status) {
         assertThat(status.isOpen()).isEqualTo(status == TRIAL || status == ACTIVE);
-        assertThat(ARCHIVED.allowedTransitions()).isEmpty();
+        assertThat(ARCHIVED.allowedTransitions()).containsExactly(SUSPENDED);
         assertThat(SUSPENDED.allowedTransitions()).containsExactlyInAnyOrder(ACTIVE, ARCHIVED);
     }
 }

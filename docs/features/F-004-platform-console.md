@@ -26,7 +26,7 @@ Onboarding is assisted: we create each customer after a demo. We need a minimal 
 - **AC-4** Given the invitee already has an account (other organization), when they open the link and log in, then an `OWNER` membership is added — no second account is created.
 - **AC-5** Given an expired or already-used link, when opened, then a clear FR/AR message is shown and nothing is created.
 - **AC-6** Given I am platform admin, I can resend or revoke a pending invitation.
-- **AC-7** Status transitions allowed: `TRIAL→ACTIVE`, `TRIAL|ACTIVE→SUSPENDED`, `SUSPENDED→ACTIVE`, `SUSPENDED→ARCHIVED`. Others return `409` with code `organization.invalidTransition`.
+- **AC-7** Status transitions allowed: `TRIAL→ACTIVE`, `TRIAL|ACTIVE→SUSPENDED`, `SUSPENDED→ACTIVE`, `SUSPENDED→ARCHIVED`, `ARCHIVED→SUSPENDED` (2026-12-29, IMP-001: the console says "Réactiver"; data and users are back, read-only, until it is activated). Others return `409` with code `organization.invalidTransition`.
 - **AC-8** Given an organization is `SUSPENDED`, when any tenant user calls a write endpoint, then `403` with code `organization.suspended`; reads still work; the UI shows a banner.
 - **AC-9** Given an organization is `ARCHIVED`, tenant users cannot log in to it; data is kept.
 - **AC-10** The organization list shows name, status, plan max students, current active students, expiry date, created date; filter by status; search by name.
@@ -43,6 +43,7 @@ Onboarding is assisted: we create each customer after a demo. We need a minimal 
 - **AC-19** Every F-004 platform action (AC-1, AC-2, AC-6, AC-7, invitation acceptance AC-3/AC-4) writes its audit event **in the same transaction** as the action; a failed/denied action writes an `error`/`denied` event that survives the rollback.
 - **AC-20** `runAsPlatform` writes `platform.access` events (`started` → `ok|error`, and `denied`) to the audit log in addition to the structured log (replaces the F-002 log-only behaviour).
 - **AC-21** Platform console: an audit page listing events, newest first, filterable by organization, action and date range, paginated. Platform admins only; tenant users cannot read platform audit events (tenant-facing audit = F-005).
+- **AC-22** (2026-12-29, BUG-001) Given an account that already has the invited role in the organization, when I invite its email again or resend a pending invitation, then `409 invitation.alreadyMember` is returned, nothing is stored or sent, and the message is shown under the email field. Only an active membership counts: a person whose access was removed can be invited again.
 
 ## Business rules
 - Slug: lowercase, from legal name, unique, editable before activation only.
@@ -274,7 +275,7 @@ Both are **write-capable but tenant-confined**; neither turns on `app.platform`.
 
 - **Create (AC-1):** validates; generates the slug (§2.2) with a retry on unique violation (max 5 suffixes, then 409 `organization.slugTaken`); `status = TRIAL`.
 - **Update (PATCH):** body carries `version` (optimistic lock → 409 `resource.conflict`). Absent property = unchanged; `null` clears nullable fields. `slug` only while `TRIAL` (else 409 `organization.slugLocked`); slug collision → 409 `organization.slugTaken`. `ARCHIVED` → 409 `organization.readOnly`. Status is not patchable.
-- **Status (AC-7):** `POST …/{organizationId}/status {status, version}`. Allowed: `TRIAL→ACTIVE`, `TRIAL→SUSPENDED`, `ACTIVE→SUSPENDED`, `SUSPENDED→ACTIVE`, `SUSPENDED→ARCHIVED`. Anything else, **including same status**, → 409 `organization.invalidTransition` (audited as `error`). The machine is an enum method `OrganizationStatus.canTransitionTo(target)` in the `platform` root package (also used by `GET` responses to expose `allowedTransitions`, so the UI never duplicates the table).
+- **Status (AC-7):** `POST …/{organizationId}/status {status, version}`. Allowed: `TRIAL→ACTIVE`, `TRIAL→SUSPENDED`, `ACTIVE→SUSPENDED`, `SUSPENDED→ACTIVE`, `SUSPENDED→ARCHIVED`, `ARCHIVED→SUSPENDED`. Anything else, **including same status**, → 409 `organization.invalidTransition` (audited as `error`). The machine is an enum method `OrganizationStatus.canTransitionTo(target)` in the `platform` root package (also used by `GET` responses to expose `allowedTransitions`, so the UI never duplicates the table).
 - **List (AC-10):** filters `status` (repeatable), `q` (name/slug), `page`, `size` (≤ 100), `sort` ∈ `createdAt|legalNameFr|planExpiresOn` (`,asc|,desc`; default `createdAt,desc`). Active student counts via `ActiveStudentCounts` for the page's ids only.
 
 #### 5.2 Status cache and enforcement (AC-8, AC-9)

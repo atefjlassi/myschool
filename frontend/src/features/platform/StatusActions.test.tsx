@@ -16,6 +16,7 @@ describe('StatusActions (AC-7)', () => {
     renderWithIntl(
       <StatusActions
         organizationId={ORG}
+        status="SUSPENDED"
         slug="ecole-ennour"
         version={3}
         allowedTransitions={['ACTIVE', 'SUSPENDED']}
@@ -27,10 +28,11 @@ describe('StatusActions (AC-7)', () => {
     expect(screen.queryByTestId('status-action-ARCHIVED')).not.toBeInTheDocument();
   });
 
-  it('archived (no transitions) → explanation, no buttons', () => {
+  it('no transitions → explanation, no buttons', () => {
     renderWithIntl(
       <StatusActions
         organizationId={ORG}
+        status="SUSPENDED"
         slug="x"
         version={0}
         allowedTransitions={[]}
@@ -40,12 +42,37 @@ describe('StatusActions (AC-7)', () => {
     expect(screen.getByTestId('status-actions-none')).toBeInTheDocument();
   });
 
+  it('an archived organization is reactivated, and comes back suspended (IMP-001)', async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <StatusActions
+        organizationId={ORG}
+        status="ARCHIVED"
+        slug="ecole-ennour"
+        version={6}
+        allowedTransitions={['SUSPENDED']}
+        action={action}
+      />,
+    );
+    expect(screen.getByTestId('status-action-SUSPENDED')).toHaveTextContent('Réactiver');
+    await user.click(screen.getByTestId('status-action-SUSPENDED'));
+    expect(await screen.findByTestId('status-confirm')).toHaveTextContent(
+      "Réactiver l'organisation ?",
+    );
+    await user.click(screen.getByTestId('status-confirm-button'));
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledWith({ organizationId: ORG, status: 'SUSPENDED', version: 6 }),
+    );
+  });
+
   it('confirms, then sends status + version', async () => {
     const action = vi.fn().mockResolvedValue({ ok: true });
     const user = userEvent.setup();
     renderWithIntl(
       <StatusActions
         organizationId={ORG}
+        status="SUSPENDED"
         slug="ecole-ennour"
         version={3}
         allowedTransitions={['SUSPENDED']}
@@ -68,6 +95,7 @@ describe('StatusActions (AC-7)', () => {
     renderWithIntl(
       <StatusActions
         organizationId={ORG}
+        status="SUSPENDED"
         slug="ecole-ennour"
         version={5}
         allowedTransitions={['ACTIVE', 'ARCHIVED']}
@@ -93,6 +121,7 @@ describe('StatusActions (AC-7)', () => {
     renderWithIntl(
       <StatusActions
         organizationId={ORG}
+        status="SUSPENDED"
         slug="x1"
         version={1}
         allowedTransitions={['ACTIVE']}

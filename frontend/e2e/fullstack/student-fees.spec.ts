@@ -62,6 +62,11 @@ async function activePlan(page: Page) {
     }
     await openDialog(page, 'rules-edit-sibling', 'rules-dialog');
     await page.getByTestId('rule-rank2').fill('10');
+    await page.getByTestId('rules-save').click();
+    await expect(page.getByTestId('rules-dialog')).toHaveCount(0);
+    // The page has the new version of the plan before the next save.
+    await expect(page.getByTestId('discount-sibling')).toContainText('10 %');
+    await openDialog(page, 'rules-edit-staff', 'rules-dialog');
     await page.getByTestId('rule-staff').fill('20');
     await page.getByTestId('rules-save').click();
     await expect(page.getByTestId('rules-dialog')).toHaveCount(0);

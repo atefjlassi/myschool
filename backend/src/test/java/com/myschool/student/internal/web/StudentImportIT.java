@@ -21,6 +21,7 @@ import com.myschool.testsupport.TenantFixture;
 import com.myschool.testsupport.TenantFixture.TestUser;
 import com.myschool.testsupport.TenantIsolationTest;
 import com.myschool.testsupport.Workbooks;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -264,6 +265,30 @@ class StudentImportIT {
         assertThat(count("enrollment")).isEqualTo(2);
         assertThat(undo(item, DIRECTOR_A1)).hasStatus(HttpStatus.OK);
         assertThat(count("enrollment")).isZero();
+    }
+
+    // IMP-008: the birth date is read, saved with the student, and checked as on the form
+    @Test
+    void birthDate_previewedSavedAndChecked() {
+        JsonNode rows = Json.body(preview(Workbooks.of(List.of(
+                        java.util.Arrays.asList("الاسم و اللقب", "تاريخ الولادة"),
+                        java.util.Arrays.asList("ياسين محمد الزواري", LocalDate.of(2018, 9, 5)),
+                        java.util.Arrays.asList("لينا محمد الزواري", "31/02/2017")))))
+                .get("rows");
+        assertThat(rows.get(0).get("birthDate").asString()).isEqualTo("2018-09-05");
+        assertThat(rows.get(1).get("birthDate").asString()).isEqualTo("31/02/2017");
+
+        Map<String, Object> child = new LinkedHashMap<>(child("ياسين", "الزواري"));
+        child.put("birthDate", "2018-09-05");
+        saved(request(family("محمد", "الزواري", PHONE, child)));
+        JsonNode student = calls.get(StudentCalls.student(studentNamed("ياسين")), SECRETARY_A1, ORG_A);
+        assertThat(student.get("birthDate").asString()).isEqualTo("2018-09-05");
+        assertThat(student.get("documentGaps").toString()).doesNotContain("BIRTH_DATE");
+
+        Map<String, Object> old = new LinkedHashMap<>(child("آدم", "الساسي"));
+        old.put("birthDate", "1950-01-01");
+        assertThat(StudentCalls.errors(save(request(family("كمال", "الساسي", OTHER_PHONE, old)))))
+                .containsExactly("families[0].students[0].birthDate:student.birthDateOutOfRange");
     }
 
     // AC-5, AC-10: every field is checked, nothing saved

@@ -246,7 +246,11 @@ export function StudentDetailView({
 
       <DoneStatus message={done} />
       {action.failure?.code && !dialog && (
-        <ActionErrorMessage code={action.failure.code} testId="student-action-error" />
+        <ActionErrorMessage
+          code={action.failure.code}
+          trigger={action.failure}
+          testId="student-action-error"
+        />
       )}
 
       {archived && (

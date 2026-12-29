@@ -115,7 +115,7 @@ export function StudentEffectBox({
         </div>
       )}
       {effect?.blockedBy && (
-        <ActionErrorMessage code={effect.blockedBy} testId={`${testId}-blocked`} />
+        <ActionErrorMessage code={effect.blockedBy} testId={`${testId}-blocked`} inPage />
       )}
       {effect && !effect.blockedBy && (
         <dl className="flex flex-col gap-1.5">

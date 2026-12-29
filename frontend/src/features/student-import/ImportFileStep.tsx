@@ -26,6 +26,7 @@ import { MAX_FILE_BYTES, type StudentImportPreview } from './types';
 
 const COLUMNS = [
   ['الاسم و اللقب', 'name'],
+  ['تاريخ الولادة', 'birthDate'],
   ['العنوان', 'address'],
   ['الجنس', 'gender'],
   ['رقم الهاتف', 'phone'],

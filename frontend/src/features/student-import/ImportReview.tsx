@@ -1,9 +1,9 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useMemo, useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
-import { Notice } from '@/components/Notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -230,11 +230,15 @@ export function ImportReview({
         ))}
       </dl>
 
-      {failure && <ActionErrorMessage code={failure.code} testId="import-error" />}
+      {failure && (
+        <ActionErrorMessage code={failure.code} trigger={failure} testId="import-error" />
+      )}
       {showBlocked && blocked.length > 0 && (
-        <Notice tone="destructive" role="alert" testId="import-blocked">
-          {t('review.blocked', { n: blocked.length })}
-        </Notice>
+        <ResultToast
+          tone="destructive"
+          text={t('review.blocked', { n: blocked.length })}
+          testId="import-blocked"
+        />
       )}
 
       <ListCard testId="import-card">

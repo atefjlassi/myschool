@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { Building2Icon, CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
@@ -84,9 +85,11 @@ export function TenantSwitcher({
         </DropdownMenuContent>
       </DropdownMenu>
       {errorCode && (
-        <p role="alert" className="text-sm text-destructive" data-testid="tenant-switch-error">
-          {t(`errors.codes.${errorCode}` as 'errors.codes.unknown')}
-        </p>
+        <ResultToast
+          tone="destructive"
+          text={t(`errors.codes.${errorCode}` as 'errors.codes.unknown')}
+          testId="tenant-switch-error"
+        />
       )}
     </div>
   );

@@ -45,7 +45,7 @@ export function OrganizationForm({
     <form action={formAction} noValidate data-testid="organization-form" className="max-w-3xl">
       <Card>
         <CardContent className="flex flex-col gap-6">
-          <ActionErrorMessage code={state.code} testId="organization-form-error" />
+          <ActionErrorMessage code={state.code} trigger={state} testId="organization-form-error" />
           {mode === 'edit' && (
             <>
               <input type="hidden" name="version" value={version ?? 0} />

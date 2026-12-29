@@ -333,7 +333,7 @@ test('AC-22, AC-23: subscribers of a service, several at once; then it cannot be
   await switchUser(page, DIRECTOR_E1, `/fr/settings/establishments/${E1}/services`);
   await openDialog(page, page.getByTestId('service-edit').first(), 'service-dialog');
   await page.getByTestId('service-toggle').click();
-  await expect(page.getByTestId('service-dialog')).toContainText(
+  await expect(page.getByRole('alert')).toContainText(
     'Des élèves sont abonnés à ce service : arrêtez d’abord leurs abonnements.',
   );
 });

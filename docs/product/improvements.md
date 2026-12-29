@@ -2,19 +2,22 @@
 
 Ideas from the manual tests: the application works as specified, but could do more. What does not work as specified goes in [bugs.md](../testing/bugs.md). An idea becomes work only after its rules are written in a feature spec and approved.
 
-**Status:** `idea` → `approved` → `done` (with the pull request).
+**Status:** `idea` → `approved` → `built` → `done` (with the pull request).
 
 | ID | Title | Feature | Added | Size | Status |
 |---|---|---|---|---|---|
-| [IMP-001](#imp-001--reactivate-an-archived-organization) | Reactivate an archived organization | F-004 | 2026-12-25 | small | idea |
+| [IMP-001](#imp-001--reactivate-an-archived-organization) | Reactivate an archived organization | F-004 | 2026-12-25 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
 | [IMP-002](#imp-002--delete-an-organization) | Delete an organization | F-004, F-005 | 2026-12-25 | large | idea |
-| [IMP-003](#imp-003--settings-save-a-change-from-its-own-row) | Settings: save a change from its own row | F-101 | 2026-12-28 | medium | idea |
-| [IMP-004](#imp-004--block-the-sign-in-after-5-wrong-passwords) | Block the sign-in after 5 wrong passwords | F-007 | 2026-12-28 | small | approved |
-| [IMP-005](#imp-005--choose-the-language-with-flags) | Choose the language with flags | F-002, F-007 | 2026-12-28 | small | idea |
-| [IMP-006](#imp-006--show-the-result-of-every-action-in-a-toast) | Show the result of every action in a toast | all screens | 2026-12-28 | medium | idea |
-| [IMP-007](#imp-007--families-inside-élèves-without-their-own-menu) | Families inside "Élèves", without their own menu | F-102 | 2026-12-29 | medium | idea |
-| [IMP-008](#imp-008--excel-import-a-column-for-the-birth-date) | Excel import: a column for the birth date | F-109 | 2026-12-29 | medium | idea |
-| [IMP-009](#imp-009--prices-a-different-window-for-each-discount) | Prices: a different window for each discount | F-104 | 2026-12-29 | small | idea |
+| [IMP-003](#imp-003--settings-save-a-change-from-its-own-row) | Settings: save a change from its own row | F-101 | 2026-12-28 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-004](#imp-004--block-the-sign-in-after-5-wrong-passwords) | Block the sign-in after 5 wrong passwords | F-007 | 2026-12-28 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-005](#imp-005--choose-the-language-with-flags) | Choose the language with flags | F-002, F-007 | 2026-12-28 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-006](#imp-006--show-the-result-of-every-action-in-a-toast) | Show the result of every action in a toast | all screens | 2026-12-28 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-007](#imp-007--families-inside-élèves-without-their-own-menu) | Families inside "Élèves", without their own menu | F-102 | 2026-12-29 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-008](#imp-008--excel-import-a-column-for-the-birth-date) | Excel import: a column for the birth date | F-109 | 2026-12-29 | medium | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-009](#imp-009--prices-a-different-window-for-each-discount) | Prices: a different window for each discount | F-104 | 2026-12-29 | small | built ([#38](https://github.com/atefjlassi/myschool/pull/38)) |
+| [IMP-010](#imp-010--dark-green-menu-joined-to-the-page) | Dark green menu, joined to the page | all screens | 2026-12-29 | small | approved |
+
+> Drawings approved on 2026-12-29: [six improvements](https://claude.ai/artifact/PzSAjHTWfrSrSXw2hPL7y6). Choices: IMP-001 comes back "Suspendue"; IMP-005 flag with a short text; IMP-006 with `sonner` (ADR-0024).
 
 ---
 
@@ -226,3 +229,35 @@ Both keep the start month and the effect before confirming, when the prices are 
 - **Trap:** the two discounts are saved together, in one set per start month. The window must send the other discount unchanged, for the chosen month. If a later change is already planned, it is replaced, for **both** discounts: say it clearly in the warning, or save each discount separately (then the API changes).
 - The rule stays: only the better discount applies to a fee (F-104 AC-29). Say it in both windows.
 - Screens in French and Arabic, computer and phone, to approve before the code. Update MT-F104-01, MT-F104-02 and MT-F104-09.
+
+## IMP-010 — Dark green menu, joined to the page
+
+**As:** every user, on every screen · **Screens approved by the user on 2026-12-29:** example B of the [mockups](https://claude.ai/artifact/BVSrPN4cgcFkMTiUNUz5xE)
+
+**Today:** the menu is light. The current page has a pale green ground, and each icon sits on a small square in the colour of its section.
+
+**Wanted**
+- The menu has the dark green of the chalkboard. The top bar stays light.
+- The current page is a light tab joined to the page, with round corners.
+- Each icon is a line in the light colour of its section, like coloured chalk, without the square. On the current page it takes the dark colour of its section.
+- Small menu (icons only): same look, with the name in a tooltip.
+- Phone: same colours in the panel. The current page is a light block with round corners, not joined to the page.
+- Arabic: the same, mirrored.
+- The order of the items, their names and the pages do not change.
+
+**Not chosen:** A, the menu and the top bar in one dark frame (too much dark, above all next to the chalkboard of the home page), and C, a separate panel with a yellow line.
+
+**Also approved**
+- Dark mode: the menu keeps the green of the chalkboard in dark mode (`--board`), a little lighter than the page. The tab takes the dark colour of the page, and its icon the light colour of its section.
+- "Paramètres" open on a computer: the tab is on the page of the submenu, not on "Paramètres".
+- The menu of the first setup (wizard) becomes dark too, so that the user sees the same app after the setup. It is not drawn: show a picture of it before the pull request.
+
+**Notes**
+- Drawn already: "Élèves" in French, Arabic and dark mode, the small menu, the phone menu, "Tableau de bord" in light and dark, and "Paramètres" open. The top bar of the mockups shows the language in words; keep the flags of IMP-005.
+- Changes ADR-0022 (values of the theme, and the look of the section icon in the menu): write a new ADR. The squares stay in the pages, for example in "L'école" on the home page.
+- `globals.css`: the `--sidebar-*` colours, light and dark. The setup wizard (`WizardSidebar.tsx`) uses the same colours.
+- `NavHighlight.tsx` slides one ground behind the items: it must become the tab with its two curves, and still work with "reduce motion", in Arabic, and when the submenu opens.
+- `SectionIcon.tsx` is used in the pages too: add a version for the menu, do not change the one of today.
+- Add the new pairs of colours to `theme-contrast.test.ts` (4.5:1 for texts, 3:1 for icons). The mark of the keyboard focus must be visible on the dark green.
+- The current page is never shown by the colour alone: keep the tab, the bold text and `aria-current`.
+- Update MT-F002-03 ("current item, gray ground") and MT-F102-01d.
