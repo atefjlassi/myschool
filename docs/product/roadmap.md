@@ -26,7 +26,7 @@ Onboarding is **assisted** (we create the organization); self-serve signup is "L
 | F-104 | Services & fee plans, sibling/staff discounts | done |
 | F-105 | Payments (cash, cheque incl. post-dated, transfer), family receipts PDF | done |
 | F-110 | Opening balances for mid-year onboarding | idea |
-| F-106 | Unpaid dashboard & cheque due-date tracking | idea |
+| F-106 | Unpaid dashboard & cheque due-date tracking | spec |
 | F-107 | Staff invitations & memberships | idea |
 
 ## R1.1 — before September 2027
