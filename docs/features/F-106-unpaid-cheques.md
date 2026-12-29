@@ -1,7 +1,7 @@
 # F-106 — Payment table by class, unpaid dashboard and cheque due-date tracking
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-29), with every recommendation · screens waiting for approval (Gate 1b) in [`docs/design/F-106-unpaid-cheques/`](../design/F-106-unpaid-cheques/README.md) · payment table by class added at the user's request the same day
+- **Status:** approved (Gate 1, 2026-12-29), with every recommendation · design waiting for approval (Gate 2) · screens approved (Gate 1b, 2026-12-29) in [`docs/design/F-106-unpaid-cheques/`](../design/F-106-unpaid-cheques/README.md) · payment table by class added at the user's request the same day
 - **Modules:** `finance` (payment table, late amounts, cheques, totals); `student` (names, classes, phones)
 - **Roles:** OWNER, DIRECTOR, ACCOUNTANT, SECRETARY; TEACHER, PARENT, STUDENT none in R1
 - **Depends on:** F-102 (families, phones), F-103 (classes), F-104 (installments, due dates), F-105 (payments, cheques, credit)
@@ -226,7 +226,7 @@ Until F-110 is built, debts from before MySchool are **not** in these lists.
 |---|---|
 | Payment table of a class or a level for a school year | all four |
 | Details of a box: fees, payments, cheques | all four |
-| Record from the table | existing `recordPayment` |
+| Record from the table, in one click | all four |
 | Set back to "not paid" | OWNER, DIRECTOR; ACCOUNTANT and SECRETARY for their own click |
 | Late families of an establishment, with sort and filters | all four |
 | Late installments of one line | existing `getFamilyAccount` if it is enough |
@@ -263,6 +263,122 @@ Main texts, to complete with the mockups:
 | Marquer « Remis à la banque » | تسجيل الإيداع في البنك |
 | Aucune famille en retard aujourd'hui | لا توجد عائلة متأخرة اليوم |
 | Les tarifs ne sont pas activés | التعريفة غير مفعّلة |
+
+## Design (Gate 2, proposed 2026-12-29)
+
+Decision record: [ADR-0026](../adr/0026-payment-table-and-cheque-deposit.md). Contract: `docs/api/openapi.yaml`, tag `payment-tracking`; the 12 new operations are marked `x-planned` until they are built.
+
+### Tables (one new migration, module `finance`)
+| Table | Change | Rules in the database |
+|---|---|---|
+| `payment` | `one_click BOOLEAN NOT NULL DEFAULT false` | written once, at the insert: no `UPDATE` right for the application |
+| `payment_means` | `deposited_on DATE NULL` | only for a cheque or a traite, never when `RETURNED`; `UPDATE` right on this column |
+| `payment_means_deposit` (new) | means, `deposited_on DATE NULL` (null = mark removed), `changed_at`; who = `created_by` | insert only; `tenant_id`, RLS `ENABLE` + `FORCE`, audit columns, composite key to the means |
+
+**Indexes:** history by means; rejected cheques by `(tenant_id, establishment_id, status_date)` while `REJECTED`. The two indexes made for F-106 already exist: `ix_installment_due`, `ix_payment_means_to_cash`.
+
+**Existing rows:** none changes. Every payment of today is "not a click", and every cheque is "not deposited". **PII:** no new personal data.
+
+### Operations
+All under `/api/v1/establishments/{establishmentId}`. "Four" = OWNER, DIRECTOR, SECRETARY, ACCOUNTANT.
+
+| Operation | Method and path | Roles |
+|---|---|---|
+| `getPaymentGrid` | GET `/academic-years/{academicYearId}/payment-grid` | four |
+| `getPaymentGridMonth` | GET `…/payment-grid/students/{studentId}/months/{month}` | four |
+| `payGridMonth` | POST `…/payment-grid/students/{studentId}/months/{month}/payments` | four |
+| `undoGridPayment` | POST `/payments/{paymentId}/undo` | four, own click only |
+| `listLateFamilies` | GET `/late-families` | four |
+| `listCheques` | GET `/cheques` | four |
+| `depositCheques` | POST `/cheque-deposits` | OWNER, DIRECTOR, ACCOUNTANT |
+| `undoChequeDeposits` | POST `/cheque-deposits/undo` | OWNER, DIRECTOR, ACCOUNTANT |
+| `clearCheques` | POST `/cheque-clearings` | OWNER, DIRECTOR, ACCOUNTANT |
+| `getMoneyOverview` | GET `/money-overview` | four, no amount |
+| `getMoneyTotals` | GET `/money-totals` | OWNER |
+| `getPaymentGridTotals` | GET `/academic-years/{academicYearId}/payment-grid/totals` | OWNER |
+
+**Used as they are:** `getFamilyAccount` and `recordPayment` (the window), `rejectPaymentMeans`, `returnPaymentMeans`, `putBackPaymentMeans`, `clearPaymentMeans`, `previewPaymentEffect`, `cancelPayment`, and the receipt PDF.
+
+### Payment table
+- **Rows:** students enrolled in the year at the level or in the class asked, by their last placement (AC-58). An ended enrollment stays while something is left for this year. One of the two filters is required: a level has about 200 students, so the answer is not paged.
+- **Month of an installment:** the month of its period, or the month of its due date for a fee paid once or per term. The frontend has this rule today (`monthOf`); the server now has it too, and one table of cases tests both.
+- **State of a box:** the rule of F-105 AC-16 on the sums of the month, **late as soon as one late installment has something left**. Same as `sumMoney` in the frontend.
+- **Column "Avant":** what is late from earlier school years.
+- **Filters inside the table** (late only, a month not paid, name) work in the browser on the rows already there. No request, and no name in an address.
+
+### One click
+1. The browser sends a key, the amount it shows (`left`) and the date.
+2. The server takes the locks of F-105, finds the installments of the month and adds up what is left. Another amount: `409 resource.conflict`. Nothing left: the same.
+3. The family has a credit here: `409 payment.creditAvailable`, and the window opens (AC-54).
+4. The payer is the primary guardian. One cash means, the whole amount shared, one receipt.
+5. The answer is the row of the student as it is now, the payment, its receipt number and until when it can be undone.
+
+The warning "same amount, same day" of F-105 AC-14 is **not** used here. It stays in "Nouveau paiement" and in the window.
+
+### Undo
+Allowed when all are true, else `409 payment.undoNotAllowed`:
+- the payment comes from a click, and the caller made it;
+- it was recorded less than 10 minutes ago (clock of the server);
+- it is not cancelled, and its receipt PDF was never opened.
+
+Then it is the cancellation of F-105, with the same locks, effects and audit (`payment.cancelled`). The reason is sent by the screen in its language ("Erreur de saisie"). After that, only `cancelPayment` works, for OWNER and DIRECTOR.
+
+### Late families
+- One query gives, per student who owes something here: late amount, oldest late date, part of earlier years, still to come. Then `student` gives families, names and class, and the service filters, sorts and cuts the page. Names, phones, credit and badges are read for the page only.
+- **Class and level:** those of the current school year (F-101 AC-13).
+- **Same amount, then:** oldest late date, then family id. So a page never repeats or skips a line.
+- **"Chèque rejeté":** a line released by a rejection points to an installment that is late now.
+- **"Ancien élève":** the student is archived, or their file is in another establishment.
+
+### Cheques
+- Groups by status, deposit date and today's date, **without the cheques of cancelled payments**.
+- **Several at once:** 1 to 100, each with the `version` of its payment. Two cheques of one payment send the same version, and the payment changes version once. One cheque not possible: nothing is saved, and `errors` names `cheques[i]`.
+- **Dates:** not in the future, not before the payment date. Cleared or rejected: not before the deposit.
+- **Deposited cheque:** `returnPaymentMeans` answers `409 cheque.deposited`. "Put back" keeps the deposit date.
+
+### Locks
+Order of F-105, with one addition: the money of **several families is locked in the order of their ids**, then the means by id. A deposit mark takes the same locks, although no money moves, so that it cannot cross a rejection.
+
+### Modules
+- Everything is in `finance.internal`. No new module, no new dependency.
+- `student` gives two more things: the phone of the primary guardian, **only for the families the caller may open** (the check is inside `student`), and whether a student is archived.
+- The rule of the state of a box is one pure class, tested against `AccountRow.label`.
+
+### Totals
+`getMoneyOverview` has numbers and no amount: late families, cheques per group, next due date, "is anything charged", students without a price (AC-35, AC-36). `getMoneyTotals` and `getPaymentGridTotals` are for OWNER. A test reads the contract and fails if an operation of the other roles has a school total.
+
+### Tests
+Every AC has a test. Beyond them:
+- the example of this spec on 23 December, to the millime, in the table, the list and the totals;
+- **the same sums everywhere:** table, late list, totals and `getFamilyAccount` compared after 500 random sequences of actions;
+- double click, two users on one box, 30 clicks in a row by two users: numbers without gap;
+- two months of the same amount on the same day: two payments, no warning;
+- undo at 9 min 59 s and at 10 min, by another person, after the PDF, on a payment that is not a click;
+- several cheques: one changed, one of another organization, two of one payment, two actions crossing each other;
+- a day that begins at midnight in Tunis;
+- isolation: the 12 operations in `EstablishmentScopeSecurityIT`; the new table in `RlsCoverageIT` and `CompositeTenantFkIT`;
+- a former school never gets a phone;
+- no name, phone, amount, cheque number or search text in logs and audit rows;
+- AC-44 and AC-61 with 1,500 students and 15,000 installments.
+
+### Build in parts, one branch
+| Part | Content |
+|---|---|
+| A | Migration, deposit, several cheques, list of cheques |
+| B | Late families, overview, totals |
+| C | Payment table, one click, undo |
+| D | Screens: table, window, phone and tablet |
+| E | Screens: Impayés, cheques, home page, payment page; manual scenarios, diagrams |
+
+### Changes to what exists
+- **Contract, additions only:** `depositedOn` in `PaymentMeans`; new values `DEPOSIT`, `UNDO_DEPOSIT` (actions) and `CHEQUE_DEPOSITED`, `CHEQUE_DEPOSIT_REMOVED` (history). Only our frontend reads these lists, and both are delivered together.
+- **Behaviour:** a deposited cheque cannot be returned; a cleared or rejected date before the deposit is refused.
+- **"Paiements" opens on the table.** The list of today moves to its own tab; old links with a filter still open the list.
+- **To update while building:** `docs/architecture/03`, `04`, `05` (a click), `06` (deposit); `docs/testing/manual-test-scenarios.md`.
+
+### Gaps found, to decide at Gate 2
+1. **Warning "same amount, same day".** With it, the second month of the same price would be stopped at almost every family. **Proposal:** no warning for a click. *Alternative:* keep it, and lose the one click.
+2. **Undo after printing.** The parent may already hold the receipt. **Proposal:** once the receipt PDF was opened, only OWNER or DIRECTOR can cancel. *Alternative:* undo for 10 minutes in every case; then a paper that looks valid can be outside the school.
 
 ## Out of scope
 - SMS, e-mail or WhatsApp reminders (F-302); letters to parents.

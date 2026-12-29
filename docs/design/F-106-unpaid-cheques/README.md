@@ -1,6 +1,6 @@
 # F-106 — Payment table, unpaid list, cheques (UX design)
 
-- **Status:** waiting for the user's approval (Gate 1b), 2026-12-29 · version 2, after a UX review the same day. Spec: [`docs/features/F-106-unpaid-cheques.md`](../../features/F-106-unpaid-cheques.md) (approved 2026-12-29).
+- **Status:** approved by the user, 2026-12-29 (Gate 1b), version 2 after a UX review. Spec: [`docs/features/F-106-unpaid-cheques.md`](../../features/F-106-unpaid-cheques.md) (approved 2026-12-29).
 - **Screens:** [Claude Design canvas](https://claude.ai/artifact/5e9oSFasJ9nVyb41j5DCuW) (private to the owner), 21 drawings on 5 pages. Those marked "cliquez" really work: play them, then click the circles, the amounts and the cheques. A reload starts again.
 - Look of `main` (ADR-0022 to ADR-0025). Names, amounts, banks and numbers are invented. "Today" is 29/12/2026. The family Ben Salah is the example of the spec.
 
