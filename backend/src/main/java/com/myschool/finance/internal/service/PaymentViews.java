@@ -32,6 +32,8 @@ import com.myschool.finance.internal.domain.CreditUseRepository;
 import com.myschool.finance.internal.domain.Payment;
 import com.myschool.finance.internal.domain.PaymentMeans;
 import com.myschool.finance.internal.domain.PaymentMeans.Status;
+import com.myschool.finance.internal.domain.PaymentMeansDeposit;
+import com.myschool.finance.internal.domain.PaymentMeansDepositRepository;
 import com.myschool.finance.internal.domain.PaymentMeansRepository;
 import com.myschool.finance.internal.domain.PaymentMeansStatusChange;
 import com.myschool.finance.internal.domain.PaymentMeansStatusChangeRepository;
@@ -85,6 +87,7 @@ class PaymentViews {
     private final ReceiptRepository receiptRepository;
     private final CreditUseRepository creditUseRepository;
     private final PaymentMeansStatusChangeRepository statusChanges;
+    private final PaymentMeansDepositRepository deposits;
     private final RefundRepository refundRepository;
     private final RefundLineRepository refundLines;
     private final EstablishmentAccess access;
@@ -119,6 +122,7 @@ class PaymentViews {
                         .collect(Collectors.toMap(FamilyChild::id, accountViews::student));
         List<UUID> meansIds = means.stream().map(PaymentMeans::getId).toList();
         List<PaymentMeansStatusChange> changes = statusChanges.findByPaymentMeansIdIn(meansIds);
+        List<PaymentMeansDeposit> marks = deposits.findByPaymentMeansIdIn(meansIds);
         List<Refund> refunds = refundRepository.findByIdInOrderByRecordedAtDescIdDesc(
                 refundLines.findByPaymentMeansIdIn(meansIds).stream()
                         .map(RefundLine::getRefundId)
@@ -127,6 +131,7 @@ class PaymentViews {
                         Stream.of(payment.getRecordedBy(), payment.getCancelledBy()),
                         uses.values().stream().flatMap(use -> Stream.of(use.getCreatedBy(), use.getUndoneBy())),
                         changes.stream().map(PaymentMeansStatusChange::getCreatedBy),
+                        marks.stream().map(PaymentMeansDeposit::getCreatedBy),
                         lines.stream().map(Line::releasedBy),
                         refunds.stream().flatMap(refund -> Stream.of(refund.getCreatedBy(), refund.getCancelledBy())))
                 .flatMap(ids -> ids)
@@ -186,7 +191,7 @@ class PaymentViews {
                         .filter(Objects::nonNull)
                         .toList())
                 .balance(AccountViews.balance(account.money()))
-                .history(history(payment, means, lines, uses, changes, refunds, people))
+                .history(history(payment, means, lines, uses, changes, marks, refunds, people))
                 .allowedActions(actions(payment, refundable, rights));
     }
 
@@ -206,16 +211,22 @@ class PaymentViews {
                 : List.of(PaymentAction.CANCEL);
     }
 
-    private static List<PaymentMeansAction> actions(Payment payment, PaymentMeans means, Rights rights) {
+    /**
+     * By role and status. A deposited cheque keeps {@code RETURN}: its effect says why it is refused (F-106 AC-27).
+     */
+    static List<PaymentMeansAction> actions(Payment payment, PaymentMeans means, boolean manage, boolean cashCheques) {
         List<PaymentMeansAction> actions = new ArrayList<>();
         if (means.getStatus() == null || payment.getCancelledAt() != null) {
             return actions;
         }
         boolean received = means.getStatus() == Status.RECEIVED;
-        if (received && rights.cashCheques()) {
-            actions.addAll(List.of(PaymentMeansAction.CLEAR, PaymentMeansAction.REJECT));
+        if (received && cashCheques) {
+            actions.addAll(List.of(
+                    PaymentMeansAction.CLEAR,
+                    PaymentMeansAction.REJECT,
+                    means.getDepositedOn() == null ? PaymentMeansAction.DEPOSIT : PaymentMeansAction.UNDO_DEPOSIT));
         }
-        if (rights.manage()) {
+        if (manage) {
             actions.add(received ? PaymentMeansAction.RETURN : PaymentMeansAction.PUT_BACK);
         }
         return actions;
@@ -305,6 +316,7 @@ class PaymentViews {
                                 ? null
                                 : PaymentMeansStatus.fromValue(item.getStatus().name()))
                 .statusDate(item.getStatusDate())
+                .depositedOn(item.getDepositedOn())
                 .rejectionReason(
                         item.getRejectionReason() == null
                                 ? null
@@ -328,7 +340,7 @@ class PaymentViews {
                                         .toList()))
                         .toList())
                 .credit(FeePlanViews.money(credit))
-                .allowedActions(actions(payment, item, rights));
+                .allowedActions(actions(payment, item, rights.manage(), rights.cashCheques()));
     }
 
     private static PaymentLine line(Line line, Map<UUID, AccountStudent> students) {
@@ -363,6 +375,7 @@ class PaymentViews {
             List<Line> lines,
             Map<UUID, CreditUse> uses,
             List<PaymentMeansStatusChange> changes,
+            List<PaymentMeansDeposit> marks,
             List<Refund> refunds,
             Function<UUID, MoneyPerson> people) {
         List<PaymentHistoryItem> items = new ArrayList<>();
@@ -417,6 +430,17 @@ class PaymentViews {
                                     : ChequeRejectionReason.fromValue(
                                             change.getRejectionReason().name()))
                     .reason(change.getReturnReason()));
+        }
+        for (PaymentMeansDeposit mark : marks) {
+            items.add(item(
+                            mark.getDepositedOn() == null
+                                    ? PaymentHistoryType.CHEQUE_DEPOSIT_REMOVED
+                                    : PaymentHistoryType.CHEQUE_DEPOSITED,
+                            mark.getChangedAt(),
+                            people.apply(mark.getCreatedBy()))
+                    .paymentMeansId(mark.getPaymentMeansId())
+                    .date(mark.getDepositedOn())
+                    .amount(FeePlanViews.money(amounts.get(mark.getPaymentMeansId()))));
         }
         for (Refund refund : refunds) {
             items.add(item(PaymentHistoryType.REFUNDED, refund.getRecordedAt(), people.apply(refund.getCreatedBy()))

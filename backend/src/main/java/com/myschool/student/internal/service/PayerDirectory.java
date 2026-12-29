@@ -13,6 +13,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,8 +28,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * What the payments need to know about families (F-105, ADR-0014 1b (h)): names, matricules, enrollments. No phone is
- * read here. Plain SQL: every statement filters {@code tenant_id} itself, besides RLS, and sees what another
+ * What the payments need to know about families (F-105, ADR-0014 1b (h)): names, matricules, enrollments. A phone is
+ * read in {@link #primaryPhones} only, for the families the caller may open. Plain SQL: every statement filters {@code tenant_id} itself, besides RLS, and sees what another
  * transaction has just committed (the persistence context would not). Search terms are never logged.
  */
 @Component
@@ -81,6 +82,35 @@ class PayerDirectory {
                                 GuardianRelationship.valueOf(rs.getString("relationship")),
                                 rs.getBoolean("is_primary")))
                         .list();
+    }
+
+    /** By family. The check is here, so that no other module can forget it (F-106 AC-8). */
+    Map<UUID, String> primaryPhones(Collection<UUID> familyIds) {
+        Map<UUID, String> phones = new HashMap<>();
+        Set<UUID> visible = visibleFamilies(familyIds);
+        if (!visible.isEmpty()) {
+            jdbcClient
+                    .sql("SELECT g.family_id, g.phone FROM guardian g WHERE g.tenant_id = :tenantId"
+                            + " AND g.family_id = ANY (:ids) AND g.is_primary AND g.phone IS NOT NULL")
+                    .param("tenantId", tenantContext.requireTenant())
+                    .param("ids", array(visible))
+                    .query(rs -> {
+                        phones.put(rs.getObject("family_id", UUID.class), rs.getString("phone"));
+                    });
+        }
+        return phones;
+    }
+
+    Set<UUID> archived(Collection<UUID> studentIds) {
+        return studentIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(jdbcClient
+                        .sql("SELECT s.id FROM student s WHERE s.tenant_id = :tenantId AND s.id = ANY (:ids)"
+                                + " AND s.status = 'ARCHIVED'")
+                        .param("tenantId", tenantContext.requireTenant())
+                        .param("ids", array(studentIds))
+                        .query(UUID.class)
+                        .list());
     }
 
     List<RunningEnrollment> runningEnrollments(Collection<UUID> studentIds) {

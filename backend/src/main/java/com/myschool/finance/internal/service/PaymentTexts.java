@@ -1,5 +1,6 @@
 package com.myschool.finance.internal.service;
 
+import com.myschool.finance.internal.domain.ChequeSearch;
 import com.myschool.finance.internal.domain.InstallmentStore;
 import com.myschool.finance.internal.domain.PaymentSearch;
 import com.myschool.student.FamilyChild;
@@ -35,6 +36,34 @@ class PaymentTexts {
             return null;
         }
         String q = typed.strip();
+        People people = people(establishmentId, q);
+        Matcher number = RECEIPT_NUMBER.matcher(q);
+        boolean isNumber = number.matches();
+        return new PaymentSearch.Text(
+                people.familyIds(),
+                people.studentIds(),
+                isNumber ? Integer.valueOf(number.group(2)) : null,
+                isNumber ? number.group(1) : null);
+    }
+
+    /** The same people, or a part of the number of the cheque (F-106 AC-20). */
+    ChequeSearch.@Nullable Text ofCheque(UUID establishmentId, @Nullable String typed) {
+        if (typed == null || typed.isBlank()) {
+            return null;
+        }
+        String q = typed.strip();
+        People people = people(establishmentId, q);
+        return new ChequeSearch.Text(people.familyIds(), people.studentIds(), q);
+    }
+
+    /** The families with this name or matricule that have something here (F-106 AC-13). */
+    Set<UUID> families(UUID establishmentId, String typed) {
+        return people(establishmentId, typed.strip()).familyIds();
+    }
+
+    private record People(Set<UUID> familyIds, List<UUID> studentIds) {}
+
+    private People people(UUID establishmentId, String q) {
         PeopleSearchResult people = studentApi.searchPeople(q);
         List<UUID> studentIds = people.students().stream().map(FamilyChild::id).toList();
         Set<UUID> charged = installments.charged(establishmentId, studentIds);
@@ -43,12 +72,6 @@ class PaymentTexts {
                 .filter(student -> student.establishmentId().equals(establishmentId) || charged.contains(student.id()))
                 .map(FamilyChild::familyId)
                 .forEach(families::add);
-        Matcher number = RECEIPT_NUMBER.matcher(q);
-        boolean isNumber = number.matches();
-        return new PaymentSearch.Text(
-                families,
-                studentIds,
-                isNumber ? Integer.valueOf(number.group(2)) : null,
-                isNumber ? number.group(1) : null);
+        return new People(families, studentIds);
     }
 }

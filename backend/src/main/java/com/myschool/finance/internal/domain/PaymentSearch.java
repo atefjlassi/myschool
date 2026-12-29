@@ -185,6 +185,21 @@ public class PaymentSearch {
         return one("SELECT payment_id FROM payment_means WHERE", establishmentId, meansId);
     }
 
+    /** The family that paid, by means; one that is not here is missing. */
+    public Map<UUID, UUID> familiesOfMeans(UUID establishmentId, Collection<UUID> meansIds) {
+        Map<UUID, UUID> families = new HashMap<>();
+        jdbcClient
+                .sql("SELECT m.id, p.family_id FROM payment_means m JOIN payment p ON p.tenant_id = m.tenant_id"
+                        + " AND p.id = m.payment_id WHERE m.tenant_id = :tenantId"
+                        + " AND m.establishment_id = :establishmentId AND m.id = ANY (:ids)")
+                .params(params(establishmentId))
+                .param("ids", meansIds.toArray(UUID[]::new))
+                .query(rs -> {
+                    families.put(rs.getObject("id", UUID.class), rs.getObject("family_id", UUID.class));
+                });
+        return families;
+    }
+
     private Optional<UUID> one(String select, UUID establishmentId, UUID id) {
         return jdbcClient
                 .sql(select + " tenant_id = :tenantId AND establishment_id = :establishmentId AND id = :id")

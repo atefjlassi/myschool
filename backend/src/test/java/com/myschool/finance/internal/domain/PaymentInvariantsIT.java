@@ -152,6 +152,21 @@ class PaymentInvariantsIT {
         assertRefused(CHECK, "ck_payment_means_used", () -> line(cash, "1.000"));
     }
 
+    // F-106 AC-27: a deposit is for a cheque or a traite, and not for one given back
+    @Test
+    void deposit_ofCashOrReturned_refused() {
+        String deposit = "UPDATE payment_means SET deposited_on = DATE '2026-10-05' WHERE id = ?";
+        assertRefused(CHECK, "ck_payment_means_deposited", () -> run(deposit, cash));
+        assertThat(attempt(() -> run(deposit, cheque))).isNull();
+        assertRefused(
+                CHECK,
+                "ck_payment_means_deposited",
+                () -> run(
+                        "UPDATE payment_means SET status = 'RETURNED', status_date = DATE '2026-10-08',"
+                                + " return_reason = 'x' WHERE id = ?",
+                        cheque));
+    }
+
     // Total = sum of the means, one receipt (AC-3, AC-41)
     @Test
     void payment_wrongTotalOrNoReceipt_refused() {
@@ -203,6 +218,7 @@ class PaymentInvariantsIT {
                 "payment",
                 "payment_means",
                 "payment_means_status",
+                "payment_means_deposit",
                 "payment_allocation",
                 "credit_use",
                 "refund",
@@ -215,11 +231,13 @@ class PaymentInvariantsIT {
                 "payment SET total = 1",
                 "payment SET recorded_by = NULL",
                 "payment SET request_hash = 'x'",
+                "payment SET one_click = true",
                 "payment_means SET amount = 1",
                 "payment_means SET number = 'x'",
                 "payment_allocation SET amount = 1",
                 "payment_allocation SET installment_id = NULL",
                 "payment_means_status SET effective_date = now()",
+                "payment_means_deposit SET deposited_on = now()",
                 "refund SET amount = 1",
                 "refund_line SET amount = 1",
                 "receipt SET content = '{}'",
@@ -240,6 +258,11 @@ class PaymentInvariantsIT {
                             ORG_A,
                             cheque);
                     run(
+                            "INSERT INTO payment_means_deposit (tenant_id, payment_means_id, deposited_on, changed_at)"
+                                    + " VALUES (?, ?, DATE '2026-10-05', now())",
+                            ORG_A,
+                            cheque);
+                    run(
                             "INSERT INTO credit_use (tenant_id, establishment_id, family_id, idempotency_key, request_hash,"
                                     + " recorded_at) VALUES (?, ?, ?, ?, 'x', now())",
                             ORG_A,
@@ -252,6 +275,7 @@ class PaymentInvariantsIT {
                 "payment",
                 "payment_means",
                 "payment_means_status",
+                "payment_means_deposit",
                 "payment_allocation",
                 "credit_use",
                 "refund",

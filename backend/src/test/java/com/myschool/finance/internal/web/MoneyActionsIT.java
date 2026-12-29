@@ -132,7 +132,7 @@ class MoneyActionsIT {
     @Test
     void cheque_clearPutBackReturn() {
         JsonNode payment = school.paid(List.of(cash("832.000"), cheque("100.000", "7", "2026-10-05")));
-        assertThat(actions(payment.get("means").get(1))).containsExactly("CLEAR", "REJECT", "RETURN");
+        assertThat(actions(payment.get("means").get(1))).containsExactly("CLEAR", "REJECT", "DEPOSIT", "RETURN");
         assertThat(actions(payment.get("means").get(0))).isEmpty();
         clock.set(REJECTION);
         for (LocalDate wrong : List.of(REJECTION.plusDays(1), DAY.minusDays(1))) {
@@ -645,7 +645,7 @@ class MoneyActionsIT {
         assertThat(actions(school.get(payments(ESTABLISHMENT_A1) + "/" + id(payment), ACCOUNTANT_A1)
                         .get("means")
                         .get(1)))
-                .containsExactly("CLEAR", "REJECT");
+                .containsExactly("CLEAR", "REJECT", "DEPOSIT");
         // fields each action needs
         assertThat(StudentCalls.errors(school.effect(Map.of("action", "REFUND", "familyId", school.family), OWNER_A)))
                 .containsExactly("amount:validation.required");

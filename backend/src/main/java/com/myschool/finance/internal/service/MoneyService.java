@@ -34,8 +34,6 @@ import com.myschool.finance.internal.domain.PaymentMeans;
 import com.myschool.finance.internal.domain.PaymentMeans.RejectionReason;
 import com.myschool.finance.internal.domain.PaymentMeans.Status;
 import com.myschool.finance.internal.domain.PaymentMeansRepository;
-import com.myschool.finance.internal.domain.PaymentMeansStatusChange;
-import com.myschool.finance.internal.domain.PaymentMeansStatusChangeRepository;
 import com.myschool.finance.internal.domain.PaymentRepository;
 import com.myschool.finance.internal.domain.PaymentSearch;
 import com.myschool.finance.internal.domain.Refund;
@@ -106,7 +104,7 @@ public class MoneyService {
     private final PaymentSearch search;
     private final PaymentRepository paymentRepository;
     private final PaymentMeansRepository meansRepository;
-    private final PaymentMeansStatusChangeRepository statusChanges;
+    private final ChequeStatus chequeStatus;
     private final CreditUseRepository creditUses;
     private final RefundRepository refunds;
     private final RefundLineRepository refundLines;
@@ -216,26 +214,28 @@ public class MoneyService {
                         return change.plan(reader.snapshot(establishmentId, familyId, List.of(means)), means);
                     });
                     PaymentMeans means = meansRepository.findById(meansId).orElseThrow();
-                    Instant now = after(means.getStatusChangedAt());
+                    requireDeposit(change, means);
+                    Instant now = chequeStatus.nextChange(means);
                     move(establishmentId, plan, change.releaseReason(), now, null);
-                    statusChanges.save(PaymentMeansStatusChange.builder()
-                            .paymentMeansId(meansId)
-                            .fromStatus(means.getStatus())
-                            .toStatus(change.to())
-                            .effectiveDate(change.date() == null ? today : change.date())
-                            .changedAt(now)
-                            .rejectionReason(change.rejectionReason())
-                            .returnReason(change.returnReason())
-                            .build());
-                    means.setStatus(change.to());
-                    means.setStatusDate(change.date());
-                    means.setStatusChangedAt(now);
-                    means.setRejectionReason(change.rejectionReason());
-                    means.setReturnReason(change.returnReason());
+                    chequeStatus.change(
+                            means, change.to(), change.date(), change.rejectionReason(), change.returnReason(), now);
                     entityManager.lock(payment, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
                     entityManager.flush();
                     return new Done<>(meansId, () -> views.payment(payment));
                 });
+    }
+
+    /** F-106 AC-24, AC-27: not before it went to the bank, and not returned while it is there. */
+    private static void requireDeposit(StatusChange change, PaymentMeans means) {
+        if (means.getDepositedOn() == null) {
+            return;
+        }
+        if (change.to() == Status.RETURNED) {
+            throw ApiProblemException.conflict(ProblemCodes.CHEQUE_DEPOSITED);
+        }
+        if (change.date() != null && change.date().isBefore(means.getDepositedOn())) {
+            throw new FieldValidationException("date", ProblemCodes.VALIDATION_INVALID);
+        }
     }
 
     private static @Nullable Means find(List<Means> means, UUID meansId) {
@@ -468,7 +468,8 @@ public class MoneyService {
             requireRole(establishmentId, request);
             Preview preview = switch (request.getAction()) {
                 case CLEAR_MEANS -> statusEffect(establishmentId, request, MoneyPlanner::clear);
-                case REJECT_MEANS, RETURN_MEANS -> statusEffect(establishmentId, request, MoneyPlanner::stop);
+                case REJECT_MEANS -> statusEffect(establishmentId, request, MoneyPlanner::stop);
+                case RETURN_MEANS -> statusEffect(establishmentId, request, this::giveBackPlan);
                 case PUT_BACK_MEANS -> statusEffect(establishmentId, request, MoneyPlanner::putBack);
                 case CANCEL_PAYMENT -> cancelEffect(establishmentId, request);
                 case USE_CREDIT -> useEffect(establishmentId, request);
@@ -510,6 +511,13 @@ public class MoneyService {
                 payment.getCancelledAt() == null
                         ? action.plan(now, means)
                         : MoneyPlanner.refused(now, ProblemCodes.PAYMENT_CANCELLED));
+    }
+
+    private Plan giveBackPlan(Snapshot now, Means means) {
+        boolean deposited = meansRepository.findById(means.id()).orElseThrow().getDepositedOn() != null;
+        return deposited && means.status() == Status.RECEIVED
+                ? MoneyPlanner.refused(now, ProblemCodes.CHEQUE_DEPOSITED)
+                : MoneyPlanner.stop(now, means);
     }
 
     private Preview cancelEffect(UUID establishmentId, PaymentEffectRequest request) {
@@ -742,12 +750,6 @@ public class MoneyService {
     /** As the database keeps it: the same instant finds the lines of a change again. */
     private Instant now() {
         return clock.instant().truncatedTo(ChronoUnit.MICROS);
-    }
-
-    /** Now, and never the instant of the change before: the lines of two changes are never mixed. */
-    private Instant after(@Nullable Instant before) {
-        Instant now = now();
-        return before == null || now.isAfter(before) ? now : before.plus(1, ChronoUnit.MICROS);
     }
 
     private static LocalDate day(Instant at) {

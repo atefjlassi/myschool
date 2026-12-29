@@ -128,9 +128,15 @@ tags:
     description: |
       What a family owes to one establishment, its credit and refunds, and the effect of a money
       action before confirming (F-105).
-  - name: payment-tracking
+  - name: payment-grid
     description: |
-      Payment table by class with one-click payment, late families, cheques to deposit, totals (F-106).
+      Payment table by class, with one-click payment (F-106).
+  - name: late-families
+    description: |
+      Families with a late amount, numbers and totals of an establishment (F-106).
+  - name: cheques
+    description: |
+      Cheques and traites by date, taken to the bank and cleared (F-106).
   - name: payments
     description: |
       Payments, cheques and traites, receipts and the cash desk of an establishment (F-105).
@@ -4367,7 +4373,7 @@ paths:
         while something is left for this year. `offeredLevelId` or `schoolClassId` is required
         (`400 validation.required`). Bounded by the size of a level, not paged. Holds no total of the class
         or the school (AC-31). Writes no audit event.
-      tags: [payment-tracking]
+      tags: [payment-grid]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
       x-planned: true
@@ -4403,7 +4409,7 @@ paths:
         `404 student.notFound` when the student is not in the table of this year. What can be paid with the
         same receipt (other months, brothers and sisters) comes from `getFamilyAccount`. Writes no audit
         event.
-      tags: [payment-tracking]
+      tags: [payment-grid]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
       x-planned: true
@@ -4444,7 +4450,7 @@ paths:
 
         The same `idempotencyKey` sent again answers the payment already saved. Audited as
         `payment.recorded`.
-      tags: [payment-tracking]
+      tags: [payment-grid]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
       x-planned: true
@@ -4481,7 +4487,7 @@ paths:
       summary: Totals of a level or a class (F-106 AC-29, AC-31)
       description: |
         Same filters and same students as `getPaymentGrid`.
-      tags: [payment-tracking]
+      tags: [payment-grid]
       x-roles: [OWNER]
       x-establishment-scoped: true
       x-planned: true
@@ -4516,7 +4522,7 @@ paths:
         it, less than 10 minutes after, and while its receipt was never opened; otherwise
         `409 payment.undoNotAllowed`. After that, OWNER and DIRECTOR use `cancelPayment`. Audited as
         `payment.cancelled`.
-      tags: [payment-tracking]
+      tags: [payment-grid]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
       x-planned: true
@@ -4555,10 +4561,9 @@ paths:
         chooses families and never changes their amounts (AC-15). The phone is given only when the caller
         may open the family (`family.visible`, ADR-0014 §1b (h)). Ties by the oldest late date, then id.
         Writes no audit event.
-      tags: [payment-tracking]
+      tags: [late-families]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       parameters:
         - $ref: '#/components/parameters/SearchQuery'
         - $ref: '#/components/parameters/OfferedLevelFilter'
@@ -4595,10 +4600,9 @@ paths:
         Those of cancelled payments, cleared and returned ones are in no group. `q` matches the names FR/AR
         of the family and its students, the matricule and the number of the cheque. `from` and `to` are the
         dates written on the cheques, inclusive. Order: AC-17. Writes no audit event.
-      tags: [payment-tracking]
+      tags: [cheques]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       parameters:
         - $ref: '#/components/parameters/ChequeGroupFilter'
         - $ref: '#/components/parameters/ChequeMethodFilter'
@@ -4632,13 +4636,12 @@ paths:
       summary: Cheques taken to the bank (F-106 AC-21, AC-25)
       description: |
         All or none. One that cannot be changed answers `409` with `errors` on `cheques[i]`:
-        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`. 
+        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`.
         Status `RECEIVED` only, without a deposit yet. `date` is not in the future and not before the
         payment date. No amount changes. Audited as `cheque.deposited`, one event per cheque.
-      tags: [payment-tracking]
+      tags: [cheques]
       x-roles: [OWNER, DIRECTOR, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:
@@ -4671,12 +4674,11 @@ paths:
       summary: Remove the mark of a deposit (F-106 AC-23)
       description: |
         All or none. One that cannot be changed answers `409` with `errors` on `cheques[i]`:
-        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`. 
+        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`.
         Audited as `cheque.depositRemoved`, one event per cheque.
-      tags: [payment-tracking]
+      tags: [cheques]
       x-roles: [OWNER, DIRECTOR, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:
@@ -4709,13 +4711,12 @@ paths:
       summary: Several cheques are on the account (F-106 AC-24, AC-25)
       description: |
         All or none. One that cannot be changed answers `409` with `errors` on `cheques[i]`:
-        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`. 
+        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`.
         Each has the effect of `clearPaymentMeans`. `date` is not in the future, and not before the payment
         or the deposit. Audited as `cheque.cleared`, one event per cheque.
-      tags: [payment-tracking]
+      tags: [cheques]
       x-roles: [OWNER, DIRECTOR, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:
@@ -4748,10 +4749,9 @@ paths:
       summary: Numbers to follow, without any amount (F-106 AC-33, AC-35, AC-36)
       description: |
         For the home page, the tabs of "Paiements" and the empty states.
-      tags: [payment-tracking]
+      tags: [late-families]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       responses:
         '200':
           description: The numbers
@@ -4777,10 +4777,9 @@ paths:
       description: |
         With at least one filter, `foundLate` is the late amount of the families that `listLateFamilies`
         finds with the same filters.
-      tags: [payment-tracking]
+      tags: [late-families]
       x-roles: [OWNER]
       x-establishment-scoped: true
-      x-planned: true
       parameters:
         - $ref: '#/components/parameters/SearchQuery'
         - $ref: '#/components/parameters/OfferedLevelFilter'
@@ -11319,7 +11318,8 @@ components:
           $ref: '#/components/schemas/AccountGuardian'
         phone:
           type: string
-          description: E.164. Never logged.
+          nullable: true
+          description: E.164. Null when none is known (families added by an import, F-109). Never logged.
 
     LateFamilyStudent:
       type: object

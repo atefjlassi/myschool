@@ -48,5 +48,9 @@ public final class FinanceAuditActions {
     public static final String REFUND_RECORDED = "refund.recorded";
     public static final String REFUND_CANCELLED = "refund.cancelled";
 
+    // F-106, target PAYMENT_MEANS, context = the family
+    public static final String CHEQUE_DEPOSITED = "cheque.deposited";
+    public static final String CHEQUE_DEPOSIT_REMOVED = "cheque.depositRemoved";
+
     private FinanceAuditActions() {}
 }

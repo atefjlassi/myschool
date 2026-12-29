@@ -182,6 +182,11 @@ public final class ProblemCodes {
     public static final String REFUND_CANCELLED = "refund.cancelled";
     public static final String CREDIT_USE_EXCEEDS_CREDIT = "creditUse.exceedsCredit";
 
+    // F-106
+    public static final String CHEQUE_DEPOSITED = "cheque.deposited";
+    public static final String PAYMENT_CREDIT_AVAILABLE = "payment.creditAvailable";
+    public static final String PAYMENT_UNDO_NOT_ALLOWED = "payment.undoNotAllowed";
+
     // F-105 field codes (errors[].code)
     public static final String PAYMENT_DATE_NOT_ALLOWED = "payment.dateNotAllowed";
     public static final String PAYMENT_OTHER_ESTABLISHMENT = "payment.otherEstablishment";
