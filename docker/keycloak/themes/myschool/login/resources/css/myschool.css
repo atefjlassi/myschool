@@ -32,36 +32,36 @@
 
 /* ----- Tokens ----- */
 :root {
-  --background: #f2f8f5;
-  --foreground: #1f2f28;
-  --card: #fcfefd;
-  --primary: #285845;
-  --primary-foreground: #f7fefa;
-  --muted: #e6f2ec;
-  --muted-foreground: #51625a;
-  --border: #d7e3dd;
-  --input: #c6d5ce;
-  --ring: #54967a;
+  --background: #f3f6fb;
+  --foreground: #232c38;
+  --card: #fcfeff;
+  --primary: #235088;
+  --primary-foreground: #f8fcff;
+  --muted: #e8eff8;
+  --muted-foreground: #555f6b;
+  --border: #d9e0ea;
+  --input: #c8d2de;
+  --ring: #5c88c1;
   --destructive: #a83634;
   --success: #206137;
   --warning: #804d18;
   --warning-ground: #fceed9;
   --warning-border: #ebd4af;
-  --info: #1a5b82;
-  --board: #29493b;
+  --info: #0f5f6f;
+  --board: #263e5d;
   --chalk: #f3f4ee;
   --chalk-yellow: #eedb91;
   --chalk-pink: #f4b4ba;
   --ledge: #c9ac89;
   --ledge-edge: #ac8b69;
   /* Opaque versions of the app's tints: 80% primary, then 10% grounds and 30% borders on the page. */
-  --primary-hover: #507868;
-  --destructive-ground: #ebe4e2;
-  --destructive-border: #dcbebb;
-  --success-ground: #dde9e2;
-  --success-border: #b3cabc;
-  --info-ground: #dce8e9;
-  --info-border: #b1c9d2;
+  --primary-hover: #4c719f;
+  --destructive-ground: #ebe3e7;
+  --destructive-border: #dcbdbf;
+  --success-ground: #dee7e7;
+  --success-border: #b4cac0;
+  --info-ground: #dce7ed;
+  --info-border: #afc9d1;
   --radius: 12px;
   --font-latin: 'Inter', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-heading: 'Outfit', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
@@ -453,7 +453,7 @@ html[lang='ar'] .ms-input.ms-ltr {
 }
 .ms-input:focus {
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px rgba(84, 150, 122, 0.5);
+  box-shadow: 0 0 0 3px rgba(92, 136, 193, 0.5);
 }
 .ms-input:focus-visible {
   outline: 2px solid var(--primary);

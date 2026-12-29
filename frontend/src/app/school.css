@@ -57,7 +57,8 @@
     inset-inline: 0;
     bottom: -0.125rem;
     height: 0.4375rem;
-    background: var(--color-tint-line);
+    /* Not --color-tint-line: it is computed on :root, before a section sets its hue. */
+    background: oklch(var(--tint-line-l) var(--tint-line-c) var(--tint-h));
     mask: var(--pencil) center / 100% 100% no-repeat;
     animation: write 420ms 60ms cubic-bezier(0.35, 0, 0.25, 1) both;
   }

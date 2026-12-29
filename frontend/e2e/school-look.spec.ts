@@ -52,6 +52,26 @@ test('the board opens a registration and a payment', async ({ page }) => {
   await expect(page).toHaveURL('/fr/students/new');
 });
 
+test('the line under a title has the colour of its section', async ({ page }) => {
+  await login(page, OWNER);
+  const lines: string[] = [];
+  for (const path of ['students', 'families', 'payments', 'classes']) {
+    await page.goto(`/fr/${path}`);
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toBeVisible();
+    lines.push(
+      await title.evaluate((h1) => {
+        const line = [h1, ...h1.querySelectorAll('*'), h1.parentElement!].find(
+          (x) => getComputedStyle(x, '::after').maskImage !== 'none',
+        );
+        return line ? getComputedStyle(line, '::after').backgroundColor : 'no line';
+      }),
+    );
+  }
+  expect(lines).not.toContain('no line');
+  expect(new Set(lines).size).toBe(4);
+});
+
 test('the menu highlight is in place at once, then slides to the page that opens', async ({
   page,
 }) => {

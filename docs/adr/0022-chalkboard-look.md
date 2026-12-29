@@ -11,7 +11,7 @@
 ## Decision
 
 1. **Components do not change** (ADR-0021 §1, §3 to §7). Only theme values, fonts and a few parts below are new.
-2. **Theme:** a pale green page, near-white cards and a chalkboard green for the main button, in light and dark (`frontend/src/app/globals.css`). No pure white and no pure black. Warnings have their own ground (`warning-ground`), because a tint of amber on green turns muddy.
+2. **Theme:** a pale blue page, near-white cards and an ink blue for the main button and the chalkboard, in light and dark (`frontend/src/app/globals.css`). It was green in the first version; the product owner chose blue on 2026-12-29. Green now only means "paid" or "done". No pure white and no pure black. Warnings have their own ground (`warning-ground`), because a tint of amber on a coloured page turns muddy. `info` leans to teal, to stay apart from the buttons.
 3. **Tints.** `bg-tint`, `text-tint-foreground` and `border-tint-line` share one lightness and one strength; only the hue changes, set with `tint(hue)` (`src/lib/tint.ts`). A hue always stands for one of two things:
    - a **section** of the menu (`features/shell/section-hues.ts`): its icon, and the line under the page title;
    - a **level** (`features/enrollment/level-hue.ts`): the disc of a student, the class label and the class bars. The hue comes from the year in the level's short code. A code without a year has no colour.

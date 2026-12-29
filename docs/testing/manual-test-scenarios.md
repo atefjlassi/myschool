@@ -418,7 +418,7 @@ Any staff account, on a computer, on a phone and in Arabic.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Open the home page for the first time today, then reload | The chalk writes the date and the greeting in under 2 seconds; after the reload the board is already written. Pale green page, one colour per menu icon, dark green main button |
+| 1 | Open the home page for the first time today, then reload | The chalk writes the date and the greeting in under 2 seconds; after the reload the board is already written. Pale blue page, one colour per menu icon, dark blue main button and board |
 | 2 | Open Élèves, Familles, Paiements, Services, Tarifs, Classes | The menu highlight slides to the current item; the line under the title has the colour of the menu icon; same title row, tables and tabs on each |
 | 3 | User menu (your name), "Affichage" → "Sombre" | The page turns dark at once and stays dark after a reload, on every page and after changing the language |
 | 4 | Still in dark, open a student with missing data, then Paiements | Green, amber and red labels are easy to read; no white block |
@@ -432,7 +432,7 @@ Any staff account, on a computer, on a phone and in Arabic.
 | 12 | Compare a student in the list, on the student page and in Classes | Same colour for the level everywhere (initials, class label, class bars); a student without a class level has a plain ring |
 | 13 | Save a payment | A green tick is drawn above "Enregistré" |
 | 14 | Turn on "reduce motion" in the system settings, delete the cookie `myschool_board`, open the home page | Everything is shown at once, nothing moves |
-| 15 | Sign out | The login page has the same green button, and its side panel is the chalkboard (always light) |
+| 15 | Sign out | The login page has the same blue button, and its side panel is the chalkboard (always light) |
 | 16 | On a computer, open a class, press Ctrl + K (Cmd + K on a Mac), type a name, Enter | The cursor goes to the search of the top bar; the student list opens with the result, archived students included |
 | 17 | Press the same keys on the home page, then on Élèves | The cursor goes to the search of the page; there is no second field in the top bar |
 | 18 | On a phone, touch the magnifier in the top bar | The student list opens |

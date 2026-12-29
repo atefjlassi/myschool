@@ -104,7 +104,7 @@ test('AC-37: 2 px solid focus outline in the primary colour on keyboard focus', 
     id: 'username',
     width: '2px',
     style: 'solid',
-    color: 'rgb(40, 88, 69)',
+    color: 'rgb(35, 80, 136)',
     offset: '2px',
   });
 });
