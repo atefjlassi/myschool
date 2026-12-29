@@ -3,12 +3,13 @@
 import { SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useHydrated } from '@/components/use-hydrated';
 import { usePathname, useRouter } from '@/i18n/navigation';
+import { onNavigationStart } from '@/lib/navigation-start';
 import { cn } from '@/lib/utils';
 import { AGE_GROUP_KEYS } from '../list-params';
 import { GENDERS } from '../types';
@@ -30,7 +31,8 @@ type Filter = {
  * (hint at 1), debounced ~300 ms; the URL keeps every choice so Back returns to the same result; any
  * change goes back to page 1 and keeps the tab. Search terms are never logged. The search stays visible;
  * several filters fold behind a "Filtres" toggle showing how many are active, a single one does not.
- * Active filters are listed as chips that remove them.
+ * Active filters are listed as chips that remove them. A search still pending never overrides a page the
+ * user opened meanwhile (BUG-003).
  */
 export function ListFilters({
   kind,
@@ -64,11 +66,11 @@ export function ListFilters({
   }, [urlQuery]);
   const hydrated = useHydrated();
   useEffect(() => () => (timer.current ? clearTimeout(timer.current) : undefined), []);
-  // "Effacer la recherche" or Back changes the URL from outside: the box follows it. A search typed
-  // here comes back later than the next keystroke and must not overwrite it.
-  useEffect(() => {
-    if (!sent.current.delete(urlQ)) setQ(urlQ);
-  }, [urlQ]);
+
+  /** This component is calling the router: not a navigation started elsewhere. */
+  const navigating = useRef(false);
+  /** A link, a row or Back was used: the pending search waits for the page it opens. */
+  const interrupted = useRef(false);
 
   /** A class belongs to one level and establishment; "non inscrits" have no level. */
   function choose(name: Filter['name'], value: string) {
@@ -93,16 +95,46 @@ export function ListFilters({
     next.delete('done');
     const query = next.toString();
     latest.current = query;
+    navigating.current = true;
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    navigating.current = false;
   }
 
   function onSearch(value: string) {
     setQ(value);
+    searchSoon(value);
+  }
+
+  function searchSoon(value: string) {
     if (timer.current) clearTimeout(timer.current);
     const trimmed = value.trim();
     if (trimmed.length === 1) return;
     timer.current = setTimeout(() => navigate({ q: trimmed }), DEBOUNCE_MS);
   }
+
+  const onStart = useEffectEvent((url: string, type: string) => {
+    if (navigating.current) return;
+    // A link to the page already shown changes nothing. On Back the address has already changed.
+    if (type !== 'traverse' && new URL(url, location.href).href === location.href) return;
+    if (timer.current) clearTimeout(timer.current);
+    interrupted.current = true;
+  });
+  useEffect(() => onNavigationStart(({ url, type }) => onStart(url, type)), []);
+  // Still on this list (another tab or page of it): what the box shows is searched there.
+  const resume = useEffectEvent(() => {
+    if (!interrupted.current) return;
+    interrupted.current = false;
+    if (q.trim() !== urlQ) searchSoon(q);
+  });
+  useEffect(() => resume(), [urlQuery]);
+
+  // "Effacer la recherche" or Back changes the URL from outside: the box follows it. A search typed
+  // here comes back later than the next keystroke and must not overwrite it.
+  useEffect(() => {
+    if (sent.current.delete(urlQ)) return;
+    if (timer.current) clearTimeout(timer.current);
+    setQ(urlQ);
+  }, [urlQ]);
 
   /** The chip disappears with its filter: keep the keyboard position in the form. */
   function removeFilters(names: Array<Filter['name']>) {
