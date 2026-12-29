@@ -29,6 +29,7 @@ vi.mock('@/i18n/navigation', () => ({
 
 const STUDENT: StudentListItem = {
   id: 's1',
+  familyId: 'f1',
   matricule: '00132',
   lastNameFr: 'Ben Salah',
   firstNameFr: 'Yassine',

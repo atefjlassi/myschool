@@ -239,7 +239,7 @@ export function MoneyEffectBox({
   if (state.status === 'idle') return null;
   const { effect } = state;
   if (effect?.blockedBy) {
-    return <ActionErrorMessage code={effect.blockedBy} testId="effect-blocked" />;
+    return <ActionErrorMessage code={effect.blockedBy} testId="effect-blocked" inPage />;
   }
   return (
     <div className="flex flex-col gap-4" aria-live="polite">

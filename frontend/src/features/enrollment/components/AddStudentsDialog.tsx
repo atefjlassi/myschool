@@ -1,12 +1,12 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { SearchIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
-import { Notice } from '@/components/Notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -170,12 +170,19 @@ export function AddStudentsDialog({
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={submit}>
           {action.failure?.code && action.failure.code !== 'class.overCapacity' && (
-            <ActionErrorMessage code={action.failure.code} testId="add-students-error" />
+            <ActionErrorMessage
+              code={action.failure.code}
+              trigger={action.failure}
+              testId="add-students-error"
+            />
           )}
           {lostCandidate && (
-            <Notice tone="destructive" role="alert" testId="add-students-changed">
-              {t('add.changed')}
-            </Notice>
+            <ResultToast
+              tone="destructive"
+              text={t('add.changed')}
+              trigger={action.failure}
+              testId="add-students-changed"
+            />
           )}
           {!fixedClassId && (
             <FieldSelect

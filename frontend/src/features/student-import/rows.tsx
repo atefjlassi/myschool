@@ -33,6 +33,8 @@ function Cell({
   arabic = false,
   marked = false,
   invalid = false,
+  inputMode = 'tel',
+  placeholder,
   testId,
 }: {
   label: string;
@@ -42,6 +44,9 @@ function Cell({
   /** To look at, without being wrong. */
   marked?: boolean;
   invalid?: boolean;
+  /** Keyboard of a phone, for a field that is not Arabic. */
+  inputMode?: 'tel' | 'text';
+  placeholder?: string;
   testId: string;
 }) {
   const id = useId();
@@ -68,7 +73,8 @@ function Cell({
         }}
         dir={arabic ? 'rtl' : 'ltr'}
         lang={arabic ? 'ar' : undefined}
-        inputMode={arabic ? undefined : 'tel'}
+        inputMode={arabic ? undefined : inputMode}
+        placeholder={placeholder}
         autoComplete="off"
         aria-invalid={invalid || undefined}
         className={cn(marked && !invalid && 'border-warning-border bg-warning-ground')}
@@ -123,7 +129,7 @@ export function CheckRow({
         </span>
       </div>
       {!row.excluded && (
-        <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_9rem_9rem]">
+        <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Cell
             label={t('row.firstName')}
             value={row.firstName}
@@ -150,6 +156,15 @@ export function CheckRow({
             marked={row.uncertain}
             invalid={problems.includes('name') && !row.lastName.trim()}
             testId="row-last"
+          />
+          <Cell
+            label={t('row.birthDate')}
+            value={row.birthDate ?? ''}
+            onCommit={(birthDate) => onPatch({ birthDate })}
+            invalid={problems.includes('birthDate')}
+            inputMode="text"
+            placeholder={t('row.birthDateFormat')}
+            testId="row-birth-date"
           />
           <Cell
             label={t('row.phone')}

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useActionState, useEffect, useRef } from 'react';
+import { FieldAction } from '@/components/FieldAction';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -45,8 +46,8 @@ export function InviteOwnerForm({
           {disabled && <CardDescription>{t('unavailable')}</CardDescription>}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <ActionErrorMessage code={state.code} testId="invite-error" />
-          <div className="grid gap-4 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+          <ActionErrorMessage code={state.code} trigger={state} testId="invite-error" />
+          <div className="grid gap-4 sm:grid-cols-[1fr_10rem_auto] sm:items-start">
             <TextField
               name="email"
               type="email"
@@ -70,9 +71,11 @@ export function InviteOwnerForm({
                 <NativeSelectOption value="ar">{t('languages.ar')}</NativeSelectOption>
               </NativeSelect>
             </Field>
-            <Button type="submit" disabled={disabled || pending} data-testid="invite-submit">
-              {pending ? t('sending') : t('submit')}
-            </Button>
+            <FieldAction>
+              <Button type="submit" disabled={disabled || pending} data-testid="invite-submit">
+                {pending ? t('sending') : t('submit')}
+              </Button>
+            </FieldAction>
           </div>
         </CardContent>
       </Card>

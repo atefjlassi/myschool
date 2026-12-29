@@ -120,7 +120,7 @@ export function SharingPanel({
       )}
 
       {state?.status === 'refused' && (
-        <ActionErrorMessage code={state.code} testId="sharing-refused" />
+        <ActionErrorMessage code={state.code} testId="sharing-refused" inPage />
       )}
       {state?.status === 'expired' && (
         <Notice tone="destructive" role="alert">

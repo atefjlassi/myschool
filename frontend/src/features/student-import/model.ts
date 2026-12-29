@@ -1,4 +1,5 @@
 import { normalizePhone } from '@/features/students/phone';
+import { todayInTunis } from '@/lib/dates';
 import type { Gender } from '@/features/students/types';
 import type { KnownFamily, StudentImportPreview, StudentImportRequest } from './types';
 
@@ -14,6 +15,8 @@ export type Row = {
   father: string;
   lastName: string;
   gender: Gender | '';
+  /** As typed, the day first; ISO when the file was readable. */
+  birthDate: string;
   /** As typed; E.164 when the file was readable. */
   phone: string;
   secondPhone: string;
@@ -57,6 +60,7 @@ export function draftOf(
       father: r.fatherNameAr ?? '',
       lastName: r.lastNameAr ?? '',
       gender: r.gender ?? '',
+      birthDate: shownDate(r.birthDate ?? ''),
       phone: r.phones[0] ?? '',
       secondPhone: r.phones[1] ?? '',
       address: r.addressText ?? '',
@@ -82,6 +86,7 @@ export function rowFromIgnored(line: { number: number; text: string }): Row {
     father: words.slice(1, -1).join(' '),
     lastName: words.length > 1 ? words[words.length - 1] : '',
     gender: '',
+    birthDate: '',
     phone: '',
     secondPhone: '',
     address: '',
@@ -105,7 +110,25 @@ export function knownFamilyOf(r: Row): KnownFamily | null {
 
 const ARABIC = /^[\p{Script=Arabic}\u064B-\u065F\u0670\u0640 -]+$/u;
 
-export type Problem = 'name' | 'father' | 'arabic' | 'phone' | 'secondPhone';
+/** Same limit as the server (F-102 AC-7). */
+const MAX_AGE_YEARS = 30;
+
+/** `2018-09-05` → `05/09/2018`; anything else as it is. */
+export const shownDate = (value: string) => value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1');
+
+/** `5/9/2018` → `2018-09-05`; `null` when it is not a possible birth date (IMP-008). */
+export function parseBirthDate(typed: string, today = todayInTunis()): string | null {
+  const m = /^(\d{1,2})\s*[/.\- ]\s*(\d{1,2})\s*[/.\- ]\s*(\d{4})$/.exec(typed.trim());
+  if (!m) return null;
+  const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  const date = new Date(`${iso}T00:00:00Z`);
+  // 31/02 is no day: the browser would refuse it, or go on to March
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return null;
+  const oldest = `${Number(today.slice(0, 4)) - MAX_AGE_YEARS}${today.slice(4)}`;
+  return iso <= today && iso >= oldest ? iso : null;
+}
+
+export type Problem = 'name' | 'father' | 'arabic' | 'birthDate' | 'phone' | 'secondPhone';
 
 /** What must be corrected before saving. A known family already has its father. */
 export function problemsOf(r: Row): Problem[] {
@@ -114,6 +137,8 @@ export function problemsOf(r: Row): Problem[] {
   if (!names[0] || !names[1]) out.push('name');
   if (!names[2] && !knownFamilyOf(r)) out.push('father');
   if (names.some((n) => n && !(ARABIC.test(n) && /\p{L}/u.test(n)))) out.push('arabic');
+  // A draft kept by the tab since before this column has none.
+  if (r.birthDate?.trim() && !parseBirthDate(r.birthDate)) out.push('birthDate');
   if (r.phone.trim() && !normalizePhone(r.phone)) out.push('phone');
   if (r.secondPhone.trim() && !normalizePhone(r.secondPhone)) out.push('secondPhone');
   return out;
@@ -223,6 +248,7 @@ export function requestOf(
           firstNameAr: text(r.firstName),
           lastNameAr: text(r.lastName),
           gender: r.gender || null,
+          birthDate: parseBirthDate(r.birthDate ?? ''),
           confirmDuplicate: r.duplicateOk,
         })),
       };

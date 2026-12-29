@@ -5,7 +5,9 @@
   "common": {
     "breadcrumb": "Fil d'Ariane",
     "appName": "MySchool",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "closeMessage": "Fermer le message",
+    "messages": "Messages"
   },
   "languages": {
     "fr": "Français",
@@ -37,7 +39,6 @@
   "nav": {
     "home": "Tableau de bord",
     "students": "Élèves",
-    "families": "Familles",
     "payments": "Paiements",
     "classes": "Classes",
     "feePlan": "Tarifs",
@@ -164,7 +165,8 @@
         "alreadyPending": "Une invitation est déjà en attente pour cet email : utilisez « Renvoyer ».",
         "notPending": "Cette invitation n'est plus en attente.",
         "emailMismatch": "Vous êtes connecté avec un autre compte que celui invité. Connectez-vous avec le compte invité.",
-        "accountInOtherOrganization": "Ce compte appartient déjà à une autre organisation. Demandez une invitation avec une autre adresse e-mail."
+        "accountInOtherOrganization": "Ce compte appartient déjà à une autre organisation. Demandez une invitation avec une autre adresse e-mail.",
+        "alreadyMember": "Cette personne est déjà membre de cette organisation."
       },
       "establishment": {
         "notFound": "Établissement introuvable.",
@@ -305,7 +307,8 @@
         "format": "Format invalide."
       },
       "invitation": {
-        "accountInOtherOrganization": "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse."
+        "accountInOtherOrganization": "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse.",
+        "alreadyMember": "Cette adresse appartient déjà à un membre de cette organisation. Aucune invitation n'a été envoyée."
       },
       "academicYear": {
         "labelFormat": "Format attendu : 2026-2027 (deux années qui se suivent).",
@@ -530,7 +533,8 @@
       "fixErrors": "Corrigez les champs signalés puis recommencez.",
       "status": "Statut",
       "actions": "Actions",
-      "requiredLegend": "* champ obligatoire"
+      "requiredLegend": "* champ obligatoire",
+      "action": "Action"
     },
     "nav": {
       "previous": "Précédent",
@@ -653,7 +657,12 @@
       "otherLanguage": "En arabe",
       "codeHint": "Le code court sert à nommer les classes : 7B donne 7B1, 7B2…",
       "deactivateHint": "Décocher un niveau désactive ses classes, sans les supprimer.",
-      "otherCycle": "Ouvrir aussi des niveaux : {cycle}"
+      "otherCycle": "Ouvrir aussi des niveaux : {cycle}",
+      "unsaved": "Non enregistré",
+      "unsavedCount": "{count, plural, one {# changement non enregistré} other {# changements non enregistrés}}",
+      "saveAll": "Tout enregistrer",
+      "saveRow": "Enregistrer : {name}",
+      "undoRow": "Annuler les changements : {name}"
     },
     "classes": {
       "description": "Indiquez combien de classes vous avez par niveau : les noms sont proposés.",
@@ -777,6 +786,12 @@
       "SERVICES": "Services",
       "DONE": "Tout est prêt",
       "NOT_DONE": "Il reste des étapes"
+    },
+    "leave": {
+      "title": "Quitter sans enregistrer ?",
+      "body": "Vos changements non enregistrés seront perdus.",
+      "leave": "Quitter",
+      "stay": "Rester sur la page"
     }
   },
   "settings": {
@@ -856,7 +871,7 @@
       "title": "Élèves",
       "new": "Nouvelle inscription",
       "searchLabel": "Rechercher un élève",
-      "searchPlaceholder": "Nom (français ou arabe), matricule ou téléphone",
+      "searchPlaceholder": "Nom de l’élève ou d’un tuteur, matricule ou téléphone",
       "searchMin": "Saisissez au moins 2 caractères.",
       "filterEstablishment": "Établissement",
       "allEstablishments": "Tous les établissements",
@@ -934,7 +949,9 @@
       },
       "noResultFiltered": "Aucune famille ne correspond à ces filtres.",
       "searchInactive": "Chercher parmi les familles sans élève actif",
-      "elsewhere": "{count, plural, one {+ # dans un autre établissement} other {+ # dans un autre établissement}}"
+      "elsewhere": "{count, plural, one {+ # dans un autre établissement} other {+ # dans un autre établissement}}",
+      "incomplete": "{count} à compléter",
+      "open": "Voir la famille"
     },
     "reg": {
       "title": "Nouvelle inscription",
@@ -1421,7 +1438,8 @@
         "name": "Prénom, père et nom",
         "address": "Adresse",
         "gender": "Sexe",
-        "phone": "Téléphone du père"
+        "phone": "Téléphone du père",
+        "birthDate": "Date de naissance (facultatif)"
       },
       "ignored": "Les autres colonnes (mois, paiements, totaux…) sont ignorées : rien n’en est enregistré.",
       "error": {
@@ -1486,7 +1504,9 @@
       "join": "Réunir",
       "joined": "Dans la famille de la ligne {n}",
       "separate": "Séparer",
-      "isStudent": "C’est un élève"
+      "isStudent": "C’est un élève",
+      "birthDate": "Date de naissance",
+      "birthDateFormat": "jj/mm/aaaa"
     },
     "problem": {
       "name": "Le prénom et le nom sont obligatoires.",
@@ -1495,7 +1515,8 @@
       "phone": "Téléphone invalide : 8 chiffres.",
       "secondPhone": "2ème téléphone invalide : 8 chiffres.",
       "phoneInUse": "Ce téléphone appartient à une famille enregistrée entre-temps. Saisissez-le de nouveau pour la rejoindre.",
-      "server": "Cette ligne a été refusée. Vérifiez-la."
+      "server": "Cette ligne a été refusée. Vérifiez-la.",
+      "birthDate": "Date de naissance invalide : jour/mois/année, ou laissez vide."
     },
     "family": {
       "name": "Famille",
@@ -1664,16 +1685,16 @@
       "plannedReplaced": "Le prix prévu en {month} ({amount}) sera remplacé."
     },
     "rules": {
-      "title": "Remises automatiques",
       "help": "Vide : pas de remise.",
       "unit": "Unité : {name}",
       "rate": "%",
       "amount": "DT",
-      "siblingFees": "Frais avec la remise fratrie",
-      "staffFees": "Frais avec la remise personnel",
       "from": "Nouvelles remises à partir de",
       "rateError": "Un nombre de 0 à 100.",
-      "replaces": "Les remises prévues à partir de {months} seront remplacées."
+      "replaces": "Les remises prévues à partir de {months} seront remplacées, pour la fratrie et pour le personnel.",
+      "fees": "Frais avec cette remise",
+      "perChild": "Remise pour chaque enfant",
+      "best": "Si une famille a droit aux deux remises, seule la meilleure compte."
     },
     "effect": {
       "title": "Effet du changement",

@@ -62,7 +62,7 @@ An owner who signs up mid-year has to get every child and every parent phone num
 
 ### Search and lists
 - **AC-17** Given students in E1 and E2, when a DIRECTOR or SECRETARY of E1 opens the student list, then only E1 students appear; an OWNER sees both with an establishment filter. The list is paginated (default 25 per page), sorted by last name in the current UI language.
-- **AC-18** Given the search box, when I type at least 2 characters, then it matches: student last/first name in FR or AR (normalized as AC-10, prefix of any word), matricule (prefix, case-insensitive), or guardian phone (at least 4 consecutive digits anywhere in the stored number). Results respect AC-17.
+- **AC-18** Given the search box, when I type at least 2 characters, then it matches: student last/first name in FR or AR (normalized as AC-10, prefix of any word), matricule (prefix, case-insensitive), the names of one guardian of the family (same rule as the student's, 2026-12-29, IMP-007), or guardian phone (at least 4 consecutive digits anywhere in the stored number). Results respect AC-17.
 - **AC-19** The list shows active students by default; a status filter shows archived or all. Each row shows matricule, name in the UI language (falls back to the other script, visibly marked), the other-script name, establishment (OWNER only, or users with ≥ 2 establishments), primary guardian phone, and a warning marker when the record is incomplete for documents (AC-6).
 - **AC-20** Given the family list (Familles), when I search by guardian name (FR/AR) or phone, then I see families visible to me (scope rule above) with the primary guardian, phone and number of active children.
 
@@ -143,7 +143,7 @@ All tables are tenant-owned (`tenant_id`, Hibernate `@TenantId`, RLS `ENABLE` + 
 Points for the architect: students are establishment-scoped but families are organization-level, while ADR-0014 nests establishment-scoped operations under `/establishments/{establishmentId}/…`; decide the path layout and how family endpoints apply the "visible if one child in scope" rule. New problem codes expected: `student.notFound`, `family.notFound`, `guardian.notFound`, `guardian.phoneInUse`, `guardian.cannotRemovePrimary`, `family.guardianLimit`, `student.possibleDuplicate`, `student.matriculeInUse`, `student.inUse`, `family.inUse`, `student.birthDateOutOfRange`, `phone.invalid`.
 
 ## UI (needs and states; layouts by the ux-designer)
-Sidebar: the existing placeholder `students` ("Élèves" / "التلاميذ") becomes real; add "Familles" / "العائلات" (or a tab inside Élèves — designer's choice). Nav roles: OWNER, DIRECTOR, SECRETARY (+ ACCOUNTANT per Q3).
+Sidebar: the existing placeholder `students` ("Élèves" / "التلاميذ") becomes real; add "Familles" / "العائلات" (or a tab inside Élèves — designer's choice). **Since 2026-12-29 (IMP-007) "Familles" is not in the menu:** a button next to the title "Élèves" opens it, with the number of families "À compléter"; "Élèves" stays the current item, and each student row links to its family. Nav roles: OWNER, DIRECTOR, SECRETARY (+ ACCOUNTANT per Q3).
 
 | Screen | Must allow | States to design |
 |---|---|---|

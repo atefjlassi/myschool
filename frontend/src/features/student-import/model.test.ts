@@ -5,6 +5,7 @@ import {
   familiesOf,
   markChanged,
   needsCheck,
+  parseBirthDate,
   problemsOf,
   requestOf,
   type Row,
@@ -21,6 +22,7 @@ const row = (number: number, over: Partial<Row> = {}): Row => ({
   father: 'محمد',
   lastName: 'الزواري',
   gender: 'MALE',
+  birthDate: '',
   phone: '+21622456781',
   secondPhone: '',
   address: '',
@@ -198,5 +200,29 @@ describe('reading', () => {
       lastName: 'الشعري',
       uncertain: true,
     });
+  });
+});
+
+describe('birth date (IMP-008)', () => {
+  const today = '2026-12-29';
+  it.each([
+    ['05/09/2018', '2018-09-05'],
+    [' 5-9-2018 ', '2018-09-05'],
+    ['29/12/2026', '2026-12-29'],
+    ['29/12/1996', '1996-12-29'],
+  ])('%s → %s', (typed, iso) => {
+    expect(parseBirthDate(typed, today)).toBe(iso);
+  });
+
+  it.each(['31/02/2017', '30/12/2026', '28/12/1996', '09/2018', '05/09/18', '2018', '05/13/2018'])(
+    '%s is refused',
+    (typed) => expect(parseBirthDate(typed, today)).toBeNull(),
+  );
+
+  it('a wrong one blocks the row; an empty one is saved without a date', () => {
+    expect(problemsOf(row(2, { birthDate: '31/02/2017' }))).toEqual(['birthDate']);
+    expect(problemsOf(row(2))).toEqual([]);
+    const sent = requestOf(draft([row(2, { birthDate: '5/9/2018' }), row(3)]), false).body;
+    expect(sent.families[0].students.map((s) => s.birthDate)).toEqual(['2018-09-05', null]);
   });
 });

@@ -26,17 +26,20 @@ type ChangeStatus = (input: {
 
 /**
  * AC-7: one button per status in `allowedTransitions` (the API owns the state machine), each
- * with a confirmation; archiving also requires typing the slug. A 409 (stale version, invalid
+ * with a confirmation; archiving also requires typing the slug. An archived organization comes back
+ * suspended (IMP-001): that button says "Réactiver", not "Suspendre". A 409 (stale version, invalid
  * transition) shows the translated code and reloads the page data.
  */
 export function StatusActions({
   organizationId,
+  status: current,
   slug,
   version,
   allowedTransitions,
   action,
 }: {
   organizationId: string;
+  status: OrganizationStatus;
   slug: string;
   version: number;
   allowedTransitions: OrganizationStatus[];
@@ -77,6 +80,11 @@ export function StatusActions({
   }
 
   const archiving = target === 'ARCHIVED';
+  /** Text of a transition. */
+  const textOf = (status: OrganizationStatus) =>
+    current === 'ARCHIVED' && status === 'SUSPENDED' ? 'RESTORE' : status;
+  const isSafe = (status: OrganizationStatus | null) =>
+    status !== null && ['ACTIVE', 'RESTORE'].includes(textOf(status));
   return (
     <div className="flex flex-col gap-4">
       <ActionErrorMessage code={errorCode} testId="status-error" />
@@ -84,19 +92,21 @@ export function StatusActions({
         {allowedTransitions.map((status) => (
           <Button
             key={status}
-            variant={status === 'ACTIVE' ? 'default' : 'destructive'}
+            variant={isSafe(status) ? 'default' : 'destructive'}
             onClick={() => open(status)}
             data-testid={`status-action-${status}`}
           >
-            {t(`to.${status}`)}
+            {t(`to.${textOf(status)}`)}
           </Button>
         ))}
       </div>
       <Dialog open={target !== null} onOpenChange={(o) => !o && setTarget(null)}>
         <DialogContent closeLabel={t('cancel')} data-testid="status-confirm">
           <DialogHeader>
-            <DialogTitle>{target && t(`confirm.${target}.title`)}</DialogTitle>
-            <DialogDescription>{target && t(`confirm.${target}.description`)}</DialogDescription>
+            <DialogTitle>{target && t(`confirm.${textOf(target)}.title`)}</DialogTitle>
+            <DialogDescription>
+              {target && t(`confirm.${textOf(target)}.description`)}
+            </DialogDescription>
           </DialogHeader>
           {archiving && (
             <Field>
@@ -116,7 +126,7 @@ export function StatusActions({
               {t('cancel')}
             </Button>
             <Button
-              variant={target === 'ACTIVE' ? 'default' : 'destructive'}
+              variant={isSafe(target) ? 'default' : 'destructive'}
               onClick={confirm}
               disabled={pending || (archiving && typedSlug.trim() !== slug)}
               data-testid="status-confirm-button"

@@ -34,7 +34,7 @@ describe('AppHeader (AC-21)', () => {
     const { container } = renderHeader('fr');
 
     expect(screen.getByTestId('header-organization')).toHaveTextContent('École Les Oliviers');
-    expect(screen.getByTestId('language-switcher')).toHaveTextContent('العربية');
+    expect(screen.getByTestId('language-switcher')).toHaveAccessibleName('العربية');
     expect(screen.queryByTestId('tenant-switcher')).not.toBeInTheDocument();
     const form = container.querySelector('form[action="/auth/logout"]');
     expect(form).toHaveAttribute('method', 'post');
@@ -63,7 +63,7 @@ describe('AppHeader (AC-21)', () => {
 
     expect(screen.getByTestId('root')).toHaveAttribute('dir', 'rtl');
     expect(screen.getByTestId('header-organization')).toHaveTextContent('مدرسة الزياتين');
-    expect(screen.getByTestId('language-switcher')).toHaveTextContent('Français');
+    expect(screen.getByTestId('language-switcher')).toHaveAccessibleName('Français');
     expect(screen.getByTestId('tenant-switcher')).toHaveAccessibleName('تغيير المؤسسة');
     expect(screen.getByTestId('mobile-nav-trigger')).toHaveAccessibleName('فتح القائمة');
 

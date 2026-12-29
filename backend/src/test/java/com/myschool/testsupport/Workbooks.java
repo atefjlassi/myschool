@@ -3,6 +3,7 @@ package com.myschool.testsupport;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.LocalDate;
 import java.util.List;
 import org.dhatim.fastexcel.Workbook;
 import org.dhatim.fastexcel.Worksheet;
@@ -27,7 +28,7 @@ public final class Workbooks {
 
     private Workbooks() {}
 
-    /** One visible sheet; null = empty cell, numbers stay numbers. */
+    /** One visible sheet; null = empty cell, numbers and dates stay what they are. */
     @SafeVarargs
     public static byte[] of(List<Object>... rows) {
         return of(List.of(rows));
@@ -43,6 +44,10 @@ public final class Workbooks {
                     switch (row.get(c)) {
                         case null -> {}
                         case Number number -> sheet.value(r, c, number);
+                        case LocalDate date -> {
+                            sheet.value(r, c, date);
+                            sheet.style(r, c).format("dd/mm/yyyy").set();
+                        }
                         case Object text -> sheet.value(r, c, text.toString());
                     }
                 }

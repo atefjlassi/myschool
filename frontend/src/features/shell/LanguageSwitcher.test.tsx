@@ -28,6 +28,17 @@ describe('LanguageSwitcher (AC-20, F-007 review: identity provider down)', () =>
     expect(screen.queryByTestId('language-switch-error')).toBeNull();
   });
 
+  it('shows both languages with a name; the current one is marked and does nothing (IMP-005)', async () => {
+    renderWithIntl(<LanguageSwitcher />, 'fr');
+
+    const current = screen.getByRole('button', { name: 'Français' });
+    expect(current).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'العربية' })).not.toHaveAttribute('aria-current');
+    await userEvent.click(current);
+
+    expect(mocks.setPreferredLocale).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['fr', 'ar', "Le service d'identité est indisponible. Réessayez dans quelques instants."],
     ['ar', 'fr', 'خدمة الهوية غير متاحة. حاول مرة أخرى بعد قليل.'],

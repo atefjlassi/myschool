@@ -127,9 +127,7 @@ export function OfferedLevelsTable({
               <TableHead>{t('levels.labelAr')}</TableHead>
               <TableHead>{t('levels.shortCode')}</TableHead>
               <TableHead>{t('common.status')}</TableHead>
-              <TableHead>
-                <span className="sr-only">{t('common.actions')}</span>
-              </TableHead>
+              <TableHead>{t('common.action')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

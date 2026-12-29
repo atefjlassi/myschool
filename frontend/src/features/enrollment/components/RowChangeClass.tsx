@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -57,9 +58,11 @@ export function RowChangeClass({
         {t('change.title')}
       </Button>
       {open && failed && (
-        <span role="alert" className="block text-sm text-destructive">
-          {load.status === 'expired' ? t('sessionExpired') : t('loadError')}
-        </span>
+        <ResultToast
+          tone="destructive"
+          text={load.status === 'expired' ? t('sessionExpired') : t('loadError')}
+          trigger={reloadKey}
+        />
       )}
       {open && enrollment && (
         <ChangeClassDialog

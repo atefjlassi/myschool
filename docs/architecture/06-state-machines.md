@@ -11,7 +11,7 @@ stateDiagram-v2
     ACTIVE --> SUSPENDED : non-payment
     SUSPENDED --> ACTIVE : reactivated
     SUSPENDED --> ARCHIVED : confirm by typing the slug
-    ARCHIVED --> [*]
+    ARCHIVED --> SUSPENDED : reactivated, then checked
 
     note right of SUSPENDED
         Users still log in, data is read-only,
@@ -19,7 +19,7 @@ stateDiagram-v2
     end note
     note right of ARCHIVED
         Hidden from /me and the switcher,
-        data kept, no transition out
+        data kept, comes back suspended
     end note
 ```
 

@@ -20,6 +20,7 @@ import { CallLink, DoneStatus, GapBadges, PersonName, ReadOnlyBadge } from './bi
 import { ClickableRow } from './ClickableRow';
 import { ListPager, pageHref } from './ListPager';
 import { ListCard, ListTabs } from './ListTabs';
+import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { PageHeader } from '@/components/PageHeader';
 import { Notice } from '@/components/Notice';
 import { EmptyState } from '@/components/EmptyState';
@@ -81,6 +82,10 @@ export function FamilyList({
     );
   return (
     <div className="flex flex-col gap-6" data-testid="families-page">
+      <PageBreadcrumb
+        parents={[{ href: '/students', label: t('list.title') }]}
+        current={t('families.title')}
+      />
       <PageHeader>
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">

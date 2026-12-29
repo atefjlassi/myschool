@@ -156,6 +156,22 @@ class StudentSearchIT {
         assertThat(matricules(search("alah", "", OWNER_A))).isEmpty();
     }
 
+    // IMP-007: the names of a guardian of the family, in the caller's scope only; each row names its family
+    @Test
+    void search_guardianNames() {
+        fixture.asOwner(() -> fixture.owner()
+                .sql("UPDATE guardian SET search_text = ' chebbi monia الشابي منية' WHERE family_id = ?")
+                .param(familyBenSalah)
+                .update());
+
+        JsonNode page = search("monia cheb", "", OWNER_A);
+        assertThat(matricules(page)).containsExactlyInAnyOrder("00001", "00002");
+        assertThat(page.get("content").get(0).get("familyId").asString()).isEqualTo(familyBenSalah.toString());
+        assertThat(matricules(search("الشاب", "", OWNER_A))).hasSize(2);
+        assertThat(matricules(search("monia", "", SECRETARY_A1))).containsExactly("00001");
+        assertThat(matricules(search("onia", "", OWNER_A))).isEmpty();
+    }
+
     // AC-18: matricule prefix, case-insensitive; % and _ are literal
     @Test
     void search_matriculeAndEscaping() {

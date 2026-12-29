@@ -2,13 +2,23 @@
 
 import * as React from 'react';
 import { Dialog as SheetPrimitive } from '@base-ui/react/dialog';
+import { isOnToast } from '@/lib/toast-target';
 import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
 import { XIcon } from 'lucide-react';
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+function Sheet({ onOpenChange, ...props }: SheetPrimitive.Root.Props) {
+  return (
+    <SheetPrimitive.Root
+      data-slot="sheet"
+      onOpenChange={(open, details) => {
+        if (!open && isOnToast(details.event)) return details.cancel();
+        onOpenChange?.(open, details);
+      }}
+      {...props}
+    />
+  );
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {

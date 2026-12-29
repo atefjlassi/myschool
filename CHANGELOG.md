@@ -37,6 +37,11 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - **FR :** Paiements en espèces, chèques, traites et virements, reçus en français et en arabe, avoirs et remboursements, caisse du jour, reste à payer de chaque famille.
 
 ### Changed
+- **Improvements from the manual tests** (IMP-001, IMP-003 to IMP-009, ADR-0024)
+  - The result of every action shows in a toast; the language is chosen with flags; "Familles" is opened from "Élèves", whose search also finds a parent by name.
+  - Settings, "Niveaux": a changed row is saved or undone in place. One window for the sibling discount, one for the staff discount. The Excel import reads the birth date, and the model has its column.
+  - An archived organization can be reactivated; an account is blocked for a minute after 5 wrong passwords.
+  - **FR :** Résultat de chaque action dans un message, langue avec des drapeaux, familles dans « Élèves », enregistrement dans la ligne, date de naissance dans l'import Excel.
 - **New look** (ADR-0021, ADR-0022): stock shadcn/ui components on every page, soft green theme in light and dark, chalkboard home page, one colour per menu section and per level; the login page and the emails follow. It replaces the violet look of ADR-0020.
   - **FR :** Nouvelle apparence : tableau d'accueil, couleurs douces, mode sombre, une couleur par rubrique et par niveau.
 - **Months of the school year** (ADR-0023): one box per month, paid, covered, late or to come, on the family page, in the student's "Frais" tab and on a new payment, where they fill in while the amount is typed. Student search in the top bar of every page (Ctrl + K), all the classes on one screen, plan-expiry banner on the home page only.
@@ -47,6 +52,7 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
 - "À vérifier" stays fast with a long list, and the thousands in amounts are easier to read ([#31](https://github.com/atefjlassi/myschool/pull/31)).
 
 ### Fixed
+- A person who is already owner of an organization can no longer be invited again to it, and the invitation form and the cash line of a payment stay on one line when an error shows (BUG-001, BUG-002).
 - "À vérifier" forgets a change that was undone (a service taken again, a level put back): ending such an item could cancel months that were really due ([#31](https://github.com/atefjlassi/myschool/pull/31)).
 - A school that is not set up yet is no longer shown as read-only to staff who can register students, and "Annuler l'import" is fully visible on a phone ([#27](https://github.com/atefjlassi/myschool/pull/27)).
 

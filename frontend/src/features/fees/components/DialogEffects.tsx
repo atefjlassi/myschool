@@ -404,7 +404,7 @@ export function CancelEffect({ state }: { state: StudentEffect }) {
         {text}
       </Notice>
     ) : (
-      <ActionErrorMessage code={effect.blockedBy} testId="cancel-blocked" />
+      <ActionErrorMessage code={effect.blockedBy} testId="cancel-blocked" inPage />
     );
   }
   return isZero(effect.cancelled) ? null : (

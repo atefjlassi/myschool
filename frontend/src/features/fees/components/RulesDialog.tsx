@@ -42,8 +42,9 @@ import {
   useLeaveGuard,
 } from './bits';
 
-const ROWS = ['rank2', 'rank3', 'rank4', 'staff'] as const;
-type RowKey = (typeof ROWS)[number];
+export type DiscountType = 'sibling' | 'staff';
+const ROWS = { sibling: ['rank2', 'rank3', 'rank4'], staff: ['staff'] } as const;
+type RowKey = (typeof ROWS)[DiscountType][number];
 type Form = {
   values: Record<RowKey, TypedDiscount>;
   siblingFees: string[];
@@ -65,6 +66,11 @@ function formAt(plan: FeePlan, month: string | null): Form {
   };
 }
 
+const typedValues = (typed: Typed, rows: readonly RowKey[]) =>
+  Object.fromEntries(rows.flatMap((k) => (typed[k] ? [[k, typed[k]]] : []))) as Partial<
+    Form['values']
+  >;
+
 /** `undefined` = wrong, `null` = no discount. */
 function read({ text, unit }: TypedDiscount): DiscountValue | null | undefined {
   if (!text.trim()) return null;
@@ -76,8 +82,13 @@ function read({ text, unit }: TypedDiscount): DiscountValue | null | undefined {
   return amount === null ? undefined : { amount };
 }
 
-/** AC-24, AC-27, AC-10: a rate or an amount per child rank and for staff, and the fees concerned. */
+/**
+ * AC-24, AC-27, AC-10: one window per discount (IMP-009): a rate or an amount per child rank, or for the
+ * children of the staff, and the fees concerned. Both discounts are saved as one set per start month, so the
+ * other one is sent back as it is in the chosen month.
+ */
 export function RulesDialog({
+  type,
   planRef,
   plan,
   months,
@@ -86,6 +97,7 @@ export function RulesDialog({
   onClose,
   onDone,
 }: {
+  type: DiscountType;
   planRef: PlanRef;
   plan: FeePlan;
   months: string[];
@@ -100,11 +112,12 @@ export function RulesDialog({
   const { options, proposed } = changeMonths(months, plan.billingStartMonth, todayInTunis());
   const [from, setFrom] = useState(proposed);
   const [typed, setTyped] = useState<Typed>({});
+  const rows: readonly RowKey[] = ROWS[type];
+  const feesKey = type === 'sibling' ? 'siblingFees' : 'staffFees';
+  const current = rulesAt(plan, active ? from : null);
   const initial = formAt(plan, active ? from : null);
   const form: Form = {
-    values: Object.fromEntries(
-      ROWS.map((k) => [k, typed[k] ?? initial.values[k]]),
-    ) as Form['values'],
+    values: { ...initial.values, ...typedValues(typed, rows) },
     siblingFees: typed.siblingFees ?? initial.siblingFees,
     staffFees: typed.staffFees ?? initial.staffFees,
   };
@@ -113,20 +126,27 @@ export function RulesDialog({
   const [touched, setTouched] = useState(false);
   const { pending, failure, run } = useSetupAction();
 
-  const parsed = Object.fromEntries(ROWS.map((k) => [k, read(form.values[k])])) as Record<
-    RowKey,
-    DiscountValue | null | undefined
+  const parsed = Object.fromEntries(rows.map((k) => [k, read(form.values[k])])) as Partial<
+    Record<RowKey, DiscountValue | null>
   >;
-  const wrong = ROWS.filter((k) => parsed[k] === undefined);
-  const rules: DiscountRulesInput = {
-    sibling: ([2, 3, 4] as const).flatMap((childRank) => {
-      const value = parsed[`rank${childRank}`];
-      return value ? [{ ...value, childRank }] : [];
-    }),
-    staff: parsed.staff ?? null,
-    siblingFeeIds: form.siblingFees,
-    staffFeeIds: form.staffFees,
+  const wrong = rows.filter((k) => parsed[k] === undefined);
+  const kept: DiscountRulesInput = {
+    sibling: current.sibling,
+    staff: current.staff,
+    siblingFeeIds: current.siblingFeeIds,
+    staffFeeIds: current.staffFeeIds,
   };
+  const rules: DiscountRulesInput =
+    type === 'sibling'
+      ? {
+          ...kept,
+          sibling: ([2, 3, 4] as const).flatMap((childRank) => {
+            const value = parsed[`rank${childRank}`];
+            return value ? [{ ...value, childRank }] : [];
+          }),
+          siblingFeeIds: form.siblingFees,
+        }
+      : { ...kept, staff: parsed.staff ?? null, staffFeeIds: form.staffFees };
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const guard = useLeaveGuard(dirty, onClose);
   const effect = useEffectPreview(
@@ -137,10 +157,12 @@ export function RulesDialog({
   );
   const setValue = (key: RowKey, patch: Partial<TypedDiscount>) =>
     setTyped((x) => ({ ...x, [key]: { ...form.values[key], ...patch } }));
-  const toggle = (key: 'siblingFees' | 'staffFees') => (id: string) =>
+  const toggleFee = (id: string) =>
     setTyped((x) => ({
       ...x,
-      [key]: form[key].includes(id) ? form[key].filter((y) => y !== id) : [...form[key], id],
+      [feesKey]: form[feesKey].includes(id)
+        ? form[feesKey].filter((y) => y !== id)
+        : [...form[feesKey], id],
     }));
   const fees = plan.fees
     .filter((f) => !f.stoppedFrom)
@@ -166,15 +188,17 @@ export function RulesDialog({
         data-testid="rules-dialog"
       >
         <DialogHeader>
-          <DialogTitle>{t('rules.title')}</DialogTitle>
-          <DialogDescription>{t('rules.help')}</DialogDescription>
+          <DialogTitle>{t(`${type}.title`)}</DialogTitle>
+          <DialogDescription>
+            {t(`${type}.help`)} {t('rules.help')}
+          </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <Failure failure={failure} known={['fromMonth']} />
           <div className="grid gap-4 sm:grid-cols-2">
-            {ROWS.map((key) => {
+            {rows.map((key) => {
               const id = `rule-${key}`;
-              const name = key === 'staff' ? t('staff.label') : t(`sibling.${key}`);
+              const name = key === 'staff' ? t('rules.perChild') : t(`sibling.${key}`);
               const { text, unit } = form.values[key];
               const bad = touched && parsed[key] === undefined;
               return (
@@ -212,19 +236,13 @@ export function RulesDialog({
             })}
           </div>
           <ChipGroup
-            legend={t('rules.siblingFees')}
+            legend={t('rules.fees')}
             options={fees}
-            selected={new Set(form.siblingFees)}
-            onToggle={toggle('siblingFees')}
-            testId="rules-sibling-fees"
+            selected={new Set(form[feesKey])}
+            onToggle={toggleFee}
+            testId={`rules-${type}-fees`}
           />
-          <ChipGroup
-            legend={t('rules.staffFees')}
-            options={fees}
-            selected={new Set(form.staffFees)}
-            onToggle={toggle('staffFees')}
-            testId="rules-staff-fees"
-          />
+          {type === 'sibling' && <p className="text-sm text-muted-foreground">{t('rules.best')}</p>}
           {active && (
             <MonthSelect
               id="rules-from"

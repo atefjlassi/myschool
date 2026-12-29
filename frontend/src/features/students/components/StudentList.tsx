@@ -1,8 +1,10 @@
 import {
+  ChevronRightIcon,
   CircleCheckIcon,
   FileSpreadsheetIcon,
   PlusIcon,
   SearchXIcon,
+  TriangleAlertIcon,
   UsersIcon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -18,10 +20,11 @@ import {
 import { PageTitle } from '@/components/PageTitle';
 import { EnrollmentText } from '@/features/enrollment/components/bits';
 import { LevelDisc } from '@/features/enrollment/components/LevelDisc';
+import { Badge } from '@/components/ui/badge';
 import { Link } from '@/i18n/navigation';
 import { STUDENT_TABS, type StudentListParams, studentUrlParams } from '../list-params';
-import { establishmentName, initials } from '../names';
-import type { StudentPage } from '../types';
+import { establishmentName, familyLastName, initials } from '../names';
+import type { StudentListItem, StudentPage } from '../types';
 import {
   DoneStatus,
   GapBadges,
@@ -62,6 +65,7 @@ export function StudentList({
   canWrite,
   awaitingSetup = false,
   isOwner,
+  incompleteFamilies = 0,
   done,
   focusKey,
 }: {
@@ -73,6 +77,8 @@ export function StudentList({
   /** No establishment yet: the user will register students once the school is set up. */
   awaitingSetup?: boolean;
   isOwner: boolean;
+  /** Families "À compléter"; 0 when there is none, or when it could not be read. */
+  incompleteFamilies?: number;
   done?: string | null;
   /** Set after an action whose result is announced: the `<h1>` takes focus (design §6). */
   focusKey?: string | null;
@@ -112,6 +118,7 @@ export function StudentList({
           <PageTitle focusKey={focusKey} testId="students-title">
             {t('list.title')}
           </PageTitle>
+          {!awaitingSetup && <FamiliesLink incomplete={incompleteFamilies} />}
           {!canWrite && !awaitingSetup && <ReadOnlyBadge />}
         </div>
         {canWrite && (
@@ -269,6 +276,9 @@ export function StudentList({
                         <TableHead className="hidden md:table-cell">
                           {t('list.colGuardian')}
                         </TableHead>
+                        <TableHead className="hidden lg:table-cell">
+                          {t('families.colFamily')}
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -308,6 +318,7 @@ export function StudentList({
                                     <EnrollmentText enrollment={s.currentEnrollment} quiet />
                                     {age && <span>{age}</span>}
                                     <PhoneText phone={s.primaryGuardianPhone} link />
+                                    <FamilyLink student={s} />
                                   </div>
                                 </div>
                               </div>
@@ -347,6 +358,15 @@ export function StudentList({
                                 </span>
                               )}
                               <PhoneText phone={s.primaryGuardianPhone} link />
+                              <span className="block lg:hidden">
+                                <FamilyLink student={s} />
+                              </span>
+                            </TableCell>
+                            <TableCell
+                              className="hidden lg:table-cell"
+                              data-testid="student-family"
+                            >
+                              <FamilyLink student={s} />
                             </TableCell>
                           </ClickableRow>
                         );
@@ -366,5 +386,41 @@ export function StudentList({
         </ListCard>
       )}
     </div>
+  );
+}
+
+/** Familles, next to the title: the list is not in the menu (IMP-007). */
+function FamiliesLink({ incomplete }: { incomplete: number }) {
+  const t = useTranslations('students');
+  return (
+    <Link
+      href="/families"
+      className={buttonVariants({ variant: 'outline' })}
+      data-testid="students-families"
+    >
+      <UsersIcon data-icon="inline-start" />
+      {t('families.title')}
+      {incomplete > 0 && (
+        <Badge variant="warning" data-testid="families-incomplete">
+          <TriangleAlertIcon />
+          {t('families.incomplete', { count: incomplete })}
+        </Badge>
+      )}
+      <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" />
+    </Link>
+  );
+}
+
+function FamilyLink({ student }: { student: StudentListItem }) {
+  const t = useTranslations('students');
+  const name = familyLastName(student.primaryGuardian, useLocale());
+  return (
+    <Link
+      href={`/families/${student.familyId}`}
+      prefetch={false}
+      className="inline-flex items-center text-link max-md:min-h-11"
+    >
+      {name ? t('familyName', { name }) : t('families.open')}
+    </Link>
   );
 }

@@ -441,7 +441,8 @@ function listStudents(who, url, res) {
       (s) =>
         (digits && familyPhones(s.familyId).some((p) => p.includes(digits))) ||
         s.matricule.toUpperCase().startsWith(q.trim().toUpperCase()) ||
-        matchesPerson(s, q),
+        matchesPerson(s, q) ||
+        guardiansOf(s.familyId).some((g) => matchesPerson(g, q)),
     );
   }
   // Totals of the tabs: search and filters, not the tab itself (AC-19a).
@@ -466,6 +467,7 @@ function listStudents(who, url, res) {
     items.map((s) => ({
       id: s.id,
       matricule: s.matricule,
+      familyId: s.familyId,
       ...namesOf(s),
       status: s.status,
       establishment: establishmentRef(s.establishmentId),

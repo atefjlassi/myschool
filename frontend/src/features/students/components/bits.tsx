@@ -1,3 +1,4 @@
+import { ResultToast } from '@/components/ResultToast';
 import {
   ArchiveIcon,
   CheckIcon,
@@ -169,14 +170,10 @@ export function OtherEstablishmentBadge() {
   );
 }
 
-/** Green status after an action (`?done=`), announced politely. */
+/** Success of the last action (`?done=`), in a toast. */
 export function DoneStatus({ message }: { message?: string | null }) {
   if (!message) return null;
-  return (
-    <Notice tone="success" role="status" testId="done-status">
-      {message}
-    </Notice>
-  );
+  return <ResultToast tone="success" text={message} testId="done-status" />;
 }
 
 /** Informational note (archived filter, family without active child). */

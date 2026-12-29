@@ -265,16 +265,20 @@ class PlatformOrganizationControllerIT {
                 .satisfies(row -> assertThat(row).containsEntry("error_code", "resource.conflict"));
     }
 
-    // AC-7: the full lifecycle TRIAL -> ACTIVE -> SUSPENDED -> ACTIVE -> SUSPENDED -> ARCHIVED
+    // AC-7: the full lifecycle, and back from ARCHIVED through SUSPENDED (IMP-001)
     @Test
-    void changeStatus_fullLifecycle_reachesArchivedWithNoFurtherTransitions() {
+    void changeStatus_fullLifecycle_archivedComesBackSuspendedThenActive() {
         String id = Json.body(create(validBody("École Cycle"))).get("id").asString();
         String[] path = {"ACTIVE", "SUSPENDED", "ACTIVE", "SUSPENDED", "ARCHIVED"};
+        int version = path.length;
         for (int i = 0; i < path.length; i++) {
             assertThat(changeStatus(id, path[i], i)).hasStatus(HttpStatus.OK);
         }
 
-        assertThat(Json.body(get(id)).get("allowedTransitions").toString()).isEqualTo("[]");
+        assertThat(Json.body(get(id)).get("allowedTransitions").toString()).isEqualTo("[\"SUSPENDED\"]");
+        assertProblem(changeStatus(id, "ACTIVE", version), HttpStatus.CONFLICT, "organization.invalidTransition");
+        assertThat(changeStatus(id, "SUSPENDED", version)).hasStatus(HttpStatus.OK);
+        assertThat(changeStatus(id, "ACTIVE", version + 1)).hasStatus(HttpStatus.OK);
     }
 
     @Test

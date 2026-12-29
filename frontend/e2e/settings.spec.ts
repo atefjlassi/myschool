@@ -66,6 +66,32 @@ test('AC-8a: unticking a level that has classes deactivates both, ticking it bri
   await expect(level.getByTestId('badge-inactive')).toHaveCount(0);
 });
 
+test('AC-8b: a changed level is saved in its row; the bar of the unsaved changes stays visible', async ({
+  page,
+}) => {
+  await login(page, 'owner.a@myschool.local');
+  for (const [width, row] of [
+    [1280, 'row'],
+    [375, 'phone'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(`/fr/settings/establishments/${EST_A1}/levels`);
+    await page.getByTestId('code-PRIMARY_1').fill(`A${width}`);
+    await expect(page.getByTestId('unsaved-bar')).toBeInViewport({ ratio: 0.95 });
+    await page.getByTestId('code-PRIMARY_2').fill('B2');
+    await expect(page.getByTestId('unsaved-bar')).toContainText('2 changements non enregistrés');
+    // Not cut at the side of the screen.
+    const undo = (await page.getByTestId(`${row}-PRIMARY_2-undo`).boundingBox())!;
+    expect(undo.x + undo.width).toBeLessThanOrEqual(width);
+    await page.getByTestId(`${row}-PRIMARY_1-save`).click();
+    await expect(page.getByTestId('levels-saved')).toBeVisible();
+    await expect(page.getByTestId('unsaved-bar')).toContainText('1 changement non enregistré');
+    await expect(page.getByTestId('code-PRIMARY_2')).toHaveValue('B2');
+    await page.getByTestId(`${row}-PRIMARY_2-undo`).click();
+    await expect(page.getByTestId('unsaved-bar')).toHaveCount(0);
+  }
+});
+
 test('AC-7: several classes are created from Settings; the year stays chosen across tabs', async ({
   page,
 }) => {

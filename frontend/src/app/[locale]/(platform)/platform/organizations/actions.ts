@@ -30,8 +30,14 @@ import type { components } from '@/lib/api/schema';
 /** Platform console Server Actions (F-004 §10.1). The console is French-only: paths pin `/fr`. */
 const CONSOLE = CONSOLE_ORGANIZATIONS;
 
-/** ADR-0013 (F-006): refused invite/resend, nothing stored or sent; a field-level message. */
-const ACCOUNT_IN_OTHER_ORGANIZATION = 'invitation.accountInOtherOrganization';
+/**
+ * About the invited email, nothing stored or sent; a field-level message: the account belongs to another
+ * organization (ADR-0013, F-006 AC-8) or is already a member of this one (F-004 AC-22).
+ */
+const EMAIL_REFUSED: readonly string[] = [
+  'invitation.accountInOtherOrganization',
+  'invitation.alreadyMember',
+];
 
 function problemResult(
   response: Response,
@@ -181,8 +187,7 @@ export async function inviteOwner(
     );
     if (!data) {
       const problem = problemResult(response, error);
-      // F-006 AC-8: the email's account belongs to another organization → under the email field.
-      if (problem.code === ACCOUNT_IN_OTHER_ORGANIZATION) {
+      if (EMAIL_REFUSED.includes(problem.code)) {
         return { values, fieldErrors: { ...problem.fieldErrors, email: problem.code } };
       }
       return { values, ...problem };

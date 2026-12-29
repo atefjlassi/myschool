@@ -8,6 +8,7 @@ import com.myschool.testsupport.Workbooks;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -27,6 +28,15 @@ class SheetReaderTest {
         assertThat(rows.get(1).number()).isEqualTo(3);
         assertThat(rows.get(1).cell(0)).isNull();
         assertThat(rows.get(1).cell(1)).isEqualTo("22456781");
+    }
+
+    // IMP-008: a date is a number whose format says so
+    @Test
+    void read_dateCell_isoText_otherNumbersUnchanged() {
+        List<SheetRow> rows =
+                SheetReader.read(Workbooks.of(List.of(LocalDate.of(2018, 9, 5), 43348, 22456781, 12.5)), 10);
+
+        assertThat(rows.getFirst().cells().values()).containsExactly("2018-09-05", "43348", "22456781", "12.5");
     }
 
     @Test

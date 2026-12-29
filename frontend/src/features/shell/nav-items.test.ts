@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { isNavItemActive, navItemsFor } from './nav-items';
+import { isItemActive, isNavItemActive, navItemsFor } from './nav-items';
 
 const keys = (roles: Parameters<typeof navItemsFor>[0]) => navItemsFor(roles).map((i) => i.key);
 const settings = (roles: Parameters<typeof navItemsFor>[0]) =>
@@ -15,7 +15,6 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     expect(keys(['OWNER'])).toEqual([
       'home',
       'students',
-      'families',
       'payments',
       'classes',
       'services',
@@ -25,7 +24,6 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     expect(keys(['DIRECTOR'])).toEqual([
       'home',
       'students',
-      'families',
       'payments',
       'classes',
       'services',
@@ -35,7 +33,6 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     expect(keys(['SECRETARY'])).toEqual([
       'home',
       'students',
-      'families',
       'payments',
       'classes',
       'services',
@@ -44,7 +41,6 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     expect(keys(['ACCOUNTANT'])).toEqual([
       'home',
       'students',
-      'families',
       'payments',
       'classes',
       'services',
@@ -59,7 +55,6 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     expect(keys(['TEACHER', 'ACCOUNTANT', 'SECRETARY'])).toEqual([
       'home',
       'students',
-      'families',
       'payments',
       'classes',
       'services',
@@ -90,5 +85,12 @@ describe('isNavItemActive (sidebar current page)', () => {
     expect(isNavItemActive('/students', '/studentsx')).toBe(false);
     expect(isNavItemActive('/settings', '/settings/matricules')).toBe(true);
     expect(isNavItemActive('/families', '/students/abc')).toBe(false);
+  });
+
+  it('Élèves is the current section on the pages of the families (IMP-007)', () => {
+    const students = navItemsFor(['OWNER']).find((i) => i.key === 'students')!;
+    expect(isItemActive(students, '/families')).toBe(true);
+    expect(isItemActive(students, '/families/abc')).toBe(true);
+    expect(isItemActive(students, '/payments')).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { pageTitleClass } from '@/components/page-title-class';
+import { ResultToast } from '@/components/ResultToast';
 import { SectionCard } from '@/components/SectionCard';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -43,7 +44,27 @@ export function SavedView({
       >
         {t('back')}
       </BackLink>
-      <div role="status" className="flex flex-col items-start gap-1">
+      {payment.receiptWarnings.includes('TAX_ID_MISSING') ? (
+        <ResultToast
+          tone="warning"
+          text={`${title}. ${t('receipt.taxId')}`}
+          action={
+            canOpenTaxId && (
+              <Link
+                href="/settings/organization"
+                prefetch={false}
+                className={buttonVariants({ variant: 'link', size: 'sm' })}
+              >
+                {t('receipt.openSetting')}
+              </Link>
+            )
+          }
+          testId="saved-toast"
+        />
+      ) : (
+        <ResultToast tone="success" text={title} testId="saved-toast" />
+      )}
+      <div className="flex flex-col items-start gap-1">
         <SavedTick />
         <Badge variant="success">{t('savedPage.badge')}</Badge>
         <h1 className={pageTitleClass} data-testid="saved-title">

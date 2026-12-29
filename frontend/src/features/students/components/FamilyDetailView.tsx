@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -41,7 +42,6 @@ import { AddressCard, ChildrenCard, FamilyFacts, GuardiansCard } from './FamilyF
 import { NamePairs, useFieldMessage } from './form-bits';
 import { PageHeader } from '@/components/PageHeader';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
-import { Notice } from '@/components/Notice';
 
 export type FamilyDetailActions = {
   updateAddress: typeof updateFamilyAddress;
@@ -133,7 +133,10 @@ export function FamilyDetailView({
   return (
     <div className="flex flex-col gap-6" data-testid="family-detail">
       <PageBreadcrumb
-        parents={[{ href: '/families', label: t('fam.back') }]}
+        parents={[
+          { href: '/students', label: t('list.title') },
+          { href: '/families', label: t('fam.back') },
+        ]}
         current={familyName}
       />
       <PageHeader>
@@ -182,7 +185,11 @@ export function FamilyDetailView({
 
       <DoneStatus message={done} />
       {action.failure?.code && !dialog && (
-        <ActionErrorMessage code={action.failure.code} testId="family-action-error" />
+        <ActionErrorMessage
+          code={action.failure.code}
+          trigger={action.failure}
+          testId="family-action-error"
+        />
       )}
       {family.studentCount === 0 ? (
         <InfoNote testId="family-no-student">{t('fam.noStudentInfo')}</InfoNote>
@@ -399,12 +406,19 @@ function GuardianDialog({
         >
           <RequiredLegend />
           {failure?.code && !hasFields && (
-            <ActionErrorMessage code={failure.code} testId="guardian-dialog-error" />
+            <ActionErrorMessage
+              code={failure.code}
+              trigger={failure}
+              testId="guardian-dialog-error"
+            />
           )}
           {hasFields && (
-            <Notice tone="destructive" role="alert" testId="guardian-dialog-field-errors">
-              {t('common.fixErrors')}
-            </Notice>
+            <ResultToast
+              tone="destructive"
+              text={t('common.fixErrors')}
+              trigger={failure}
+              testId="guardian-dialog-field-errors"
+            />
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <FieldText
@@ -511,7 +525,11 @@ function AddressDialog({
           }}
         >
           {failure?.code && (
-            <ActionErrorMessage code={failure.code} testId="address-dialog-error" />
+            <ActionErrorMessage
+              code={failure.code}
+              trigger={failure}
+              testId="address-dialog-error"
+            />
           )}
           <FieldTextarea
             id="family-address-input"

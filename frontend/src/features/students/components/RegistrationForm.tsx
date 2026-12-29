@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { useHydrated } from '@/components/use-hydrated';
 import { CircleCheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -38,7 +39,6 @@ import { RegistrationStudentFields } from './RegistrationStudentFields';
 import { RegistrationSummary, typedLastName } from './RegistrationSummary';
 import { SectionCard } from '@/components/SectionCard';
 import { PageHeader } from '@/components/PageHeader';
-import { Notice } from '@/components/Notice';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
 
@@ -366,11 +366,16 @@ export function RegistrationForm({
 
         <ErrorSummary errors={errors} who={who} fieldLabel={fieldLabel} focusKey={attempt} />
         {failureCode === 'server.error' && (
-          <Notice tone="destructive" role="alert" testId="registration-server-error">
-            {t('reg.serverError')}
-          </Notice>
+          <ResultToast
+            tone="destructive"
+            text={t('reg.serverError')}
+            trigger={attempt}
+            testId="registration-server-error"
+          />
         )}
-        {showCode && <ActionErrorMessage code={failureCode} testId="registration-error" />}
+        {showCode && (
+          <ActionErrorMessage code={failureCode} trigger={attempt} testId="registration-error" />
+        )}
 
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
           <div className="flex min-w-0 flex-col gap-4">

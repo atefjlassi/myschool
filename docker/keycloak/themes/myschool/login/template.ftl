@@ -36,8 +36,8 @@
             <#if realm.internationalizationEnabled && locale.supported?size gt 1>
                 <nav aria-label="${msg('ms.language')}">
                     <ul class="ms-lang">
-                        <#-- "Français | العربية" (design 3): fr before ar. --><#list locale.supported?sort_by('languageTag')?reverse as l>
-                            <li><a href="${l.url}" lang="${l.languageTag}" hreflang="${l.languageTag}" dir="<#if l.languageTag == 'ar'>rtl<#else>ltr</#if>"<#if l.languageTag == locale.currentLanguageTag> aria-current="true"</#if>>${ms.msgOr('ms.lang.' + l.languageTag, 'locale_' + l.languageTag)}</a></li>
+                        <#-- Flag and short text (IMP-005): fr before ar. The name of the language is the label. --><#list locale.supported?sort_by('languageTag')?reverse as l>
+                            <li><a href="${l.url}" lang="${l.languageTag}" hreflang="${l.languageTag}" dir="<#if l.languageTag == 'ar'>rtl<#else>ltr</#if>"<#if l.languageTag == locale.currentLanguageTag> aria-current="true"</#if> aria-label="${ms.msgOr('ms.lang.' + l.languageTag, 'locale_' + l.languageTag)}" title="${ms.msgOr('ms.lang.' + l.languageTag, 'locale_' + l.languageTag)}"><img src="${url.resourcesPath}/img/flag-${l.languageTag}.svg" alt="" width="24" height="16"><span aria-hidden="true">${ms.msgOr('ms.lang.short.' + l.languageTag, 'locale_' + l.languageTag)}</span></a></li>
                         </#list>
                     </ul>
                 </nav>

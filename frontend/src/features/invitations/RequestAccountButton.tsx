@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { Notice } from '@/components/Notice';
@@ -46,13 +47,18 @@ export function RequestAccountButton({
       </Button>
       <p className="text-sm text-muted-foreground">{t('hint')}</p>
       {result && !result.ok && (
-        <Notice tone="destructive" role="alert" testId="account-error">
-          {result.code === 'request.rateLimited' && minutes !== undefined
-            ? t('retryIn', { minutes })
-            : tCodes.has(result.code)
-              ? tCodes(result.code as 'unknown')
-              : tCodes('unknown')}
-        </Notice>
+        <ResultToast
+          tone="destructive"
+          text={
+            result.code === 'request.rateLimited' && minutes !== undefined
+              ? t('retryIn', { minutes })
+              : tCodes.has(result.code)
+                ? tCodes(result.code as 'unknown')
+                : tCodes('unknown')
+          }
+          trigger={result}
+          testId="account-error"
+        />
       )}
     </div>
   );

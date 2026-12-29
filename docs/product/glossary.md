@@ -43,7 +43,7 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | PossibleDuplicate | Doublon possible | تكرار محتمل | Same normalized names + birth date in the organization |
 | Record history | Historique | السجل | Audit events of one student or family (who viewed/changed, when) |
 | Nav: Students | Élèves | التلاميذ | Sidebar item (F-102) |
-| Nav: Families | Familles | العائلات | Sidebar item or tab (F-102) |
+| Families | Familles | العائلات | Button on "Élèves", not in the sidebar (F-102, IMP-007) |
 | OpeningBalance | Solde d'ouverture | الرصيد الافتتاحي | Paid/owed amounts before onboarding mid-year |
 | TaxId | Matricule fiscal | المعرف الجبائي | Organization's tax identifier |
 | Enrollment | Inscription en classe | الترسيم | Student × academic year × level, with a class once it is known (F-103) |

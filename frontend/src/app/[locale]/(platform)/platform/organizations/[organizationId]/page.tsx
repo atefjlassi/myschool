@@ -76,6 +76,7 @@ export default async function OrganizationPage({
         </h2>
         <StatusActions
           organizationId={organization.id}
+          status={organization.status}
           slug={organization.slug}
           version={organization.version}
           allowedTransitions={organization.allowedTransitions}

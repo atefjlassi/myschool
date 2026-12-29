@@ -8,6 +8,8 @@ import com.myschool.identity.internal.domain.AppUserRepository;
 import com.myschool.identity.internal.domain.Invitation;
 import com.myschool.identity.internal.domain.InvitationRepository;
 import com.myschool.identity.internal.domain.InvitationStatus;
+import com.myschool.identity.internal.domain.MembershipRepository;
+import com.myschool.identity.internal.domain.MembershipStatus;
 import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationStatus;
@@ -38,6 +40,9 @@ import org.springframework.stereotype.Service;
  * <p>F-006 AC-8 (ADR-0013 section 3.3): create and resend refuse an email whose Keycloak account is already
  * bound to another organization. Keycloak is looked up outside any DB transaction; unavailable means
  * {@code 503 identity.providerUnavailable} (fail closed).
+ *
+ * <p>AC-22: both also refuse an account that already has the role here. Its active membership counts, not an
+ * earlier accepted invitation: a person whose access was removed can be invited again.
  */
 @Service
 @RequiredArgsConstructor
@@ -53,6 +58,7 @@ public class PlatformInvitationService {
     private final InvitationRepository invitationRepository;
     private final AppUserRepository appUserRepository;
     private final AccountBindings accountBindings;
+    private final MembershipRepository membershipRepository;
     private final KeycloakUserAdminClient keycloak;
     private final OrganizationApi organizationApi;
     private final TenantContext tenantContext;
@@ -86,6 +92,7 @@ public class PlatformInvitationService {
             return tenantContext.runAsPlatformInTenant(organizationId, REASON_INVITE, () -> {
                 requireOpen(organizationId);
                 requireBindable(account, organizationId, role);
+                requireNotMember(account, role);
                 if (invitationRepository.existsByEmailAndRoleAndStatus(normalized, role, InvitationStatus.PENDING)) {
                     throw alreadyPending();
                 }
@@ -136,6 +143,7 @@ public class PlatformInvitationService {
                 Invitation invitation = findPending(invitationId, true);
                 requireOpen(organizationId);
                 requireBindable(account, organizationId, invitee.role());
+                requireNotMember(account, invitee.role());
                 Instant now = Instant.now(clock);
                 String token = InvitationTokens.generate();
                 invitation.setTokenHash(InvitationTokens.hash(token));
@@ -205,6 +213,20 @@ public class PlatformInvitationService {
                     HttpStatus.CONFLICT,
                     ProblemCodes.INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION,
                     "Invited account is bound to another organization");
+        }
+    }
+
+    /** AC-22: runs in the organization's scope, so only its own memberships are seen. */
+    private void requireNotMember(Optional<UUID> account, Role role) {
+        boolean member = account.flatMap(
+                        id -> membershipRepository.findByUserIdAndRoleAndEstablishmentIdIsNull(id, role))
+                .filter(membership -> membership.getStatus() == MembershipStatus.ACTIVE)
+                .isPresent();
+        if (member) {
+            throw new ApiProblemException(
+                    HttpStatus.CONFLICT,
+                    ProblemCodes.INVITATION_ALREADY_MEMBER,
+                    "Invited account already has this role in the organization");
         }
     }
 

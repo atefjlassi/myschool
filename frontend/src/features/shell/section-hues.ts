@@ -1,6 +1,6 @@
-import { isNavItemActive, type NavKey } from './nav-items';
+import { isNavItemActive, type SectionKey } from './nav-items';
 
-export const SECTION_HUES: Record<NavKey, number> = {
+export const SECTION_HUES: Record<SectionKey, number> = {
   home: 165,
   students: 240,
   families: 10,
@@ -12,7 +12,7 @@ export const SECTION_HUES: Record<NavKey, number> = {
 };
 
 /** `/student-fees` and `/fee-reviews` are not in the menu: they take the colour of the section they belong to. */
-const SECTION_PATHS: ReadonlyArray<[path: string, section: NavKey]> = [
+const SECTION_PATHS: ReadonlyArray<[path: string, section: SectionKey]> = [
   ['/students', 'students'],
   ['/student-fees', 'students'],
   ['/families', 'families'],
@@ -24,6 +24,6 @@ const SECTION_PATHS: ReadonlyArray<[path: string, section: NavKey]> = [
   ['/settings', 'settings'],
 ];
 
-export function sectionOf(pathname: string): NavKey {
+export function sectionOf(pathname: string): SectionKey {
   return SECTION_PATHS.find(([path]) => isNavItemActive(path, pathname))?.[1] ?? 'home';
 }

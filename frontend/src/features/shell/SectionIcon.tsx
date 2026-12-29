@@ -10,10 +10,10 @@ import {
   WalletIcon,
 } from 'lucide-react';
 import { tint } from '@/lib/tint';
-import type { NavKey } from './nav-items';
+import type { SectionKey } from './nav-items';
 import { SECTION_HUES } from './section-hues';
 
-const ICONS: Record<NavKey, LucideIcon> = {
+const ICONS: Record<SectionKey, LucideIcon> = {
   home: LayoutGridIcon,
   students: GraduationCapIcon,
   families: UsersIcon,
@@ -25,7 +25,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
 };
 
 /** Icon of a section, on a notebook cover of its colour. */
-export function SectionIcon({ section }: { section: NavKey }) {
+export function SectionIcon({ section }: { section: SectionKey }) {
   const Icon = ICONS[section];
   return (
     <span

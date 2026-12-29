@@ -371,7 +371,7 @@ paths:
       summary: Change the organization status (AC-7)
       description: |
         Allowed: `TRIAL→ACTIVE`, `TRIAL→SUSPENDED`, `ACTIVE→SUSPENDED`, `SUSPENDED→ACTIVE`,
-        `SUSPENDED→ARCHIVED`. Any other transition, including to the same status, answers
+        `SUSPENDED→ARCHIVED`, `ARCHIVED→SUSPENDED`. Any other transition, including to the same status, answers
         `409 organization.invalidTransition`. Audited as `organization.statusChanged` (also when rejected).
       tags: [platform-organizations]
       x-roles: [PLATFORM_ADMIN]
@@ -436,8 +436,10 @@ paths:
         `TRIAL` or `ACTIVE` (`409 invitation.organizationUnavailable`); one pending invitation per
         email and role (`409 invitation.alreadyPending`). Audited as `invitation.sent`.
         Refused with `409 invitation.accountInOtherOrganization` when the email's Keycloak account
-        already has an active membership in another organization (ADR-0013); nothing is stored or
-        sent. Keycloak unavailable: `503 identity.providerUnavailable`.
+        already has an active membership in another organization (ADR-0013), and with
+        `409 invitation.alreadyMember` when it already has this role in this organization (AC-22; a
+        removed access does not count); nothing is stored or sent. Keycloak unavailable:
+        `503 identity.providerUnavailable`.
       tags: [platform-invitations]
       x-roles: [PLATFORM_ADMIN]
       requestBody:
@@ -477,8 +479,10 @@ paths:
         Only `PENDING` invitations (expired ones included); otherwise `409 invitation.notPending`.
         The previous link stops working. Audited as `invitation.resent`.
         Refused with `409 invitation.accountInOtherOrganization` when the email's Keycloak account
-        already has an active membership in another organization (ADR-0013); nothing is stored or
-        sent. Keycloak unavailable: `503 identity.providerUnavailable`.
+        already has an active membership in another organization (ADR-0013), and with
+        `409 invitation.alreadyMember` when it already has this role in this organization (AC-22; a
+        removed access does not count); nothing is stored or sent. Keycloak unavailable:
+        `503 identity.providerUnavailable`.
       tags: [platform-invitations]
       x-roles: [PLATFORM_ADMIN]
       responses:
@@ -1710,8 +1714,8 @@ paths:
       description: |
         Scope: the caller's read scope; `establishment` narrows it (`scope ∩ {establishment}`: an
         establishment outside the scope gives an empty page, not an error). `q` (2–100 characters)
-        matches student names FR/AR (normalized word prefixes, every token), the matricule (prefix,
-        case-insensitive) or, when it has at least 4 digits once spaces, dots, dashes and `+` are
+        matches student names FR/AR (normalized word prefixes, every token), the names of one guardian of
+        the family (same rule), the matricule (prefix, case-insensitive) or, when it has at least 4 digits once spaces, dots, dashes and `+` are
         removed, any guardian phone of the student's family (digits anywhere). Sort fields:
         `lastNameFr`, `lastNameAr` (each falls back to the other script), `matricule`, `createdAt`;
         ties by id. `planUsage` is present for an `OWNER` only. Writes no audit event (AC-32).
@@ -4660,6 +4664,7 @@ components:
         `invitation.alreadyPending`, `invitation.notPending`, `invitation.organizationUnavailable`,
         `invitation.accountInOtherOrganization` (ADR-0013: the account, or the Keycloak account of the
         invited email, already belongs to another organization in a way the staff/family rule forbids).
+        `invitation.alreadyMember` (the invited account already has this role in the organization).
         F-101: `establishment.duplicateName`, `establishment.inUse`, `academicYear.duplicateLabel`,
         `academicYear.overlap`, `academicYear.inUse`, `offeredLevel.inUse`, `class.duplicateName`,
         `class.inUse`, `service.duplicateName`, `service.inUse`, `setup.stepIncomplete`,
@@ -6542,6 +6547,11 @@ components:
           nullable: true
           allOf:
             - $ref: '#/components/schemas/Gender'
+        birthDate:
+          type: string
+          nullable: true
+          description: ISO date when readable, else as typed in the file (to correct before saving).
+          example: '2018-09-05'
         phones:
           type: array
           description: E.164 when readable, else as typed in the file; at most the first two are used.
@@ -6643,6 +6653,11 @@ components:
           nullable: true
           allOf:
             - $ref: '#/components/schemas/Gender'
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+          description: Not in the future, at most 30 years ago (`student.birthDateOutOfRange`).
         confirmDuplicate:
           type: boolean
           default: false
@@ -7039,7 +7054,7 @@ components:
         - $ref: '#/components/schemas/PersonNames'
         - $ref: '#/components/schemas/WithCurrentEnrollment'
         - type: object
-          required: [id, matricule, status, establishment, documentGaps, createdAt]
+          required: [id, matricule, familyId, status, establishment, documentGaps, createdAt]
           properties:
             id:
               type: string
@@ -7047,6 +7062,10 @@ components:
             matricule:
               type: string
               example: '00001'
+            familyId:
+              type: string
+              format: uuid
+              description: Family of the student, for the link to its page.
             status:
               $ref: '#/components/schemas/StudentStatus'
             establishment:

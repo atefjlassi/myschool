@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { DirectionProvider } from '@/components/direction-provider';
+import { Toaster } from '@/components/ui/sonner';
 import { THEME_COOKIE, themeFrom } from '@/features/shell/theme';
 import { dirFor, routing } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
@@ -46,6 +47,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const dir = dirFor(locale);
+  const t = await getTranslations({ locale });
   const theme = themeFrom((await cookies()).get(THEME_COOKIE)?.value);
 
   return (
@@ -62,7 +64,11 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     >
       <body className="min-h-full">
         <NextIntlClientProvider>
-          <DirectionProvider dir={dir}>{children}</DirectionProvider>
+          <DirectionProvider dir={dir}>
+            {/* Before the page: it must listen when the page shows the result of the last one. */}
+            <Toaster dir={dir} label={t('common.messages')} />
+            {children}
+          </DirectionProvider>
         </NextIntlClientProvider>
       </body>
     </html>

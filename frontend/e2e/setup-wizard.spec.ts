@@ -183,7 +183,7 @@ test('error states: duplicate establishment name, academic year label format', a
   await expect(dialog.getByTestId('est-cycles-error')).toHaveText('Ce champ est obligatoire.');
   await dialog.getByTestId('cycle-PREPARATORY').check();
   await dialog.getByTestId('establishment-submit').click();
-  await expect(dialog.getByTestId('establishment-form-error')).toHaveText(
+  await expect(page.getByTestId('establishment-form-error')).toHaveText(
     'Un établissement porte déjà ce nom.',
   );
   await dialog.getByRole('button', { name: 'Annuler' }).last().click();

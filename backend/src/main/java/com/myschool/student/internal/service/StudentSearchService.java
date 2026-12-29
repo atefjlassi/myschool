@@ -198,7 +198,7 @@ public class StudentSearchService {
                 Map<UUID, EstablishmentRef> refs = views.establishments();
                 result.content(jdbcClient
                         .sql("SELECT s.id, s.matricule, s.last_name_fr, s.first_name_fr, s.last_name_ar,"
-                                + " s.first_name_ar, s.status, s.establishment_id, s.birth_date, s.gender,"
+                                + " s.first_name_ar, s.status, s.establishment_id, s.family_id, s.birth_date, s.gender,"
                                 + " s.created_at, g.phone AS primary_phone, g.last_name_fr AS g_last_name_fr,"
                                 + " g.first_name_fr AS g_first_name_fr, g.last_name_ar AS g_last_name_ar,"
                                 + " g.first_name_ar AS g_first_name_ar"
@@ -427,7 +427,8 @@ public class StudentSearchService {
 
     // ------------------------------------------------------------------------------------ search
 
-    /** Design 4.5: matricule prefix, guardian phone digits (≥ 4) or every name token as a word prefix. */
+    /** Design 4.5: matricule prefix, guardian phone digits (≥ 4) or every name token as a word prefix, in the
+     * names of the student or of one guardian. */
     static String studentSearch(String q, Map<String, Object> params) {
         List<String> conditions = new ArrayList<>();
         params.put(
@@ -445,6 +446,9 @@ public class StudentSearchService {
             String tokens = tokenConditions("s.search_text", q, params);
             if (tokens != null) {
                 conditions.add(tokens);
+                // IMP-007: or the name of a guardian of the family (same words, same parameters)
+                conditions.add("EXISTS (SELECT 1 FROM guardian g WHERE g.tenant_id = s.tenant_id"
+                        + " AND g.family_id = s.family_id AND " + tokenConditions("g.search_text", q, params) + ")");
             }
         }
         return String.join(" OR ", conditions);
@@ -508,6 +512,7 @@ public class StudentSearchService {
         return new StudentListItem()
                 .id(rs.getObject("id", UUID.class))
                 .matricule(rs.getString("matricule"))
+                .familyId(rs.getObject("family_id", UUID.class))
                 .lastNameFr(names.lastNameFr())
                 .firstNameFr(names.firstNameFr())
                 .lastNameAr(names.lastNameAr())

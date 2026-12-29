@@ -280,6 +280,7 @@ export function ActivationView({
       {preview.canActivate && <WarningCallout>{t('final')}</WarningCallout>}
       <ActionErrorMessage
         code={failure?.code ?? (failure ? 'request.invalid' : undefined)}
+        trigger={failure}
         testId="activate-error"
       />
       <p role="status" className="text-sm empty:hidden">

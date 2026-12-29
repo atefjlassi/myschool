@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -68,12 +69,17 @@ function FailureAlert({ failure, testId }: { failure: ActionFailure | null; test
   const t = useTranslations('students');
   if (!failure) return null;
   const hasFields = !!failure.fieldErrors && Object.keys(failure.fieldErrors).length > 0;
-  if (failure.code) return <ActionErrorMessage code={failure.code} testId={`${testId}-error`} />;
+  if (failure.code) {
+    return <ActionErrorMessage code={failure.code} trigger={failure} testId={`${testId}-error`} />;
+  }
   if (!hasFields) return null;
   return (
-    <Notice tone="destructive" role="alert" testId={`${testId}-field-errors`}>
-      {t('common.fixErrors')}
-    </Notice>
+    <ResultToast
+      tone="destructive"
+      text={t('common.fixErrors')}
+      trigger={failure}
+      testId={`${testId}-field-errors`}
+    />
   );
 }
 

@@ -139,3 +139,42 @@ export function planLevels(
     codes,
   };
 }
+
+const ofLevel = (levelId: string) => (key: string) => key.split('/')[0] === levelId;
+
+/** `into` with the row of one level (its tick, sections and codes) taken from `from` (IMP-003). */
+export function withLevel(into: LevelsState, from: LevelsState, levelId: string): LevelsState {
+  const mine = ofLevel(levelId);
+  const codes = (state: LevelsState, keep: (key: string) => boolean) =>
+    Object.fromEntries(Object.entries(state.codes ?? {}).filter(([key]) => keep(key)));
+  return {
+    levels: [...into.levels.filter((id) => id !== levelId), ...from.levels.filter(mine)],
+    sections: [...into.sections.filter((key) => !mine(key)), ...from.sections.filter(mine)],
+    codes: { ...codes(into, (key) => !mine(key)), ...codes(from, mine) },
+  };
+}
+
+/** Pair keys (a level, or one of its sections) that differ from what is saved. */
+export function changedKeys(
+  catalog: Catalog,
+  state: LevelsState,
+  saved: LevelsState,
+  offered: readonly OfferedLevel[],
+): Set<string> {
+  const existing = new Map(offered.map((o) => [keyOf(o), o]));
+  const changed = new Set<string>();
+  for (const level of catalogLevels(catalog)) {
+    const ticked = state.levels.includes(level.id);
+    if (ticked !== saved.levels.includes(level.id)) changed.add(level.id);
+    if (!ticked) continue;
+    for (const section of level.sectionMode === 'REQUIRED' ? level.sections : [null]) {
+      const key = pairKey(level.id, section?.id);
+      const on = !section || state.sections.includes(key);
+      if (section && on !== saved.sections.includes(key)) changed.add(key);
+      const code = state.codes?.[key]?.trim();
+      if (on && code !== undefined && code !== defaultShortCode(level, section, existing.get(key)))
+        changed.add(key);
+    }
+  }
+  return changed;
+}

@@ -211,6 +211,11 @@ class KeycloakRealmIT {
         assertThat(realm.get("actionTokenGeneratedByUserLifespan").asInt()).isEqualTo(1800);
         assertThat(realm.get("actionTokenGeneratedByAdminLifespan").asInt()).isEqualTo(86400);
         assertThat(realm.get("bruteForceProtected").asBoolean()).isTrue();
+        // IMP-004: 1 minute after 5 wrong passwords, 15 minutes at most, never for good
+        assertThat(realm.get("failureFactor").asInt()).isEqualTo(5);
+        assertThat(realm.get("waitIncrementSeconds").asInt()).isEqualTo(60);
+        assertThat(realm.get("maxFailureWaitSeconds").asInt()).isEqualTo(900);
+        assertThat(realm.get("permanentLockout").asBoolean()).isFalse();
         assertThat(realm.get("emailTheme").asString()).isEqualTo("myschool");
         JsonNode smtp = realm.get("smtpServer");
         assertThat(smtp.get("host").asString()).isEqualTo("mailpit");

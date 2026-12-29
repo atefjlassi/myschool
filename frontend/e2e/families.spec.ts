@@ -9,7 +9,11 @@ test.beforeEach(async () => {
 
 test('AC-20: family list searched by guardian name or phone', async ({ page }) => {
   await login(page, SECRETARY_E1, '/fr');
-  await page.getByTestId('app-sidebar').getByTestId('nav-families').click();
+  await page.getByTestId('app-sidebar').getByTestId('nav-students').click();
+  // IMP-007: the search of the students finds a parent, and Familles is a button next to the title.
+  await page.getByTestId('students-search').fill('Trabelsi');
+  await expect(page.getByTestId('student-family').first()).toHaveText('Famille Ben Salah');
+  await page.getByTestId('students-families').click();
   await expect(page).toHaveURL('/fr/families');
   // Families with an E1 child only: not Kefi (child in E2 only) nor Bouslama (no student, G6).
   // 7 with an active child, then the 2 whose children are all archived.

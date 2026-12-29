@@ -24,7 +24,7 @@ describe('OrganizationForm (AC-1)', () => {
       'aria-invalid',
       'true',
     );
-    expect(screen.getByTestId('organization-form-error')).toHaveTextContent(
+    expect(await screen.findByTestId('organization-form-error')).toHaveTextContent(
       'Ce slug est déjà utilisé',
     );
     expect(screen.getByRole('textbox', { name: /Raison sociale \(français\)/ })).toHaveValue(
@@ -178,8 +178,12 @@ describe('InvitationList (AC-6)', () => {
       'invitation.accountInOtherOrganization',
       "Cette adresse appartient déjà à un compte d'une autre organisation. Utilisez une autre adresse.",
     ],
+    [
+      'invitation.alreadyMember',
+      "Cette adresse appartient déjà à un membre de cette organisation. Aucune invitation n'a été envoyée.",
+    ],
     ['identity.providerUnavailable', "Le service d'identité est indisponible."],
-  ])('resend %s (F-006 AC-8) → console message, no link', async (code, text) => {
+  ])('resend %s (F-006 AC-8, F-004 AC-22) → console message, no link', async (code, text) => {
     const onIssued = vi.fn();
     const user = userEvent.setup();
     renderWithIntl(

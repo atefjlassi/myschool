@@ -1,5 +1,6 @@
 'use client';
 
+import { ResultToast } from '@/components/ResultToast';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
@@ -319,16 +320,12 @@ export function Failure({
 }) {
   if (!failure) return null;
   if (noAnswer && failure.code === 'server.error') {
-    return (
-      <Notice tone="warning" role="alert" testId="fee-plan-error">
-        {noAnswer}
-      </Notice>
-    );
+    return <ResultToast tone="warning" text={noAnswer} trigger={failure} testId="fee-plan-error" />;
   }
   const other = Object.entries(failure.fieldErrors ?? {}).find(([field]) => !known.includes(field));
   return (
     <>
-      <ActionErrorMessage code={failure.code} testId="fee-plan-error" />
+      <ActionErrorMessage code={failure.code} trigger={failure} testId="fee-plan-error" />
       {!failure.code && other && (
         <Notice tone="destructive" role="alert">
           <FieldErrorText code={other[1]} testId="fee-plan-field-error" />

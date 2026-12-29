@@ -234,6 +234,17 @@ describe('platform console actions (F-004 §10.1)', () => {
     expect(cache.revalidatePath).not.toHaveBeenCalled();
   });
 
+  it('F-004 AC-22: invite 409 alreadyMember → email field error', async () => {
+    fetchMock.mockResolvedValueOnce(problem(409, 'invitation.alreadyMember'));
+    const { inviteOwner } = await import('./actions');
+    const values = { email: 'owner.a@myschool.local', language: 'fr' };
+    await expect(inviteOwner(ORG, {}, form(values))).resolves.toEqual({
+      values,
+      fieldErrors: { email: 'invitation.alreadyMember' },
+    });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it('F-006 AC-8: resend 409 accountInOtherOrganization and 503 are returned as codes', async () => {
     fetchMock.mockResolvedValueOnce(problem(409, 'invitation.accountInOtherOrganization'));
     fetchMock.mockResolvedValueOnce(problem(503, 'identity.providerUnavailable'));

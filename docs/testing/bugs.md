@@ -6,8 +6,8 @@ Found during the manual tests. They are collected here first and fixed later. No
 
 | ID | Title | Feature | Found | Status |
 |---|---|---|---|---|
-| [BUG-001](#bug-001--a-person-who-accepted-an-invitation-can-be-invited-again) | A person who accepted an invitation can be invited again | F-004 | 2026-12-25 | open |
-| [BUG-002](#bug-002--invitation-form-the-fields-are-not-on-one-line-when-there-is-an-error) | Invitation form: the fields are not on one line when there is an error | F-004 | 2026-12-25 | open |
+| [BUG-001](#bug-001--a-person-who-accepted-an-invitation-can-be-invited-again) | A person who accepted an invitation can be invited again | F-004 | 2026-12-25 | fixing |
+| [BUG-002](#bug-002--invitation-form-the-fields-are-not-on-one-line-when-there-is-an-error) | Invitation form: the fields are not on one line when there is an error | F-004 | 2026-12-25 | fixing |
 
 ---
 
@@ -28,6 +28,7 @@ Found during the manual tests. They are collected here first and fixed later. No
 - Cause: `PlatformInvitationService.create` refuses only when an invitation with the same e-mail and role is still `PENDING`. It never checks for an active membership in the same organization. `resend` must follow the same rule.
 - Check the **active membership**, not the old `ACCEPTED` invitation: a person whose access was removed must be able to come back with a new invitation (F-004 design: a `REVOKED` membership is reactivated).
 - Needs a new error code in `docs/api/openapi.yaml`, a FR and AR message (Arabic [VERIFY]), and a new acceptance criterion in F-004.
+- **Done:** `409 invitation.alreadyMember` when the account already has the invited role in the organization (F-004 AC-22). A member with another role can still be invited as owner.
 - F-107 (staff invitations) needs the same rule. To decide there: a member who is invited with **another role**.
 
 ---
@@ -49,3 +50,4 @@ Found during the manual tests. They are collected here first and fixed later. No
 - Align at the top instead, and keep the room of the label above the button. The button is also a little smaller than the fields (`h-10`, fields `h-11`): use the size `lg`.
 - Check with a short error, a long error on two lines, and in Arabic.
 - Other forms use the same alignment, look at them with an error too: `MeansFields.tsx` (payments), `student-import/rows.tsx`, `DiscountDialogs.tsx`, `AuditFilters.tsx`, `OrganizationFilters.tsx`.
+- **Done:** the row is aligned at the top (`FieldAction.tsx` keeps the button on the line of the fields). The cash line of a payment had the same problem and is fixed too. In the four other files, the error is not inside the row, or there is none: no change.

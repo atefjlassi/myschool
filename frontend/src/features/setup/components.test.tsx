@@ -280,6 +280,81 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
     });
   });
 
+  describe('save in the row (IMP-003)', () => {
+    const level7 = offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710');
+    const level8 = offered(L.PREPARATORY_8, '0193b1c2-7a00-7000-8000-000000000711');
+    const show = (save = vi.fn().mockResolvedValue({ ok: true }), locale: 'fr' | 'ar' = 'fr') => {
+      renderWithIntl(
+        <LevelsPicker
+          tenantId={TENANT}
+          mode="settings"
+          establishmentId={E1}
+          academicYearId={YEAR}
+          catalog={CATALOG}
+          cycles={['PREPARATORY']}
+          offered={[level7, level8]}
+          classCounts={{ [level8.id]: 2 }}
+          action={save}
+        />,
+        locale,
+      );
+      return save;
+    };
+
+    it('one row is saved without what is not saved in another one, which stays on the screen', async () => {
+      const user = userEvent.setup();
+      const save = show();
+      expect(screen.queryByTestId('unsaved-bar')).toBeNull();
+      await user.clear(screen.getByTestId('code-PREPARATORY_7'));
+      await user.type(screen.getByTestId('code-PREPARATORY_7'), '7E');
+      await user.click(screen.getByTestId('level-check-PREPARATORY_8'));
+      expect(screen.getByTestId('unsaved-bar')).toHaveTextContent('2 changements non enregistrés');
+      expect(
+        within(screen.getByTestId('level-PREPARATORY_7')).getByTestId('row-unsaved'),
+      ).toBeVisible();
+
+      await user.click(screen.getByTestId('row-PREPARATORY_7-save'));
+
+      await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+      expect(save.mock.calls[0][0]).toMatchObject({
+        selectionChanged: false,
+        deactivate: [],
+        codes: [{ catalogLevelId: L.PREPARATORY_7.id, catalogSectionId: null, shortCode: '7E' }],
+      });
+      expect(screen.getByTestId('level-check-PREPARATORY_8')).not.toBeChecked();
+    });
+
+    it('a row that has classes asks first; "Annuler" gives the row back as it was', async () => {
+      const user = userEvent.setup();
+      const save = show(undefined, 'ar');
+      await user.click(screen.getByTestId('level-check-PREPARATORY_8'));
+      await user.click(screen.getByTestId('row-PREPARATORY_8-save'));
+      const dialog = await screen.findByTestId('in-use-dialog');
+      expect(save).not.toHaveBeenCalled();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      await user.click(screen.getByTestId('row-PREPARATORY_8-undo'));
+      expect(screen.getByTestId('level-check-PREPARATORY_8')).toBeChecked();
+      expect(screen.queryByTestId('unsaved-bar')).toBeNull();
+    });
+
+    it('leaving with something not saved asks', async () => {
+      const user = userEvent.setup();
+      show();
+      await user.click(screen.getByTestId('level-check-PREPARATORY_8'));
+      const link = document.createElement('a');
+      link.href = '#elsewhere';
+      document.body.append(link);
+      await user.click(link);
+      expect(await screen.findByTestId('leave-page')).toHaveTextContent(
+        'Quitter sans enregistrer ?',
+      );
+      await user.click(screen.getByTestId('leave-page-confirm'));
+      expect(screen.getByTestId('level-check-PREPARATORY_8')).toBeChecked();
+      link.remove();
+    });
+  });
+
   it('a deactivated level is unticked with its badge; ticking it again reactivates it', async () => {
     const level7 = {
       ...offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710'),

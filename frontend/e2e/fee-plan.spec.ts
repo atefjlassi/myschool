@@ -111,6 +111,10 @@ test('AC-24, AC-27, AC-3: automatic discounts, due day, and a new fee', async ({
   await expect(page.locator('#rule-rank3-error')).toHaveText('Un nombre de 0 à 100.');
   await expect(page.getByTestId('rule-rank3')).toBeFocused();
   await page.getByTestId('rule-rank3').fill('15');
+  await page.getByTestId('rules-save').click();
+  await expect(page.getByTestId('rules-dialog')).toHaveCount(0);
+  await expect(page.getByTestId('discount-sibling')).toContainText('3ème enfant15 %');
+  await openDialog(page, 'rules-edit-staff', 'rules-dialog');
   await page.getByTestId('rule-staff-unit').selectOption('AMOUNT');
   await page.getByTestId('rule-staff').fill('50');
   await page.getByTestId('rules-save').click();

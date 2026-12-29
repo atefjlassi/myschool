@@ -152,7 +152,9 @@ export function FeeReviewsView({
           {t(done.undo ? 'review.kept' : 'review.decided', { name: done.name })}
         </Notice>
       )}
-      {!opened && <ActionErrorMessage code={failure?.code} testId="review-error" />}
+      {!opened && (
+        <ActionErrorMessage code={failure?.code} trigger={failure} testId="review-error" />
+      )}
 
       {reviews.content.length === 0 ? (
         <Empty testId="reviews-empty" title={t('review.empty')} />
