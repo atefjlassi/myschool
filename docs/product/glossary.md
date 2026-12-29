@@ -70,7 +70,8 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Covered | Couvert par chèque / par traite | مغطى بصك / بكمبيالة | Cheque or traite received, money not yet on the account (F-105) — AR wording **[VERIFY]** |
 | Balance due | Reste à payer | الباقي للدفع | Installments less what is paid and what is covered (F-105) — AR wording **[VERIFY]** |
 | Late | En retard | متأخر | Something is left on an installment and its due date has passed; `late`, `lateSince` (F-105 AC-16, F-106) |
-| Unpaid list | Impayés | المبالغ المتأخرة | Families, or students, with a late amount in one establishment (F-106) — AR wording **[VERIFY]** |
+| PaymentGrid | Suivi par classe | متابعة حسب القسم | Table of a class: students × months, with the state of each month (F-106) — AR wording **[VERIFY]** |
+| Unpaid list | Impayés | المبالغ المتأخرة | Families with a late amount in one establishment (F-106) — AR wording **[VERIFY]** |
 | Cheque deposit | Remise à la banque | إيداع في البنك | Date a cheque or traite was taken to the bank, `depositedOn`; the status stays `RECEIVED`. Before it: À déposer / للإيداع (F-106) — AR wording **[VERIFY]** |
 | Credit | Avoir | رصيد دائن | Money of a family in one establishment, not yet used for an installment (F-105) — AR wording **[VERIFY]** |
 | Refund | Remboursement | استرجاع مبلغ | Credit given back to the family (F-105) — AR wording **[VERIFY]** |

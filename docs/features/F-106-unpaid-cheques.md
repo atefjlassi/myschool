@@ -1,28 +1,32 @@
-# F-106 — Unpaid dashboard and cheque due-date tracking
+# F-106 — Payment table by class, unpaid dashboard and cheque due-date tracking
 
 - **Release:** R1
-- **Status:** spec (2026-12-29), waiting for the user's approval (Gate 1)
-- **Modules:** `finance` (late amounts, cheques, totals); `student` (names, classes, phones)
+- **Status:** spec (2026-12-29), waiting for the user's approval (Gate 1) · version 2: payment table by class, asked by the user on 2026-12-29
+- **Modules:** `finance` (payment table, late amounts, cheques, totals); `student` (names, classes, phones)
 - **Roles:** OWNER, DIRECTOR, ACCOUNTANT, SECRETARY; TEACHER, PARENT, STUDENT none in R1
 - **Depends on:** F-102 (families, phones), F-103 (classes), F-104 (installments, due dates), F-105 (payments, cheques, credit)
 - **Feeds:** F-110 (opening balances), F-302 (reminders by SMS)
 
 ## Why
-MySchool already knows what each family owes, but the user must open the families one by one to see it. The owner cannot answer "who is late, by how much, since when?". The cheques have the same problem: they are in a drawer, each with its own date, and a cheque forgotten there looks like money already received. F-106 adds two lists, late families and cheques to deposit, and gives the owner the totals of the school.
+MySchool already knows what each family owes, but the user must open the families one by one to see it. The owner cannot answer "who is late, by how much, since when?". The cheques have the same problem: they are in a drawer, each with its own date, and a cheque forgotten there looks like money already received. Recording has it too: for each payment, the user looks for the family and fills in a page. F-106 adds a **table by class**, students in rows and months in columns, where one click marks a month as paid. It adds two lists, late families and cheques to deposit, and gives the owner the totals of the school.
 
 ## User stories
+- As a **secretary**, I open the table of a class and mark each month paid in one click, without opening the families one by one.
+- As a **secretary**, I open a small window on a month when the parent gives a cheque, or only a part of the amount.
+- As an **accountant**, I click a month covered by a cheque and set the status of this cheque there.
 - As an **owner**, I open MySchool and see how much is late, for how many families, and how much I hold in cheques.
 - As an **owner**, I see first the families that owe the most, or those late for the longest time.
 - As an **accountant**, I see each morning which cheques must go to the bank, and I mark those I took there.
 - As an **accountant**, I mark all the cheques of one bank statement as cleared in one go.
 - As a **secretary**, I call the late families of one class, with the phone number and the amount on the same line.
-- As a **director**, I see which student is late before I meet the parents.
+- As a **director**, I see in one table which students of a class have paid, month by month.
 
 ## Terms
 | Term (code) | French | Arabic | Meaning |
 |---|---|---|---|
 | Late (`late`) | En retard | متأخر | Something is left on an installment and its due date has passed (F-105 AC-16) |
-| Unpaid list | Impayés | المبالغ المتأخرة | The families, or students, with a late amount |
+| Payment table (`PaymentGrid`) | Suivi par classe | متابعة حسب القسم | Students of a class × months, with the state of each month |
+| Unpaid list | Impayés | المبالغ المتأخرة | The families with a late amount |
 | Late since (`lateSince`) | En retard depuis le | متأخر منذ | The oldest due date that is late |
 | To come | À venir | قادم | Left to pay, but not late |
 | To deposit | À déposer | للإيداع في البنك | A cheque received, whose date has come, not taken to the bank |
@@ -33,6 +37,8 @@ Arabic **[VERIFY]** with a native speaker. As in F-105, **"cheque" also means tr
 ## What exists, and what is new
 | Need | Today | F-106 adds |
 |---|---|---|
+| State of each month of a student | `YearStrip`, on the page of one student or family (ADR-0023) | The same boxes for a whole class, in one table |
+| Record a payment | "Nouveau paiement", one family at a time | One click in the table, or a small window. Behind it, the same payment and receipt as F-105 |
 | Is an installment late? | Rule and label of F-105 AC-16, on the student and family pages | The same rule, for a whole school. No second rule |
 | What one family owes | `getFamilyAccount`, one family at a time | The list, sorted and filtered |
 | Cheques with bank, number, date, holder, status | Stored by F-105; seen inside each payment | The list of all cheques by date |
@@ -52,18 +58,39 @@ The family Ben Salah of the F-105 example, on **23 December**. Cheque A was reje
 | **Late** | **414.000** | **684.000** | **1 098.000** |
 
 - **Unpaid list, by family:** Ben Salah, late 1 098.000, since 05/10/2026 (79 days), "Chèque rejeté".
-- **By student:** Child 2, 684.000, since 05/10; Child 1, 414.000, since 05/10.
+- **Payment table, class of Child 1:** September paid; October late, 212.000; November late, 68.000; December late, 134.000; January to June to come, 280.000 each.
+- **One click on October of Child 1:** a cash payment of 212.000, dated today, with its receipt number. October becomes paid. The late amount of the family becomes 886.000.
+- **One click on a month of Child 2** in the other class is another payment, with another receipt.
 - **Cheques to deposit:** cheque B, 700.000, dated 05/11, 48 days ago.
 - **The year of this family:** paid 900.000 + covered 700.000 + late 1 098.000 + to come 3 732.000 = 6 430.000.
 - If cheque B is rejected too, the late amount becomes 1 798.000.
 
 ## Acceptance criteria
 
+### Payment table by class
+- **AC-45** Given an establishment and a school year, when a user opens "Suivi par classe", then they choose a level or a class and see a table: one row per student, one column per month billed. The rows are grouped by class, each group with its name and "18 / 25 payés" for the current month. Students without a class are in a group "Sans classe".
+- **AC-46** A box holds everything the student must pay for this month: tuition, canteen, registration… It uses the months and the states of the student page (F-105 AC-16, ADR-0023): paid, covered by a cheque or a traite, late, partly paid, to come, nothing charged. A box not settled shows what is left.
+- **AC-47** **One click = paid.** Given a box with something left, when a user clicks "Payé" on it, then a payment in **cash** of all that is left in this box is saved with a receipt number, by the rules of F-105, and the box becomes paid. No page opens. A message offers "Annuler" and "Imprimer le reçu".
+- **AC-48** The date of these payments is shown above the table. It is today, and can be changed inside the limits of F-105 AC-11 to type a list of yesterday. It goes back to today when the page is opened again.
+- **AC-49** Given the user opens the details of a box not settled, then a small window shows the fees of the month and lets them choose: amount (all by default, or a part), method (cash, cheque, traite, transfer), date, and for a cheque its bank, number, date and holder.
+- **AC-50** In this window the user can tick other months of the same student, and months of brothers and sisters in this establishment, so that one cheque or one visit gives **one** payment and one receipt. The amount follows the ticks. For several means, or another sharing, a link opens "Nouveau paiement" with this family.
+- **AC-51** Given a box paid or covered, when the user opens its details, then the window shows each payment on it: date, method, amount, receipt number, who recorded it. For a cheque it also shows the **current status**, and the user can change it there: deposited, cleared, rejected, returned, put back, by the rules and rights of F-105 and of this spec. The window says when this cheque also pays other months.
+- **AC-52** **Not paid any more.** Given a box paid by a click, when it is set back to "not paid", then this payment is cancelled as in F-105 AC-38: the receipt keeps its number and says "Annulé", and the box takes back its state. The reason "Erreur de saisie" is written by itself. OWNER and DIRECTOR can always do it. The person who clicked can do it for 10 minutes, also a SECRETARY or an ACCOUNTANT (question 8).
+- **AC-53** Given the payment of a box also pays other boxes, or has several means, then "not paid" does not cancel it at once: the window shows everything that would be cancelled, and asks OWNER or DIRECTOR for a reason.
+- **AC-54** Given the family has a credit here, then one click does not save: the window opens and offers to use the credit first, because credit is never used silently (F-105 AC-25).
+- **AC-55** Given a double click, or two users on the same box, then one payment exists (F-105 AC-13, AC-15). The second user is told, and the box shows its new state.
+- **AC-56** Given the server refuses or does not answer, then the box goes back to its state and a message says why. A box never looks paid before the payment is saved.
+- **AC-57** Late amounts of an earlier school year are in one column "Avant", before the first month. It opens the window; it has no one-click payment.
+- **AC-58** A student who left during the year stays in the class where they were, marked "Ancien élève", while something is left to pay for this year. A student who changed class has one row, in the class of today, with all the months.
+- **AC-59** The table can show only the students late, or only those who have not paid a chosen month. Search by name or matricule works inside the table.
+- **AC-60** The name of the student and the months stay visible while scrolling. Everything works with the keyboard. On a phone, the user chooses one month and sees the students as a list, with the same click and the same window.
+- **AC-61** A level of 200 students opens in less than 2 seconds. A click is saved in less than 1 second.
+
 ### Who owes what
 - **AC-1** Given an establishment, when a user opens "Impayés", then they see one line per family with a late amount there: family name, children with their class, late amount, "En retard depuis le" with the number of days, and what is still to come. A family with nothing late is not in the list.
 - **AC-2** An installment is late by the rule of F-105 AC-16: something is left and the due date is before today. Due today is not late. A part covered by a cheque is not late. The day is the day in Tunisia.
 - **AC-3** Late amounts of **every** school year count, ended ones included. A line says which part comes from an earlier year.
-- **AC-4** Given the user chooses "Par élève", then there is one line per student with a late amount: name, matricule, class, late amount, since when, and the family. The sum of the lines is the same as by family.
+- **AC-4** The late amounts **per student** are in the payment table (AC-45), with the filter "late only". The sum of the late boxes of a family is the late amount of its line in "Impayés".
 - **AC-5** Given the user opens a line, then they see its late installments: child, fee, period, due date, amount, what is left. The amounts are the same as on the family page at the same moment.
 - **AC-6** Given a family has a credit in this establishment, then the line shows it. The credit is **not** taken off the late amount, because credit is never used silently (F-105 AC-25).
 - **AC-7** Given a cheque of this family was rejected and one of the installments it paid is late now, then the line says "Chèque rejeté".
@@ -102,9 +129,9 @@ The family Ben Salah of the F-105 example, on **23 December**. Cheque A was reje
 - **AC-28** The payment page shows the deposit date, and its history says who marked it and when.
 
 ### Totals of the school
-- **AC-29** The OWNER sees above the list: total late and number of families; total to come; total of the cheques not cleared, with the part "À déposer". With filters, the total of the lines found is shown too.
-- **AC-30** Total late = the sum of all the lines, by family or by student. To come = everything left that is not late, all years included.
-- **AC-31** DIRECTOR, ACCOUNTANT and SECRETARY see the lines and the numbers of families and cheques, but no total in TND for the school. The server does not send these totals: they are not only hidden on the screen. The sum of the cheques the user has **ticked** is shown to the person who marks them, because it is needed at the bank.
+- **AC-29** The OWNER sees above the list, and above the payment table for the class shown: total late and number of families; total to come; total of the cheques not cleared, with the part "À déposer". With filters, the total of the lines found is shown too.
+- **AC-30** Total late = the sum of all the lines. To come = everything left that is not late, all years included.
+- **AC-31** DIRECTOR, ACCOUNTANT and SECRETARY see the lines, the boxes and the numbers of families and cheques, but no total in TND for a class or the school. The server does not send these totals: they are not only hidden on the screen. The sum of the cheques the user has **ticked** is shown to the person who marks them, because it is needed at the bank.
 
 ### Home page
 - **AC-32** The OWNER sees a money card on the home page, for each establishment: late amount and number of families, cheques to deposit (number and amount), and the current school year in four parts: paid, covered, late, to come. The four parts add up to everything charged for that year. Late amounts of earlier years are on their own line.
@@ -127,7 +154,7 @@ The family Ben Salah of the F-105 example, on **23 December**. Cheque A was reje
 ### Access, isolation, privacy
 - **AC-37** Rights follow the table in "Roles". Users act only in their establishments; another establishment answers `404` or `403` as in ADR-0014. A user without one of the four roles gets no menu entry and `403`.
 - **AC-38** Tenant isolation: another organization can read, count or change nothing, by id, filter, search or action on several cheques. One foreign id in a group of cheques refuses the whole request.
-- **AC-39** Logs hold no name, phone, amount, search text, cheque number or holder. This also covers errors of the actions on several cheques.
+- **AC-39** Payments made from the table write the audit events of F-105. Logs hold no name, phone, amount, search text, cheque number or holder. This also covers errors of the actions on several cheques.
 - **AC-40** Marking deposited, removing the mark and marking cleared write one audit event **per cheque**, in the same transaction, with the family as context: ids only. Reading the lists writes none, as for the other lists (F-102 AC-32).
 - **AC-41** Every screen works in French and Arabic (RTL), on a computer and on a phone. Names follow the language of the screen, with the other language when one is missing. Amounts have 3 decimals and stay left to right in Arabic, like phones and cheque numbers.
 - **AC-42** "Late" and the groups are never shown by the colour alone.
@@ -139,7 +166,9 @@ All rights are limited to the user's establishments, except for OWNER.
 
 | Action | OWNER | DIRECTOR | ACCOUNTANT | SECRETARY |
 |---|---|---|---|---|
-| See late families and students, with their amounts | ✔ | ✔ | ✔ | ✔ |
+| See the payment table and the late families, with their amounts | ✔ | ✔ | ✔ | ✔ |
+| Mark a month paid, in one click or in the window | ✔ | ✔ | ✔ | ✔ |
+| Set back to "not paid" | ✔ | ✔ | own click, 10 minutes | own click, 10 minutes |
 | See the cheques | ✔ | ✔ | ✔ | ✔ |
 | Totals of the school in TND ("Impayés", cheques, home) | ✔ | — | — | — |
 | Mark deposited, remove the mark, mark cleared | ✔ | ✔ | ✔ | — |
@@ -149,12 +178,13 @@ The amount of one family is not new for these roles: F-105 already shows it to t
 
 ## Business rules
 1. **One rule for "late"**, that of F-105 AC-16. The lists, the family page and the home page use the same code.
-2. **The family owes the money** (ADR-0005). "Par élève" is another view of the same amounts, not a second debt.
+2. **The family owes the money** (ADR-0005). A row of the table is a view of the same amounts, not a second debt.
 3. **Always true:** late + to come = left to pay. Paid + covered + left = charged.
-4. **Covered is not paid.** The total of the cheques not cleared is always shown apart (F-105 AC-17).
-5. **Deposited is a date, not a new status.** The cheque stays "received", so nothing changes in the balances of F-105. The mark is optional: a cheque can be cleared or rejected without it.
-6. **Rejected again:** a cheque sent back to the bank is first "put back" (F-105 AC-22), by OWNER or DIRECTOR.
-7. **Money:** `BigDecimal`, TND, scale 3.
+4. **The table writes no "paid" mark.** A click records a real payment, so the balance, the receipt, "Caisse du jour" and the history stay right. "Not paid" cancels it. Nothing is edited or deleted (F-105 AC-37).
+5. **Covered is not paid.** The total of the cheques not cleared is always shown apart (F-105 AC-17).
+6. **Deposited is a date, not a new status.** The cheque stays "received", so nothing changes in the balances of F-105. The mark is optional: a cheque can be cleared or rejected without it.
+7. **Rejected again:** a cheque sent back to the bank is first "put back" (F-105 AC-22), by OWNER or DIRECTOR.
+8. **Money:** `BigDecimal`, TND, scale 3.
 
 ### To check with a professional before the first sale
 MySchool states none of these as facts. The questions of F-105 about post-dated cheques stay open; this feature makes them more visible, because it lists cheques by date.
@@ -169,6 +199,10 @@ MySchool states none of these as facts. The questions of F-105 about post-dated 
 | Late amounts, totals | calculated at each read, never stored (ADR-0019) | names and phones, only on the screen |
 
 **For the architect:**
+- One read gives the table of a level: students, months, state and what is left. The state comes from the code of `AccountRow.label`, applied to the sum of the month as `YearStrip` does today in the frontend.
+- A click uses the existing `recordPayment`, with the sharing given by hand. Check that one click needs no other read before it (version of the installments, payer = primary guardian).
+- Undo by the person who clicked (AC-52): `cancelPayment` is for OWNER and DIRECTOR today. It needs its own rule on the server: same person, 10 minutes, one cash means, one student and one month.
+- Receipt numbers wait for each other during a save (ADR-0019): test many clicks in a row and two users in the same class.
 - `FamilyAccounts.load` reads whole families. A list of a full school, sorted by amount and paged, needs its own query. It must give the same result as `AccountRow.label`: test one against the other.
 - `ix_installment_due` and `ix_payment_means_to_cash` exist for these two lists. A cancelled payment leaves its cheques "received": the query must leave them out (AC-19).
 - The class filter and the phones belong to `student`. `StudentApi` gives neither today. A phone is given only for a family the user may open (ADR-0014 §1b (c) and (h)).
@@ -190,8 +224,11 @@ Until F-110 is built, debts from before MySchool are **not** in these lists.
 ## API (needs; the architect designs paths and schemas in `openapi.yaml`)
 | Need | Roles |
 |---|---|
+| Payment table of a class or a level for a school year | all four |
+| Details of a box: fees, payments, cheques | all four |
+| Record from the table | existing `recordPayment` |
+| Set back to "not paid" | OWNER, DIRECTOR; ACCOUNTANT and SECRETARY for their own click |
 | Late families of an establishment, with sort and filters | all four |
-| Late students, same filters | all four |
 | Late installments of one line | existing `getFamilyAccount` if it is enough |
 | Cheques by group, with filters and the number in each group | all four |
 | Mark several cheques deposited; remove a mark; mark several cleared | OWNER, DIRECTOR, ACCOUNTANT |
@@ -203,7 +240,9 @@ Follows the look on `main` (ADR-0022 to ADR-0025). The place in the menu is prop
 
 | Screen | Must show | States |
 |---|---|---|
-| **Impayés** (by family, by student) | Lines, sort, filters, phone, "Nouveau paiement"; totals for the OWNER | AC-35, AC-36, former student, several establishments, error, loading |
+| **Suivi par classe** (main screen) | Class or level, year, payment date, table, legend, filters | no active prices, class without students, box being saved, save refused, read-only (suspended), phone |
+| **Window of a box** | Fees of the month; new payment (amount, method, cheque); payments made; status of the cheque | not settled, paid, covered, rejected cheque, credit to use, several months, no right |
+| **Impayés** (by family) | Lines, sort, filters, phone, "Nouveau paiement"; totals for the OWNER | AC-35, AC-36, former student, several establishments, error, loading |
 | **Chèques et traites** | Four groups, filters, ticked cheques with their sum | empty group, late to deposit, read-only for SECRETARY |
 | **Windows** | Deposited (date, warning of AC-22), cleared for several, remove the mark | one cheque changed, wrong date |
 | **Home page** | Money card of the OWNER; two numbers for the others | nothing late, prices not active, card not loaded |
@@ -214,7 +253,10 @@ Main texts, to complete with the mockups:
 | FR | AR **[VERIFY]** |
 |---|---|
 | Impayés | المبالغ المتأخرة |
-| Par famille / Par élève | حسب العائلة / حسب التلميذ |
+| Suivi par classe | متابعة حسب القسم |
+| Payé / Non payé | مدفوع / غير مدفوع |
+| Annuler (le clic) | تراجع |
+| Avant | سابقا |
 | En retard depuis le {date} ({n} jours) | متأخر منذ {date} ({n} يوما) |
 | Chèques et traites | الصكوك والكمبيالات |
 | À déposer / À venir / Remis à la banque / Rejetés | للإيداع / قادمة / مودعة في البنك / مرفوضة |
@@ -225,6 +267,7 @@ Main texts, to complete with the mockups:
 ## Out of scope
 - SMS, e-mail or WhatsApp reminders (F-302); letters to parents.
 - Notes about calls and promises to pay (question 4).
+- Marking a whole class or several students as paid in one click: each family pays for itself.
 - Print and Excel file of the lists (question 6).
 - Deposit slip for the bank (bordereau de remise); replacing several cheques at once; a new deposit date agreed with the parent (question 7).
 - Late fees, interest, blocking a student or a document.
@@ -233,6 +276,7 @@ Main texts, to complete with the mockups:
 - Charts by month, comparison between years, forecast.
 
 ## Impact on other specs
+- **F-105 AC-38 and decision 4:** the person who clicked can cancel their own click for 10 minutes (AC-52), if question 8 is accepted. All the rest of F-105 stays: "Nouveau paiement" is still there for the other cases.
 - **F-105 AC-21:** a deposited cheque cannot be returned until the mark is removed (AC-27).
 - **F-105, "What F-105 gives":** deposit slips, a new deposit date and replacing in bulk were named for F-106. They are left out here.
 - **F-105 AC-17:** no change; the same amounts are added up for the school.
@@ -255,6 +299,10 @@ Main texts, to complete with the mockups:
    **Recommend:** not now. A file with names, phones and debts can be lost or sent to anyone. *Alternative:* a printed page for OWNER, DIRECTOR and ACCOUNTANT. *Consequence:* without it, the calls are made in front of the screen or from a phone.
 7. **A parent asks to wait before the deposit?**
    **Recommend:** not in this version. The date written on the cheque stays the only date, and the legal question on post-dated cheques is still open. *Alternative:* a second date, "Déposer à partir du", with who agreed. *Consequence:* the cheque stays in "À déposer", and the office must remember the agreement.
+8. **Who can set a month back to "not paid"?** Today only OWNER and DIRECTOR can cancel a payment.
+   **Recommend:** they keep this right, and the person who clicked can undo their own click for 10 minutes. The OWNER sees it in "Annulés". *Alternative:* OWNER and DIRECTOR only. *Consequence:* with one-click payments, wrong clicks will happen; with the alternative, the secretary must call the director each time.
+9. **One click = cash, with a receipt number?**
+   **Recommend:** yes. Every click is a real payment, so the numbers are always right. For another method, open the window. *Alternative:* a simple mark "paid" without a payment. *Consequence:* with the alternative, the money is not in "Caisse du jour", there is no receipt, and two answers exist to "has this family paid?".
 
 Facts to ask a real school:
 - Who calls the late families, how often, and from which list today?
