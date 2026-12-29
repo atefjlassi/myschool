@@ -63,8 +63,15 @@ class EstablishmentScopeSecurityIT {
     private static final Map<String, Object> CHEQUE = Map.of("id", UUID.randomUUID(), "version", 0);
 
     /** A query that passes bean validation, per operation that needs one. */
-    private static final Map<String, String> QUERIES =
-            Map.of("listFamilyAccounts", "?q=test", "listCheques", "?group=TO_DEPOSIT");
+    private static final Map<String, String> QUERIES = Map.of(
+            "listFamilyAccounts",
+            "?q=test",
+            "listCheques",
+            "?group=TO_DEPOSIT",
+            "getPaymentGrid",
+            "?offeredLevelId=" + UUID.randomUUID(),
+            "getPaymentGridTotals",
+            "?offeredLevelId=" + UUID.randomUUID());
 
     /** A body that passes bean validation, per operation. */
     private static final Map<String, Object> BODIES = Map.ofEntries(
@@ -159,6 +166,10 @@ class EstablishmentScopeSecurityIT {
                             "sharing",
                             List.of(SHARING))),
             // F-106
+            Map.entry(
+                    "payGridMonth",
+                    Map.of("idempotencyKey", UUID.randomUUID(), "left", "1.000", "paymentDate", "2026-10-01")),
+            Map.entry("undoGridPayment", Map.of("version", 0, "reason", "Test")),
             Map.entry("depositCheques", Map.of("cheques", List.of(CHEQUE), "date", "2026-10-01")),
             Map.entry("clearCheques", Map.of("cheques", List.of(CHEQUE), "date", "2026-10-01")),
             Map.entry("undoChequeDeposits", Map.of("cheques", List.of(CHEQUE))),
@@ -190,7 +201,7 @@ class EstablishmentScopeSecurityIT {
     // F-109, the 21 of F-104, the 19 of F-105 and the 12 of F-106
     @Test
     void contract_flaggedOperations_all() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(73);
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(78);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",
@@ -202,7 +213,8 @@ class EstablishmentScopeSecurityIT {
                         "deleteFamily",
                         "updateStudentNumbering",
                         // F-106 AC-31
-                        "getMoneyTotals");
+                        "getMoneyTotals",
+                        "getPaymentGridTotals");
     }
 
     // AC-10: DIRECTOR of A1 on A2 -> 403 auth.forbidden

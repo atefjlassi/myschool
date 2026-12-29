@@ -5,6 +5,7 @@ import static com.myschool.finance.FinanceAuditActions.TARGET_PAYMENT;
 import static com.myschool.student.StudentAuditActions.TARGET_FAMILY;
 
 import com.myschool.academic.AcademicYearRef;
+import com.myschool.api.model.PaymentGridClickRequest;
 import com.myschool.api.model.PaymentPage;
 import com.myschool.api.model.PaymentRequest;
 import com.myschool.api.model.PaymentStatus;
@@ -38,7 +39,9 @@ import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
+import com.myschool.student.FamilyChild;
 import com.myschool.student.FamilyGuardian;
+import com.myschool.student.StudentApi;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -49,6 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -75,6 +79,8 @@ public class PaymentService {
     private final PaymentTexts texts;
     private final EstablishmentApi establishmentApi;
     private final StaffDirectory staffDirectory;
+    private final StudentFeeEngine engine;
+    private final StudentApi studentApi;
     private final TenantContext tenantContext;
     private final Transactions transactions;
     private final AuditLog auditLog;
@@ -115,18 +121,115 @@ public class PaymentService {
                     Account account = accounts.require(establishmentId, familyId);
                     FamilyGuardian payer = payer(account, request.getPayerGuardianId());
                     LocalDate today = planViews.today();
-                    if (request.getPaymentDate().isAfter(today)
-                            || request.getPaymentDate().isBefore(dates.earliest(establishmentId))) {
-                        throw new FieldValidationException("paymentDate", ProblemCodes.PAYMENT_DATE_NOT_ALLOWED);
-                    }
+                    requireDate(establishmentId, request.getPaymentDate(), today);
                     Locked locked = checks.lock(account, sharing);
                     if (!Boolean.TRUE.equals(request.getConfirmPossibleDuplicate())) {
                         checkDuplicate(establishmentId, familyId, means, total, request.getPaymentDate());
                     }
-                    Payment payment = save(establishmentId, request, hash, locked, payer, means, total, today);
+                    Payment payment = save(establishmentId, request, hash, false, locked, payer, means, total, today);
                     auditLog.record(entry.withTargetId(payment.getId()));
                     return views.payment(payment);
                 }));
+    }
+
+    /** AC-11. */
+    private void requireDate(UUID establishmentId, LocalDate date, LocalDate today) {
+        if (date.isAfter(today) || date.isBefore(dates.earliest(establishmentId))) {
+            throw new FieldValidationException("paymentDate", ProblemCodes.PAYMENT_DATE_NOT_ALLOWED);
+        }
+    }
+
+    /**
+     * One click in the payment table (F-106 AC-47).
+     *
+     * @param month {@code 2026-10}
+     */
+    record Click(UUID academicYearId, UUID studentId, String month, PaymentGridClickRequest request) {}
+
+    /**
+     * Everything left in one month of one student, in cash, paid by the primary guardian: the payment of {@link
+     * #record}, with its locks, number and receipt. Only "same amount, same day" is not asked: two months of the same
+     * price on one day are normal here (ADR-0026 point 2).
+     *
+     * @param answer in the transaction
+     */
+    <T> T recordClick(UUID establishmentId, Click click, Function<Payment, T> answer) {
+        Optional<UUID> family = transactions.readOnly(() -> studentApi.children(List.of(click.studentId())).stream()
+                .map(FamilyChild::familyId)
+                .findFirst());
+        AuditEntry template = AuditEntry.builder(PAYMENT_RECORDED)
+                .tenantId(tenantContext.requireTenant())
+                .target(TARGET_PAYMENT, null)
+                .build();
+        AuditEntry entry =
+                family.map(id -> template.withContext(TARGET_FAMILY, id)).orElse(template);
+        return auditLog.guard(
+                entry,
+                () -> transactions.inTransaction(() -> {
+                    plans.requireYear(establishmentId, click.academicYearId());
+                    UUID familyId = engine.student(click.studentId(), click.academicYearId())
+                            .filter(student -> student.establishmentId().equals(establishmentId))
+                            .flatMap(student -> family)
+                            .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.STUDENT_NOT_FOUND));
+                    PaymentGridClickRequest request = click.request();
+                    String hash = PaymentRules.hash(establishmentId, click);
+
+                    allocations.lockMoneyOfFamily(establishmentId, familyId);
+                    Optional<Payment> saved = paymentRepository.findByIdempotencyKey(request.getIdempotencyKey());
+                    if (saved.isPresent()) {
+                        if (!saved.get().getRequestHash().equals(hash)) {
+                            throw ApiProblemException.conflict(ProblemCodes.PAYMENT_KEY_REUSED);
+                        }
+                        return answer.apply(saved.get());
+                    }
+                    LocalDate today = planViews.today();
+                    requireDate(establishmentId, request.getPaymentDate(), today);
+                    Account account = accounts.require(establishmentId, familyId);
+                    List<Typed> sharing = everythingLeft(account, click);
+                    if (!account.money().credits().isEmpty()) {
+                        // AC-54: credit is never used silently
+                        throw ApiProblemException.conflict(ProblemCodes.PAYMENT_CREDIT_AVAILABLE);
+                    }
+                    FamilyGuardian payer = account.guardians().stream()
+                            .filter(FamilyGuardian::primary)
+                            .findFirst()
+                            .orElseThrow(() -> ApiProblemException.conflict(ProblemCodes.RESOURCE_CONFLICT));
+                    Locked locked = checks.lock(account, sharing);
+                    // a fee added to the month meanwhile
+                    everythingLeft(locked.account(), click);
+                    BigDecimal total = FamilyMoney.sum(sharing.stream(), Typed::amount);
+                    Payment payment = save(
+                            establishmentId,
+                            new PaymentRequest()
+                                    .idempotencyKey(request.getIdempotencyKey())
+                                    .familyId(familyId)
+                                    .payerGuardianId(payer.id())
+                                    .paymentDate(request.getPaymentDate()),
+                            hash,
+                            true,
+                            locked,
+                            payer,
+                            List.of(new Means(PaymentMeans.Method.CASH, total, null, null, null, null)),
+                            total,
+                            today);
+                    auditLog.record(entry.withTargetId(payment.getId()));
+                    return answer.apply(payment);
+                }));
+    }
+
+    /** {@code 409 resource.conflict} when it is not what the box showed, nothing left included (AC-55). */
+    private static List<Typed> everythingLeft(Account account, Click click) {
+        List<Typed> lines = account.money().open().stream()
+                .filter(row -> row.installment().studentId().equals(click.studentId())
+                        && row.year().id().equals(click.academicYearId())
+                        && MonthSums.monthOf(row).equals(click.month()))
+                .map(row -> new Typed(row.id(), row.left(), row.left()))
+                .toList();
+        BigDecimal shown = FeeAdjustmentService.money(click.request().getLeft());
+        if (lines.isEmpty() || FamilyMoney.sum(lines.stream(), Typed::amount).compareTo(shown) != 0) {
+            throw ApiProblemException.conflict(ProblemCodes.RESOURCE_CONFLICT);
+        }
+        return lines;
     }
 
     private static FamilyGuardian payer(Account account, UUID guardianId) {
@@ -140,6 +243,7 @@ public class PaymentService {
             UUID establishmentId,
             PaymentRequest request,
             String hash,
+            boolean oneClick,
             Locked locked,
             FamilyGuardian payer,
             List<Means> means,
@@ -173,6 +277,7 @@ public class PaymentService {
                 .recordedBy(userId)
                 .idempotencyKey(request.getIdempotencyKey())
                 .requestHash(hash)
+                .oneClick(oneClick)
                 .build());
         List<PaymentMeans> savedMeans = new ArrayList<>();
         for (int i = 0; i < means.size(); i++) {

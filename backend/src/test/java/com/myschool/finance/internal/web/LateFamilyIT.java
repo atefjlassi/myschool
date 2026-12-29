@@ -90,7 +90,8 @@ class LateFamilyIT {
                                 + item.get("late").asString() + " " + item.get("former")))
                 .containsExactly("00131 1B 414.000 false", "00132 1B 684.000 false");
         assertThat(line.get("contact").get("phone").asString()).startsWith("+216");
-        assertThat(line.get("contact").get("guardian").get("primary").asBoolean()).isTrue();
+        assertThat(line.get("contact").get("guardian").get("primary").asBoolean())
+                .isTrue();
 
         JsonNode totals = totals("");
         assertThat(totals.get("late").asString()).isEqualTo("1098.000");
@@ -146,7 +147,8 @@ class LateFamilyIT {
     // AC-2: due today is not late, and the day is the day in Tunis
     @Test
     void late_beginsTheDayAfter_inTunis() {
-        school.paid(List.of(cash("300.000")));
+        // September
+        school.paid(List.of(cash("832.000")));
         clock.set(LocalDate.of(2026, 10, 5));
         assertThat(late("", OWNER_A).get("content")).isEmpty();
         clock.set(Instant.parse("2026-10-05T22:59:00Z"));
@@ -300,7 +302,9 @@ class LateFamilyIT {
     @Test
     void archivedStudent_isFormer_andPhoneMayBeMissing() {
         example();
-        school.update("UPDATE student SET status = 'ARCHIVED', archived_on = DATE '2026-12-01', archive_reason = 'LEFT' WHERE id = ?", school.child1);
+        school.update(
+                "UPDATE student SET status = 'ARCHIVED', archived_on = DATE '2026-12-01', archive_reason = 'LEFT' WHERE id = ?",
+                school.child1);
         school.update("UPDATE guardian SET phone = NULL WHERE family_id = ?", school.family);
         JsonNode line = late("&former=true", SECRETARY_A1).get("content").get(0);
         assertThat(elements(line.get("students")).stream()
@@ -317,12 +321,7 @@ class LateFamilyIT {
         example();
         UUID unpriced = school.child(school.family(), "00301", "Omar", "عمر");
         UUID level3 = new EnrollmentTestData(fixture)
-                .level(
-                        ORG_A,
-                        ESTABLISHMENT_A1,
-                        school.year,
-                        com.myschool.testsupport.CatalogIds.PRIMARY_3,
-                        "3B");
+                .level(ORG_A, ESTABLISHMENT_A1, school.year, com.myschool.testsupport.CatalogIds.PRIMARY_3, "3B");
         school.enroll(unpriced, school.year, level3);
 
         JsonNode numbers = ok(school.api.get(uri("money-overview"), SECRETARY_A1, ORG_A));
@@ -347,8 +346,7 @@ class LateFamilyIT {
         assertThat(numbers.get("nextDueDate").isNull()).isTrue();
         assertThat(numbers.get("lateFamilies").asInt()).isZero();
         // a school without any year
-        JsonNode empty = ok(school.api.get(
-                ApiCalls.establishment(ESTABLISHMENT_A2) + "/money-totals", OWNER_A, ORG_A));
+        JsonNode empty = ok(school.api.get(ApiCalls.establishment(ESTABLISHMENT_A2) + "/money-totals", OWNER_A, ORG_A));
         assertThat(empty.get("year").isNull()).isTrue();
         assertThat(empty.get("late").asString()).isEqualTo("0.000");
     }

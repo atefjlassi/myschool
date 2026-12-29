@@ -36,6 +36,8 @@ import com.myschool.finance.internal.domain.PaymentMeans.Status;
 import com.myschool.finance.internal.domain.PaymentMeansRepository;
 import com.myschool.finance.internal.domain.PaymentRepository;
 import com.myschool.finance.internal.domain.PaymentSearch;
+import com.myschool.finance.internal.domain.Receipt;
+import com.myschool.finance.internal.domain.ReceiptRepository;
 import com.myschool.finance.internal.domain.Refund;
 import com.myschool.finance.internal.domain.RefundLine;
 import com.myschool.finance.internal.domain.RefundLineRepository;
@@ -70,6 +72,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -105,6 +108,8 @@ public class MoneyService {
     private final PaymentRepository paymentRepository;
     private final PaymentMeansRepository meansRepository;
     private final ChequeStatus chequeStatus;
+    private final ReceiptRepository receiptRepository;
+    private final PaymentClicks clicks;
     private final CreditUseRepository creditUses;
     private final RefundRepository refunds;
     private final RefundLineRepository refundLines;
@@ -249,6 +254,24 @@ public class MoneyService {
 
     /** AC-38, AC-39. */
     public com.myschool.api.model.Payment cancel(UUID establishmentId, UUID paymentId, CancelReasonRequest request) {
+        return cancel(establishmentId, paymentId, request, payment -> {});
+    }
+
+    /**
+     * F-106 AC-52: the same for one's own click, for a few minutes, whatever the role. The receipt is locked, so that it
+     * is not opened at the same moment.
+     */
+    public com.myschool.api.model.Payment undoClick(UUID establishmentId, UUID paymentId, CancelReasonRequest request) {
+        return cancel(establishmentId, paymentId, request, payment -> {
+            Receipt receipt = receiptRepository.lockByPaymentId(paymentId).orElseThrow();
+            if (!clicks.undoableByCaller(payment, receipt)) {
+                throw ApiProblemException.conflict(ProblemCodes.PAYMENT_UNDO_NOT_ALLOWED);
+            }
+        });
+    }
+
+    private com.myschool.api.model.Payment cancel(
+            UUID establishmentId, UUID paymentId, CancelReasonRequest request, Consumer<Payment> allowed) {
         return write(
                 PAYMENT_CANCELLED,
                 TARGET_PAYMENT,
@@ -258,6 +281,9 @@ public class MoneyService {
                 ProblemCodes.PAYMENT_NOT_FOUND,
                 familyId -> {
                     String reason = reason(request.getReason());
+                    allowed.accept(paymentRepository
+                            .findByIdAndEstablishmentId(paymentId, establishmentId)
+                            .orElseThrow());
                     Payment payment = payment(establishmentId, paymentId, request.getVersion());
                     if (payment.getCancelledAt() != null) {
                         throw ApiProblemException.conflict(ProblemCodes.PAYMENT_CANCELLED);

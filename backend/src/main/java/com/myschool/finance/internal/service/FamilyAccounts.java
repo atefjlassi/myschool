@@ -125,6 +125,11 @@ class FamilyAccounts {
                         .collect(Collectors.toMap(FamilyChild::id, child -> child)));
     }
 
+    /** What these students were charged here, in every school year (F-106). */
+    List<AccountRow> rowsOfStudents(UUID establishmentId, Map<UUID, FamilyChild> students) {
+        return rows(establishmentId, installments.owed(establishmentId, students.keySet()), students);
+    }
+
     private List<AccountRow> rows(UUID establishmentId, List<OwedInstallment> owed, Map<UUID, FamilyChild> students) {
         if (owed.isEmpty()) {
             return List.of();

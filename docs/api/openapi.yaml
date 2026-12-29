@@ -4376,7 +4376,6 @@ paths:
       tags: [payment-grid]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       parameters:
         - $ref: '#/components/parameters/OfferedLevelFilter'
         - $ref: '#/components/parameters/SchoolClassFilter'
@@ -4412,7 +4411,6 @@ paths:
       tags: [payment-grid]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       responses:
         '200':
           description: The box
@@ -4453,7 +4451,6 @@ paths:
       tags: [payment-grid]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:
@@ -4490,7 +4487,6 @@ paths:
       tags: [payment-grid]
       x-roles: [OWNER]
       x-establishment-scoped: true
-      x-planned: true
       parameters:
         - $ref: '#/components/parameters/OfferedLevelFilter'
         - $ref: '#/components/parameters/SchoolClassFilter'
@@ -4525,7 +4521,6 @@ paths:
       tags: [payment-grid]
       x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:

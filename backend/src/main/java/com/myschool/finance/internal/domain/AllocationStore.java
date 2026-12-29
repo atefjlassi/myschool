@@ -309,6 +309,18 @@ public class AllocationStore {
                         AllocationStore::line);
     }
 
+    /** The means that pay these installments, or paid them until they were rejected or returned. */
+    public Set<UUID> meansOn(Collection<UUID> installmentIds) {
+        return installmentIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(jdbc.queryForList(
+                        "SELECT DISTINCT payment_means_id FROM payment_allocation WHERE tenant_id = :tenantId"
+                                + " AND installment_id = ANY (:ids) AND (released_at IS NULL"
+                                + " OR release_reason IN ('MEANS_REJECTED', 'MEANS_RETURNED'))",
+                        tenant().addValue("ids", array(installmentIds)),
+                        UUID.class));
+    }
+
     /** Live lines on these installments, whoever paid. */
     public List<Held> heldBy(Collection<UUID> installmentIds) {
         return installmentIds.isEmpty()

@@ -1,0 +1,11 @@
+{
+  "description": "Month of an installment in the payment table (F-106). Read by MonthSumsTest (backend) and grid.test.ts (frontend): both sides must give the same month.",
+  "cases": [
+    { "name": "monthly fee: the month of its period", "periodKey": "2026-10", "dueDate": "2026-10-05", "month": "2026-10" },
+    { "name": "monthly fee due in another month", "periodKey": "2026-10", "dueDate": "2026-11-02", "month": "2026-10" },
+    { "name": "fee paid once: the month of its due date", "periodKey": "ONCE", "dueDate": "2026-09-15", "month": "2026-09" },
+    { "name": "fee per term: the month of its due date", "periodKey": "T2", "dueDate": "2027-01-05", "month": "2027-01" },
+    { "name": "last day of a month", "periodKey": "ONCE", "dueDate": "2027-02-28", "month": "2027-02" },
+    { "name": "first day of a month", "periodKey": "T3", "dueDate": "2027-04-01", "month": "2027-04" }
+  ]
+}

@@ -118,6 +118,7 @@ public final class OpenApiOperations {
                 .replace("{creditUseId}", "00000000-0000-7000-8000-000000000982")
                 .replace("{refundId}", "00000000-0000-7000-8000-000000000981")
                 .replace("{paymentId}", "00000000-0000-7000-8000-000000000984")
+                .replace("{month}", "2026-10")
                 .replace("{enrollmentId}", "00000000-0000-7000-8000-000000000991")
                 .replace("{token}", "a".repeat(43));
     }
