@@ -35,8 +35,14 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Receipt PDF in French and Arabic, two copies on one A4 page, numbers without gap per school and school year, "Duplicata" and "Annulé"; daily cash page per person and per method.
   - What is paid, covered and left on the student and family pages. When a student who paid ahead leaves or changes level or school, the paid months are kept, released as credit, or decided later in "À vérifier".
   - **FR :** Paiements en espèces, chèques, traites et virements, reçus en français et en arabe, avoirs et remboursements, caisse du jour, reste à payer de chaque famille.
+- **F-106 Payment table by class, unpaid families and cheques to deposit** ([#43](https://github.com/atefjlassi/myschool/pull/43); ADR-0027)
+  - Table of a level or a class: students in rows, months in columns. One click marks a month paid in cash, with a receipt; the person who clicked can undo it for 10 minutes. A small window takes a cheque, a traite, a transfer, a part of the amount, or several months and children on one receipt.
+  - "Impayés": families with a late amount, the highest first, with the phone to call, filters and search. "Chèques et traites": to deposit, to come, at the bank, rejected; up to 100 cheques marked deposited or cleared at once.
+  - Home page: late amount, cheques to deposit and the school year in four parts for the owner. Only the owner sees totals in dinars for a class or the school; the others see numbers of families and cheques.
+  - **FR :** Suivi des paiements par classe en un clic, familles en retard avec leur téléphone, chèques et traites à déposer, résumé des paiements sur le tableau de bord.
 
 ### Changed
+- "Paiements" opens on the table by class, and the list of payments is one of its tabs. A cheque "Reçu, à encaisser" is now "Reçu, à l'école", or "Remis à la banque" once it is deposited ([#43](https://github.com/atefjlassi/myschool/pull/43)).
 - **Improvements from the manual tests** (IMP-001, IMP-003 to IMP-009, ADR-0024)
   - The result of every action shows in a toast; the language is chosen with flags; "Familles" is opened from "Élèves", whose search also finds a parent by name.
   - Settings, "Niveaux": a changed row is saved or undone in place. One window for the sibling discount, one for the staff discount. The Excel import reads the birth date, and the model has its column.
@@ -56,6 +62,8 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
 - "À vérifier" stays fast with a long list, and the thousands in amounts are easier to read ([#31](https://github.com/atefjlassi/myschool/pull/31)).
 
 ### Fixed
+- In "Nouveau paiement", an amount typed before a slow page was ready is no longer lost: the fields open once the page is ready ([#45](https://github.com/atefjlassi/myschool/pull/45)).
+- A receipt printed at the moment its payment is undone says "Annulé" ([#43](https://github.com/atefjlassi/myschool/pull/43)).
 - In Arabic, the school year is written 2026-2027 everywhere: it was reversed in the title and the messages of the school year settings ([#42](https://github.com/atefjlassi/myschool/pull/42)).
 - A red button at the bottom of a window is easy to read under the pointer and in the dark theme ([#42](https://github.com/atefjlassi/myschool/pull/42)).
 - A person who is already owner of an organization can no longer be invited again to it, and the invitation form and the cash line of a payment stay on one line when an error shows (BUG-001, BUG-002).
