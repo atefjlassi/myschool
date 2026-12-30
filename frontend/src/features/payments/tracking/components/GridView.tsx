@@ -249,6 +249,7 @@ function GridOfPlace({
       result = await actions.cancel(input).catch(lost);
     }
     setUndoing(false);
+    clicks.forgetPress();
     clicks.refresh();
     say(
       result.ok
@@ -368,7 +369,8 @@ function GridOfPlace({
               onClick={() => setFilters((f) => ({ ...f, lateOnly: !f.lateOnly }))}
               data-testid="grid-late-only"
             >
-              <CircleAlertIcon data-icon="inline-start" />
+              {/* No room for it beside five fields. */}
+              <CircleAlertIcon data-icon="inline-start" className="lg:max-2xl:hidden" />
               {t('grid.lateOnly')}
             </Button>
           </div>

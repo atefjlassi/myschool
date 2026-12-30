@@ -129,11 +129,17 @@ export function useGridClicks({
     onFailed(place, result);
   }
 
+  /** After an undo: the next press on this box is a new click. */
+  const forgetPress = () => {
+    last.current = null;
+  };
+
   return {
     students,
     isPending: (place: BoxPlace) => pending.has(boxKey(place)),
     repeated,
     pay,
+    forgetPress,
     refresh,
   };
 }

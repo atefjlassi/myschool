@@ -208,6 +208,19 @@ describe('one click (F-106 AC-47, AC-55, AC-56)', () => {
     expect(screen.getAllByTestId('grid-row')).toHaveLength(1);
   });
 
+  it('AC-52: a click right after "Annuler" is a new click, not the end of a double click', async () => {
+    // As after the refresh that follows the undo: not paid.
+    const pay = vi.fn(async () => ({ ok: true as const, click: click({ row: row() }) }));
+    view({}, { pay });
+    vi.spyOn(Date, 'now').mockReturnValue(10_000);
+    fireEvent.click(circle('2026-12'));
+    fireEvent.click(await screen.findByTestId('grid-undo'));
+    await waitFor(() => expect(screen.getByTestId('grid-saved')).toHaveTextContent(/annulé/));
+    fireEvent.click(circle('2026-12'));
+    vi.mocked(Date.now).mockRestore();
+    expect(pay).toHaveBeenCalledTimes(2);
+  });
+
   it('AC-52: the receipt was opened: a director still undoes, with their own right', async () => {
     const undo = vi.fn(async () => no('payment.undoNotAllowed'));
     const actions = view({ leads: true }, { undo });
