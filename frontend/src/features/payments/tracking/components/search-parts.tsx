@@ -120,6 +120,18 @@ export function ListSearch({
   );
 }
 
+/**
+ * The page asked is past the end, because its last lines left the list: the last page there is now, or
+ * `null` when there is nothing to change. An empty page would say that the whole list is empty (AC-35).
+ */
+export const pageBefore = (
+  found: { content: readonly unknown[]; page: PageMetadata } | null,
+  asked: number,
+): number | null =>
+  found && found.content.length === 0 && found.page.totalPages > 0 && asked >= found.page.totalPages
+    ? found.page.totalPages - 1
+    : null;
+
 /** Links while the page is in the URL, buttons for a search: its text is not. */
 export function Pager({
   page,

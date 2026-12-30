@@ -40,7 +40,7 @@ import {
 } from '../../types';
 import type { ChequeFilters } from '../filters';
 import { ChequeBatchDialog, type BatchKind } from './ChequeBatchDialog';
-import { ListSearch, Pager, useKeptText } from './search-parts';
+import { ListSearch, pageBefore, Pager, useKeptText } from './search-parts';
 
 const DAY = 86_400_000;
 const daysBetween = (from: string, to: string) =>
@@ -105,6 +105,8 @@ export function ChequesView({
     { delay: 300, reloadKey: attempt },
   );
   const shown = searching ? search.data : data;
+  const last = pageBefore(searching ? search.data : null, searchPage);
+  if (last !== null) setSearchPage(last);
   const active = [filters.method, filters.bank, filters.from, filters.to].filter(Boolean).length;
   const hrefOf = (f: Partial<ChequeFilters>, page = 0) =>
     pageHref('/payments', chequeParams(establishmentId, f), page);

@@ -393,6 +393,27 @@ describe('"Chèques et traites" (F-106 AC-17 to AC-26)', () => {
     );
   });
 
+  it('AC-35: the last cheques of the last page of a search left: the page before is asked', async () => {
+    answers['/bff/cheques'] = () => {
+      const asked = calls.at(-1)!.body.page as number;
+      return Response.json({
+        ...chequePage(
+          asked === 0 ? [cheque(1)] : asked === 1 && calls.length < 3 ? [cheque(2)] : [],
+        ),
+        page: { number: asked, size: 25, totalElements: 26, totalPages: calls.length < 3 ? 2 : 1 },
+      });
+    };
+    cheques();
+    fireEvent.change(screen.getByTestId('cheques-search'), { target: { value: 'ben' } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Suivant' }));
+    await waitFor(() => expect(plain(chequeTable().getByTestId('cheque'))).toContain('1204582'));
+    await userEvent.click(chequeTable().getByTestId('cheque-tick'));
+    await userEvent.click(screen.getByTestId('cheques-deposit'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmer' }));
+    await waitFor(() => expect(plain(chequeTable().getByTestId('cheque'))).toContain('1204581'));
+    expect(calls.at(-1)!.body.page).toBe(0);
+  });
+
   it('AC-26: rejected opens the window of F-105 for this cheque', async () => {
     cheques();
     await userEvent.click(chequeTable().getAllByTestId('cheque-reject')[0]);
@@ -453,6 +474,12 @@ describe('messages when MySchool cannot know (F-106 AC-35, AC-36)', () => {
   it('nobody is late, without a next due date', () => {
     renderWithIntl(<NobodyLate overview={overview({ nextDueDate: null })} />);
     expect(screen.getByTestId('nobody-late')).not.toHaveTextContent('Prochaine');
+  });
+  it('never "nobody is late" when it is not known', () => {
+    renderWithIntl(<NobodyLate overview={null} />);
+    renderWithIntl(<NobodyLate overview={overview({ yearCharged: false })} />);
+    expect(screen.queryByTestId('nobody-late')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('late-unknown')[1]).toHaveTextContent('cette année');
   });
   it('students without a price are counted', () => {
     renderWithIntl(<UnpricedNotice n={2} canOpen={false} />);

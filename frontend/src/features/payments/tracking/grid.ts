@@ -94,6 +94,8 @@ export function groupsOf(
   grid: Pick<PaymentGrid, 'classes'>,
   students: readonly GridStudent[],
   filters: GridFilters,
+  /** Shown whatever the filters: paid since the filters were chosen. */
+  stay: ReadonlySet<string> = new Set(),
 ): GridGroup[] {
   const heads = [
     ...grid.classes.map((c) => ({ id: c.id, name: c.name, levelShortCode: c.levelShortCode })),
@@ -102,7 +104,11 @@ export function groupsOf(
   return heads
     .map((head) => {
       const all = students.filter((s) => (s.schoolClassId ?? null) === head.id);
-      return { ...head, all, rows: all.filter((s) => visible(s, filters)) };
+      return {
+        ...head,
+        all,
+        rows: all.filter((s) => stay.has(s.student.id) || visible(s, filters)),
+      };
     })
     .filter((g) => g.rows.length > 0);
 }
@@ -144,7 +150,10 @@ export function payableMonths(
   const groups = new Map<string, AccountInstallment[]>();
   for (const i of installments) {
     if (isZero(i.left)) continue;
-    const month = i.academicYearLabel < yearLabel ? BEFORE : monthOf(i);
+    const earlier = i.academicYearLabel < yearLabel;
+    // As in the column "Avant": late amounts only (AC-57).
+    if (earlier && i.label !== 'LATE') continue;
+    const month = earlier ? BEFORE : monthOf(i);
     const key = `${i.studentId}/${month}`;
     groups.set(key, [...(groups.get(key) ?? []), i]);
   }

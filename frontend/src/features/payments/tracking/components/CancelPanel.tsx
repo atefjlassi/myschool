@@ -23,6 +23,7 @@ export function CancelPanel({
   students,
   action,
   onPending,
+  onStale,
   onClose,
   onDone,
 }: {
@@ -32,6 +33,8 @@ export function CancelPanel({
   students: readonly AccountStudent[];
   action: typeof cancelPayment;
   onPending: (pending: boolean) => void;
+  /** Somebody changed this payment: read it again. */
+  onStale: () => void;
   onClose: () => void;
   onDone: (result: WindowResult) => void;
 }) {
@@ -66,7 +69,10 @@ export function CancelPanel({
           onPending(false);
           onDone({ text: t('toast.cancelled') });
         },
-        onFailure: () => onPending(false),
+        onFailure: ({ code }) => {
+          onPending(false);
+          if (code === 'resource.conflict') onStale();
+        },
       },
     );
   }

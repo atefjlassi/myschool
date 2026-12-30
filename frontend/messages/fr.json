@@ -2573,7 +2573,8 @@
       "cancelConfirm": "Annuler le paiement",
       "typo": "Erreur de saisie",
       "earlyCheque": "Ce chèque porte une date plus tard que ce dépôt. Vérifiez avant de confirmer.",
-      "depositFirst": "Il est à la banque : revenez d’abord à « Reçu, à l’école »."
+      "depositFirst": "Il est à la banque : revenez d’abord à « Reçu, à l’école ».",
+      "changed": "Rien n’est enregistré : ce mois vient de changer, quelqu’un d’autre l’a peut-être payé. Voici son état maintenant."
     },
     "state": {
       "RECEIVED": "Reçu, à l’école",
@@ -2652,7 +2653,9 @@
       "chequesTitle": "Aucun chèque ni traite",
       "cheques": "Ceux que vous enregistrez dans le suivi ou dans « Nouveau paiement » arrivent ici.",
       "unpricedTitle": "{n, plural, one {# élève n’est pas compté} other {# élèves ne sont pas comptés}}",
-      "unpriced": "Leur niveau n’a pas de prix. Leur dette n’est ni dans le tableau ni dans les totaux."
+      "unpriced": "Leur niveau n’a pas de prix. Leur dette n’est ni dans le tableau ni dans les totaux.",
+      "planYear": "Les tarifs de cette année ne sont pas activés : ce que les familles doivent pour cette année n’est pas encore compté.",
+      "unknownTitle": "Aucun retard connu"
     },
     "cheques": {
       "search": "Chercher",

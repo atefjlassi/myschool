@@ -505,6 +505,7 @@ export async function handleTracking(req, res, url, auth) {
         .sort()[0];
       return send(res, 200, {
         charged: all.length > 0,
+        yearCharged: !yearNow || all.some((i) => i.year.id === yearNow.id),
         lateFamilies: owing().length,
         nextDueDate: next ?? null,
         cheques: counts(),

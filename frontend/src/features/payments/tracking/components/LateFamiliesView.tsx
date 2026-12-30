@@ -48,7 +48,7 @@ import {
 } from '../../types';
 import type { LevelOption } from '../data';
 import { type LateFilters, SITUATIONS } from '../filters';
-import { ListSearch, Pager, useKeptText } from './search-parts';
+import { ListSearch, pageBefore, Pager, useKeptText } from './search-parts';
 import { MoneyTotalsLine, NobodyLate } from './Totals';
 
 /** `+21620000104` → "+216 20 000 104". */
@@ -93,6 +93,8 @@ export function LateFamiliesView({
     { delay: 300, reloadKey: attempt },
   );
   const shown = searching ? search.data : data;
+  const last = pageBefore(searching ? search.data : null, searchPage);
+  if (last !== null) setSearchPage(last);
   const active = Object.values(applied).filter(Boolean).length;
   const hrefOf = (f: Partial<LateFilters>, page = 0) =>
     pageHref('/payments', lateParams(establishmentId, f), page);

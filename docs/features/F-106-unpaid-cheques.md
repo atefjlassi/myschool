@@ -393,6 +393,9 @@ Found while building (2026-12-30). None changes a rule of the spec; the user can
 9. **AC-35 on the home card:** while no price is active, the number of late families is not shown at all, and the card says why. "0" would look like good news.
 10. **Transfer in the window:** its date is the date of the payment. The window asks for the reference only.
 11. **AC-27 on the payment page:** "Rendre à la famille" can be opened while the cheque is at the bank; the window then says why it is refused and what to do first. In the window of a box the choice is there, disabled, with the reason.
+12. **AC-35, a new school year whose prices are not active yet.** Something was charged before, so "nothing charged" was not true, but nobody can say who is late this year. `getMoneyOverview` has one more field, `yearCharged`; the table, "Impayés" and the home card say it.
+13. **AC-52 with AC-53:** one's own click cannot be undone when a credit it left has paid another month since. OWNER and DIRECTOR cancel it, with everything shown first.
+14. **AC-59 with AC-55:** a student paid while a filter is on stays in the table until the filters change. If the row left at once, the second press of a double click would pay the next student.
 
 ### Where each criterion is tested
 Backend: `backend/src/test/java/com/myschool/finance/`. Frontend: `tracking/` = `frontend/src/features/payments/tracking/`; e2e = `frontend/e2e/tracking.spec.ts`.

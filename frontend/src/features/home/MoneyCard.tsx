@@ -63,9 +63,9 @@ export function MoneyCard({
         </Notice>
       ) : (
         <>
-          {!overview.charged && (
+          {!(overview.charged && overview.yearCharged) && (
             <Notice role="note" testId="home-money-off">
-              {t('home.planOff')}
+              {overview.charged ? t('empty.planYear') : t('home.planOff')}
             </Notice>
           )}
           <div className="grid gap-3 sm:grid-cols-2">

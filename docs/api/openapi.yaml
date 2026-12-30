@@ -11533,11 +11533,16 @@ components:
 
     MoneyOverview:
       type: object
-      required: [charged, lateFamilies, cheques, anyCheque, unpricedStudents]
+      required: [charged, yearCharged, lateFamilies, cheques, anyCheque, unpricedStudents]
       properties:
         charged:
           type: boolean
           description: Something was charged here. False means that late amounts are not known (AC-35).
+        yearCharged:
+          type: boolean
+          description: |
+            The same for the current school year only. False with `charged` true: the prices of the new year are
+            not active yet, so its late amounts are not known. True when there is no current year.
         lateFamilies:
           type: integer
           format: int32

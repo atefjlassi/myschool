@@ -183,6 +183,7 @@ export const chequePage = (content = [cheque(1), cheque(2)]): ChequePage => ({
 
 export const overview = (over: Partial<MoneyOverview> = {}): MoneyOverview => ({
   charged: true,
+  yearCharged: true,
   lateFamilies: 12,
   nextDueDate: '2027-01-05',
   cheques: [

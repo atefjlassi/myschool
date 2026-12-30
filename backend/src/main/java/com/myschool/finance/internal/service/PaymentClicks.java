@@ -1,5 +1,6 @@
 package com.myschool.finance.internal.service;
 
+import com.myschool.finance.internal.domain.AllocationStore;
 import com.myschool.finance.internal.domain.Payment;
 import com.myschool.finance.internal.domain.Receipt;
 import com.myschool.shared.tenant.TenantContext;
@@ -16,6 +17,7 @@ class PaymentClicks {
 
     private static final Duration UNDO = Duration.ofMinutes(10);
 
+    private final AllocationStore allocations;
     private final TenantContext tenantContext;
     private final Clock clock;
 
@@ -24,8 +26,8 @@ class PaymentClicks {
     }
 
     /**
-     * Their own click, less than 10 minutes ago by the clock of the server, not cancelled, and a receipt that was never
-     * opened: the parent may already hold it.
+     * Their own click, less than 10 minutes ago by the clock of the server, not cancelled, a receipt that was never
+     * opened (the parent may already hold it), and no credit of this payment used on another month since (AC-53).
      */
     boolean undoableByCaller(Payment payment, Receipt receipt) {
         return payment.isOneClick()
@@ -35,6 +37,7 @@ class PaymentClicks {
                         .currentUserId()
                         .filter(payment.getRecordedBy()::equals)
                         .isPresent()
-                && clock.instant().isBefore(undoUntil(payment));
+                && clock.instant().isBefore(undoUntil(payment))
+                && !allocations.paysByCredit(payment.getId());
     }
 }

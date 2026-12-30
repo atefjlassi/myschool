@@ -101,8 +101,12 @@ describe('model of the payment table (F-106)', () => {
   it('AC-50: months of the family that can go on the same receipt; the oldest is paid first', () => {
     const old = installment(9, '2026-04', YASSINE, '90.000', { academicYearLabel: '2025-2026' });
     const service = installment(8, '2026-10', MERIEM, '45.500', { dueDate: '2026-10-20' });
+    const later = installment(6, '2026-05', YASSINE, '90.000', {
+      academicYearLabel: '2025-2026',
+      label: 'UPCOMING',
+    });
     const paid = installment(7, '2026-11', MERIEM, '280.000', { left: '0.000' });
-    const months = payableMonths([service, OCTOBER_M, old, paid], '2026-2027');
+    const months = payableMonths([service, OCTOBER_M, old, later, paid], '2026-2027');
     expect(months.map((m) => [m.month, m.studentId, m.left])).toEqual([
       ['before', YASSINE, '90.000'],
       ['2026-10', MERIEM, '257.500'],

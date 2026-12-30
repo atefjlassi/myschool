@@ -180,6 +180,10 @@ public class PaymentService {
                         if (!saved.get().getRequestHash().equals(hash)) {
                             throw ApiProblemException.conflict(ProblemCodes.PAYMENT_KEY_REUSED);
                         }
+                        if (saved.get().getCancelledAt() != null) {
+                            // a lost answer, then an undo: this key never says "paid" again (AC-56)
+                            throw ApiProblemException.conflict(ProblemCodes.RESOURCE_CONFLICT);
+                        }
                         return answer.apply(saved.get());
                     }
                     LocalDate today = planViews.today();

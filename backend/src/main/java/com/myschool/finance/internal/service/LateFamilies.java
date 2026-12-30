@@ -207,12 +207,11 @@ class LateFamilies {
         };
     }
 
-    /** The placements of the children of these families, for their class names. */
-    static List<EnrolledStudent> placements(Collection<Family> families) {
-        return families.stream()
-                .flatMap(family -> family.children().stream())
-                .map(Child::placement)
-                .filter(Objects::nonNull)
-                .toList();
+    /** Where these students are in the current year here, for the names of the classes: late or not (AC-1). */
+    Map<UUID, EnrolledStudent> placements(UUID establishmentId, LocalDate today, Collection<UUID> studentIds) {
+        return academic.currentYear(establishmentId, today)
+                .map(year -> studentApi.findEnrolled(studentIds, year.id()).stream()
+                        .collect(Collectors.toMap(EnrolledStudent::studentId, Function.identity())))
+                .orElse(Map.of());
     }
 }

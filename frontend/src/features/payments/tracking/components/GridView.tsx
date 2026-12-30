@@ -14,7 +14,7 @@ import { pageHref } from '@/features/students/components/ListPager';
 import { ListCard } from '@/features/students/components/ListTabs';
 import { useRouter } from '@/i18n/navigation';
 import { isPlainDate } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, isZero } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { payMonth } from '../../actions';
 import { Centered, SUSPENDED_ID } from '../../components/bits';
@@ -39,6 +39,7 @@ import { GridCards } from './GridCards';
 import { GridTable } from './GridTable';
 import { BoxLegend, type BoxPlace, useWhat } from './MonthBox';
 import { MonthWindow, type WindowActions, type WindowTarget } from './MonthWindow';
+import { OpenPlan } from './Totals';
 import { useGridClicks } from './use-grid-clicks';
 
 const HELP = 'myschool.payment-grid.help';
@@ -73,19 +74,7 @@ type Message = {
   paymentId?: string;
 };
 
-/** "Suivi par classe" (F-106 AC-45 to AC-61): filters, the date of the payments, the table and its window. */
-export function GridView({
-  tenantId,
-  establishmentId,
-  place,
-  grid,
-  years,
-  levels,
-  today,
-  readOnly,
-  canChangeStatus,
-  actions,
-}: {
+type GridViewProps = {
   tenantId: string;
   establishmentId: string;
   place: GridPlace;
@@ -98,8 +87,44 @@ export function GridView({
   readOnly: boolean;
   /** OWNER, DIRECTOR or ACCOUNTANT. */
   canChangeStatus: boolean;
+  /** OWNER or DIRECTOR: cancel any payment, open the prices. */
+  leads: boolean;
   actions: WindowActions & { pay: typeof payMonth };
-}) {
+};
+
+/**
+ * "Suivi par classe" (F-106 AC-45 to AC-61). The date of the payments stays when another class is chosen: the
+ * list of yesterday is typed class after class. It is today each time the page is opened (AC-48).
+ */
+export function GridView(props: GridViewProps) {
+  const [date, setDate] = useState(props.today);
+  return (
+    <GridOfPlace
+      // Another level, class or year: no filter nor message of the one before.
+      key={Object.values(props.place).join('/')}
+      {...props}
+      date={date}
+      setDate={setDate}
+    />
+  );
+}
+
+/** Filters, the date of the payments, the table and its window. */
+function GridOfPlace({
+  tenantId,
+  establishmentId,
+  place,
+  grid,
+  years,
+  levels,
+  today,
+  readOnly,
+  canChangeStatus,
+  leads,
+  actions,
+  date,
+  setDate,
+}: GridViewProps & { date: string; setDate: (date: string) => void }) {
   const t = useTranslations('tracking');
   const tp = useTranslations('payments');
   const tCode = useTranslations('errors.codes');
@@ -110,10 +135,18 @@ export function GridView({
   const errorText = useErrorText(grid.earliestPaymentDate);
   const what = useWhat(grid.academicYearLabel);
 
-  const [filters, setFilters] = useState<GridFilters>(NO_FILTERS);
+  const [filters, chooseFilters] = useState<GridFilters>(NO_FILTERS);
+  /**
+   * Students paid since the filters were chosen: they stay in the table. A row that leaves would put the next
+   * one under the mouse, and the second press of a double click would pay it (AC-55).
+   */
+  const [stay, setStay] = useState<ReadonlySet<string>>(new Set());
+  const setFilters = (next: Parameters<typeof chooseFilters>[0]) => {
+    chooseFilters(next);
+    setStay(new Set());
+  };
+  const keep = (studentId: string) => setStay((ids) => new Set(ids).add(studentId));
   const [unfolded, setUnfolded] = useState(false);
-  // Today each time the page is opened (AC-48).
-  const [date, setDate] = useState(today);
   const [asked, setAsked] = useState<string | null>(null);
   const [target, setTarget] = useState<WindowTarget | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -179,7 +212,7 @@ export function GridView({
     const cell = cellOf(at.row, at.month);
     if (!cell) return;
     // A click never cancels; an older debt, a credit or a suspended school go through the window.
-    if (isSettled(cell) || at.month === BEFORE || readOnly || Number(at.row.credit) > 0) {
+    if (isSettled(cell) || at.month === BEFORE || readOnly || !isZero(at.row.credit)) {
       return openWindow(at);
     }
     if (dateCode) {
@@ -188,6 +221,7 @@ export function GridView({
       return say({ tone: 'destructive', text: t('grid.badDate') });
     }
     setMessage(null);
+    keep(at.row.student.id);
     void clicks.pay(at);
   }
   // The rows are memoized: these two never change.
@@ -201,15 +235,19 @@ export function GridView({
 
   async function undo(click: GridClick) {
     setUndoing(true);
-    const result = await actions
-      .undo({
-        tenantId,
-        establishmentId,
-        paymentId: click.paymentId,
-        version: click.paymentVersion,
-        reason: t('window.typo'),
-      })
-      .catch((): ActionFailure => ({ ok: false, code: 'server.error' }));
+    const input = {
+      tenantId,
+      establishmentId,
+      paymentId: click.paymentId,
+      version: click.paymentVersion,
+      reason: t('window.typo'),
+    };
+    const lost = (): ActionFailure => ({ ok: false, code: 'server.error' });
+    let result = await actions.undo(input).catch(lost);
+    // The receipt was opened: OWNER and DIRECTOR keep their own right (AC-52).
+    if (leads && !result.ok && result.code === 'payment.undoNotAllowed') {
+      result = await actions.cancel(input).catch(lost);
+    }
     setUndoing(false);
     clicks.refresh();
     say(
@@ -219,7 +257,7 @@ export function GridView({
     );
   }
 
-  const groups = groupsOf(grid, students, filters);
+  const groups = groupsOf(grid, students, filters, stay);
   const hasBefore = students.some((s) => cellOf(s, BEFORE));
   const [month, setMonth] = useState(() => openingMonth(grid));
   const choices = hasBefore ? [BEFORE, ...grid.months] : grid.months;
@@ -354,7 +392,17 @@ export function GridView({
           )}
         </div>
         <Help />
-        {students.length === 0 || !shownMonth ? (
+        {students.length > 0 && !shownMonth ? (
+          <div className="border-t">
+            <Centered
+              title={t('empty.planTitle')}
+              description={t('grid.nothingCharged')}
+              testId="grid-not-charged"
+            >
+              {leads && <OpenPlan />}
+            </Centered>
+          </div>
+        ) : students.length === 0 || !shownMonth ? (
           <div className="border-t">
             <Centered
               title={t('grid.empty')}
@@ -443,6 +491,7 @@ export function GridView({
           actions={actions}
           onClose={() => setTarget(null)}
           onDone={(result) => {
+            keep(target.studentId);
             setTarget(null);
             clicks.refresh();
             say({ tone: 'success', ...result });

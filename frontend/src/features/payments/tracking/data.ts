@@ -142,12 +142,21 @@ export async function loadGrid(
   };
 }
 
+/** A page past the end, for example after "Back": the last page there is now; `null`: it exists. */
+const lastPage = (
+  found: { content: readonly unknown[]; page: { totalPages: number } } | null,
+  asked: number,
+): number | null =>
+  found && found.content.length === 0 && asked > 0 && asked >= found.page.totalPages
+    ? Math.max(found.page.totalPages - 1, 0)
+    : null;
+
 /** "Impayés", with the levels and classes of the current year for its filters (AC-14). */
 export async function loadLate(
   session: Session,
   establishment: UserEstablishment,
   filters: LateFilters,
-) {
+): Promise<{ families: LateFamilyPage | null; totals: MoneyTotals | null; levels: LevelOption[] }> {
   const { id: establishmentId } = establishment;
   const { sort, page, ...applied } = filters;
   const [families, totals, levels] = await Promise.all([
@@ -172,6 +181,8 @@ export async function loadLate(
       return (overview?.levels ?? []).map(levelOption);
     }),
   ]);
+  const last = lastPage(families, page);
+  if (last !== null) return loadLate(session, establishment, { ...filters, page: last });
   return { families, totals, levels: levels ?? [] };
 }
 
@@ -179,7 +190,7 @@ export async function loadCheques(
   session: Session,
   establishment: UserEstablishment,
   filters: ChequeFilters,
-) {
+): Promise<{ cheques: ChequePage | null; totals: MoneyTotals | null }> {
   const { id: establishmentId } = establishment;
   const [cheques, totals] = await Promise.all([
     settle('the cheques', async (): Promise<ChequePage> => {
@@ -195,6 +206,8 @@ export async function loadCheques(
     }),
     owns(establishment) ? getMoneyTotals(session, establishmentId) : null,
   ]);
+  const last = lastPage(cheques, filters.page);
+  if (last !== null) return loadCheques(session, establishment, { ...filters, page: last });
   return { cheques, totals };
 }
 

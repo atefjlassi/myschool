@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
+import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../../../test/intl';
 import {
@@ -119,6 +120,7 @@ function view(
       today={TODAY}
       readOnly={false}
       canChangeStatus
+      leads={false}
       actions={actions}
       {...over}
     />,
@@ -189,6 +191,31 @@ describe('one click (F-106 AC-47, AC-55, AC-56)', () => {
     expect(screen.queryByTestId('month-window')).not.toBeInTheDocument();
   });
 
+  it('AC-55: with a filter on, the row stays: the second press never lands on the next student', async () => {
+    const other = row({ student: { ...meriem, id: 'x', matricule: '00300' } });
+    const actions = view({ grid: grid({ students: [row({ late: '0.000' }), other] }) });
+    await userEvent.selectOptions(screen.getByTestId('grid-unpaid'), '2026-12');
+    expect(screen.getAllByTestId('grid-row')).toHaveLength(2);
+    fireEvent.click(circle('2026-12'));
+    await screen.findByTestId('grid-saved');
+    expect(box('2026-12')).toHaveAttribute('data-label', 'PAID');
+    expect(screen.getAllByTestId('grid-row')).toHaveLength(2);
+    fireEvent.click(circle('2026-12'));
+    expect(actions.pay).toHaveBeenCalledTimes(1);
+    // Another choice of filter: only those who have not paid.
+    await userEvent.selectOptions(screen.getByTestId('grid-unpaid'), '');
+    await userEvent.selectOptions(screen.getByTestId('grid-unpaid'), '2026-12');
+    expect(screen.getAllByTestId('grid-row')).toHaveLength(1);
+  });
+
+  it('AC-52: the receipt was opened: a director still undoes, with their own right', async () => {
+    const undo = vi.fn(async () => no('payment.undoNotAllowed'));
+    const actions = view({ leads: true }, { undo });
+    fireEvent.click(circle('2026-12'));
+    fireEvent.click(await screen.findByTestId('grid-undo'));
+    await waitFor(() => expect(actions.cancel).toHaveBeenCalledTimes(1));
+  });
+
   it('AC-56: never paid on the screen before it is saved; a refusal is said', async () => {
     let answer: (r: ActionFailure) => void = () => {};
     const actions = view(
@@ -224,6 +251,48 @@ describe('one click (F-106 AC-47, AC-55, AC-56)', () => {
     const keys = pay.mock.calls.map(([input]) => input.idempotencyKey);
     expect(keys[1]).toBe(keys[0]);
     expect(keys[2]).not.toBe(keys[1]);
+  });
+
+  it('AC-56: a lost click that was saved after all: its key is not used again', async () => {
+    const pay = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue({ ok: true, click: click() });
+    const actions = { pay } as unknown as React.ComponentProps<typeof GridView>['actions'];
+    const table = (g: PaymentGrid) => (
+      <GridView
+        tenantId={TENANT}
+        establishmentId={E1}
+        place={{ year: YEAR, level: LEVEL }}
+        grid={g}
+        years={[]}
+        levels={[]}
+        today={TODAY}
+        readOnly={false}
+        canChangeStatus
+        leads
+        actions={actions}
+      />
+    );
+    let show: (g: PaymentGrid) => void = () => {};
+    function Page() {
+      const [g, setG] = useState(grid());
+      useEffect(() => {
+        show = setG;
+      }, []);
+      return table(g);
+    }
+    renderWithIntl(<Page />);
+    await act(async () => fireEvent.click(circle('2026-12')));
+    await screen.findByTestId('grid-failed');
+    // The page says it is paid; then somebody cancels it.
+    act(() => show(grid({ students: [paidRow('2026-12')] })));
+    act(() => show(grid()));
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000);
+    await act(async () => fireEvent.click(circle('2026-12')));
+    now.mockRestore();
+    expect(pay).toHaveBeenCalledTimes(2);
+    expect(pay.mock.calls[1][0].idempotencyKey).not.toBe(pay.mock.calls[0][0].idempotencyKey);
   });
 
   it('AC-55: somebody else was faster: it is said and the table is asked again', async () => {
@@ -283,6 +352,44 @@ describe('one click (F-106 AC-47, AC-55, AC-56)', () => {
       ),
     );
   });
+});
+
+it('AC-48: another class keeps the date of the payments, and drops the filters', async () => {
+  let go: (level: string) => void = () => {};
+  const pay = vi.fn(async () => ({ ok: true as const, click: click() }));
+  function Page() {
+    const [level, setLevel] = useState(LEVEL);
+    useEffect(() => {
+      go = setLevel;
+    }, []);
+    return (
+      <GridView
+        tenantId={TENANT}
+        establishmentId={E1}
+        place={{ year: YEAR, level }}
+        grid={grid()}
+        years={[]}
+        levels={[]}
+        today={TODAY}
+        readOnly={false}
+        canChangeStatus
+        leads={false}
+        actions={{ pay } as unknown as React.ComponentProps<typeof GridView>['actions']}
+      />
+    );
+  }
+  renderWithIntl(<Page />);
+  fireEvent.change(screen.getByLabelText('Date des paiements'), {
+    target: { value: '2026-12-22' },
+  });
+  fireEvent.click(screen.getByTestId('grid-late-only'));
+  act(() => go('other'));
+  expect(screen.getByLabelText('Date des paiements')).toHaveValue('2026-12-22');
+  expect(screen.getAllByTestId('grid-row')).toHaveLength(3);
+  fireEvent.click(circle('2026-12'));
+  await waitFor(() =>
+    expect(pay).toHaveBeenCalledWith(expect.objectContaining({ paymentDate: '2026-12-22' })),
+  );
 });
 
 describe('the table (F-106 AC-45, AC-46, AC-57 to AC-60)', () => {
@@ -363,6 +470,13 @@ describe('the table (F-106 AC-45, AC-46, AC-57 to AC-60)', () => {
     await screen.findByTestId('grid-saved');
   });
 
+  it('AC-35: students, but the prices of this year are not active', () => {
+    view({ leads: true, grid: grid({ students: [row({ cells: [] })], months: [] }) });
+    expect(screen.getByTestId('grid-not-charged')).toHaveTextContent('Les tarifs ne sont pas');
+    expect(screen.getByTestId('open-fee-plan')).toBeInTheDocument();
+    expect(screen.queryByTestId('grid-empty')).not.toBeInTheDocument();
+  });
+
   it('nobody at this level; and the help until it is read', async () => {
     localStorage.clear();
     view({ grid: grid({ students: [], months: [] }) });
@@ -428,6 +542,18 @@ describe('the window of a box (F-106 AC-49 to AC-54)', () => {
     await userEvent.click(screen.getByTestId('window-save'));
     expect(screen.getByLabelText(/Montant/)).toBeInvalid();
     expect(actions.record).not.toHaveBeenCalled();
+  });
+
+  it('AC-55: somebody was faster: it is said, and the window shows what is true now', async () => {
+    const record = vi.fn(async () => {
+      answers['/bff/grid-months'] = () => Response.json(monthAnswer([gridPayment()]));
+      return no('resource.conflict');
+    });
+    await open(monthAnswer([], '280.000'), {}, { record });
+    await userEvent.click(screen.getByTestId('window-save'));
+    expect(await screen.findByTestId('window-changed')).toHaveTextContent('Rien n’est enregistré');
+    expect(await screen.findByTestId('window-paid')).toBeInTheDocument();
+    expect(screen.getByTestId('window-changed')).toBeInTheDocument();
   });
 
   it('AC-54: the credit is offered first', async () => {

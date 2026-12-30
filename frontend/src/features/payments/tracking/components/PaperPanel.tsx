@@ -67,6 +67,7 @@ export function PaperPanel({
   actions,
   onBack,
   onPending,
+  onStale,
   onClose,
   onDone,
 }: PanelProps & {
@@ -154,7 +155,10 @@ export function PaperPanel({
         onPending(false);
         onDone({ text: t('toast.cheque', { means: meansText(means), status: t(`state.${to}`) }) });
       },
-      onFailure: () => onPending(false),
+      onFailure: ({ code }) => {
+        onPending(false);
+        if (code === 'resource.conflict') onStale();
+      },
     });
   }
 

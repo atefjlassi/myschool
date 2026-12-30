@@ -15,6 +15,7 @@ import {
 import { useBff } from '@/features/enrollment/use-bff';
 import { Amount } from '@/features/fees/components/bits';
 import { monthName } from '@/features/fees/plan';
+import { isZero } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type {
   cancelPayment,
@@ -109,15 +110,21 @@ export function MonthWindow({
   const [chosen, setChosen] = useState<{ panel: Panel; meansId?: string } | null>(null);
   const [spending, setSpending] = useState(false);
   const [pending, setPending] = useState(false);
+  const [changed, setChanged] = useState(false);
   const data = answer.data;
   const reload = () => {
     setChosen(null);
     setAttempt((n) => n + 1);
   };
+  /** Somebody was faster: nothing is saved, and the panel starts again from what is true now (AC-55). */
+  const stale = () => {
+    setChanged(true);
+    reload();
+  };
 
   const title =
     month === BEFORE ? t('grid.beforeYear', { year: ltr(yearLabel) }) : monthName(month, locale);
-  const open = !!data && Number(data.box.cell.left) > 0;
+  const open = !!data && !isZero(data.box.cell.left);
   const view = chosen ?? { panel: open ? ('pay' as const) : ('means' as const) };
   const payments = data?.box.payments ?? [];
   const current =
@@ -174,7 +181,7 @@ export function MonthWindow({
         action={actions.record}
         onSee={(meansId) => setChosen({ panel: 'means', meansId })}
         onUseCredit={() => setSpending(true)}
-        onStale={reload}
+        onStale={stale}
         onPending={setPending}
         onClose={onClose}
         onDone={onDone}
@@ -204,6 +211,7 @@ export function MonthWindow({
         payment={current}
         students={data.account.family.students}
         action={actions.cancel}
+        onStale={stale}
         onPending={setPending}
         onClose={onClose}
         onDone={onDone}
@@ -228,6 +236,7 @@ export function MonthWindow({
       list,
       onBack: back,
       onPending: setPending,
+      onStale: stale,
       onClose,
       onDone,
     };
@@ -270,6 +279,11 @@ export function MonthWindow({
             {className && <> · {className}</>}
           </DialogDescription>
         </DialogHeader>
+        {changed && (
+          <Notice tone="warning" role="alert" testId="window-changed" className="m-4 mb-0">
+            {t('window.changed')}
+          </Notice>
+        )}
         {body}
       </DialogContent>
     </Dialog>

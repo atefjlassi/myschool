@@ -122,6 +122,18 @@ public class DueStore {
                 .single());
     }
 
+    /** Something was charged for this school year (AC-35). */
+    public boolean anyCharge(UUID establishmentId, UUID academicYearId) {
+        return Boolean.TRUE.equals(jdbcClient
+                .sql("SELECT EXISTS (SELECT 1 FROM installment WHERE tenant_id = :tenantId"
+                        + " AND establishment_id = :establishmentId AND academic_year_id = :yearId"
+                        + " AND status = 'ACTIVE')")
+                .params(params(establishmentId))
+                .param("yearId", academicYearId)
+                .query(Boolean.class)
+                .single());
+    }
+
     /**
      * AC-7: students with an installment that is late now and that a cheque paid until it was rejected. A cheque put back
      * since, or of a cancelled payment, does not count.

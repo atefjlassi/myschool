@@ -113,7 +113,7 @@ export function UnpricedNotice({ n, canOpen }: { n: number; canOpen: boolean }) 
   );
 }
 
-function OpenPlan() {
+export function OpenPlan() {
   const t = useTranslations('tracking');
   return (
     <Link
@@ -142,13 +142,39 @@ export function PlanNotActive({ canOpen }: { canOpen: boolean }) {
   );
 }
 
+/** AC-35: a new year began and its prices are not active: only the debts of the years before are known. */
+export function YearPlanOff({ canOpen }: { canOpen: boolean }) {
+  const t = useTranslations('tracking');
+  return (
+    <Notice
+      tone="warning"
+      role="note"
+      testId="year-plan-off"
+      title={t('empty.planTitle')}
+      action={canOpen && <OpenPlan />}
+    >
+      {t('empty.planYear')}
+    </Notice>
+  );
+}
+
+/** Never "nobody is late" when it is not known: numbers not loaded, or a year without active prices. */
 export function NobodyLate({ overview }: { overview: MoneyOverview | null }) {
   const t = useTranslations('tracking');
+  if (!overview?.yearCharged) {
+    return (
+      <Centered
+        title={t('empty.unknownTitle')}
+        description={overview ? t('empty.planYear') : t('home.failed')}
+        testId="late-unknown"
+      />
+    );
+  }
   return (
     <Centered
       title={t('empty.nobodyTitle')}
       description={
-        overview?.nextDueDate && t('empty.nextDue', { date: dayText(overview.nextDueDate) })
+        overview.nextDueDate && t('empty.nextDue', { date: dayText(overview.nextDueDate) })
       }
       testId="nobody-late"
     />

@@ -31,6 +31,8 @@ export type PanelProps = {
   /** To what is left to pay. */
   onBack?: () => void;
   onPending: (pending: boolean) => void;
+  /** Somebody changed this payment: read it again. */
+  onStale: () => void;
   onClose: () => void;
   onDone: (result: WindowResult) => void;
 };
@@ -148,6 +150,7 @@ export function PaidPanel({
   actions,
   onBack,
   onPending,
+  onStale,
   onClose,
   onDone,
   onCancelAll,
@@ -185,7 +188,10 @@ export function PaidPanel({
           onPending(false);
           onDone({ text: t('toast.undone') });
         },
-        onFailure: () => onPending(false),
+        onFailure: ({ code }) => {
+          onPending(false);
+          if (code === 'resource.conflict') onStale();
+        },
       },
     );
   }

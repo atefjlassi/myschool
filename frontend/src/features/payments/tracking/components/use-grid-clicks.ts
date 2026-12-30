@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import type { payMonth } from '../../actions';
 import type { ActionFailure, GridClick, GridStudent, PaymentGrid } from '../../types';
-import { cellOf } from '../grid';
+import { cellOf, isSettled } from '../grid';
 import type { BoxPlace } from './MonthBox';
 
 const boxKey = ({ row, month }: BoxPlace) => `${row.student.id}/${month}`;
@@ -52,6 +52,16 @@ export function useGridClicks({
   const keys = useRef(new Map<string, { sent: string; key: string }>());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    // The lost click was saved after all: its key is done. Kept, it would answer for a payment that may be
+    // cancelled since.
+    for (const key of keys.current.keys()) {
+      const [id, month] = key.split('/');
+      const row = grid.students.find((s) => s.student.id === id);
+      const cell = row && cellOf(row, month);
+      if (cell && isSettled(cell)) keys.current.delete(key);
+    }
+  }, [grid]);
 
   const refresh = useCallback(() => {
     clearTimeout(timer.current);
@@ -114,6 +124,8 @@ export function useGridClicks({
     }
     if (result.code !== 'server.error') keys.current.delete(key);
     if (result.code === 'resource.conflict' || result.code === 'server.error') refresh();
+    // The click before this one may still wait for its refresh.
+    else refreshLater();
     onFailed(place, result);
   }
 

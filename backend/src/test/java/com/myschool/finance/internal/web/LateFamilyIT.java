@@ -245,6 +245,11 @@ class LateFamilyIT {
                 school.api.get(uri("late-families") + "?sort=name,asc", OWNER_A, ORG_A),
                 HttpStatus.BAD_REQUEST,
                 "request.invalid");
+        // AC-1: a child who owes nothing has a class too
+        school.update("UPDATE installment SET due_date = DATE '2027-06-05' WHERE student_id = ?", school.child2);
+        assertThat(elements(late("&q=meriem", OWNER_A).get("content").get(0).get("students")).stream()
+                        .map(item -> item.get("levelShortCode").isNull()))
+                .containsExactly(false, false);
     }
 
     // AC-7: a rejected cheque of a cancelled payment does not mark the family
@@ -326,6 +331,7 @@ class LateFamilyIT {
 
         JsonNode numbers = ok(school.api.get(uri("money-overview"), SECRETARY_A1, ORG_A));
         assertThat(numbers.get("charged").asBoolean()).isTrue();
+        assertThat(numbers.get("yearCharged").asBoolean()).isTrue();
         assertThat(numbers.get("lateFamilies").asInt()).isEqualTo(1);
         assertThat(numbers.get("nextDueDate").asString()).isEqualTo("2027-01-05");
         assertThat(numbers.get("anyCheque").asBoolean()).isTrue();
@@ -334,6 +340,16 @@ class LateFamilyIT {
                         .map(item -> item.get("group").asString() + " " + item.get("count")))
                 .containsExactly("TO_DEPOSIT 1", "UPCOMING 0", "DEPOSITED 0", "REJECTED 1");
         assertThat(numbers.toString()).doesNotContain(".000");
+    }
+
+    // AC-35: the next school year began, its prices are not active yet: nobody can say who is late in it
+    @Test
+    void overview_newYearNotCharged() {
+        school.year(ESTABLISHMENT_A1, 2027);
+        clock.set(LocalDate.of(2027, 10, 20));
+        JsonNode numbers = ok(school.api.get(uri("money-overview"), SECRETARY_A1, ORG_A));
+        assertThat(numbers.get("charged").asBoolean()).isTrue();
+        assertThat(numbers.get("yearCharged").asBoolean()).isFalse();
     }
 
     // AC-35: prices not active: late amounts are not known

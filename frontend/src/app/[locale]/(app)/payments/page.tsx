@@ -27,6 +27,7 @@ import {
   GridTotalsLine,
   PlanNotActive,
   UnpricedNotice,
+  YearPlanOff,
 } from '@/features/payments/tracking/components/Totals';
 import {
   getMoneyOverview,
@@ -120,6 +121,7 @@ export default async function PaymentsPage({
         ) : (
           <UnpricedNotice n={overview?.unpricedStudents ?? 0} canOpen={lead} />
         ))}
+      {late && !planOff && overview?.yearCharged === false && <YearPlanOff canOpen={lead} />}
       {table && !planOff && (
         <>
           {table.totals && <GridTotalsLine totals={table.totals} />}
@@ -130,8 +132,7 @@ export default async function PaymentsPage({
             />
           ) : table.grid ? (
             <GridView
-              // Another level, class or year: no filter nor message of the one before.
-              key={[establishment.id, ...Object.values(table.place)].join('/')}
+              key={establishment.id}
               tenantId={tenantId}
               establishmentId={establishment.id}
               place={table.place}
@@ -141,6 +142,7 @@ export default async function PaymentsPage({
               today={today}
               readOnly={suspended}
               canChangeStatus={cashes}
+              leads={lead}
               actions={GRID_ACTIONS}
             />
           ) : (

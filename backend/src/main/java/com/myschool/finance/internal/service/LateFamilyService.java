@@ -31,6 +31,7 @@ import com.myschool.student.FamilyChild;
 import com.myschool.student.StudentApi;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -116,7 +117,8 @@ public class LateFamilyService {
                         .flatMap(account -> account.students().stream())
                         .map(FamilyChild::id)
                         .toList());
-        List<EnrolledStudent> placements = LateFamilies.placements(shown);
+        Map<UUID, EnrolledStudent> placed = late.placements(establishmentId, today, charged);
+        Collection<EnrolledStudent> placements = placed.values();
         Map<UUID, ClassRef> classes = academic
                 .findClasses(placements.stream()
                         .map(EnrolledStudent::schoolClassId)
@@ -145,8 +147,8 @@ public class LateFamilyService {
                             .contact(contact(view, guardians, phones.get(family.id())))
                             .students(account.students().stream()
                                     .filter(child -> charged.contains(child.id()))
-                                    .map(child ->
-                                            student(child, owing.get(child.id()), establishmentId, classes, levels))
+                                    .map(child -> student(
+                                            child, owing.get(child.id()), placed, establishmentId, classes, levels))
                                     .toList())
                             .late(FeePlanViews.money(family.late()))
                             .lateSince(family.lateSince())
@@ -175,10 +177,11 @@ public class LateFamilyService {
     private LateFamilyStudent student(
             FamilyChild child,
             @Nullable Child owing,
+            Map<UUID, EnrolledStudent> placed,
             UUID establishmentId,
             Map<UUID, ClassRef> classes,
             Map<UUID, OfferedLevelRef> levels) {
-        Optional<EnrolledStudent> placement = Optional.ofNullable(owing).map(Child::placement);
+        Optional<EnrolledStudent> placement = Optional.ofNullable(placed.get(child.id()));
         return new LateFamilyStudent()
                 .student(accountViews.student(child))
                 .className(placement
@@ -204,6 +207,9 @@ public class LateFamilyService {
             LocalDate today = planViews.today();
             return new MoneyOverview()
                     .charged(dues.anyCharge(establishmentId))
+                    .yearCharged(academic.currentYear(establishmentId, today)
+                            .map(year -> dues.anyCharge(establishmentId, year.id()))
+                            .orElse(true))
                     .lateFamilies(late.load(establishmentId).families().size())
                     .nextDueDate(dues.nextDueDate(establishmentId, today).orElse(null))
                     .cheques(ChequeListService.counts(cheques.counts(establishmentId, ChequeSearch.Filter.NONE, today)))

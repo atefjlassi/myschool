@@ -19,6 +19,7 @@ import static com.myschool.testsupport.TenantFixture.OWNER_B;
 import static com.myschool.testsupport.TenantFixture.SECRETARY_A1;
 import static com.myschool.testsupport.TenantFixture.TEACHER_A;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import com.myschool.testsupport.ApiCalls;
 import com.myschool.testsupport.CatalogIds;
@@ -404,6 +405,109 @@ class PaymentGridIT {
                         .get("number")
                         .asInt())
                 .isEqualTo(2);
+    }
+
+    // AC-56: the answer of a click was lost, the click was undone since: its key never answers "paid" again
+    @Test
+    void click_keyOfUndoneClick_conflict() {
+        Map<String, Object> body = clickBody("280.000", DAY);
+        String uri = boxUri(school.year, school.child1, "2026-10") + "/payments";
+        ok(undo(ok(school.api.post(uri, body, SECRETARY_A1, ORG_A)), SECRETARY_A1));
+
+        assertProblem(school.api.post(uri, body, SECRETARY_A1, ORG_A), HttpStatus.CONFLICT, "resource.conflict");
+        assertThat(school.count("SELECT count(*) FROM payment WHERE cancelled_at IS NULL"))
+                .isZero();
+    }
+
+    // AC-53: a correction made credit of a part of the click, and this credit pays another month since
+    @Test
+    void undo_creditOfTheClickUsedSince_notAllowed() {
+        JsonNode click = ok(click(school.child1, "2026-10", "280.000", DAY, SECRETARY_A1));
+        JsonNode october =
+                box(school.child1, "2026-10", OWNER_A).get("installments").get(0);
+        long version = school.count(
+                "SELECT version FROM installment WHERE id = ?::uuid",
+                october.get("id").asString());
+        ok(school.api.post(
+                ApiCalls.establishment(ESTABLISHMENT_A1) + "/installments/"
+                        + october.get("id").asString() + "/corrections",
+                Map.of("version", version, "amount", "200.000", "reason", "Test"),
+                OWNER_A,
+                ORG_A));
+        JsonNode november =
+                box(school.child1, "2026-11", OWNER_A).get("installments").get(0);
+        ok(school.useCredit(UUID.randomUUID(), List.of(PaymentSchool.line(november, "80.000")), SECRETARY_A1));
+
+        long now = school.count("SELECT version FROM payment");
+        assertProblem(
+                school.api.post(
+                        payments(ESTABLISHMENT_A1) + "/"
+                                + click.get("paymentId").asString() + "/undo",
+                        Map.of("version", now, "reason", "Erreur de saisie"),
+                        SECRETARY_A1,
+                        ORG_A),
+                HttpStatus.CONFLICT,
+                "payment.undoNotAllowed");
+        assertThat(school.count("SELECT count(*) FROM payment WHERE cancelled_at IS NULL"))
+                .isEqualTo(1);
+    }
+
+    // AC-52: undone while the PDF waits for the receipt: the paper says "Annulé", it is not a valid original
+    @Test
+    void print_whileUndone_cancelledPaper() {
+        JsonNode click = ok(click(school.child1, "2026-10", "280.000", DAY, SECRETARY_A1));
+        Supplier<Integer> print = () -> {
+            MvcTestResult pdf = school.api.post(
+                    payments(ESTABLISHMENT_A1) + "/" + click.get("paymentId").asString() + "/receipt-prints",
+                    Map.of("language", "fr"),
+                    SECRETARY_A1,
+                    ORG_A);
+            assertThat(pdf).hasStatusOk();
+            return pdf.getResponse().getContentAsByteArray().length;
+        };
+        String closed = "UPDATE receipt SET first_opened_at = NULL, first_opened_by = NULL";
+        int valid = print.get();
+        school.update(closed);
+
+        CompletableFuture<Integer> waiting = fixture.asOwner(() -> {
+            fixture.owner().sql("SELECT id FROM receipt FOR UPDATE").query().listOfRows();
+            CompletableFuture<Integer> running = CompletableFuture.supplyAsync(print);
+            awaitLock();
+            fixture.owner()
+                    .sql("UPDATE payment SET cancelled_at = now(), cancelled_on = CURRENT_DATE,"
+                            + " cancelled_by = recorded_by, cancel_reason = 'Erreur de saisie'")
+                    .update();
+            fixture.owner()
+                    .sql("UPDATE payment_allocation SET released_at = now(), release_reason = 'PAYMENT_CANCELLED',"
+                            + " released_by = (SELECT recorded_by FROM payment)")
+                    .update();
+            return running;
+        });
+        int raced = waiting.join();
+        school.update(closed);
+        int cancelled = print.get();
+
+        // the mark across the page makes another size
+        assertThat(Math.abs(cancelled - valid)).isGreaterThan(50);
+        assertThat(raced).isCloseTo(cancelled, within(10));
+    }
+
+    private void awaitLock() {
+        for (int i = 0; i < 600; i++) {
+            long waiting = fixture.owner()
+                    .sql("SELECT count(*) FROM pg_locks WHERE NOT granted")
+                    .query(Long.class)
+                    .single();
+            if (waiting > 0) {
+                return;
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new AssertionError("Not waiting for the receipt");
     }
 
     // AC-52, ADR-0026 point 3: too late, another person, after the PDF, not a click; then only cancelPayment
