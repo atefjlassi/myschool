@@ -266,7 +266,7 @@ Main texts, to complete with the mockups:
 
 ## Design (Gate 2, approved 2026-12-29)
 
-Decision record: [ADR-0026](../adr/0026-payment-table-and-cheque-deposit.md). Contract: `docs/api/openapi.yaml`, tag `payment-tracking`; the 12 new operations are marked `x-planned` until they are built.
+Decision record: [ADR-0027](../adr/0027-payment-table-and-cheque-deposit.md). Contract: `docs/api/openapi.yaml`, tag `payment-tracking`; the 12 new operations are marked `x-planned` until they are built.
 
 ### Tables (one new migration, module `finance`)
 | Table | Change | Rules in the database |

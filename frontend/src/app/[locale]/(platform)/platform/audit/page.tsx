@@ -33,9 +33,9 @@ export default async function AuditPage({ searchParams }: PageProps<'/[locale]/p
   return (
     <div className="flex flex-col gap-6">
       <PageHeader>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-3">
           <h1 className={pageTitleClass}>{t('title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('description')}</p>
+          <p className="text-muted-foreground">{t('description')}</p>
         </div>
       </PageHeader>
       <AuditFilters

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { login, settled, stub } from './helpers';
+import { choose, expectChoice, login, settled, stub } from './helpers';
 import {
   ACCOUNTANT_E1,
   AHMED,
@@ -43,7 +43,7 @@ async function switchUser(page: Page, username: string, path: string) {
 
 async function subscribeTo(page: Page, from: string) {
   await openDialog(page, 'subscription-add', 'add-subscription');
-  await page.getByTestId('sub-from').selectOption(from);
+  await choose(page.getByTestId('sub-from'), from);
   await expect(page.getByTestId('effect-total')).toBeVisible();
   await page.getByTestId('add-subscription-save').click();
   await expect(page.getByTestId('add-subscription')).toHaveCount(0);
@@ -71,8 +71,10 @@ test('AC-16, AC-18, AC-21: the fees of a student, a subscription added then ende
 
   await openDialog(page, 'subscription-add', 'add-subscription');
   // Not in the past for a secretary; next month is proposed.
-  await expect(page.getByTestId('sub-from').locator('option').first()).toHaveText('décembre 2026');
-  await expect(page.getByTestId('sub-from')).toHaveValue('2027-01');
+  await expectChoice(page.getByTestId('sub-from'), '2027-01');
+  await page.getByTestId('sub-from').click();
+  await expect(page.getByRole('option').first()).toHaveText('décembre 2026');
+  await page.keyboard.press('Escape');
   await expectDigits(page.getByTestId('effect-difference'), '+540,000'); // 6 × 90
   await page.getByTestId('add-subscription-save').click();
   await expect(page.getByTestId('done-status')).toHaveText('Enregistré.');
@@ -80,7 +82,7 @@ test('AC-16, AC-18, AC-21: the fees of a student, a subscription added then ende
   await expectDigits(page.getByTestId('fees-total'), '3490,000');
 
   await openDialog(page, 'subscription-end', 'end-subscription');
-  await page.getByTestId('sub-last').selectOption('2027-03');
+  await choose(page.getByTestId('sub-last'), '2027-03');
   await expectDigits(page.getByTestId('effect-removed'), '−270,000');
   await page.getByTestId('end-subscription-save').click();
   await expect(page.getByTestId('subscription')).toContainText('janvier 2027 → mars 2027');
@@ -124,7 +126,7 @@ test('AC-28, AC-29, AC-40: individual discount for two children, ended; a correc
   await expectDigits(page.getByTestId('fees-total'), '2418,000'); // − 6 × 42
 
   await openDialog(page, page.getByTestId('discount-end').nth(1), 'end-discount');
-  await page.getByTestId('end-discount-from').selectOption('2027-04');
+  await choose(page.getByTestId('end-discount-from'), '2027-04');
   await expectDigits(page.getByTestId('effect-period'), '210,000→252,000');
   await page.getByTestId('end-discount-save').click();
   await expectDigits(page.getByTestId('fees-total'), '2544,000');
@@ -155,7 +157,7 @@ test('AC-14: the first month; closing with a change asks first', async ({ page }
   await plan();
   await login(page, DIRECTOR_E1, fees(YASSINE));
   await openDialog(page, 'first-month-edit', 'first-month');
-  await page.getByTestId('first-month-from').selectOption('2026-11');
+  await choose(page.getByTestId('first-month-from'), '2026-11');
   await expectDigits(page.getByTestId('effect-difference'), '−560,000');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('leave-guard')).toBeVisible();
@@ -210,7 +212,7 @@ test('AC-16, AC-27, AC-30, AC-42: family totals, staff mark, then "À vérifier"
 
   await openDialog(page, 'staff-mark-open', 'staff-dialog');
   await expect(page.getByTestId('staff-rules')).toContainText('20 %');
-  await page.getByTestId('staff-from').selectOption('2027-01');
+  await choose(page.getByTestId('staff-from'), '2027-01');
   await page.getByTestId('staff-dialog-save').click();
   await expect(page.getByTestId('staff-mark-text')).toHaveText('Oui, depuis janvier 2027.');
   // Yassine 6 × 56, Mariem 6 × 28 (20 % instead of 10 %)
@@ -237,7 +239,7 @@ test('AC-16, AC-27, AC-30, AC-42: family totals, staff mark, then "À vérifier"
   // END from a month, with the effect.
   const yassine = page.getByTestId('review-item').filter({ hasText: 'Yassine' });
   await yassine.getByTestId('review-act').click();
-  await page.getByTestId('end-discount-from').selectOption('2027-03');
+  await choose(page.getByTestId('end-discount-from'), '2027-03');
   await expectDigits(page.getByTestId('effect-difference'), '+224,000'); // 4 × 56
   await page.getByTestId('end-discount-save').click();
   await expect(page.getByTestId('review-item')).toHaveCount(1);
@@ -276,7 +278,7 @@ test('rule 4, APPLY: past amounts cancelled, new price, staff discount of anothe
   );
 
   await openDialog(page, item('STAFF_MARK_ADDED').getByTestId('review-act'), 'apply-staff');
-  await expect(page.getByTestId('apply-from')).toHaveValue('2027-02'); // month of the mark
+  await expectChoice(page.getByTestId('apply-from'), '2027-02'); // month of the mark
   await page.getByTestId('apply-staff-save').click();
   await expect(item('STAFF_MARK_ADDED')).toHaveCount(0);
   await page.goto(fees(YASSINE));
@@ -301,11 +303,11 @@ test('AC-22, AC-23: subscribers of a service, several at once; then it cannot be
   await expect(page.getByTestId('many-candidate')).toHaveCount(8); // enrolled students only
   await page.getByTestId('subscribe-many-save').click();
   await expect(page.getByTestId('many-none')).toBeVisible();
-  await page.getByTestId('many-from').selectOption('2026-12');
-  await page.getByTestId('many-group').selectOption({ label: '7ème année de base' });
+  await choose(page.getByTestId('many-from'), '2026-12');
+  await choose(page.getByTestId('many-group'), { label: '7ème année de base' });
   await expect(page.getByTestId('many-candidate')).toHaveCount(2);
   await page.getByTestId('many-all').click();
-  await page.getByTestId('many-group').selectOption('');
+  await choose(page.getByTestId('many-group'), '');
   await page.getByTestId('many-search').fill('hammami');
   await expect(page.getByTestId('many-candidate')).toHaveCount(1);
   await page.getByTestId('many-candidate').check();
@@ -317,10 +319,10 @@ test('AC-22, AC-23: subscribers of a service, several at once; then it cannot be
   await page.getByTestId('service-search').fill('ferch');
   await expect(page.getByTestId('subscriber')).toHaveCount(1);
   await page.getByTestId('service-search').fill('');
-  await page.getByTestId('service-class').selectOption('5B1');
+  await choose(page.getByTestId('service-class'), '5B1');
   await expect(page.getByTestId('subscriber')).toHaveCount(1);
   await page.getByTestId('subscriber-end').click();
-  await expect(page.getByTestId('sub-last')).toHaveValue('2026-12');
+  await expectChoice(page.getByTestId('sub-last'), '2026-12');
   await expectDigits(page.getByTestId('effect-removed'), '−540,000');
   await page.getByTestId('end-subscription-save').click();
   await expect(page.getByTestId('subscriber')).toContainText('décembre 2026');
@@ -344,10 +346,10 @@ test('AC-31 to AC-34: the effect of a change of level, and what is sent', async 
   await openDialog(page, 'change-class', 'change-class-dialog');
   await expect(page.getByTestId('effect-same-level')).toBeVisible();
   // The same price everywhere: nothing changes, and it says so.
-  await page.getByTestId('cc-level').selectOption({ label: '8ème année de base' });
+  await choose(page.getByTestId('cc-level'), { label: '8ème année de base' });
   await expectDigits(page.getByTestId('effect-difference'), '0,000');
-  await expect(page.getByTestId('cc-fees-from')).toHaveValue('');
-  await page.getByTestId('cc-fees-from').selectOption('2026-11');
+  await expectChoice(page.getByTestId('cc-fees-from'), '');
+  await choose(page.getByTestId('cc-fees-from'), '2026-11');
   await page.getByTestId('cc-class-none').check();
   await page.getByTestId('cc-save').click();
   await expect(page.getByTestId('done-status')).toBeVisible();
@@ -357,7 +359,7 @@ test('AC-31 to AC-34: the effect of a change of level, and what is sent', async 
   // A secretary changes the level; the first month is not theirs to choose.
   await switchUser(page, SECRETARY_E1, `/fr/students/${YASSINE}`);
   await openDialog(page, 'change-class', 'change-class-dialog');
-  await page.getByTestId('cc-level').selectOption({ label: '6ème année de base' });
+  await choose(page.getByTestId('cc-level'), { label: '6ème année de base' });
   await expect(page.getByTestId('effect-difference')).toBeVisible();
   await expect(page.getByTestId('cc-fees-from')).toHaveCount(0);
 });
@@ -399,7 +401,7 @@ test('AC-35: moved to another school: the old one still sees what is due, the fa
   await subscribeTo(page, '2026-12');
   await switchUser(page, OWNER, `/fr/students/${YASSINE}`);
   await openMore(page, 'action-establishment');
-  await page.getByTestId('est-new').selectOption({ index: 1 });
+  await choose(page.getByTestId('est-new'), { index: 1 });
   await expectDigits(page.getByTestId('effect-stays'), '1360,000');
   await page.getByTestId('establishment-confirm').click();
   await expect(page.getByTestId('done-status')).toBeVisible();
@@ -441,7 +443,7 @@ test('AC-33: a ticked fee is in the total, before and after', async ({ page }) =
   // Registration: 180 from September in 8ème instead of 150.
   const registration = page.locator('[data-testid=fee-row][data-kind=REGISTRATION]');
   await openDialog(page, registration.getByTestId('fee-edit'), 'fee-dialog');
-  await page.getByTestId('fee-from').selectOption('2026-09');
+  await choose(page.getByTestId('fee-from'), '2026-09');
   await page.getByLabel('8ème année de base').fill('180');
   await expect(page.getByTestId('fee-save')).toBeEnabled();
   await page.getByTestId('fee-save').click();
@@ -449,7 +451,7 @@ test('AC-33: a ticked fee is in the total, before and after', async ({ page }) =
 
   await page.goto(`/fr/students/${MARIEM}`);
   await openDialog(page, 'change-class', 'change-class-dialog');
-  await page.getByTestId('cc-level').selectOption({ label: '8ème année de base' });
+  await choose(page.getByTestId('cc-level'), { label: '8ème année de base' });
   await expectDigits(page.getByTestId('effect-total'), '2670,000→2670,000');
   await page.getByTestId('once-fee').check();
   await expectDigits(page.getByTestId('effect-total'), '2670,000→2700,000');
@@ -490,12 +492,12 @@ test('AC-12, AC-15: the registration shows the price of the level', async ({ pag
   await login(page, SECRETARY_E1, '/fr/students/new');
   await expect(page.getByTestId('s-level')).toBeVisible();
   await expect(page.getByTestId('level-prices')).toHaveCount(0);
-  await page.getByTestId('s-level').selectOption({ label: '5ème année de base' });
+  await choose(page.getByTestId('s-level'), { label: '5ème année de base' });
   await expect(page.getByTestId('level-prices')).toContainText(
     'Scolarité, par mois, à partir de décembre',
   );
   await expect(page.getByTestId('level-prices')).toContainText('150,000');
-  await page.getByTestId('s-level').selectOption({ label: '2ème année de base' });
+  await choose(page.getByTestId('s-level'), { label: '2ème année de base' });
   await expect(page.getByTestId('level-missing')).toContainText('L’inscription est possible.');
 });
 

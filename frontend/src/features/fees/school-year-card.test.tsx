@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
-import { SchoolYearCard } from './components/SchoolYearCard';
+import { SchoolYear } from './components/SchoolYear';
 import type { Installment } from './types';
 
 const month = (key: string, over: Partial<Installment> = {}): Installment => ({
@@ -39,7 +39,7 @@ function Page() {
   return (
     <>
       <button onClick={() => setItems(SETTLED)}>refresh</button>
-      <SchoolYearCard
+      <SchoolYear
         summary={null}
         installments={items}
         student="Yassine Ben Salah"

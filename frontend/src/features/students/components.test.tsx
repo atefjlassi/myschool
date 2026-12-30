@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { choose } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import { DuplicateDialog } from './components/DuplicateDialog';
 import { FamilyDetailView } from './components/FamilyDetailView';
@@ -832,7 +833,7 @@ describe.each(['fr', 'ar'] as const)('HistoryTable / MatriculeSettingsForm (%s)'
     expect(screen.queryByTestId('mat-format-note')).not.toBeInTheDocument();
     await user.type(screen.getByTestId('mat-prefix'), 'ol-');
     expect(screen.getByTestId('mat-prefix')).toHaveValue('OL-');
-    await user.selectOptions(screen.getByTestId('mat-width'), '4');
+    await choose(screen.getByTestId('mat-width'), '4');
     // Review #2: never a client-computed number; the server's number in the new format only.
     expect(screen.getByTestId('mat-next')).toHaveTextContent('OL-0015');
     expect(screen.getByTestId('mat-format-note')).toBeInTheDocument();

@@ -1,14 +1,13 @@
-import { SearchIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
+import { type Fact, Facts } from '@/components/Facts';
 import { Notice } from '@/components/Notice';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
-import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
+import { RecordHeader } from '@/components/RecordHeader';
+import { SearchInput } from '@/components/SearchInput';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -18,15 +17,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { label } from '@/features/setup/catalog-label';
-import { MatriculeText, PersonName, PhoneText } from '@/features/students/components/bits';
+import { CallLink, MatriculeText, PersonName } from '@/features/students/components/bits';
 import { ClickableRow } from '@/features/students/components/ClickableRow';
 import { ListPager, pageHref } from '@/features/students/components/ListPager';
-import { ListCard } from '@/features/students/components/ListTabs';
+import { ListPanel } from '@/features/students/components/ListTabs';
 import type { StudentPage } from '@/features/students/types';
 import { Link } from '@/i18n/navigation';
 import { placesOf } from '../places';
 import type { ClassOverviewClass, EnrollmentLevel } from '../types';
 import { ClassName } from './bits';
+import { LevelDisc } from './LevelDisc';
 import { RowChangeClass, type RowChangeClassProps } from './RowChangeClass';
 
 /**
@@ -62,55 +62,64 @@ export function ClassView({
   const t = useTranslations('enrollment');
   const locale = useLocale();
   const places = placesOf(schoolClass);
-  const figures: Array<[string, number, string]> = [
-    ['students', schoolClass.studentCount, t('classes.students')],
+  const figure = (key: string, label: string, value: number): Fact => ({
+    key,
+    label,
+    value: (
+      <span className="tabular-nums" data-testid={`class-${key}`}>
+        {value}
+      </span>
+    ),
+  });
+  const facts: Fact[] = [
+    { key: 'level', label: t('class.level'), value: label(level, locale), plain: true },
+    figure('students', t('classes.students'), schoolClass.studentCount),
     ...(places.kind === 'unlimited'
       ? []
       : [
-          [
+          figure(
             'places',
-            places.kind === 'free' || places.kind === 'over' ? places.n : 0,
             places.kind === 'over' ? t('class.over') : t('class.free'),
-          ] as [string, number, string],
+            places.kind === 'free' || places.kind === 'over' ? places.n : 0,
+          ),
         ]),
-    ['girls', schoolClass.girlCount, t('class.girls')],
-    ['boys', schoolClass.boyCount, t('class.boys')],
+    figure('girls', t('class.girls'), schoolClass.girlCount),
+    figure('boys', t('class.boys'), schoolClass.boyCount),
+    { key: 'establishment', label: t('class.establishment'), value: establishment, plain: true },
+    {
+      key: 'year',
+      label: t('class.year'),
+      value: <bdi dir="ltr">{yearLabel}</bdi>,
+      plain: true,
+    },
   ];
   return (
     <div className="flex flex-col gap-6" data-testid="class-page">
-      <PageBreadcrumb
-        parents={[{ href: backHref, label: t('classes.title') }]}
-        current={<ClassName name={schoolClass.name} />}
-      />
-      <PageHeader>
-        <div className="flex flex-col gap-1">
+      <RecordHeader
+        breadcrumb={
+          <PageBreadcrumb
+            parents={[{ href: backHref, label: t('classes.title') }]}
+            current={<ClassName name={schoolClass.name} />}
+          />
+        }
+        mark={
+          <LevelDisc level={level.shortCode} large>
+            {level.shortCode}
+          </LevelDisc>
+        }
+        title={
           <PageTitle testId="class-title">
             <ClassName name={schoolClass.name} />
           </PageTitle>
-          <p className="text-sm text-muted-foreground">
-            {label(level, locale)} · {establishment} · <bdi dir="ltr">{yearLabel}</bdi>
-          </p>
-        </div>
-        {add && <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">{add}</div>}
-      </PageHeader>
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="class-figures">
-        {figures.map(([key, value, text]) => (
-          <Card key={key} className="gap-1 px-4">
-            <dt className="text-muted-foreground">{text}</dt>
-            <dd className="text-2xl font-semibold tabular-nums" data-testid={`class-${key}`}>
-              {value}
-            </dd>
-          </Card>
-        ))}
-      </dl>
-      <ListCard testId="class-list">
+        }
+        facts={<Facts testId="class-figures" facts={facts} />}
+        actions={add}
+      />
+      <ListPanel testId="class-list">
         {/* A plain GET form: works before hydration. */}
-        <form role="search" action={`/${locale}${href}`} method="get" className="flex gap-2 p-4">
-          <Input
+        <form role="search" action={`/${locale}${href}`} method="get" className="flex gap-2">
+          <SearchInput
             name="q"
-            type="search"
-            dir="auto"
-            autoComplete="off"
             maxLength={100}
             defaultValue={q}
             aria-label={t('class.search')}
@@ -118,17 +127,14 @@ export function ClassView({
             data-testid="class-search"
           />
           <Button type="submit" variant="outline" data-testid="class-search-submit">
-            <SearchIcon data-icon="inline-start" aria-hidden />
-            <span className="max-sm:sr-only">{t('class.searchSubmit')}</span>
+            {t('class.searchSubmit')}
           </Button>
         </form>
-        <div className="border-t">
+        <div className="flex flex-col gap-4">
           {!data ? (
-            <div className="p-4">
-              <Notice tone="destructive" role="alert" testId="class-error">
-                {t('loadError')}
-              </Notice>
-            </div>
+            <Notice tone="destructive" role="alert" testId="class-error">
+              {t('loadError')}
+            </Notice>
           ) : data.content.length === 0 ? (
             <EmptyState testId="class-empty" title={q ? t('add.noMatch') : t('class.empty')} />
           ) : (
@@ -141,6 +147,7 @@ export function ClassView({
                     <TableHead className="hidden lg:table-cell">{t('class.gender')}</TableHead>
                     <TableHead className="hidden sm:table-cell">{t('class.matricule')}</TableHead>
                     <TableHead className="hidden md:table-cell">{t('class.guardian')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('class.phone')}</TableHead>
                     {change && (
                       <TableHead>
                         <span className="sr-only">{t('change.title')}</span>
@@ -158,7 +165,7 @@ export function ClassView({
                           <Link
                             href={`/students/${s.id}`}
                             prefetch={false}
-                            className="font-medium underline-offset-4 hover:underline"
+                            className="text-base font-medium underline-offset-4 hover:underline"
                           >
                             <PersonName names={s} withOther context="table" />
                           </Link>
@@ -183,7 +190,9 @@ export function ClassView({
                               />
                             </span>
                           )}
-                          <PhoneText phone={s.primaryGuardianPhone} link />
+                        </TableCell>
+                        <TableCell className="hidden w-px md:table-cell">
+                          <CallLink phone={s.primaryGuardianPhone} />
                         </TableCell>
                         {change && (
                           <TableCell className="text-end">
@@ -195,13 +204,11 @@ export function ClassView({
                   })}
                 </TableBody>
               </Table>
-              <div className="border-t px-4 py-3">
-                <ListPager page={data.page} hrefFor={(n) => pageHref(href, { q }, n)} />
-              </div>
+              <ListPager page={data.page} hrefFor={(n) => pageHref(href, { q }, n)} />
             </>
           )}
         </div>
-      </ListCard>
+      </ListPanel>
     </div>
   );
 }

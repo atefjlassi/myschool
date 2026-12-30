@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { login, openFilters, stub } from './helpers';
+import { choose, expectChoice, login, openFilters, stub } from './helpers';
 import { ACCOUNTANT_E1, OWNER, SECRETARY_E1 } from './students-helpers';
 
 // F-102 AC-19a…AC-20b and AC-37 (docs/design/ui-redesign, step 3) on the stub.
@@ -23,20 +23,20 @@ test('AC-19a/AC-19b: tabs with totals, filters as chips, all kept in the URL', a
 
   // Filters keep the tab; the totals follow them.
   await openFilters(page);
-  await page.getByTestId('students-gender').selectOption({ label: 'Fille' });
+  await choose(page.getByTestId('students-gender'), { label: 'Fille' });
   await expect(page).toHaveURL(/status=INCOMPLETE&gender=FEMALE/);
   await expect(page.getByTestId('student-row')).toHaveCount(1);
   await expect(page.getByTestId('tab-INCOMPLETE-count')).toHaveText('1');
 
   // No birth date: never in an age group.
-  await page.getByTestId('students-age').selectOption('6-11');
+  await choose(page.getByTestId('students-age'), '6-11');
   await expect(page.getByTestId('students-no-result')).toBeVisible();
   await page.getByTestId('chip-age').click();
   await expect(page.getByTestId('student-row')).toHaveCount(1);
   await page.getByTestId('chips-clear').click();
   await expect(page).toHaveURL('/fr/students?status=INCOMPLETE');
   await expect(page.getByTestId('filter-chips')).toHaveCount(0);
-  await expect(page.getByTestId('students-gender')).toHaveValue('');
+  await expectChoice(page.getByTestId('students-gender'), '');
 });
 
 test('"Effacer la recherche" also empties the search box', async ({ page }) => {

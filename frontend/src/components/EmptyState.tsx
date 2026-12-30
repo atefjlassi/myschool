@@ -33,7 +33,7 @@ export function EmptyState({
             <Icon aria-hidden />
           </EmptyMedia>
         )}
-        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyTitle className="text-lg">{title}</EmptyTitle>
         {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>
       {action && <EmptyContent>{action}</EmptyContent>}

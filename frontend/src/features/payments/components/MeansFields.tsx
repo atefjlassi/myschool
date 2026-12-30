@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldDate } from '@/components/FieldDate';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { FieldAction } from '@/components/FieldAction';
@@ -8,6 +9,7 @@ import { isZero } from '@/lib/money';
 import { BANKS, countedRows, type FormErrors, isPaper, MAX_MEANS, type MeansRow } from '../form';
 import { amountText, coverText, groupLines, installmentLine, severalYears } from '../format';
 import type { AccountStudent, PaymentMethod, SharingProposal } from '../types';
+import { BankField } from './BankField';
 import { useFirstNames } from './bits';
 import { MoneyField, useErrorText } from './MoneyField';
 
@@ -153,7 +155,7 @@ export function MeansFields({
               role="group"
               aria-label={name}
               data-testid="means-row"
-              className="flex flex-col gap-3 rounded-lg border p-3"
+              className="flex flex-col gap-3 not-first:border-t not-first:pt-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-x-2">
                 <h3 className="text-sm font-medium">{name}</h3>
@@ -181,14 +183,13 @@ export function MeansFields({
               <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-[1fr_1.15fr_1fr_1.25fr]">
                 <MoneyField {...amount} label={t('form.amount')} />
                 {!transfer && (!bill || row.more) && (
-                  <MoneyField
+                  <BankField
                     {...field('bank')}
                     label={bill ? t('form.bankOptional') : t('form.bank')}
                     value={row.bank}
                     onValueChange={(bank) => onChange(row.key, { bank })}
-                    list="payment-banks"
+                    banks={BANKS}
                     maxLength={100}
-                    dir="auto"
                     aria-required={!bill || undefined}
                   />
                 )}
@@ -209,9 +210,10 @@ export function MeansFields({
                     aria-required={!bill || undefined}
                   />
                 )}
-                <MoneyField
-                  {...field('date')}
-                  type="date"
+                <FieldDate
+                  id={`m${row.key}-date`}
+                  errorMessage={field('date').error}
+                  data-testid={`m${row.key}-date`}
                   label={bill ? t('form.dueDate') : t('form.date')}
                   value={row.date}
                   onValueChange={(date) => onChange(row.key, { date })}
@@ -233,11 +235,6 @@ export function MeansFields({
           );
         })}
       </div>
-      <datalist id="payment-banks">
-        {BANKS.map((bank) => (
-          <option key={bank} value={bank} />
-        ))}
-      </datalist>
       {rows.length < MAX_MEANS && (
         <div className="flex flex-wrap gap-2">
           {order.map((method) => (

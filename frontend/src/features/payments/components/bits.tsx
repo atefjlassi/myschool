@@ -57,7 +57,7 @@ const MEANS_VARIANT = {
   RETURNED: 'secondary',
 } as const satisfies Record<PaymentMeansStatus, string>;
 
-/** "Remis à la banque" is a date on a cheque that is still "received" (ADR-0026 point 4). */
+/** "Remis à la banque" is a date on a cheque that is still "received" (ADR-0027 point 4). */
 export function MeansStatusBadge({
   status,
   depositedOn,

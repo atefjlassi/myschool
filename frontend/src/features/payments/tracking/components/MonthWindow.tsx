@@ -350,11 +350,12 @@ function PaymentChoice({
       <ul className="flex flex-col gap-1.5">
         {payments.map((p) => (
           <li key={p.means.id}>
-            <button
+            <Button
               type="button"
+              variant="outline"
               aria-pressed={p.means.id === current}
               onClick={() => onPick(p.means.id)}
-              className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-accent"
+              className="h-auto min-h-11 w-full flex-wrap justify-start gap-x-3 gap-y-1 px-3 py-1.5 text-start font-normal whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent"
               data-testid="window-payment"
             >
               <span className="min-w-0 flex-1 basis-40">
@@ -365,7 +366,7 @@ function PaymentChoice({
                 <MeansStatusBadge status={p.means.status} depositedOn={p.means.depositedOn} />
               )}
               <Amount value={p.amountHere} />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

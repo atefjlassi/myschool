@@ -149,7 +149,7 @@ public class PaymentService {
     /**
      * Everything left in one month of one student, in cash, paid by the primary guardian: the payment of {@link
      * #record}, with its locks, number and receipt. Only "same amount, same day" is not asked: two months of the same
-     * price on one day are normal here (ADR-0026 point 2).
+     * price on one day are normal here (ADR-0027 point 2).
      *
      * @param answer in the transaction
      */

@@ -10,7 +10,7 @@ import type { updateStudentNumbering } from '../actions';
 import { formatMatricule, PREFIX_PATTERN } from '../schemas';
 import type { StudentNumbering } from '../types';
 import { useStudentAction } from '../use-student-action';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 
 const WIDTHS = [4, 5, 6, 7, 8];
 
@@ -45,10 +45,10 @@ export function MatriculeSettingsForm({
   const prefixError = !valid ? 'studentNumbering.prefixFormat' : errors.prefix;
 
   return (
-    <SectionCard testId="matricule-settings">
+    <Section sheet className="max-w-3xl" testId="matricule-settings">
       <form
         noValidate
-        className="flex flex-col gap-4"
+        className="flex max-w-3xl flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
           if (!valid || readOnly) return;
@@ -91,13 +91,13 @@ export function MatriculeSettingsForm({
             data-testid="mat-width"
           />
         </div>
-        <div
-          aria-live="polite"
-          data-testid="mat-preview"
-          className="flex flex-col gap-1 rounded-lg bg-muted p-3"
-        >
+        <div aria-live="polite" data-testid="mat-preview" className="flex flex-col gap-1">
           <span className="text-muted-foreground">{t('mat.preview')}</span>
-          <bdi dir="ltr" className="text-lg font-semibold tabular-nums" data-testid="mat-next">
+          <bdi
+            dir="ltr"
+            className="self-start font-heading text-4xl font-semibold tabular-nums"
+            data-testid="mat-next"
+          >
             {!valid
               ? '—'
               : unchanged
@@ -122,7 +122,7 @@ export function MatriculeSettingsForm({
           </Button>
         )}
       </form>
-    </SectionCard>
+    </Section>
   );
 }
 

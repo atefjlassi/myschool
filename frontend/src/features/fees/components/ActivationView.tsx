@@ -3,17 +3,17 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
+import { Figures } from '@/components/Figures';
 import { Notice } from '@/components/Notice';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { SelectInput } from '@/components/SelectInput';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useHydrated } from '@/components/use-hydrated';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
@@ -47,11 +47,7 @@ export function ActivationRestricted({ planRef }: { planRef: PlanRef }) {
   return (
     <div className="flex flex-col gap-6">
       <Trail planRef={planRef} current={tp('review')} />
-      <EmptyState
-        testId="activate-restricted"
-        className="border"
-        title={tp('activate.restricted')}
-      />
+      <EmptyState testId="activate-restricted" title={tp('activate.restricted')} />
     </div>
   );
 }
@@ -69,20 +65,18 @@ export function ActivationDone({
   return (
     <div className="flex flex-col gap-6">
       <Trail planRef={planRef} current={t('doneTitle')} />
-      <Card data-testid="activate-done">
-        <CardContent className="flex flex-col items-center gap-4 py-4 text-center">
-          <PageTitle focusKey="done">{t('doneTitle')}</PageTitle>
-          {students !== null && <p role="status">{t('done', { n: students })}</p>}
-          <div className="flex w-full flex-col justify-center gap-2 sm:flex-row">
-            <Link href="/students" className={buttonVariants()}>
-              {t('seeStudents')}
-            </Link>
-            <Link href={planHref(planRef)} className={buttonVariants({ variant: 'outline' })}>
-              {t('seePlan')}
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
+      <div data-testid="activate-done" className="flex flex-col items-start gap-5">
+        <PageTitle focusKey="done">{t('doneTitle')}</PageTitle>
+        {students !== null && <p role="status">{t('done', { n: students })}</p>}
+        <div className="flex w-full flex-col gap-2 sm:flex-row">
+          <Link href="/students" className={buttonVariants()}>
+            {t('seeStudents')}
+          </Link>
+          <Link href={planHref(planRef)} className={buttonVariants({ variant: 'outline' })}>
+            {t('seePlan')}
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
@@ -155,9 +149,9 @@ export function ActivationView({
   return (
     <div className="flex flex-col gap-6" data-testid="activate-page">
       <Trail planRef={planRef} current={tp('review')} />
-      <PageHeader>
+      <PageHeader className="flex-col items-start gap-3">
         <PageTitle testId="activate-title">{tp('review')}</PageTitle>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
+        <p className="flex flex-wrap gap-x-5 text-muted-foreground">{subtitle}</p>
       </PageHeader>
 
       {preview.missingPrices.length > 0 ? (
@@ -198,23 +192,19 @@ export function ActivationView({
         <Note testId="activate-complete">{t('complete')}</Note>
       )}
 
-      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map(({ key, value }) => (
-          <Card key={key} className="gap-1 px-4">
-            <dt className="text-muted-foreground">{t(key)}</dt>
-            <dd
-              className="text-xl font-semibold whitespace-nowrap tabular-nums"
-              data-testid={`activate-${key}`}
-            >
-              {value}
-            </dd>
-          </Card>
-        ))}
-      </dl>
+      <Figures
+        figures={stats.map(({ key, value }) => ({
+          key,
+          label: t(key),
+          value,
+          testId: `activate-${key}`,
+        }))}
+      />
       {preview.registrationFeeSkipped && <Note testId="activate-skipped">{t('skipped')}</Note>}
 
       {preview.lateStudents.length > 0 && (
-        <SectionCard
+        <Section
+          sheet
           title={t('lateTitle', { month: startName, n: preview.lateStudents.length })}
           testId="activate-late"
         >
@@ -256,25 +246,20 @@ export function ActivationView({
                     </span>
                   </span>
                   {late === 'EACH' && (
-                    <NativeSelect
+                    <SelectInput
                       className="w-full sm:w-52"
                       aria-label={t('lateFrom', { name })}
                       value={chosen[student.id] ?? start}
-                      onChange={(e) => setChosen((c) => ({ ...c, [student.id]: e.target.value }))}
+                      onValueChange={(month) => setChosen((c) => ({ ...c, [student.id]: month }))}
+                      options={billed.map((m) => ({ value: m, label: monthName(m, locale) }))}
                       data-testid="late-month"
-                    >
-                      {billed.map((m) => (
-                        <NativeSelectOption key={m} value={m}>
-                          {monthName(m, locale)}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
+                    />
                   )}
                 </li>
               );
             })}
           </ul>
-        </SectionCard>
+        </Section>
       )}
 
       {preview.canActivate && <WarningCallout>{t('final')}</WarningCallout>}

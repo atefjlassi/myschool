@@ -10,7 +10,7 @@ import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Who can undo a click of the payment table, and until when (F-106 AC-52, ADR-0026 point 3). */
+/** Who can undo a click of the payment table, and until when (F-106 AC-52, ADR-0027 point 3). */
 @Component
 @RequiredArgsConstructor
 class PaymentClicks {

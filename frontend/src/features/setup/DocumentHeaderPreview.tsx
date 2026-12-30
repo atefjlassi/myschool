@@ -24,7 +24,10 @@ export function DocumentHeaderPreview({ data }: { data: HeaderData }) {
   const t = useTranslations('setup');
   const missing = <span className="text-warning italic">{t('preview.missingAr')}</span>;
   return (
-    <figure data-testid="document-header-preview" className="rounded-lg border p-4">
+    <figure
+      data-testid="document-header-preview"
+      className="rounded-xl bg-card p-4 ring-1 ring-border sm:p-6"
+    >
       <figcaption className="mb-3 text-xs font-medium text-muted-foreground">
         {t('preview.title')}
       </figcaption>

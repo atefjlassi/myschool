@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, test } from '@playwright/test';
-import { login, settled, stub } from './helpers';
+import { choose, login, settled, stub } from './helpers';
 import {
   daysAgo,
   E1,
@@ -185,7 +185,7 @@ test('a correction below the paid amount makes a credit; paid months stay before
   await expectText(january.getByTestId('installment-money'), /^payé 200,500 .* reste 0,000$/);
 
   await openDialog(page, 'first-month-edit', 'first-month');
-  await page.getByTestId('first-month-from').selectOption('2026-11');
+  await choose(page.getByTestId('first-month-from'), '2026-11');
   await expect(page.getByTestId('fee-effect-paid')).toHaveText('2');
   await page.getByTestId('first-month-save').click();
   await expect(page.getByTestId('fees-first-month')).toContainText('novembre 2026');
@@ -205,7 +205,7 @@ test('a family in two schools: totals of each, the choice of the school, a forme
   await payAll();
   await login(page, OWNER, `/fr/students/${YASSINE}`);
   await openMore(page, 'action-establishment');
-  await page.getByTestId('est-new').selectOption(E2);
+  await choose(page.getByTestId('est-new'), E2);
   await page.getByTestId('paid-RELEASE').check();
   await expectText(page.getByTestId('effect-credit'), '0,000 → 1 680,000');
   await expect(page.getByTestId('establishment-dialog')).toContainText(

@@ -42,10 +42,10 @@ export function OrganizationTable({
         <TableBody>
           {organizations.map((org) => (
             <TableRow key={org.id} data-testid={`organization-row-${org.slug}`}>
-              <TableCell>
+              <TableCell className="min-w-44">
                 <NextLink
                   href={`${basePath}/${org.id}`}
-                  className="font-medium underline-offset-4 hover:underline"
+                  className="text-base font-medium underline-offset-4 hover:underline"
                 >
                   {org.legalNameFr}
                 </NextLink>

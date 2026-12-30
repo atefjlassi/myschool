@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { LevelDisc } from '@/features/enrollment/components/LevelDisc';
 import type { createClasses, deleteClass, updateClass } from './actions';
 import { ActiveBadge } from './ActiveBadge';
 import { label } from './catalog-label';
@@ -87,7 +88,7 @@ export function ClassTable({
   return (
     <div className="flex flex-col gap-6" data-testid="class-table">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground" data-testid="class-count">
+        <p className="text-base font-medium" data-testid="class-count">
           {t('classes.total', { count: classes.filter((c) => c.active).length })}
         </p>
         {active.length > 0 && (
@@ -105,35 +106,38 @@ export function ClassTable({
       {active.length === 0 && (
         <EmptyState testId="classes-no-levels" title={t('classes.noLevels')} />
       )}
-      {groups.map(({ level, items }) => (
+      {groups.map(({ level, items }, index) => (
         <section
           key={level.id}
           data-testid={`class-group-${level.shortCode}`}
-          className="flex flex-col gap-3"
+          className="grid gap-x-10 gap-y-4 border-t pt-6 lg:grid-cols-[17rem_minmax(0,1fr)]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex flex-wrap items-center gap-2 text-base font-medium">
-              {label(level, locale)}
-              {!level.active && <ActiveBadge active={false} />}
-            </h2>
-            {level.active && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCreating({ levelId: level.id, single: true })}
-                data-testid="class-add"
-              >
-                <PlusIcon data-icon="inline-start" />
-                {t('classes.addOne')}
-              </Button>
-            )}
+          <div className="flex items-center gap-3 lg:items-start">
+            <LevelDisc level={level.shortCode}>{level.shortCode}</LevelDisc>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:flex-col lg:items-start lg:pt-1">
+              <h2 className="flex min-w-0 flex-wrap items-center gap-2 font-heading text-lg leading-snug font-semibold">
+                {label(level, locale)}
+                {!level.active && <ActiveBadge active={false} />}
+              </h2>
+              {level.active && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCreating({ levelId: level.id, single: true })}
+                  data-testid="class-add"
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  {t('classes.addOne')}
+                </Button>
+              )}
+            </div>
           </div>
           {items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('classes.none')}</p>
+            <p className="text-muted-foreground lg:py-2">{t('classes.none')}</p>
           ) : (
             <TableFrame>
-              <Table>
-                <TableHeader>
+              <Table className="lg:table-fixed">
+                <TableHeader className={index > 0 ? 'lg:sr-only' : undefined}>
                   <TableRow>
                     <TableHead>{t('classes.class')}</TableHead>
                     <TableHead>{t('classes.students')}</TableHead>

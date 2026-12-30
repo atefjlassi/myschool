@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { choose, openChoices } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import { CancelEffect, LevelEffect, MoveEffect, NO_LEVEL_FEES } from './components/DialogEffects';
 import { FamilyFeesCard } from './components/FamilyFeesCard';
@@ -338,7 +339,7 @@ describe('fee dialogs', () => {
     show(data());
     await user.click(screen.getByTestId('subscription-end'));
     await waitFor(() => expect(screen.getByTestId('effect-removed')).toBeInTheDocument());
-    await user.selectOptions(screen.getByTestId('sub-last'), '2027-02');
+    await choose(screen.getByTestId('sub-last'), '2027-02');
     await waitFor(() => expect(screen.getByTestId('end-subscription-save')).toBeEnabled());
     expect(asked.at(-1)).toEqual({
       action: 'END_SUBSCRIPTION',
@@ -378,7 +379,7 @@ describe('fee dialogs', () => {
     const user = userEvent.setup();
     show(data());
     await user.click(screen.getByTestId('first-month-edit'));
-    await user.selectOptions(screen.getByTestId('first-month-from'), '2026-11');
+    await choose(screen.getByTestId('first-month-from'), '2026-11');
     const retry = await screen.findByRole('button', { name: 'Réessayer' });
     expect(screen.getByTestId('first-month-save')).toBeDisabled();
     answer({});
@@ -397,7 +398,7 @@ describe('fee dialogs', () => {
     };
     show(data({}, { children: [child] }));
     await user.click(screen.getByTestId('discount-give'));
-    await user.selectOptions(screen.getByTestId('discount-unit'), 'AMOUNT');
+    await choose(screen.getByTestId('discount-unit'), 'AMOUNT');
     await user.type(screen.getByTestId('discount-value'), '50,5');
     await user.click(screen.getByTestId('discount-sibling'));
     await user.type(screen.getByTestId('discount-reason'), 'Accord');
@@ -641,7 +642,7 @@ describe('services page (AC-22)', () => {
     expect(screen.getAllByTestId('subscriber-end')).toHaveLength(1);
     await user.type(screen.getByTestId('service-search'), 'TRABÉ');
     expect(screen.getAllByTestId('subscriber')).toHaveLength(1);
-    await user.selectOptions(screen.getByTestId('service-class'), '7B2');
+    await choose(screen.getByTestId('service-class'), '7B2');
     expect(screen.getByTestId('service-no-match')).toBeInTheDocument();
   });
 
@@ -838,11 +839,13 @@ describe('effect in the dialogs of the student', () => {
     const user = userEvent.setup();
     const { unmount } = level(PLAN, onChange);
     // The normal rule by default; any month can be asked, the last one too.
-    expect(screen.getByTestId('cc-fees-from')).toHaveValue('');
-    expect(within(screen.getByTestId('cc-fees-from')).getAllByRole('option')).toHaveLength(11);
+    expect(screen.getByTestId('cc-fees-from')).toHaveAttribute('data-value', '');
+    await user.click(screen.getByTestId('cc-fees-from'));
+    expect(await openChoices()).toHaveLength(11);
+    await user.keyboard('{Escape}');
     await user.click(await screen.findByTestId('once-fee'));
     expect(onChange).toHaveBeenCalledWith({ fromMonth: null, onceFeeIds: ['exam'] });
-    await user.selectOptions(screen.getByTestId('cc-fees-from'), '2026-11');
+    await choose(screen.getByTestId('cc-fees-from'), '2026-11');
     expect(onChange).toHaveBeenLastCalledWith({ fromMonth: '2026-11', onceFeeIds: [] });
     unmount();
     level({ ...PLAN, canEdit: false });

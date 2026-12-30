@@ -29,12 +29,12 @@ export function LevelRow({
   return (
     <li
       style={hue === null ? undefined : tint(hue)}
-      className="grid items-center gap-x-6 gap-y-2.5 px-4 py-2 lg:grid-cols-[17rem_minmax(0,1fr)]"
+      className="grid items-center gap-x-6 gap-y-3 py-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:py-2.5"
       data-testid={`level-${level.level.shortCode}`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <LevelDisc level={level.level.shortCode}>{level.level.shortCode}</LevelDisc>
-        <h2 className="min-w-0 flex-1 font-medium">{label(level.level, locale)}</h2>
+        <h2 className="min-w-0 flex-1 text-base font-medium">{label(level.level, locale)}</h2>
         {level.withoutClassCount > 0 && (
           <div className="flex w-full flex-wrap items-center gap-2 ps-12">
             <Badge variant="warning" data-testid="level-without-class">

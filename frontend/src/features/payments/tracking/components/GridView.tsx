@@ -4,6 +4,7 @@ import { CircleAlertIcon, PrinterIcon, SlidersHorizontalIcon, Undo2Icon } from '
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
+import { FieldDate } from '@/components/FieldDate';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Notice } from '@/components/Notice';
 import { ResultToast } from '@/components/ResultToast';
@@ -11,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { monthName } from '@/features/fees/plan';
 import { pageHref } from '@/features/students/components/ListPager';
-import { ListCard } from '@/features/students/components/ListTabs';
+import { ListPanel } from '@/features/students/components/ListTabs';
 import { useRouter } from '@/i18n/navigation';
 import { isPlainDate } from '@/lib/dates';
 import { formatMoney, isZero } from '@/lib/money';
@@ -42,6 +43,8 @@ import { MonthWindow, type WindowActions, type WindowTarget } from './MonthWindo
 import { OpenPlan } from './Totals';
 import { useGridClicks } from './use-grid-clicks';
 
+/** One white sheet for the boxes of the months (ADR-0026). */
+const SHEET = 'overflow-hidden rounded-xl bg-card ring-1 ring-border';
 const HELP = 'myschool.payment-grid.help';
 /** Time to read the message and to undo; the window can undo for 10 minutes. */
 const SAVED_MS = 15_000;
@@ -281,10 +284,10 @@ function GridOfPlace({
           {t('grid.readOnly')}
         </Notice>
       )}
-      <ListCard testId="grid-card">
+      <ListPanel testId="grid-card">
         <div
           role="search"
-          className="grid grid-cols-2 items-end gap-3 p-4 md:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+          className="grid grid-cols-2 items-end gap-4 md:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
         >
           <FieldSelect
             id="grid-level"
@@ -375,22 +378,23 @@ function GridOfPlace({
             </Button>
           </div>
           {!readOnly && (
-            <MoneyField
-              id="grid-date"
-              type="date"
-              label={t('grid.date')}
-              min={grid.earliestPaymentDate}
-              max={today}
-              value={date}
-              disabled={!hydrated}
-              className="max-md:col-span-2"
-              onValueChange={(next) => {
-                setDate(next);
-                setAsked(null);
-              }}
-              onBlur={() => setAsked(date)}
-              error={asked !== null && dateCode ? errorText(dateCode) : undefined}
-            />
+            <div className="max-md:col-span-2">
+              <FieldDate
+                id="grid-date"
+                data-testid="grid-date"
+                label={t('grid.date')}
+                min={grid.earliestPaymentDate}
+                max={today}
+                value={date}
+                disabled={!hydrated}
+                onValueChange={(next) => {
+                  setDate(next);
+                  setAsked(null);
+                }}
+                onBlur={() => setAsked(date)}
+                errorMessage={asked !== null && dateCode ? errorText(dateCode) : undefined}
+              />
+            </div>
           )}
         </div>
         <Help />
@@ -429,7 +433,7 @@ function GridOfPlace({
         ) : (
           <>
             {wide !== false && (
-              <div className="border-t max-xl:hidden">
+              <div className={cn(SHEET, 'max-xl:hidden')}>
                 <GridTable
                   groups={groups}
                   months={grid.months}
@@ -441,7 +445,7 @@ function GridOfPlace({
               </div>
             )}
             {wide !== true && (
-              <div className="border-t xl:hidden">
+              <div className={cn(SHEET, 'xl:hidden')}>
                 <GridCards
                   groups={groups}
                   months={grid.months}
@@ -456,7 +460,7 @@ function GridOfPlace({
             )}
           </>
         )}
-      </ListCard>
+      </ListPanel>
       <BoxLegend />
       {message && (
         <ResultToast
@@ -527,7 +531,7 @@ function Help() {
     }
   };
   return (
-    <div className="flex items-start gap-3 px-4 pb-4 text-sm" data-testid="grid-help">
+    <div className="flex items-start gap-3 text-sm" data-testid="grid-help">
       <Button
         type="button"
         variant="outline"

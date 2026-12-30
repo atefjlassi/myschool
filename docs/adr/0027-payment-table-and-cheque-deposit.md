@@ -1,6 +1,6 @@
-# ADR-0026: A click in the payment table is a real payment, and a deposit is a date
+# ADR-0027: A click in the payment table is a real payment, and a deposit is a date
 
-**Status:** accepted · 2026-12-29 · F-106 (Gate 2); builds on ADR-0019 (allocations, receipts), ADR-0014 (scope), ADR-0010 (audit); detail in `docs/features/F-106-unpaid-cheques.md`, section "Design"
+**Status:** accepted · 2026-12-29 · F-106 (Gate 2); builds on ADR-0019 (allocations, receipts), ADR-0014 (scope), ADR-0010 (audit); detail in `docs/features/F-106-unpaid-cheques.md`, section "Design" · called ADR-0026 until the merge of the redrawn pages; the comment of the migration `V202612291200` still has this old number
 
 ## Context
 - The office wants to mark a month as paid in one click, in a table of students and months, and to set it back.

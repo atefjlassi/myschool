@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { choose } from './helpers';
 
 /** F-102 stub users and seed (e2e/stub/data.mjs, e2e/stub/students-seed.mjs). */
 export const OWNER = 'owner.a@myschool.local';
@@ -29,7 +30,7 @@ export async function fillGuardian(
   },
 ) {
   if (g.phone) await page.getByTestId(`g${i}-phone`).fill(g.phone);
-  await page.getByTestId(`g${i}-relationship`).selectOption(g.relationship);
+  await choose(page.getByTestId(`g${i}-relationship`), g.relationship);
   if (g.lastNameFr) await page.getByTestId(`g${i}-lastNameFr`).fill(g.lastNameFr);
   if (g.firstNameFr) await page.getByTestId(`g${i}-firstNameFr`).fill(g.firstNameFr);
   if (g.lastNameAr) await page.getByTestId(`g${i}-lastNameAr`).fill(g.lastNameAr);
@@ -52,7 +53,7 @@ export async function fillStudent(
   if (s.lastNameAr) await page.getByTestId('s-lastNameAr').fill(s.lastNameAr);
   if (s.firstNameAr) await page.getByTestId('s-firstNameAr').fill(s.firstNameAr);
   if (s.birthDate) await page.getByTestId('s-birthDate').fill(s.birthDate);
-  if (s.gender) await page.getByTestId('s-gender').selectOption(s.gender);
+  if (s.gender) await choose(page.getByTestId('s-gender'), s.gender);
 }
 
 /** Waits for a student detail URL and returns its id. */

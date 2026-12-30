@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { animationsDone, login, ORG_A, settled, stub } from './helpers';
+import { animationsDone, choose, login, ORG_A, settled, stub } from './helpers';
 import {
   daysAgo,
   E1,
@@ -223,7 +223,7 @@ test('"Impayés": lines, details, filters, search and a new payment (AC-1…AC-1
   await expect(page.getByTestId('late-search')).toHaveValue('ferchichi');
   await expect(table.getByTestId('late-family')).toHaveCount(1);
   await page.getByTestId('late-search').fill('');
-  await page.getByTestId('late-situation').selectOption('rejected');
+  await choose(page.getByTestId('late-situation'), 'rejected');
   await expect(page).toHaveURL(/situation=rejected/);
   await expect(page.getByTestId('late-no-result')).toBeVisible();
   await page.getByTestId('late-clear').click();
@@ -281,7 +281,7 @@ test('"Chèques et traites": to the bank, cleared, rejected; a secretary only re
   await expect(table.getByTestId('cheque')).toHaveCount(1);
 
   await row('1003').getByTestId('cheque-reject').click();
-  await page.getByTestId('reject-means').getByRole('combobox').selectOption({ index: 1 });
+  await choose(page.getByTestId('reject-reason'), { index: 1 });
   await page.getByTestId('reject-means-save').click();
   await expect(page.getByTestId('cheques-empty')).toBeVisible();
   await page.getByTestId('cheques-REJECTED').click();

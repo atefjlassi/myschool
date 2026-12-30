@@ -109,7 +109,7 @@ const Row = memo(function Row({
     <tr className="group/row" data-testid="grid-row">
       <th
         scope="row"
-        className="sticky inset-s-0 z-10 max-w-56 min-w-44 border-b bg-card py-1.5 ps-4 pe-2 text-start align-middle text-sm group-focus-within/row:bg-accent group-hover/row:bg-accent"
+        className="sticky inset-s-0 z-10 max-w-56 min-w-44 border-b bg-card py-1.5 ps-4! pe-2 text-start align-middle text-sm group-focus-within/row:bg-accent group-hover/row:bg-accent"
       >
         <StudentHead row={row} />
       </th>
@@ -118,7 +118,7 @@ const Row = memo(function Row({
         return (
           <td
             key={month}
-            className="min-w-20 border-b px-0.5 py-1.5 group-focus-within/row:bg-accent group-hover/row:bg-accent last:pe-4"
+            className="min-w-20 border-b px-0.5 py-1.5 group-focus-within/row:bg-accent group-hover/row:bg-accent last:pe-4!"
           >
             <MonthBox
               place={place}
@@ -220,7 +220,7 @@ export function GridTable({
           <tr>
             <th
               scope="col"
-              className="sticky inset-s-0 top-0 z-30 border-b bg-card py-2 ps-4 text-start text-sm font-medium text-muted-foreground"
+              className="sticky inset-s-0 top-0 z-30 border-b bg-card py-2 ps-4! text-start text-sm font-medium text-muted-foreground"
             >
               {t('grid.student')}
             </th>
@@ -230,7 +230,7 @@ export function GridTable({
                 scope="col"
                 aria-current={month === currentMonth ? 'date' : undefined}
                 className={cn(
-                  'sticky top-0 z-20 border-b bg-card px-1 py-2 text-center text-sm font-medium text-muted-foreground last:pe-4',
+                  'sticky top-0 z-20 border-b bg-card px-1 py-2 text-center text-sm font-medium text-muted-foreground last:pe-4!',
                   month === currentMonth &&
                     'font-semibold text-foreground underline underline-offset-4',
                 )}
@@ -246,7 +246,7 @@ export function GridTable({
               <th
                 scope="colgroup"
                 colSpan={columns.length + 1}
-                className="border-b bg-muted px-4 py-2 text-start"
+                className="border-b bg-muted px-4! py-2 text-start"
               >
                 <span className="sticky inset-s-4 inline-block">
                   <GroupHead group={group} month={currentMonth} />

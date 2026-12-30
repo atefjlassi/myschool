@@ -63,14 +63,14 @@ export function InvitationList({
   return (
     <div className="flex flex-col gap-4">
       <ActionErrorMessage code={errorCode} testId="invitation-error" preferField />
-      <ul data-testid="invitation-list" className="flex flex-col divide-y rounded-lg border">
+      <ul data-testid="invitation-list" className="flex flex-col divide-y border-t">
         {invitations.map((inv) => {
           const pendingStatus = inv.status === 'PENDING' || inv.status === 'EXPIRED';
           return (
             <li
               key={inv.id}
               data-testid={`invitation-${inv.id}`}
-              className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-2">

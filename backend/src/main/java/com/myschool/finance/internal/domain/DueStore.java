@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * What a whole establishment is owed (F-106), added up by the database at each read and never stored (ADR-0026). Same
+ * What a whole establishment is owed (F-106), added up by the database at each read and never stored (ADR-0027). Same
  * rule as {@code AccountRow.label}: something is left, and the due date is before today. Plain SQL: every statement
  * filters {@code tenant_id} itself, besides RLS.
  */

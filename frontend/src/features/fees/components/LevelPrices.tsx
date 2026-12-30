@@ -70,7 +70,7 @@ export function LevelPricesBox({
       {lines.length > 0 && (
         <section
           data-testid="level-prices"
-          className="flex flex-col gap-2 rounded-lg border p-3 text-sm"
+          className="flex flex-col gap-2 rounded-lg bg-muted/60 p-4"
         >
           <h3 className="font-medium">{t('level.title')}</h3>
           <dl className="flex flex-col gap-1.5">

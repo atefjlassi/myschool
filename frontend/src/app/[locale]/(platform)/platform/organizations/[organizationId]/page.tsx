@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { pageTitleClass } from '@/components/page-title-class';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
-import { PageHeader } from '@/components/PageHeader';
+import { OtherName, RecordHeader } from '@/components/RecordHeader';
+import { Section, SectionColumns, SectionStack } from '@/components/Section';
 import { buttonVariants } from '@/components/ui/button';
 import { getOrganization, listInvitations, requirePlatformAdmin } from '@/features/platform/data';
 import { InvitationsPanel } from '@/features/platform/InvitationsPanel';
@@ -37,17 +38,30 @@ export default async function OrganizationPage({
   const readOnly = organization.status === 'ARCHIVED';
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <PageBreadcrumb
-          parents={[{ href: ORGANIZATIONS_PATH, label: tList('title') }]}
-          current={organization.legalNameFr}
-        />
-        <PageHeader>
+    <div className="flex flex-col gap-8">
+      <RecordHeader
+        breadcrumb={
+          <PageBreadcrumb
+            parents={[{ href: ORGANIZATIONS_PATH, label: tList('title') }]}
+            current={organization.legalNameFr}
+          />
+        }
+        title={
           <h1 className={pageTitleClass} data-testid="organization-title">
             {organization.legalNameFr}
           </h1>
-          <span className="flex gap-2">
+        }
+        other={
+          organization.legalNameAr && (
+            <OtherName>
+              <bdi dir="rtl" lang="ar">
+                {organization.legalNameAr}
+              </bdi>
+            </OtherName>
+          )
+        }
+        actions={
+          <>
             <NextLink
               className={buttonVariants({ variant: 'outline' })}
               href={`${CONSOLE_AUDIT}?organizationId=${organization.id}`}
@@ -64,39 +78,36 @@ export default async function OrganizationPage({
                 {t('edit')}
               </NextLink>
             )}
-          </span>
-        </PageHeader>
-      </div>
-
-      <OrganizationDetails organization={organization} />
-
-      <section className="flex flex-col gap-3" aria-labelledby="status-heading">
-        <h2 id="status-heading" className="text-base font-medium">
-          {t('statusSection')}
-        </h2>
-        <StatusActions
-          organizationId={organization.id}
-          status={organization.status}
-          slug={organization.slug}
-          version={organization.version}
-          allowedTransitions={organization.allowedTransitions}
-          action={changeOrganizationStatus}
-        />
-      </section>
-
-      <section className="flex flex-col gap-3" aria-labelledby="invitations-heading">
-        <h2 id="invitations-heading" className="text-base font-medium">
-          {t('invitationsSection')}
-        </h2>
-        <InvitationsPanel
-          organizationId={organization.id}
-          invitations={invitations.content}
-          canInvite={organization.status === 'TRIAL' || organization.status === 'ACTIVE'}
-          invite={inviteOwner.bind(null, organization.id)}
-          resend={resendInvitation}
-          revoke={revokeInvitation}
-        />
-      </section>
+          </>
+        }
+      />
+      <SectionColumns className="border-t pt-8">
+        <Section title={t('invitationsSection')}>
+          <InvitationsPanel
+            organizationId={organization.id}
+            invitations={invitations.content}
+            canInvite={organization.status === 'TRIAL' || organization.status === 'ACTIVE'}
+            invite={inviteOwner.bind(null, organization.id)}
+            resend={resendInvitation}
+            revoke={revokeInvitation}
+          />
+        </Section>
+        <SectionStack>
+          <Section title={t('statusSection')}>
+            <StatusActions
+              organizationId={organization.id}
+              status={organization.status}
+              slug={organization.slug}
+              version={organization.version}
+              allowedTransitions={organization.allowedTransitions}
+              action={changeOrganizationStatus}
+            />
+          </Section>
+          <Section title={t('infoSection')}>
+            <OrganizationDetails organization={organization} />
+          </Section>
+        </SectionStack>
+      </SectionColumns>
     </div>
   );
 }

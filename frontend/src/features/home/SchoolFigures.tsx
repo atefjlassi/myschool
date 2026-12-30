@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { SectionIcon } from '@/features/shell/SectionIcon';
 import { Link } from '@/i18n/navigation';
 
@@ -16,7 +16,7 @@ export function SchoolFigures({
 }) {
   const t = useTranslations('home');
   return (
-    <SectionCard
+    <Section
       testId="home-school"
       title={t('school')}
       description={
@@ -46,6 +46,6 @@ export function SchoolFigures({
           </li>
         ))}
       </ul>
-    </SectionCard>
+    </Section>
   );
 }

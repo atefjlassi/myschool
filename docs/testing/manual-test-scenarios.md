@@ -375,7 +375,7 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Sidebar "Élèves" (no "Familles" in the menu: it is a button next to the title, with the number "à compléter") | Tabs Actifs 10, À compléter, Archivés 2, Tous 12; 10 active students sorted by last name, 25 per page; columns Élève, Âge, Matricule, Tuteur principal (name and phone); no establishment column (one establishment); "Élèves" is highlighted in the sidebar, and stays so on a student's file |
+| 1 | Sidebar "Élèves" (no "Familles" in the menu: it is a button next to the title, with the number "à compléter") | Tabs Actifs 10, À compléter, Archivés 2, Tous 12; 10 active students sorted by last name, 25 per page; columns Élève, Classe, Âge, Matricule, Tuteur principal (name and family), Téléphone (a call button); no establishment column (one establishment); "Élèves" is highlighted in the sidebar, and stays so on a student's file |
 | 2 | Look at `00007` and `00006` | `00007` shows the Arabic name with the tag "en arabe" and the badges "Nom français manquant" and "Date de naissance manquante", age "—"; `00006` shows "Nom arabe manquant" |
 | 3 | Search `ياسين`, then `00009`, then `20 000 109` (with spaces), then `y` | 1 row (Yassine); 1 row (Aziz); 2 rows (Sassi children); the hint "Saisissez au moins 2 caractères." |
 | 4 | Search `Zzzz` | "Aucun élève trouvé" with "Effacer la recherche"; with `Dridi` (archived) there is also "Chercher aussi parmi les archivés" |
@@ -417,7 +417,7 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 
 **Result:** ☐ pass ☐ fail —
 
-### MT-F102-01d — Look of the app (ADR-0021 to ADR-0023, ADR-0025)
+### MT-F102-01d — Look of the app (ADR-0021 to ADR-0023, ADR-0025, ADR-0026)
 Any staff account, on a computer, on a phone and in Arabic.
 
 | # | Do | Expect |
@@ -441,6 +441,27 @@ Any staff account, on a computer, on a phone and in Arabic.
 | 17 | Press the same keys on the home page, then on Élèves | The cursor goes to the search of the page; there is no second field in the top bar |
 | 18 | On a phone, touch the magnifier in the top bar | The student list opens |
 | 19 | On Élèves, type a name and at once click "Familles"; again with a tab in place of "Familles" (slow network in the browser tools) | The family list opens and stays; the tab opens, then the search applies to it |
+| 20 | Open a student, a family, a class, a payment and an establishment | Large title, the name in the other language beside it (under it on a phone), then one line of key facts; the parts below are separated by a thin line, no box inside a box |
+| 21 | Open an address that does not exist, then a bad invitation link | The message is on the chalkboard, with a button back to the home page for the first |
+
+**Result:** ☐ pass ☐ fail
+
+### MT-F102-01e: Lists, dates and fold-out blocks (ADR-0026)
+**As:** `owner.a@`, on a computer, then on a phone, then in Arabic.
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Nouvelle inscription", open "Lien de parenté" with the mouse, then with Tab, Space, the arrows and Enter | The list has the look of the app; the choice is kept, Escape closes the list without a change |
+| 2 | "Date de naissance": type `14032016` | The field shows 14/03/2016, the slashes come by themselves |
+| 3 | Type `31022016`, then save | A message on the field; nothing is saved |
+| 4 | Click the calendar in the field, change the year and the month, choose a day | Weeks start on Monday; the window closes and the day is in the field |
+| 5 | Paiements, filters "Du" and "Au" | The list changes when a whole day is typed, not before; emptying the field removes the filter |
+| 6 | "Nouveau paiement", add a cheque, type `bi` in "Banque" | The banks that match are proposed; another name can be written too |
+| 7 | Settings, "Niveaux": "Ouvrir aussi des niveaux", then again | The block opens and closes under its title; a level ticked inside stays ticked |
+| 8 | Same in العربية | Lists and calendar open on the right side, the month reads from right to left, dates stay 14/03/2016 |
+| 9 | On a phone | Choices and days are easy to touch; the calendar fits on the screen |
+
+**Result:** ☐ pass ☐ fail
 
 ### MT-F102-02 — New registration with two guardians
 **Covers:** AC-1…AC-7, AC-25, design §3.3 · **As:** `owner.a@`
@@ -515,7 +536,7 @@ Any staff account, on a computer, on a phone and in Arabic.
 | # | Action | Expected result |
 |---|---|---|
 | 1 | Familles → search `Trabelsi` | One row: Famille Ben Salah, Mohamed Ben Salah (Père), `+216 20 000 101`, Enfants actifs 2 |
-| 2 | Open it | Name in both scripts; active children, main phone and establishments below; a call button per guardian with a phone; one card per child, the arrow opens the student |
+| 2 | Open it | Name in both scripts; active children, main phone and establishments below; a call button per guardian with a phone; one part per child, its name opens the student |
 | 3 | "Ajouter un tuteur" with phone `20 000 103` | "Ce numéro est déjà utilisé par un autre tuteur." (no family name revealed) |
 | 4 | Same with no phone, then add a 4th guardian | "Tuteurs (4/4)"; "Ajouter un tuteur" disabled with "Cette famille a déjà 4 tuteurs, le maximum…" |
 | 5 | "…" menu of the guardian without phone, then of the main guardian | "Rendre principal" greyed out with "Ajoutez d'abord un téléphone à ce tuteur…"; "Retirer" greyed out with "Le tuteur principal ne peut pas être retiré…" |
@@ -685,7 +706,7 @@ Start with a school year that has levels and a few enrolled students, and no pri
 | 2 | Frais d'inscription → Modifier: 150 in "Même prix pour tous les niveaux", "Copier partout", save | 150,000 for every level |
 | 3 | "Vérifier et activer" | "Il manque un prix" names each level with students; the button is grey |
 | 4 | Go back, tuition: 280 everywhere, then empty one level that has no student | That level says "Manquant"; activation is possible |
-| 5 | Remise fratrie → Modifier: 10 for the 2nd child, save | The card says 10 %, "Sur : Scolarité" |
+| 5 | Remise fratrie → Modifier: 10 for the 2nd child, save | The block says 10 %, "Sur : Scolarité" |
 | 6 | "Vérifier et activer" | Students, total, discounts, amount to pay; students enrolled after the first month are listed, with three choices |
 | 7 | "Activer la grille" | "La grille est active" with the number of students; Tarifs says "Active" |
 
@@ -774,7 +795,7 @@ Start with a school year that has levels and a few enrolled students, and no pri
 |---|---|---|
 | 1 | Scolarité: a new price for level A from March, confirm | The new price, and "avant mars" with the old one |
 | 2 | Scolarité → Modifier: another price for level B from January | Under level A: "Prévu en mars"; only the students of B are counted; after saving, A still changes in March |
-| 3 | Remises → Modifier: 15 % for the 2nd child from March, confirm | The card shows today's discount, then "À partir de mars" |
+| 3 | Remises → Modifier: 15 % for the 2nd child from March, confirm | The block shows today's discount, then "À partir de mars" |
 | 4 | Register a second child of a family today | Today's discount until February, 15 % from March |
 | 5 | Ajouter un frais: "Assurance", once, no date, 40, from next month | Every student of the level is counted, and has it in "Frais" |
 | 6 | Two browsers: open the same fee, save in the first, then in the second | A message in the second; the effect is calculated again before "Confirmer" works |

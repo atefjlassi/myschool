@@ -5,7 +5,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { createClasses } from '@/features/setup/actions';
 import { ClassPlanner } from '@/features/setup/ClassPlanner';
 import { establishmentContext, listOfferedLevels, listSchoolClasses } from '@/features/setup/data';
-import { StepCard, WizardStepHeader } from '@/features/setup/StepHeader';
+import { StepBody, WizardStepHeader } from '@/features/setup/StepHeader';
 import { previousHref, settingsHref, stepHref } from '@/features/setup/steps';
 import { Link } from '@/i18n/navigation';
 
@@ -31,7 +31,7 @@ export default async function ClassesStepPage({
         title={t('titles.CLASSES')}
         description={t('classes.description')}
       />
-      <StepCard>
+      <StepBody>
         {levels.some((l) => l.active) ? (
           <>
             {classes.length > 0 && (
@@ -69,7 +69,7 @@ export default async function ClassesStepPage({
             }
           />
         )}
-      </StepCard>
+      </StepBody>
     </>
   );
 }

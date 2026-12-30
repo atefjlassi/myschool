@@ -1,5 +1,6 @@
 'use client';
 
+import { ChoiceLabel } from '@/components/ChoiceLabel';
 import { ResultToast } from '@/components/ResultToast';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
@@ -86,7 +87,7 @@ export function ChipGroup({
       <FieldLegend variant="label">{legend}</FieldLegend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label key={o.value} className={chipClass}>
+          <ChoiceLabel look="chip" key={o.value}>
             <Checkbox
               name={testId}
               checked={selected.has(o.value)}
@@ -96,7 +97,7 @@ export function ChipGroup({
               data-testid={`${testId}-${o.value}`}
             />
             {o.label}
-          </label>
+          </ChoiceLabel>
         ))}
       </div>
       {hint && <FieldDescription>{hint}</FieldDescription>}
@@ -108,13 +109,6 @@ export function ChipGroup({
     </FieldSet>
   );
 }
-
-/**
- * Label around a `Checkbox` or a `RadioGroupItem`. Give the control a `name`: without one, its hidden
- * input sits at the top of the dialog, and a click on the label scrolls there.
- */
-export const chipClass =
-  'relative inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm has-data-checked:border-primary has-data-checked:bg-accent has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50 max-md:min-h-11';
 
 // ------------------------------------------------------------------ effect of a change (AC-10)
 

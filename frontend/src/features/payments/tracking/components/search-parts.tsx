@@ -1,12 +1,12 @@
 'use client';
 
-import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 import { DRAFT_PREFIX } from '@/components/draft-storage';
+import { SearchInput } from '@/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useHydrated } from '@/components/use-hydrated';
 import { ListPager } from '@/features/students/components/ListPager';
 import type { PageMetadata } from '@/features/students/types';
@@ -68,31 +68,21 @@ export function ListSearch({
   return (
     <div
       role="search"
-      className="grid gap-3 p-4 md:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] md:items-start"
+      className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] md:items-start"
     >
       <Field className="min-w-0 md:col-span-2">
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <SearchIcon
-              aria-hidden
-              className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              id={id}
-              type="search"
-              dir="auto"
-              autoComplete="off"
-              maxLength={100}
-              value={value}
-              disabled={!hydrated}
-              onChange={(e) => onChange(e.target.value)}
-              placeholder={placeholder}
-              aria-describedby={short ? `${id}-min` : undefined}
-              className="ps-9"
-              data-testid={id}
-            />
-          </div>
+          <SearchInput
+            id={id}
+            maxLength={100}
+            value={value}
+            disabled={!hydrated}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            aria-describedby={short ? `${id}-min` : undefined}
+            data-testid={id}
+          />
           <Button
             variant="outline"
             className="md:hidden"

@@ -4,7 +4,9 @@ import { SearchIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { buttonVariants } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/SearchInput';
+import { Kbd } from '@/components/ui/kbd';
+import { Label } from '@/components/ui/label';
 import { useHydrated } from '@/components/use-hydrated';
 import { Link, usePathname } from '@/i18n/navigation';
 
@@ -50,41 +52,37 @@ export function HeaderSearch() {
         role="search"
         action={`/${locale}/students`}
         method="get"
-        className="relative hidden w-60 shrink-0 lg:block xl:w-72"
+        className="hidden w-60 shrink-0 lg:block xl:w-72"
         data-testid="header-search"
       >
-        <label htmlFor="header-search" className="sr-only">
+        <Label htmlFor="header-search" className="sr-only">
           {t('searchLabel')}
-        </label>
+        </Label>
         <input type="hidden" name="status" value="ALL" />
-        <SearchIcon
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 start-2.5 my-auto size-4 text-muted-foreground"
-        />
-        <Input
+        <SearchInput
           ref={input}
           id="header-search"
           name="q"
-          type="search"
-          dir="auto"
-          autoComplete="off"
           required
           minLength={2}
           maxLength={100}
           placeholder={t('searchLabel')}
-          title={t('searchPlaceholder')}
+          aria-description={t('searchPlaceholder')}
           aria-keyshortcuts="Control+K Meta+K"
-          className="peer px-8.5"
           data-testid="header-search-input"
+
+          end={
+            hydrated && (
+              <Kbd
+                aria-hidden
+                dir="ltr"
+                className="group-focus-within/input-group:hidden group-has-[input:not(:placeholder-shown)]/input-group:hidden"
+              >
+                {/Mac/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}
+              </Kbd>
+            )
+          }
         />
-        {hydrated && (
-          <kbd
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 end-2 my-auto hidden h-5 rounded-sm border bg-muted px-1.5 font-sans text-xs leading-4.5 text-muted-foreground peer-placeholder-shown:block peer-focus:hidden"
-          >
-            <bdi dir="ltr">{/Mac/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</bdi>
-          </kbd>
-        )}
       </form>
       <Link
         href="/students"

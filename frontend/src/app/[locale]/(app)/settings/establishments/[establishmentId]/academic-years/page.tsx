@@ -23,8 +23,8 @@ export default async function AcademicYearsSettingsPage({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-medium">
-          {year ? t('yearTitle', { label: year.label }) : t('newYear')}
+        <h2 className="font-heading text-xl font-semibold">
+          {year ? t('yearTitle', { label: `\u2066${year.label}\u2069` }) : t('newYear')}
         </h2>
         {year ? (
           <Link

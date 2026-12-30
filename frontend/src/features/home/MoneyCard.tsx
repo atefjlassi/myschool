@@ -1,7 +1,7 @@
 import { ChevronRightIcon, CircleAlertIcon, LandmarkIcon, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Notice } from '@/components/Notice';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { chequeParams, gridParams, lateParams } from '@/features/payments/links';
 import type { HomeMoney } from '@/features/payments/tracking/data';
 import { pageHref } from '@/features/students/components/ListPager';
@@ -43,7 +43,7 @@ export function MoneyCard({
   const amount = totals?.cheques.find((c) => c.group === 'TO_DEPOSIT')?.total;
   const year = totals?.year;
   return (
-    <SectionCard
+    <Section
       title={title}
       testId="home-money"
       actions={
@@ -135,7 +135,7 @@ export function MoneyCard({
           )}
         </>
       )}
-    </SectionCard>
+    </Section>
   );
 }
 

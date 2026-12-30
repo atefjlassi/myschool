@@ -92,9 +92,9 @@ export function ReceiptView({
         {t('receipt.back')}
       </BackLink>
       <PageHeader>
-        <div>
+        <div className="flex flex-col gap-3">
           <PageTitle testId="receipt-title">{title}</PageTitle>
-          <p role="status" className="text-sm text-muted-foreground">
+          <p role="status" className="text-muted-foreground empty:hidden">
             {!noArabic && urls && print?.copy && (
               <span data-testid="receipt-copy" data-copy={print.copy}>
                 {t(`receipt.${print.copy}`)}
@@ -209,7 +209,7 @@ export function ReceiptView({
                   src={url}
                   alt={t('receipt.page', { number, page: i + 1 })}
                   className={cn(
-                    'mx-auto mb-4 block shadow-md',
+                    'mx-auto mb-4 block ring-1 ring-border',
                     whole ? 'w-full max-w-[794px]' : 'w-[794px] max-w-none',
                   )}
                 />

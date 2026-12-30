@@ -1,7 +1,8 @@
 import { useLocale, useTranslations } from 'next-intl';
+import { DataList, DataRow } from '@/components/Facts';
 import { pageTitleClass } from '@/components/page-title-class';
 import { ResultToast } from '@/components/ResultToast';
-import { SectionCard } from '@/components/SectionCard';
+import { Section, SectionColumns } from '@/components/Section';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { WarningCallout } from '@/components/WarningCallout';
@@ -37,7 +38,7 @@ export function SavedView({
   const title = t('savedPage.title', { amount: formatMoney(payment.total, locale) });
   const outline = buttonVariants({ variant: 'outline' });
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-6" data-testid="payment-saved">
+    <section className="flex flex-col gap-8" data-testid="payment-saved">
       <BackLink
         href={`/payments?${new URLSearchParams({ establishment: establishment.id })}`}
         current={title}
@@ -64,67 +65,71 @@ export function SavedView({
       ) : (
         <ResultToast tone="success" text={title} testId="saved-toast" />
       )}
-      <div className="flex flex-col items-start gap-1">
+      <div className="flex flex-col items-start gap-3">
         <SavedTick />
         <Badge variant="success">{t('savedPage.badge')}</Badge>
         <h1 className={pageTitleClass} data-testid="saved-title">
           {title}
         </h1>
-        <p className="text-muted-foreground" data-testid="saved-receipt">
-          {familyText(family)} · {t('receiptNo', { number: receiptNumber(receipt) })}
+        <p
+          className="flex flex-wrap gap-x-5 text-base text-muted-foreground"
+          data-testid="saved-receipt"
+        >
+          <span>{familyText(family)}</span>
+          <span>{t('receiptNo', { number: receiptNumber(receipt) })}</span>
         </p>
       </div>
-      <ReceiptButtons
-        receiptRef={{ ...ref, paper: paperOf(payment) }}
-        arabicAvailable={receipt.arabicAvailable}
-        primary
-        focus
-        readOnly={readOnly}
-      />
-      {!receipt.arabicAvailable && (
-        <WarningCallout
-          testId="arabic-missing"
-          action={
-            isLead && (
-              <Link
-                href={`/settings/establishments/${establishment.id}`}
-                prefetch={false}
-                className={buttonVariants({ variant: 'link' })}
-              >
-                {t('receipt.addName')}
-              </Link>
-            )
-          }
-        >
-          {t('receipt.arabicShort')}
-          {!isLead && ` ${t('askDirector')}`}
-        </WarningCallout>
-      )}
-      {payment.receiptWarnings.includes('TAX_ID_MISSING') && (
-        <TaxIdWarning canOpen={canOpenTaxId} />
-      )}
-      <SectionCard title={t('balance.now')}>
-        <dl className="divide-y">
-          {(['paid', 'covered', 'left', 'credit'] as const).map(
-            (key) =>
-              (key !== 'credit' || !isZero(balance.credit)) && (
-                <div
-                  key={key}
-                  className="flex flex-wrap justify-between gap-x-3 py-2 first:pt-0 last:pb-0"
-                >
-                  <dt className="text-muted-foreground">{t(`balance.${key}`)}</dt>
-                  <dd
-                    className={cn(key === 'left' && 'font-semibold')}
-                    data-testid={`saved-${key}`}
+      <SectionColumns>
+        <div className="flex flex-col gap-4">
+          <ReceiptButtons
+            receiptRef={{ ...ref, paper: paperOf(payment) }}
+            arabicAvailable={receipt.arabicAvailable}
+            primary
+            focus
+            readOnly={readOnly}
+          />
+          {!receipt.arabicAvailable && (
+            <WarningCallout
+              testId="arabic-missing"
+              action={
+                isLead && (
+                  <Link
+                    href={`/settings/establishments/${establishment.id}`}
+                    prefetch={false}
+                    className={buttonVariants({ variant: 'link' })}
                   >
-                    <Amount value={balance[key]} />
-                  </dd>
-                </div>
-              ),
+                    {t('receipt.addName')}
+                  </Link>
+                )
+              }
+            >
+              {t('receipt.arabicShort')}
+              {!isLead && ` ${t('askDirector')}`}
+            </WarningCallout>
           )}
-        </dl>
-      </SectionCard>
-      <div className="flex flex-wrap gap-2 max-sm:*:w-full">
+          {payment.receiptWarnings.includes('TAX_ID_MISSING') && (
+            <TaxIdWarning canOpen={canOpenTaxId} />
+          )}
+        </div>
+        <Section title={t('balance.now')}>
+          <DataList>
+            {(['paid', 'covered', 'left', 'credit'] as const).map(
+              (key) =>
+                (key !== 'credit' || !isZero(balance.credit)) && (
+                  <DataRow key={key} label={t(`balance.${key}`)}>
+                    <span
+                      className={cn(key === 'left' && 'text-lg font-semibold')}
+                      data-testid={`saved-${key}`}
+                    >
+                      <Amount value={balance[key]} />
+                    </span>
+                  </DataRow>
+                ),
+            )}
+          </DataList>
+        </Section>
+      </SectionColumns>
+      <div className="flex flex-wrap gap-2 border-t pt-6 max-sm:*:w-full">
         <Link href={paymentHref(ref)} prefetch={false} className={outline} data-testid="saved-view">
           {t('savedPage.view')}
         </Link>

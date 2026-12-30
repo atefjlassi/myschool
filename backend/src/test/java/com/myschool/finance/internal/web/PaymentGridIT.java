@@ -263,7 +263,7 @@ class PaymentGridIT {
                         .containsEntry("outcome", "ok"));
     }
 
-    // ADR-0026 point 2: two months of the same amount on the same day: two payments, no warning
+    // ADR-0027 point 2: two months of the same amount on the same day: two payments, no warning
     @Test
     void click_sameAmountSameDay_noWarning() {
         ok(click(school.child1, "2026-10", "280.000", DAY, SECRETARY_A1));
@@ -510,7 +510,7 @@ class PaymentGridIT {
         throw new AssertionError("Not waiting for the receipt");
     }
 
-    // AC-52, ADR-0026 point 3: too late, another person, after the PDF, not a click; then only cancelPayment
+    // AC-52, ADR-0027 point 3: too late, another person, after the PDF, not a click; then only cancelPayment
     @Test
     void undo_notAllowed() {
         Instant start = Instant.parse("2026-09-20T09:00:00Z");

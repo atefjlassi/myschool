@@ -29,8 +29,8 @@ export default async function AcceptInvitationPage({
   return (
     <InvitationFrame>
       <InvitationPreviewCard view={view}>
-        <div className="flex flex-col gap-4 border-t pt-4" data-testid="accept-step">
-          <p className="text-sm text-muted-foreground">{t('description')}</p>
+        <div className="flex flex-col gap-4 border-t pt-6" data-testid="accept-step">
+          <p className="text-muted-foreground">{t('description')}</p>
           <AcceptInvitationButton token={token} action={acceptInvitation} />
         </div>
       </InvitationPreviewCard>

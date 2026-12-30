@@ -13,7 +13,7 @@ import {
   requireOwner,
 } from '@/features/setup/data';
 import { EstablishmentsManager } from '@/features/setup/EstablishmentsManager';
-import { StepCard, WizardStepHeader } from '@/features/setup/StepHeader';
+import { StepBody, WizardStepHeader } from '@/features/setup/StepHeader';
 import { previousHref } from '@/features/setup/steps';
 
 /** Step 2 (OWNER only): one or more establishments (AC-2, Decision 1). */
@@ -34,7 +34,7 @@ export default async function EstablishmentsStepPage() {
         title={t('titles.ESTABLISHMENTS')}
         description={t('establishments.description')}
       />
-      <StepCard>
+      <StepBody>
         <EstablishmentsManager
           tenantId={tenantId}
           view="wizard"
@@ -50,7 +50,7 @@ export default async function EstablishmentsStepPage() {
             complete: completeStep,
           }}
         />
-      </StepCard>
+      </StepBody>
     </>
   );
 }

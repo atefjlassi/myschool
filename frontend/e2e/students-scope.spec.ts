@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, openFilters, stub } from './helpers';
+import { choose, login, openFilters, stub } from './helpers';
 import {
   ACCOUNTANT_E1,
   AMINE_E2,
@@ -99,7 +99,7 @@ test('AC-36: the owner sees every establishment and a non-blocking plan-limit no
   await expect(page.getByTestId('students-new')).toBeVisible();
   await expect(page.getByTestId('students-table')).toContainText('Amine');
   await openFilters(page);
-  await page.getByTestId('students-establishment').selectOption({ label: 'Lycée Les Oliviers' });
+  await choose(page.getByTestId('students-establishment'), { label: 'Lycée Les Oliviers' });
   await expect(page.getByTestId('student-row')).toHaveCount(2);
 });
 

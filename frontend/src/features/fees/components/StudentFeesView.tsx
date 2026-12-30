@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { NavTabs } from '@/components/NavTabs';
 import { Notice } from '@/components/Notice';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -35,7 +35,7 @@ import { EndDiscountDialog, IndividualDiscountDialog } from './DiscountDialogs';
 import { Empty, Note } from './FeePlanView';
 import { LateFigure } from './LateFigure';
 import { LineButton } from './LineButton';
-import { SchoolYearCard } from './SchoolYearCard';
+import { SchoolYear } from './SchoolYear';
 import { AddSubscriptionDialog, EndSubscriptionDialog } from './SubscriptionDialogs';
 
 export type StudentFeeActions = {
@@ -75,7 +75,7 @@ export function StudentFeesView(props: Props) {
   const t = useTranslations('fees');
   const { data, student } = props;
   return (
-    <div className="flex flex-col gap-6" data-testid="student-fees">
+    <div className="flex flex-col gap-8" data-testid="student-fees">
       {data.choices.length > 1 && (
         <NavTabs
           label={t('student.year')}
@@ -222,7 +222,7 @@ function Fees({
       {ended && <Note testId="fees-ended">{t('student.ended')}</Note>}
 
       {charged ? (
-        <SchoolYearCard
+        <SchoolYear
           installments={fees.installments}
           student={student.name}
           year={fees.academicYearLabel}
@@ -258,8 +258,13 @@ function Fees({
         actionLinks
       )}
 
-      <div className={cn('grid items-start gap-4', charged && 'lg:grid-cols-2')}>
-        <SectionCard
+      <div
+        className={cn(
+          'grid items-start gap-x-14 gap-y-8 border-t pt-8',
+          charged && 'lg:grid-cols-2',
+        )}
+      >
+        <Section
           title={t('student.subscriptions')}
           testId="fees-subscriptions"
           actions={
@@ -327,10 +332,10 @@ function Fees({
               })}
             </ul>
           )}
-        </SectionCard>
+        </Section>
 
         {charged && plan && (
-          <SectionCard
+          <Section
             title={t('student.discount')}
             testId="fees-discounts"
             actions={
@@ -400,7 +405,7 @@ function Fees({
                 )}
               </>
             )}
-          </SectionCard>
+          </Section>
         )}
       </div>
 

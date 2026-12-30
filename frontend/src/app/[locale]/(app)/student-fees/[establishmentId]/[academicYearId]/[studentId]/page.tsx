@@ -46,10 +46,11 @@ export default async function StudentFeesPage({
   return (
     <div className="flex flex-col gap-6" data-testid="former-fees">
       <PageBreadcrumb parents={[{ href: '/students', label: nav('students') }]} current={title} />
-      <PageHeader>
+      <PageHeader className="flex-col items-start gap-3">
         <PageTitle testId="former-title">{title}</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          <bdi dir="ltr">{student.matricule}</bdi> · {establishmentName(establishment, uiLocale)}
+        <p className="flex flex-wrap gap-x-5 text-muted-foreground">
+          <bdi dir="ltr">{student.matricule}</bdi>
+          <span>{establishmentName(establishment, uiLocale)}</span>
         </p>
       </PageHeader>
       <Note testId="former-note">{t('former.note')}</Note>

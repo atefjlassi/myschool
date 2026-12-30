@@ -8,7 +8,7 @@ import {
   listSchoolClasses,
 } from '@/features/setup/data';
 import { LevelsPicker } from '@/features/setup/LevelsPicker';
-import { StepCard, WizardStepHeader } from '@/features/setup/StepHeader';
+import { StepBody, WizardStepHeader } from '@/features/setup/StepHeader';
 import { previousHref, stepHref } from '@/features/setup/steps';
 
 /** Step 4: levels and sections offered in the current year (AC-5, AC-6, AC-8a). */
@@ -37,7 +37,7 @@ export default async function LevelsStepPage({
         title={t('titles.LEVELS')}
         description={t('levels.description')}
       />
-      <StepCard>
+      <StepBody>
         <LevelsPicker
           tenantId={ctx.access.tenantId}
           mode="wizard"
@@ -50,7 +50,7 @@ export default async function LevelsStepPage({
           previousHref={previousHref(ctx.progress, { step: 'LEVELS', establishmentId })}
           action={saveOfferedLevels}
         />
-      </StepCard>
+      </StepBody>
     </>
   );
 }

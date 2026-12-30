@@ -173,7 +173,7 @@ sequenceDiagram
 ```
 
 ## 5.6 One click in the payment table
-F-106, ADR-0026. The same locks and rules as a payment of F-105; only the way in is shorter.
+F-106, ADR-0027. The same locks and rules as a payment of F-105; only the way in is shorter.
 
 ```mermaid
 sequenceDiagram

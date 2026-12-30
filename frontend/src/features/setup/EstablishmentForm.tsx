@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent } from 'react';
+import { ChoiceLabel } from '@/components/ChoiceLabel';
 import { FieldErrorText, FieldText } from '@/components/FieldText';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -27,9 +28,6 @@ export const EMPTY_ESTABLISHMENT: EstablishmentValues = {
 };
 
 export type SplitChoice = 'same' | 'split';
-
-const optionClass =
-  'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm has-data-checked:border-primary has-data-checked:bg-accent max-md:min-h-11';
 
 /**
  * Establishment fields (step 2, AC-2, design §6.6/§8.4): name FR (required) / AR, cycles from the
@@ -125,7 +123,7 @@ export function EstablishmentForm({
         <FieldLegend variant="label">{t('establishments.cycles')}</FieldLegend>
         <div className="grid gap-2 sm:grid-cols-2">
           {cycles.map((cycle) => (
-            <label key={cycle.code} className={optionClass}>
+            <ChoiceLabel look="card" key={cycle.code}>
               <Checkbox
                 name="cycles"
                 checked={values.cycles.includes(cycle.code)}
@@ -134,7 +132,7 @@ export function EstablishmentForm({
                 data-testid={`cycle-${cycle.code}`}
               />
               {label(cycle, locale)}
-            </label>
+            </ChoiceLabel>
           ))}
         </div>
         <FieldErrorText id="est-cycles-error" code={err('cycles')} testId="est-cycles-error" />
@@ -148,14 +146,14 @@ export function EstablishmentForm({
             value={split}
             onValueChange={(value: SplitChoice) => onSplitChange(value)}
           >
-            <label className={optionClass}>
+            <ChoiceLabel look="card">
               <RadioGroupItem value="same" data-testid="split-same" />
               {t('establishments.splitSame')}
-            </label>
-            <label className={optionClass}>
+            </ChoiceLabel>
+            <ChoiceLabel look="card">
               <RadioGroupItem value="split" data-testid="split-per-cycle" />
               {t('establishments.splitPerCycle')}
-            </label>
+            </ChoiceLabel>
           </RadioGroup>
           {splitting && (
             <ul data-testid="split-names" className="ms-6 list-disc text-sm text-muted-foreground">

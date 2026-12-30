@@ -21,7 +21,7 @@ import { useHydrated } from '@/components/use-hydrated';
 import { useBff } from '@/features/enrollment/use-bff';
 import { Amount } from '@/features/fees/components/bits';
 import { pageHref } from '@/features/students/components/ListPager';
-import { ListCard } from '@/features/students/components/ListTabs';
+import { ListPanel } from '@/features/students/components/ListTabs';
 import { Link, useRouter } from '@/i18n/navigation';
 import { formatMoney, sumAmounts } from '@/lib/money';
 import type { clearCheques, depositCheques, rejectMeans, undoDeposits } from '../../actions';
@@ -146,7 +146,7 @@ export function ChequesView({
 
   if (overview && !overview.anyCheque) {
     return (
-      <ListCard testId="cheques-card">
+      <ListPanel testId="cheques-card">
         <Centered
           title={t('empty.chequesTitle')}
           description={t('empty.cheques')}
@@ -162,7 +162,7 @@ export function ChequesView({
             </Link>
           )}
         </Centered>
-      </ListCard>
+      </ListPanel>
     );
   }
 
@@ -179,7 +179,7 @@ export function ChequesView({
 
   return (
     <div className="flex flex-col gap-4">
-      <ListCard testId="cheques-card">
+      <ListPanel testId="cheques-card">
         <ListSearch
           id="cheques-search"
           label={t('cheques.search')}
@@ -224,7 +224,6 @@ export function ChequesView({
           label={t('cheques.groups')}
           scroll={false}
           prefetch={false}
-          className="px-4"
           tabs={CHEQUE_GROUPS.map((g) => ({
             label: t(`cheques.group.${g}`),
             href: hrefOf({ ...applied, group: g }),
@@ -234,9 +233,13 @@ export function ChequesView({
             attention: g === 'TO_DEPOSIT' || g === 'REJECTED',
           }))}
         />
-        <div aria-live="polite" aria-busy={searching && search.status === 'loading'}>
+        <div
+          aria-live="polite"
+          aria-busy={searching && search.status === 'loading'}
+          className="flex flex-col gap-4"
+        >
           {failed ? (
-            <div className="p-4">
+            <div>
               <LoadError
                 testId="cheques-error"
                 expired={searching && search.status === 'expired'}
@@ -273,7 +276,7 @@ export function ChequesView({
             </Centered>
           ) : (
             <>
-              <p className="flex flex-wrap justify-between gap-x-4 px-4 py-3 text-sm text-muted-foreground">
+              <p className="flex flex-wrap justify-between gap-x-4 text-sm text-muted-foreground">
                 <span>{t(`cheques.help.${group}`)}</span>
                 {groupTotal && (
                   <span data-testid="cheques-total">
@@ -300,7 +303,7 @@ export function ChequesView({
                 }
                 onReject={canAct ? setRejecting : undefined}
               />
-              <div className="border-t px-4 py-3">
+              <div>
                 <Pager
                   page={shown.page}
                   hrefFor={(n) => hrefOf(applied, n)}
@@ -310,7 +313,7 @@ export function ChequesView({
             </>
           )}
         </div>
-      </ListCard>
+      </ListPanel>
 
       {chosen.length > 0 && (
         <div
@@ -501,7 +504,7 @@ function Cheques({
 
   return (
     <>
-      <Table className="border-t max-lg:hidden" data-testid="cheques-table">
+      <Table className="max-lg:hidden" data-testid="cheques-table">
         <TableHeader>
           <TableRow>
             {ticked && (
@@ -565,11 +568,11 @@ function Cheques({
       </Table>
       <ul
         aria-label={t('cheques.cards')}
-        className="divide-y border-t lg:hidden"
+        className="divide-y border-y lg:hidden"
         data-testid="cheques-cards"
       >
         {items.map((c) => (
-          <li key={c.id} className="flex gap-3 p-4" data-testid="cheque">
+          <li key={c.id} className="flex gap-3 py-4" data-testid="cheque">
             {ticked && (
               <span className="flex size-11 shrink-0 items-center justify-center">{tick(c)}</span>
             )}

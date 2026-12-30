@@ -137,10 +137,7 @@ describe('StudentList (AC-19a…AC-19c)', () => {
     );
     expect(within(first).getByTestId('badge-incomplete')).toHaveTextContent('Sexe non renseigné');
     expect(within(first).getByTestId('student-guardian')).toHaveTextContent('Mohamed Ben Salah');
-    expect(within(first).getByTestId('student-guardian').querySelector('a')).toHaveAttribute(
-      'href',
-      'tel:+21622456781',
-    );
+    expect(first.querySelector('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+21622456781');
     expect(within(second).getByTestId('student-age')).toHaveTextContent('Moins d’un an');
     expect(within(second).queryByTestId('badge-incomplete')).not.toBeInTheDocument();
   });

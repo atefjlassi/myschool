@@ -1,7 +1,8 @@
 import { BanknoteIcon, PlusIcon, SearchIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Link } from '@/i18n/navigation';
 
 const chalkButton = buttonVariants({ variant: 'chalk', size: 'lg', className: 'max-sm:flex-1' });
@@ -52,9 +53,9 @@ function StudentSearch() {
       method="get"
       className="flex items-center gap-2 rounded-xl bg-card p-1.5 ps-3.5 text-foreground focus-within:ring-3 focus-within:ring-ring"
     >
-      <label htmlFor="home-search" className="sr-only">
+      <Label htmlFor="home-search" className="sr-only">
         {t('searchLabel')}
-      </label>
+      </Label>
       {/* The search looks at every status: the result may be an archived student. */}
       <input type="hidden" name="status" value="ALL" />
       <SearchIcon aria-hidden className="size-4.5 shrink-0 text-muted-foreground" />
@@ -68,17 +69,13 @@ function StudentSearch() {
         minLength={2}
         maxLength={100}
         placeholder={t('searchLabel')}
-        title={t('searchPlaceholder')}
+        aria-description={t('searchPlaceholder')}
         className="h-10 border-0 bg-transparent px-1 focus-visible:ring-0 md:text-base dark:bg-transparent"
         data-testid="home-search"
       />
-      <button
-        type="submit"
-        className={buttonVariants({ className: 'h-10 px-4' })}
-        data-testid="home-search-submit"
-      >
+      <Button type="submit" className="h-10 px-4" data-testid="home-search-submit">
         {t('searchSubmit')}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -30,7 +30,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Who owes what in one establishment (F-106 AC-1 to AC-16): one row per student who owes something, put together by
- * family and filtered here, because names and classes belong to the student module (ADR-0026). Call inside a
+ * family and filtered here, because names and classes belong to the student module (ADR-0027). Call inside a
  * transaction.
  */
 @Component

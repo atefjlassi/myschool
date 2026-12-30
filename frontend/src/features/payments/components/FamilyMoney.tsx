@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { Notice } from '@/components/Notice';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -179,7 +179,7 @@ export function CreditCards({
           const named = (label: string) =>
             balances.length > 1 ? t('pair', { label, value: isolate(school) }) : undefined;
           return (
-            <SectionCard
+            <Section
               key={id}
               testId="family-credit"
               title={
@@ -225,7 +225,7 @@ export function CreditCards({
                   )}
                 </div>
               )}
-            </SectionCard>
+            </Section>
           );
         })}
       {account && opened?.kind === 'use' && (
@@ -258,7 +258,7 @@ export function LastPayments({
   const locale = useLocale();
   const school = (e: EstablishmentRef) => (showSchool ? [establishmentName(e, locale)] : []);
   return (
-    <SectionCard title={t('family.last')} testId="family-payments">
+    <Section title={t('family.last')} testId="family-payments">
       {payments === null ? (
         <Notice tone="destructive" role="alert">
           {t('loadError')}
@@ -332,6 +332,6 @@ export function LastPayments({
           ))}
         </ul>
       )}
-    </SectionCard>
+    </Section>
   );
 }

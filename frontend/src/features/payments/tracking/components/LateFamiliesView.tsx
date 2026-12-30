@@ -19,7 +19,7 @@ import { useBff } from '@/features/enrollment/use-bff';
 import { Amount } from '@/features/fees/components/bits';
 import { monthName } from '@/features/fees/plan';
 import { pageHref } from '@/features/students/components/ListPager';
-import { ListCard } from '@/features/students/components/ListTabs';
+import { ListPanel } from '@/features/students/components/ListTabs';
 import { Link, useRouter } from '@/i18n/navigation';
 import { isZero } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -123,7 +123,7 @@ export function LateFamiliesView({
   return (
     <div className="flex flex-col gap-4">
       {totals && <MoneyTotalsLine totals={totals} found={found} />}
-      <ListCard testId="late-card">
+      <ListPanel testId="late-card">
         <ListSearch
           id="late-search"
           label={t('late.search')}
@@ -196,10 +196,10 @@ export function LateFamiliesView({
         <div
           aria-live="polite"
           aria-busy={searching && search.status === 'loading'}
-          className="border-t"
+          className="flex flex-col gap-4"
         >
           {failed ? (
-            <div className="p-4">
+            <div>
               <LoadError
                 testId="late-error"
                 expired={searching && search.status === 'expired'}
@@ -233,7 +233,7 @@ export function LateFamiliesView({
                 items={shown.content}
                 canRecord={canRecord}
               />
-              <div className="border-t px-4 py-3">
+              <div>
                 <Pager
                   page={shown.page}
                   hrefFor={(n) => hrefOf({ ...applied, sort }, n)}
@@ -243,7 +243,7 @@ export function LateFamiliesView({
             </>
           )}
         </div>
-      </ListCard>
+      </ListPanel>
     </div>
   );
 }
@@ -319,9 +319,9 @@ function Families({
           ))}
         </TableBody>
       </Table>
-      <ul className="divide-y lg:hidden" data-testid="late-cards">
+      <ul className="divide-y border-y lg:hidden" data-testid="late-cards">
         {items.map((f) => (
-          <li key={f.family.id} className="flex flex-col gap-2 p-4" data-testid="late-family">
+          <li key={f.family.id} className="flex flex-col gap-2 py-4" data-testid="late-family">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <FamilyName family={f} />

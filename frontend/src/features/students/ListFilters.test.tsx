@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fr from '../../../messages/fr.json';
+import { choose } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import { announceNavigationStart } from '@/lib/navigation-start';
 import { ListFilters } from './components/ListFilters';
@@ -61,7 +62,7 @@ describe('ListFilters', () => {
   it('a filter keeps the tab and the search, and goes back to page 1', async () => {
     nav.search = 'status=INCOMPLETE&q=ben&page=3&done=deleted';
     renderWithIntl(<ListFilters kind="students" establishments={ESTABLISHMENTS} />);
-    await userEvent.setup().selectOptions(screen.getByTestId('students-age'), 'under6');
+    await choose(screen.getByTestId('students-age'), 'under6');
     expect(nav.replace).toHaveBeenCalledWith('/students?status=INCOMPLETE&q=ben&age=under6', {
       scroll: false,
     });
@@ -73,16 +74,15 @@ describe('ListFilters', () => {
       classes: [{ value: 'c1', label: '5B1' }],
     };
     renderWithIntl(<ListFilters kind="students" {...props} />);
-    const user = userEvent.setup();
-    await user.selectOptions(screen.getByTestId('students-level'), 'k5');
-    await user.selectOptions(screen.getByTestId('students-class'), 'without');
+    await choose(screen.getByTestId('students-level'), 'k5');
+    await choose(screen.getByTestId('students-class'), 'without');
     expect(nav.replace).toHaveBeenLastCalledWith('/students?level=k5&class=without', {
       scroll: false,
     });
     // "Non inscrits" have no level; choosing a level again leaves that filter.
-    await user.selectOptions(screen.getByTestId('students-class'), 'none');
+    await choose(screen.getByTestId('students-class'), 'none');
     expect(nav.replace).toHaveBeenLastCalledWith('/students?class=none', { scroll: false });
-    await user.selectOptions(screen.getByTestId('students-level'), 'k5');
+    await choose(screen.getByTestId('students-level'), 'k5');
     expect(nav.replace).toHaveBeenLastCalledWith('/students?level=k5', { scroll: false });
   });
 
@@ -103,7 +103,7 @@ describe('ListFilters', () => {
     nav.search = 'establishment=other&age=7&gender=X';
     renderWithIntl(<ListFilters kind="students" establishments={ESTABLISHMENTS} />);
     expect(screen.queryByTestId('filter-chips')).not.toBeInTheDocument();
-    expect(screen.getByTestId('students-age')).toHaveValue('');
+    expect(screen.getByTestId('students-age')).toHaveAttribute('data-value', '');
   });
 
   it('families filter by establishment only, from two establishments', () => {

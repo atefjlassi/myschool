@@ -61,7 +61,7 @@ test('AC-1…AC-7: a fresh owner completes the wizard, home stops proposing it',
   await expect(page).toHaveURL(/\/fr\/setup\/[0-9a-f-]{36}\/academic-year$/);
   const primary = await establishmentIdOf(page);
   await expect(page.getByTestId('year-note')).toContainText('Les dates habituelles en Tunisie');
-  await expect(page.locator('#term-1-startDate')).toHaveValue('2026-12-28');
+  await expect(page.locator('#term-1-startDate')).toHaveValue('28/12/2026');
   await fillYear(page, [TERMS[0], ['2026-12-19', '2027-03-13'], TERMS[2]]);
   await next(page);
   await expect(page.locator('#term-1-startDate-error')).toHaveText(
@@ -102,7 +102,7 @@ test('AC-1…AC-7: a fresh owner completes the wizard, home stops proposing it',
   const secondary = await establishmentIdOf(page);
   expect(secondary).not.toBe(primary);
   await expect(page.getByTestId('year-note')).toContainText('École Ennakhil — Primaire');
-  await expect(page.locator('#term-1-startDate')).toHaveValue('2027-01-04');
+  await expect(page.locator('#term-1-startDate')).toHaveValue('04/01/2027');
   await next(page);
 
   // Levels: 2ème–4ème need a section (AC-6).
@@ -167,7 +167,7 @@ test('AC-1a resume: leave after the academic year, log in again, resume at the l
   await expect(again).toHaveURL(`/fr/setup/${id}/levels`);
   // Earlier steps stay reachable and keep their data.
   await again.getByTestId(`step-ACADEMIC_YEAR-${id}`).click();
-  await expect(again.locator('#term-2-endDate')).toHaveValue('2027-06-30');
+  await expect(again.locator('#term-2-endDate')).toHaveValue('30/06/2027');
   await context.close();
 });
 

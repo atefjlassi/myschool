@@ -22,7 +22,7 @@ export function ListPager({
   return (
     <nav
       aria-label={t('common.pagination')}
-      className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground"
+      className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-muted-foreground"
     >
       <span data-testid="pager-range">
         {t.rich('common.range', {

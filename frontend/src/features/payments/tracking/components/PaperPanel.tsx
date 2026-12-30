@@ -2,11 +2,12 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
+import { ChoiceLabel } from '@/components/ChoiceLabel';
+import { FieldDate } from '@/components/FieldDate';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Notice } from '@/components/Notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ReasonField } from '@/features/fees/components/DiscountDialogs';
 import { monthOf } from '@/features/fees/student';
@@ -14,7 +15,7 @@ import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { isPlainDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { MeansStatusBadge, useMeansText } from '../../components/bits';
-import { MoneyField, useErrorText } from '../../components/MoneyField';
+import { useErrorText } from '../../components/MoneyField';
 import { dayText, isolate, receiptNumber } from '../../format';
 import { type PaymentMeansAction, REJECTION_REASONS, type RejectionReason } from '../../types';
 import { useMoneyAction } from '../../use-money-action';
@@ -26,7 +27,7 @@ export type PaperState = (typeof PAPER_STATES)[number];
 
 type Means = { status?: string | null; depositedOn?: string | null };
 
-/** Where the cheque is: "Remis à la banque" is a date, not a status (ADR-0026 point 4). */
+/** Where the cheque is: "Remis à la banque" is a date, not a status (ADR-0027 point 4). */
 export const paperState = ({ status, depositedOn }: Means): PaperState =>
   status === 'RECEIVED' && depositedOn ? 'DEPOSITED' : ((status ?? 'RECEIVED') as PaperState);
 
@@ -224,6 +225,7 @@ export function PaperPanel({
             </p>
           ) : (
             <RadioGroup
+              name="paper-state"
               aria-labelledby="paper-status"
               value={to}
               onValueChange={(value) => {
@@ -236,10 +238,7 @@ export function PaperPanel({
               {PAPER_STATES.map((state) => {
                 const possible = state === now || actionTo(state, means) !== null;
                 return (
-                  <Label
-                    key={state}
-                    className="relative flex min-h-11 items-center gap-2.5 rounded-lg border px-3 py-1.5 leading-snug font-normal has-data-checked:border-primary has-data-checked:bg-accent has-data-disabled:opacity-60"
-                  >
+                  <ChoiceLabel key={state}>
                     <RadioGroupItem
                       value={state}
                       disabled={!possible || pending}
@@ -255,7 +254,7 @@ export function PaperPanel({
                       </span>
                     </span>
                     {state === now && <Badge variant="secondary">{t('window.current')}</Badge>}
-                  </Label>
+                  </ChoiceLabel>
                 );
               })}
             </RadioGroup>
@@ -265,16 +264,16 @@ export function PaperPanel({
           <>
             {dated && (
               <div className="grid items-start gap-3 sm:grid-cols-2">
-                <MoneyField
+                <FieldDate
                   id="paper-date"
-                  type="date"
+                  data-testid="paper-date"
                   label={t('window.statusDate')}
                   min={earliest}
                   max={today}
                   value={date}
                   onValueChange={setDate}
                   aria-required
-                  error={dateError}
+                  errorMessage={dateError}
                 />
                 {action === 'REJECT' && (
                   <FieldSelect

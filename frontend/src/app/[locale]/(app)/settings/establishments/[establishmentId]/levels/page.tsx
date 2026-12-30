@@ -1,3 +1,4 @@
+import { Fold } from '@/components/Fold';
 import { getTranslations } from 'next-intl/server';
 import {
   deleteOfferedLevel,
@@ -47,24 +48,16 @@ export default async function LevelsSettingsPage({
         action={saveOfferedLevels}
       />
       {offered.length > 0 && (
-        <details className="rounded-lg border px-4">
-          <summary
-            className="cursor-pointer py-3 text-sm font-medium"
-            data-testid="levels-customize"
-          >
-            {t('levels.customize')}
-          </summary>
-          <div className="pb-4">
-            <OfferedLevelsTable
-              tenantId={ctx.access.tenantId}
-              establishmentId={establishmentId}
-              academicYearId={year.id}
-              offered={offered}
-              classCounts={classCounts}
-              actions={{ update: updateOfferedLevel, remove: deleteOfferedLevel }}
-            />
-          </div>
-        </details>
+        <Fold title={t('levels.customize')} triggerTestId="levels-customize">
+          <OfferedLevelsTable
+            tenantId={ctx.access.tenantId}
+            establishmentId={establishmentId}
+            academicYearId={year.id}
+            offered={offered}
+            classCounts={classCounts}
+            actions={{ update: updateOfferedLevel, remove: deleteOfferedLevel }}
+          />
+        </Fold>
       )}
     </>
   );

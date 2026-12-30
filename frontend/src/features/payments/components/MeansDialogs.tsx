@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldDate } from '@/components/FieldDate';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -22,7 +23,7 @@ import {
 import { useMoneyAction } from '../use-money-action';
 import { DangerNote, useFamilyText, useMeansText } from './bits';
 import { MoneyEffectBox, useMoneyEffect } from './effect';
-import { MoneyField, useErrorText } from './MoneyField';
+import { useErrorText } from './MoneyField';
 
 /**
  * Dialogs of a payment and its cheques (F-105 AC-18 to AC-23, AC-37 to AC-39). Each one shows what
@@ -68,16 +69,16 @@ function useStatusDate(
     dirty: date !== today,
     ask: () => setAsked(true),
     field: (label: string, refused?: string) => (
-      <MoneyField
+      <FieldDate
         id="means-date"
-        type="date"
+        data-testid="means-date"
         label={label}
         min={earliest}
         max={today}
         value={date}
         onValueChange={setDate}
         aria-required
-        error={
+        errorMessage={
           asked && code === 'beforePayment' && deposited
             ? tAll('tracking.cheques.beforePayment', { date: dayText(earliest) })
             : asked && code

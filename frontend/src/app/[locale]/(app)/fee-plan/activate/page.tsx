@@ -43,7 +43,8 @@ export default async function ActivateFeePlanPage({
       months={monthsOf(year)}
       subtitle={
         <>
-          {establishmentName(establishment, uiLocale)} · <bdi dir="ltr">{year.label}</bdi>
+          <span>{establishmentName(establishment, uiLocale)}</span>
+          <bdi dir="ltr">{year.label}</bdi>
         </>
       }
       action={activatePlan}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { choose, login, stub } from './helpers';
 import { DIRECTOR_E1, FAMILY_BEN_SALAH, openDialog, SECRETARY_E1 } from './students-helpers';
 
 // F-102 families and guardians (design §3.2, §3.7, AC-13…AC-16, AC-20) on the stub.
@@ -39,7 +39,7 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
   await openDialog(page, 'guardian-add', 'guardian-dialog');
   let dialog = page.getByTestId('guardian-dialog');
   await dialog.getByTestId('gd-phone').fill('20 000 103');
-  await dialog.getByTestId('gd-relationship').selectOption('GRANDPARENT');
+  await choose(dialog.getByTestId('gd-relationship'), 'GRANDPARENT');
   await dialog.getByTestId('gd-lastNameFr').fill('Ben Salah');
   await dialog.getByTestId('gd-firstNameFr').fill('Habib');
   await dialog.getByTestId('guardian-save').click();
@@ -62,7 +62,7 @@ test('AC-13…AC-16: add guardians up to 4, phone in use, make primary, remove',
 
   await page.getByTestId('guardian-add').click();
   dialog = page.getByTestId('guardian-dialog');
-  await dialog.getByTestId('gd-relationship').selectOption('OTHER');
+  await choose(dialog.getByTestId('gd-relationship'), 'OTHER');
   await dialog.getByTestId('gd-lastNameAr').fill('بن صالح');
   await dialog.getByTestId('gd-firstNameAr').fill('فاطمة');
   await dialog.getByTestId('guardian-save').click();

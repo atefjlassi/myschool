@@ -1,10 +1,12 @@
 'use client';
 
+import { Facts } from '@/components/Facts';
+import { Fold } from '@/components/Fold';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
-import { SectionCard } from '@/components/SectionCard';
+import { RecordHeader } from '@/components/RecordHeader';
+import { Section } from '@/components/Section';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
@@ -175,48 +177,66 @@ export function PaymentView({
   const title = t('detail.title', { amount: formatMoney(p.total, locale) });
 
   return (
-    <div ref={root} className="flex flex-col gap-6" data-testid="payment-page">
-      <BackLink
-        href={pageHref('/payments', paymentsParams(establishment.id, 'payments'), 0)}
-        current={title}
-      >
-        {t('back')}
-      </BackLink>
-      <PageHeader className="items-start">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <PageTitle testId="payment-title">{title}</PageTitle>
-            <PaymentStatusBadge status={p.status} />
-          </div>
-          <p className="text-muted-foreground">
-            {family.visible ? (
-              <Link
-                href={`/families/${family.id}`}
-                prefetch={false}
-                className="text-link"
-                data-testid="payment-family"
-              >
-                {familyText(family)}
-              </Link>
-            ) : (
-              <span data-testid="payment-family">{familyText(family)}</span>
-            )}{' '}
-            · {t('receiptNo', { number: receiptNumber(p.receipt) })} ·{' '}
-            {establishmentName(establishment, locale)}
-          </p>
-        </div>
-        {can('CANCEL') && (
-          <Button
-            variant="destructive"
-            className="max-sm:w-full"
-            disabled={!hydrated}
-            onClick={() => open({ kind: 'cancel' })}
-            data-testid="payment-cancel"
+    <div ref={root} className="flex flex-col gap-8" data-testid="payment-page">
+      <RecordHeader
+        breadcrumb={
+          <BackLink
+            href={pageHref('/payments', paymentsParams(establishment.id, 'payments'), 0)}
+            current={title}
           >
-            {t('detail.cancel')}
-          </Button>
-        )}
-      </PageHeader>
+            {t('back')}
+          </BackLink>
+        }
+        title={<PageTitle testId="payment-title">{title}</PageTitle>}
+        badges={<PaymentStatusBadge status={p.status} />}
+        facts={
+          <Facts
+            facts={[
+              {
+                key: 'family',
+                label: t('list.family'),
+                plain: true,
+                value: family.visible ? (
+                  <Link
+                    href={`/families/${family.id}`}
+                    prefetch={false}
+                    className="text-link"
+                    data-testid="payment-family"
+                  >
+                    {familyText(family)}
+                  </Link>
+                ) : (
+                  <span data-testid="payment-family">{familyText(family)}</span>
+                ),
+              },
+              {
+                key: 'receipt',
+                label: t('list.receipt'),
+                plain: true,
+                value: t('receiptNo', { number: receiptNumber(p.receipt) }),
+              },
+              {
+                key: 'establishment',
+                label: t('establishment'),
+                plain: true,
+                value: establishmentName(establishment, locale),
+              },
+            ]}
+          />
+        }
+        actions={
+          can('CANCEL') && (
+            <Button
+              variant="destructive"
+              disabled={!hydrated}
+              onClick={() => open({ kind: 'cancel' })}
+              data-testid="payment-cancel"
+            >
+              {t('detail.cancel')}
+            </Button>
+          )
+        }
+      />
       <ReceiptButtons
         receiptRef={{ establishmentId: establishment.id, paymentId: p.id, paper: paperOf(p) }}
         readOnly={readOnly}
@@ -236,8 +256,8 @@ export function PaymentView({
         </DangerNote>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <SectionCard title={t('detail.means')} testId="payment-means">
+      <div className="grid items-start gap-x-14 gap-y-8 border-t pt-8 lg:grid-cols-2">
+        <Section title={t('detail.means')} testId="payment-means">
           <ul className="divide-y">
             {p.means.map((m) => (
               <li key={m.id} className="flex flex-col gap-2 py-3 first:pt-0" data-testid="means">
@@ -299,9 +319,9 @@ export function PaymentView({
               .filter(Boolean)
               .join(' · ')}
           </p>
-        </SectionCard>
+        </Section>
 
-        <SectionCard
+        <Section
           title={t('detail.sharing')}
           testId="payment-sharing"
           actions={
@@ -329,12 +349,9 @@ export function PaymentView({
                   </h3>
                   {m.lines.length > 0 &&
                     (p.means.length > 4 ? (
-                      <details>
-                        <summary className="cursor-pointer py-1 max-md:py-3">
-                          {cover(m.lines)}
-                        </summary>
+                      <Fold look="line" title={cover(m.lines)}>
                         <ul>{rows(m.lines)}</ul>
-                      </details>
+                      </Fold>
                     ) : (
                       <ul>{rows(m.lines)}</ul>
                     ))}
@@ -398,10 +415,10 @@ export function PaymentView({
               </li>
             ))}
           </ul>
-        </SectionCard>
+        </Section>
       </div>
 
-      <SectionCard title={t('detail.history')} testId="payment-history">
+      <Section title={t('detail.history')} testId="payment-history" className="border-t pt-8">
         <ol className="divide-y">
           {p.history.map((h, i) => (
             <li
@@ -427,7 +444,7 @@ export function PaymentView({
             </li>
           ))}
         </ol>
-      </SectionCard>
+      </Section>
       {opened && dialogOf(opened)}
     </div>
   );

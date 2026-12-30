@@ -29,7 +29,7 @@ export function LateFigure({
   return (
     <p data-testid={testId}>
       <span className="block text-muted-foreground">{t('strip.lateToday')}</span>
-      <strong className="block font-heading text-2xl leading-tight font-medium text-destructive tabular-nums sm:text-[1.75rem]">
+      <strong className="block font-heading text-3xl leading-tight font-semibold text-destructive tabular-nums">
         {formatMoney(late, locale)}
       </strong>
     </p>

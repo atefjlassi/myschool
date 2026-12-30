@@ -6,7 +6,7 @@ import { FieldAction } from '@/components/FieldAction';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { SelectInput } from '@/components/SelectInput';
 import { ActionErrorMessage } from './ActionErrorMessage';
 import type { InviteFormState } from './action-state';
 import { TextField } from './TextField';
@@ -61,15 +61,17 @@ export function InviteOwnerForm({
             />
             <Field>
               <FieldLabel htmlFor="field-language">{t('language')}</FieldLabel>
-              <NativeSelect
+              <SelectInput
                 id="field-language"
                 name="language"
+                className="w-full"
                 defaultValue={state.values?.language || 'fr'}
                 disabled={disabled}
-              >
-                <NativeSelectOption value="fr">{t('languages.fr')}</NativeSelectOption>
-                <NativeSelectOption value="ar">{t('languages.ar')}</NativeSelectOption>
-              </NativeSelect>
+                options={[
+                  { value: 'fr', label: t('languages.fr') },
+                  { value: 'ar', label: t('languages.ar') },
+                ]}
+              />
             </Field>
             <FieldAction>
               <Button type="submit" disabled={disabled || pending} data-testid="invite-submit">

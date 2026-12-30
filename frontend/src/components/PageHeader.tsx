@@ -6,7 +6,7 @@ export function PageHeader({ className, ...props }: ComponentProps<'header'>) {
   return (
     <header
       data-slot="page-header"
-      className={cn('flex flex-wrap items-center justify-between gap-3', className)}
+      className={cn('flex flex-wrap items-end justify-between gap-x-6 gap-y-4', className)}
       {...props}
     />
   );

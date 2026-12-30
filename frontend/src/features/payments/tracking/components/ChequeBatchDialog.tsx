@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { FieldDate } from '@/components/FieldDate';
 import { Notice } from '@/components/Notice';
 import { Amount } from '@/features/fees/components/bits';
 import { FeeFormDialog } from '@/features/fees/components/effect';
@@ -9,7 +10,7 @@ import { isPlainDate } from '@/lib/dates';
 import { sumAmounts } from '@/lib/money';
 import type { clearCheques, depositCheques, undoDeposits } from '../../actions';
 import { useFamilyText, useMeansText } from '../../components/bits';
-import { MoneyField, useErrorText } from '../../components/MoneyField';
+import { useErrorText } from '../../components/MoneyField';
 import { dayText, listJoin } from '../../format';
 import type { ChequeItem } from '../../types';
 import { useMoneyAction } from '../../use-money-action';
@@ -157,16 +158,16 @@ export function ChequeBatchDialog({
         </span>
       </p>
       {kind !== 'undo' && (
-        <MoneyField
+        <FieldDate
           id="batch-date"
-          type="date"
+          data-testid="batch-date"
           label={t('cheques.day')}
           min={earliest}
           max={today}
           value={date}
           onValueChange={setDate}
           aria-required
-          error={
+          errorMessage={
             asked && code
               ? code === 'early'
                 ? t('cheques.beforePayment', { date: dayText(earliest) })

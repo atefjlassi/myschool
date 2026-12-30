@@ -87,6 +87,7 @@
   "detail": {
     "audit": "Journal d'audit",
     "edit": "Modifier",
+    "infoSection": "Informations",
     "statusSection": "Statut",
     "invitationsSection": "Invitation du promoteur",
     "fields": {

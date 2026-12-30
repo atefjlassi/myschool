@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { choose } from '../../../../test/choose';
 import { renderWithIntl } from '../../../../test/intl';
 import {
   account,
@@ -194,7 +195,7 @@ describe('one click (F-106 AC-47, AC-55, AC-56)', () => {
   it('AC-55: with a filter on, the row stays: the second press never lands on the next student', async () => {
     const other = row({ student: { ...meriem, id: 'x', matricule: '00300' } });
     const actions = view({ grid: grid({ students: [row({ late: '0.000' }), other] }) });
-    await userEvent.selectOptions(screen.getByTestId('grid-unpaid'), '2026-12');
+    await choose(screen.getByTestId('grid-unpaid'), '2026-12');
     expect(screen.getAllByTestId('grid-row')).toHaveLength(2);
     fireEvent.click(circle('2026-12'));
     await screen.findByTestId('grid-saved');
@@ -203,8 +204,8 @@ describe('one click (F-106 AC-47, AC-55, AC-56)', () => {
     fireEvent.click(circle('2026-12'));
     expect(actions.pay).toHaveBeenCalledTimes(1);
     // Another choice of filter: only those who have not paid.
-    await userEvent.selectOptions(screen.getByTestId('grid-unpaid'), '');
-    await userEvent.selectOptions(screen.getByTestId('grid-unpaid'), '2026-12');
+    await choose(screen.getByTestId('grid-unpaid'), '');
+    await choose(screen.getByTestId('grid-unpaid'), '2026-12');
     expect(screen.getAllByTestId('grid-row')).toHaveLength(1);
   });
 
@@ -352,7 +353,7 @@ describe('one click (F-106 AC-47, AC-55, AC-56)', () => {
   it('AC-48: the date above the table goes with each click, inside its limits', async () => {
     const actions = view();
     const date = screen.getByLabelText('Date des paiements');
-    expect(date).toHaveValue(TODAY);
+    expect(date).toHaveValue('23/12/2026');
     fireEvent.change(date, { target: { value: '2026-12-01' } });
     fireEvent.click(circle('2026-12'));
     expect(plain(await screen.findByTestId('grid-failed'))).toContain('Corrigez');
@@ -397,7 +398,7 @@ it('AC-48: another class keeps the date of the payments, and drops the filters',
   });
   fireEvent.click(screen.getByTestId('grid-late-only'));
   act(() => go('other'));
-  expect(screen.getByLabelText('Date des paiements')).toHaveValue('2026-12-22');
+  expect(screen.getByLabelText('Date des paiements')).toHaveValue('22/12/2026');
   expect(screen.getAllByTestId('grid-row')).toHaveLength(3);
   fireEvent.click(circle('2026-12'));
   await waitFor(() =>

@@ -3,6 +3,7 @@
 import { CheckIcon, PlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
+import { FieldDate } from '@/components/FieldDate';
 import { Notice } from '@/components/Notice';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { Link } from '@/i18n/navigation';
 import { compareAmounts, formatMoney, isZero, parseAmount, sumAmounts } from '@/lib/money';
 import type { recordPayment } from '../../actions';
 import { useFirstNames, useMeansText } from '../../components/bits';
+import { BankField } from '../../components/BankField';
 import { DuplicateDialog } from '../../components/DuplicateDialog';
 import { MoneyField, useErrorText } from '../../components/MoneyField';
 import {
@@ -193,6 +195,10 @@ export function PayPanel({
           ? t('window.tooMuch', { amount: formatMoney(need, locale) })
           : code && errorText(code),
     };
+  };
+  const dateField = (name: string) => {
+    const { id, error } = field(name);
+    return { id, 'data-testid': id, errorMessage: error || undefined };
   };
   const monthText = (m: string, short = false) =>
     m === BEFORE
@@ -375,9 +381,8 @@ export function PayPanel({
                 inputMode="decimal"
                 aria-required
               />
-              <MoneyField
-                {...field('paymentDate')}
-                type="date"
+              <FieldDate
+                {...dateField('paymentDate')}
                 label={t('window.date')}
                 min={account.earliestPaymentDate}
                 max={today}
@@ -391,14 +396,13 @@ export function PayPanel({
             </div>
             {paper && (
               <div className="grid items-start gap-3 rounded-lg bg-muted p-3 sm:grid-cols-2">
-                <MoneyField
+                <BankField
                   {...field('bank')}
                   label={bill ? t('window.bankOptional') : t('window.bank')}
                   value={row.bank}
                   onValueChange={(bank) => patch({ bank })}
-                  list="window-banks"
+                  banks={BANKS}
                   maxLength={100}
-                  dir="auto"
                   aria-required={!bill || undefined}
                 />
                 <MoneyField
@@ -409,9 +413,8 @@ export function PayPanel({
                   maxLength={50}
                   aria-required={!bill || undefined}
                 />
-                <MoneyField
-                  {...field('date')}
-                  type="date"
+                <FieldDate
+                  {...dateField('date')}
                   label={t('window.paperDate')}
                   value={row.date}
                   onValueChange={(value) => patch({ date: value })}
@@ -425,11 +428,6 @@ export function PayPanel({
                   maxLength={200}
                   dir="auto"
                 />
-                <datalist id="window-banks">
-                  {BANKS.map((bank) => (
-                    <option key={bank} value={bank} />
-                  ))}
-                </datalist>
               </div>
             )}
             {row.method === 'TRANSFER' && (

@@ -1,13 +1,13 @@
 'use client';
 
-import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { SearchInput } from '@/components/SearchInput';
+import { SelectInput } from '@/components/SelectInput';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -21,7 +21,7 @@ import { useBff } from '@/features/enrollment/use-bff';
 import { Amount } from '@/features/fees/components/bits';
 import { ClickableRow } from '@/features/students/components/ClickableRow';
 import { ListPager, pageHref } from '@/features/students/components/ListPager';
-import { ListCard } from '@/features/students/components/ListTabs';
+import { ListPanel } from '@/features/students/components/ListTabs';
 import type { PageMetadata } from '@/features/students/types';
 import { Link, useRouter } from '@/i18n/navigation';
 import { todayInTunis } from '@/lib/dates';
@@ -113,7 +113,7 @@ export function PaymentsList(props: Props) {
 
   if (nothingYet) {
     return (
-      <ListCard>
+      <ListPanel>
         <Centered
           title={t('list.emptyTitle')}
           description={t('list.empty')}
@@ -129,7 +129,7 @@ export function PaymentsList(props: Props) {
             </Link>
           )}
         </Centered>
-      </ListCard>
+      </ListPanel>
     );
   }
 
@@ -148,52 +148,39 @@ export function PaymentsList(props: Props) {
     options: Array<{ value: string; label: string }>,
   ) => (
     <Filter id={`payments-${name}`} label={label}>
-      <NativeSelect
+      <SelectInput
         id={`payments-${name}`}
+        className="w-full"
         value={filters[name] ?? ''}
         disabled={!hydrated}
-        onChange={(e) => filter({ [name]: e.target.value || undefined })}
+        onValueChange={(value) => filter({ [name]: value || undefined })}
+        options={[{ value: '', label: t('list.all') }, ...options]}
         data-testid={`payments-${name}`}
-      >
-        <NativeSelectOption value="">{t('list.all')}</NativeSelectOption>
-        {options.map((o) => (
-          <NativeSelectOption key={o.value} value={o.value}>
-            {o.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      />
     </Filter>
   );
 
   return (
-    <ListCard testId="payments-card">
-      <div role="search" className="flex flex-col gap-4 p-4">
+    <ListPanel testId="payments-card">
+      <div role="search" className="flex flex-col gap-4">
         <Field>
-          <FieldLabel htmlFor="payments-search">{t('list.search')}</FieldLabel>
+          <FieldLabel htmlFor="payments-search" className="sr-only">
+            {t('list.search')}
+          </FieldLabel>
           <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <SearchIcon
-                aria-hidden
-                className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                id="payments-search"
-                type="search"
-                dir="auto"
-                autoComplete="off"
-                maxLength={100}
-                value={q}
-                disabled={!hydrated}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setSearchPage(0);
-                }}
-                placeholder={t('list.placeholder')}
-                aria-describedby={text.length === 1 ? 'payments-search-min' : undefined}
-                className="ps-9"
-                data-testid="payments-search"
-              />
-            </div>
+            <SearchInput
+              id="payments-search"
+              maxLength={100}
+              value={q}
+              disabled={!hydrated}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setSearchPage(0);
+              }}
+              placeholder={t('list.placeholder')}
+              aria-describedby={text.length === 1 ? 'payments-search-min' : undefined}
+              data-testid="payments-search"
+            />
             <Button
               variant="outline"
               className="md:hidden"
@@ -247,18 +234,16 @@ export function PaymentsList(props: Props) {
       <div
         aria-live="polite"
         aria-busy={searching && search.status === 'loading'}
-        className="border-t"
+        className="flex flex-col gap-4"
       >
         {failed ? (
-          <div className="p-4">
-            <LoadError
-              testId="payments-error"
-              expired={searching && search.status === 'expired'}
-              {...(searching
-                ? { onRetry: () => setAttempt((n) => n + 1) }
-                : { href: hrefOf(applied, urlPage) })}
-            />
-          </div>
+          <LoadError
+            testId="payments-error"
+            expired={searching && search.status === 'expired'}
+            {...(searching
+              ? { onRetry: () => setAttempt((n) => n + 1) }
+              : { href: hrefOf(applied, urlPage) })}
+          />
         ) : !shown ? (
           <p role="status" className="p-8 text-center text-muted-foreground">
             {t('loading')}
@@ -287,17 +272,15 @@ export function PaymentsList(props: Props) {
                 items={shown.content as PaymentReversal[]}
               />
             )}
-            <div className="border-t px-4 py-3">
-              {searching ? (
-                <SearchPager page={shown.page} onPage={setSearchPage} />
-              ) : (
-                <ListPager page={shown.page} hrefFor={(n) => hrefOf(applied, n)} />
-              )}
-            </div>
+            {searching ? (
+              <SearchPager page={shown.page} onPage={setSearchPage} />
+            ) : (
+              <ListPager page={shown.page} hrefFor={(n) => hrefOf(applied, n)} />
+            )}
           </>
         )}
       </div>
-    </ListCard>
+    </ListPanel>
   );
 }
 
@@ -317,7 +300,10 @@ function SearchPager({ page, onPage }: { page: PageMetadata; onPage: (page: numb
     return <ListPager page={page} hrefFor={() => '/payments'} />;
   }
   return (
-    <nav aria-label={ts('common.pagination')} className="flex items-center justify-between gap-2">
+    <nav
+      aria-label={ts('common.pagination')}
+      className="flex items-center justify-between gap-2 border-t pt-4"
+    >
       <bdi dir="ltr" className="text-muted-foreground tabular-nums">
         {page.number + 1} / {page.totalPages}
       </bdi>
@@ -389,7 +375,7 @@ function Payments({
                   <ReceiptNumber receipt={p.receipt} />
                 </Link>
               </TableCell>
-              <TableCell className="font-medium max-md:ps-4 max-md:align-top">
+              <TableCell className="font-medium max-md:ps-0 max-md:align-top">
                 {/* On a phone the family is the link, 44 px high with the lines below it. */}
                 <Link href={href} prefetch={false} className="flex flex-col gap-1 md:hidden">
                   {familyText(p.family)}
@@ -434,13 +420,13 @@ function Reversals({
   const familyText = useFamilyText();
   const staffName = useStaffName();
   return (
-    <ul className="divide-y px-4" data-testid="reversals">
+    <ul className="divide-y" data-testid="reversals">
       {items.map((r) => {
         const refund = r.type === 'REFUND';
         return (
           <li
             key={r.refundId ?? r.paymentId}
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4 first:pt-0"
             data-testid="reversal"
           >
             <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">

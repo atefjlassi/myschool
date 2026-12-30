@@ -19,7 +19,7 @@ import type { FamilyListItem, FamilyPage } from '../types';
 import { CallLink, DoneStatus, GapBadges, PersonName, ReadOnlyBadge } from './bits';
 import { ClickableRow } from './ClickableRow';
 import { ListPager, pageHref } from './ListPager';
-import { ListCard, ListTabs } from './ListTabs';
+import { ListPanel, ListTabs } from './ListTabs';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { PageHeader } from '@/components/PageHeader';
 import { Notice } from '@/components/Notice';
@@ -117,7 +117,7 @@ export function FamilyList({
           description={t('families.emptyBody')}
         />
       ) : (
-        <ListCard testId="families-card">
+        <ListPanel testId="families-card">
           <ListTabs
             label={t('families.tabsLabel')}
             current={params.tab}
@@ -131,25 +131,23 @@ export function FamilyList({
           />
           {filters}
           {data === null ? (
-            <div className="p-4 pt-0">
-              <Notice
-                tone="destructive"
-                role="alert"
-                testId="families-error"
-                action={
-                  <Link
-                    href={pageHref('/families', urlParams, params.page)}
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                  >
-                    {t('common.retry')}
-                  </Link>
-                }
-              >
-                {t('families.loadError')}
-              </Notice>
-            </div>
+            <Notice
+              tone="destructive"
+              role="alert"
+              testId="families-error"
+              action={
+                <Link
+                  href={pageHref('/families', urlParams, params.page)}
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                  {t('common.retry')}
+                </Link>
+              }
+            >
+              {t('families.loadError')}
+            </Notice>
           ) : (
-            <div aria-live="polite" className="border-t">
+            <div aria-live="polite" className="flex flex-col gap-4">
               {data.content.length === 0 ? (
                 <EmptyState
                   testId="families-no-result"
@@ -193,17 +191,15 @@ export function FamilyList({
                       ))}
                     </TableBody>
                   </Table>
-                  <div className="border-t px-4 py-3">
-                    <ListPager
-                      page={data.page}
-                      hrefFor={(n) => pageHref('/families', urlParams, n)}
-                    />
-                  </div>
+                  <ListPager
+                    page={data.page}
+                    hrefFor={(n) => pageHref('/families', urlParams, n)}
+                  />
                 </>
               )}
             </div>
           )}
-        </ListCard>
+        </ListPanel>
       )}
     </div>
   );
@@ -222,7 +218,7 @@ function FamilyRow({ family }: { family: FamilyListItem }) {
         <Link
           href={`/families/${family.id}`}
           prefetch={false}
-          className="font-medium underline-offset-4 hover:underline"
+          className="text-base font-medium underline-offset-4 hover:underline"
           data-testid="family-name"
         >
           {t('familyName', { name: familyLastName(guardian, locale) })}

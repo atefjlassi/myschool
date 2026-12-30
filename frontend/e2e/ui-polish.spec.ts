@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { choose, login, stub } from './helpers';
 import { FAMILY_BEN_SALAH, OWNER, SECRETARY_E1, YASSINE } from './students-helpers';
 import { E1 } from './payments-helpers';
 
@@ -15,7 +15,7 @@ test('sidebar: the section of the current page has aria-current (records include
   const sidebar = page.getByTestId('app-sidebar');
   await expect(sidebar.getByTestId('nav-students')).toHaveAttribute('aria-current', 'page');
   await expect(sidebar.locator('[aria-current="page"]')).toHaveCount(1);
-  await expect(page.getByTestId('student-title')).toHaveCSS('font-size', '28px');
+  await expect(page.getByTestId('student-title')).toHaveCSS('font-size', '36px');
 
   await page.goto(`/fr/families/${FAMILY_BEN_SALAH}`);
   await expect(page.getByTestId('family-title')).toBeVisible();
@@ -45,7 +45,7 @@ test('registration: "* champ obligatoire" legend, the main guardian phone is req
   page,
 }) => {
   await login(page, SECRETARY_E1, '/fr/students/new');
-  await expect(page.getByTestId('registration-title')).toHaveCSS('font-size', '28px');
+  await expect(page.getByTestId('registration-title')).toHaveCSS('font-size', '36px');
   await expect(page.getByTestId('required-legend')).toHaveText('* champ obligatoire');
   await expect(page.getByTestId('g0-phone')).toHaveAttribute('aria-required', 'true');
   await expect(page.getByTestId('g0-relationship')).toHaveAttribute('aria-required', 'true');
@@ -71,7 +71,7 @@ test.describe('375 px lists', () => {
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await page.getByTestId('students-age').selectOption('6-11');
+    await choose(page.getByTestId('students-age'), '6-11');
     await expect(page).toHaveURL(/age=6-11/);
     await expect(page.getByTestId('filters-count')).toHaveText('1');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

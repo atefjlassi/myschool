@@ -49,7 +49,7 @@ export function FamilyChildFees({
   const school = establishmentName(c.establishment, locale);
   const name = displayName(c, locale, 'natural').text;
   return (
-    <li className="flex flex-col gap-3 py-4" data-testid="family-fee-child">
+    <li className="flex flex-col gap-3 py-5 first:pt-0" data-testid="family-fee-child">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-60 items-center gap-3 max-sm:basis-full">
           <LevelDisc level={c.currentEnrollment?.level.shortCode}>{initials(c, locale)}</LevelDisc>
@@ -70,20 +70,14 @@ export function FamilyChildFees({
               {c.inScope && c.status === 'ARCHIVED' && <StatusBadge status="ARCHIVED" />}
               {c.currentEnrollment && <EnrollmentText enrollment={c.currentEnrollment} />}
             </span>
-            <span className="block text-muted-foreground">
-              {c.inScope && c.matricule && (
-                <>
-                  <MatriculeText value={c.matricule} />
-                  {' · '}
-                </>
-              )}
-              {school}
+            <span className="flex flex-wrap gap-x-3 text-muted-foreground">
+              {c.inScope && c.matricule && <MatriculeText value={c.matricule} />}
+              <span>{school}</span>
               {c.inScope && c.state === 'CHARGED' && c.discount && (
-                <>
-                  {' · '}
+                <span>
                   {t(`type.${c.discount.type}`)}{' '}
                   <DiscountValueText rate={c.discount.rate} amount={c.discount.amount} />
-                </>
+                </span>
               )}
             </span>
           </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  ChevronRightIcon,
   EllipsisIcon,
   type LucideIcon,
   PencilIcon,
@@ -10,7 +9,6 @@ import {
   Trash2Icon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,22 +17,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { EnrollmentText } from '@/features/enrollment/components/bits';
-import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
-import { displayName, establishmentName, otherName, scriptAttrs } from '../names';
+import { displayName, establishmentName } from '../names';
 import type { FamilyDetail, Guardian } from '../types';
 import { MAX_GUARDIANS } from '../types';
-import {
-  CallLink,
-  MatriculeText,
-  OtherEstablishmentBadge,
-  PersonName,
-  PhoneText,
-  PrimaryBadge,
-  StatusBadge,
-} from './bits';
-import { SectionCard } from '@/components/SectionCard';
+import { PhoneText } from './bits';
+import { ChildRow } from './ChildRow';
+import { GuardianRow } from './GuardianRow';
+import { Facts } from '@/components/Facts';
+import { Section } from '@/components/Section';
 
 /** Active children, main phone and establishments under the family's name. */
 export function FamilyFacts({ family, primary }: { family: FamilyDetail; primary?: Guardian }) {
@@ -43,36 +34,33 @@ export function FamilyFacts({ family, primary }: { family: FamilyDetail; primary
   const establishments = [
     ...new Set(family.children.map((c) => establishmentName(c.establishment, locale))),
   ];
-  const facts: Array<[string, string, ReactNode]> = [
-    ['children', t('fam.activeChildren'), family.activeStudentCount],
-    [
-      'phone',
-      t('fam.mainPhone'),
-      primary?.phone ? <PhoneText key="phone" phone={primary.phone} /> : t('common.none'),
-    ],
-    [
-      'establishments',
-      t('fam.establishments', { n: establishments.length }),
-      establishments.length > 0
-        ? establishments.map((name) => (
-            <span key={name} className="block">
-              {name}
-            </span>
-          ))
-        : t('common.none'),
-    ],
-  ];
   return (
-    <dl data-testid="family-facts" className="flex flex-wrap gap-x-10 gap-y-2 text-sm">
-      {facts.map(([key, label, value]) => (
-        <div key={key} className="min-w-0">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd data-testid={`fact-${key}`} className="font-medium">
-            {value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <Facts
+      testId="family-facts"
+      facts={[
+        { key: 'children', label: t('fam.activeChildren'), value: family.activeStudentCount },
+        {
+          key: 'phone',
+          label: t('fam.mainPhone'),
+          value: primary?.phone ? <PhoneText phone={primary.phone} /> : t('common.none'),
+        },
+        {
+          key: 'establishments',
+          label: t('fam.establishments', { n: establishments.length }),
+          plain: establishments.length > 0,
+          value:
+            establishments.length > 0 ? (
+              <span className="flex flex-wrap gap-x-6">
+                {establishments.map((name) => (
+                  <span key={name}>{name}</span>
+                ))}
+              </span>
+            ) : (
+              t('common.none')
+            ),
+        },
+      ]}
+    />
   );
 }
 
@@ -84,7 +72,7 @@ export type GuardianHandlers = {
 };
 
 /** Guardians (n/4): who they are, a call button, and one menu for the rest. */
-export function GuardiansCard({
+export function Guardians({
   family,
   handlers,
 }: {
@@ -92,11 +80,10 @@ export function GuardiansCard({
   handlers: GuardianHandlers;
 }) {
   const t = useTranslations('students');
-  const locale = useLocale();
   const canAdd = family.allowedActions.includes('ADD_GUARDIAN');
   const atLimit = family.guardians.length >= MAX_GUARDIANS;
   return (
-    <SectionCard
+    <Section
       title={t('fam.guardians', { n: family.guardians.length })}
       testId="guardians-card"
       actions={
@@ -119,60 +106,31 @@ export function GuardiansCard({
           {t('fam.limitReached')}
         </p>
       )}
-      <ul className="flex flex-col gap-3">
-        {family.guardians.map((g) => {
-          const other = otherName(g, locale, 'natural');
-          return (
-            <li
-              key={g.id}
-              data-testid="guardian-row"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
-            >
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2">
-                  <PersonName names={g} order="natural" className="font-medium" />
-                  {g.primary && <PrimaryBadge />}
-                  {g.documentGaps.includes('NAME_AR') && (
-                    <Badge variant="warning">{t('fam.nameArMissing')}</Badge>
-                  )}
-                  {g.documentGaps.includes('PHONE') && (
-                    <Badge variant="warning">{t('gap.PHONE')}</Badge>
-                  )}
-                  {g.documentGaps.includes('NAME_FR') && (
-                    <Badge variant="warning">{t('fam.nameFrMissing')}</Badge>
-                  )}
-                </span>
-                <span className="text-muted-foreground">
-                  {t(`rel.${g.relationship}`)}
-                  {other && (
-                    <>
-                      {' · '}
-                      <bdi {...scriptAttrs(other.script)} className="meta-line-lg">
-                        {other.text}
-                      </bdi>
-                    </>
-                  )}
-                </span>
-                {g.secondPhone && (
-                  <span className="text-muted-foreground">
-                    {t('f.secondPhone')} : <PhoneText phone={g.secondPhone} link />
-                  </span>
+      <ul className="flex flex-col divide-y">
+        {family.guardians.map((g) => (
+          <GuardianRow
+            key={g.id}
+            testId="guardian-row"
+            guardian={g}
+            email={g.email}
+            badges={
+              <>
+                {g.documentGaps.includes('NAME_AR') && (
+                  <Badge variant="warning">{t('fam.nameArMissing')}</Badge>
                 )}
-                {g.email && (
-                  <span className="text-start break-all text-muted-foreground">
-                    <bdi dir="ltr">{g.email}</bdi>
-                  </span>
+                {g.documentGaps.includes('PHONE') && (
+                  <Badge variant="warning">{t('gap.PHONE')}</Badge>
                 )}
-              </div>
-              <div className="flex items-center gap-2">
-                <CallLink phone={g.phone} />
-                <GuardianMenu family={family} guardian={g} handlers={handlers} />
-              </div>
-            </li>
-          );
-        })}
+                {g.documentGaps.includes('NAME_FR') && (
+                  <Badge variant="warning">{t('fam.nameFrMissing')}</Badge>
+                )}
+              </>
+            }
+            menu={<GuardianMenu family={family} guardian={g} handlers={handlers} />}
+          />
+        ))}
       </ul>
-    </SectionCard>
+    </Section>
   );
 }
 
@@ -281,8 +239,8 @@ function MenuAction({
   );
 }
 
-/** One card per child; a child of another establishment is not a link (AC-28). */
-export function ChildrenCard({
+/** Children of the family; one of another establishment is not a link. */
+export function Children({
   family,
   showEstablishment,
 }: {
@@ -290,71 +248,27 @@ export function ChildrenCard({
   showEstablishment: boolean;
 }) {
   const t = useTranslations('students');
-  const locale = useLocale();
-  const row = 'flex items-center justify-between gap-3 rounded-lg border p-3';
   return (
-    <SectionCard title={t('fam.children')} testId="children-card">
+    <Section title={t('fam.children')} testId="children-card">
       {family.children.length === 0 ? (
         <p className="text-muted-foreground">{t('fam.noChildren')}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {family.children.map((c, i) => {
-            const text = (
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2 font-medium">
-                  <PersonName names={c} order="natural" />
-                  {c.inScope ? (
-                    c.status === 'ARCHIVED' && <StatusBadge status="ARCHIVED" />
-                  ) : (
-                    <OtherEstablishmentBadge />
-                  )}
-                </span>
-                <span className="text-muted-foreground">
-                  {c.inScope && <MatriculeText value={c.matricule} />}
-                  {c.currentEnrollment && (
-                    <>
-                      {' · '}
-                      <EnrollmentText enrollment={c.currentEnrollment} />
-                    </>
-                  )}
-                  {c.inScope && showEstablishment && ' · '}
-                  {(showEstablishment || !c.inScope) && establishmentName(c.establishment, locale)}
-                </span>
-              </span>
-            );
-            return (
-              <li
-                key={c.id ?? `out-${i}`}
-                data-testid={c.inScope ? 'child-in-scope' : 'child-out-of-scope'}
-              >
-                {c.inScope && c.id ? (
-                  <Link
-                    href={`/students/${c.id}`}
-                    prefetch={false}
-                    className={cn(
-                      row,
-                      'outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50',
-                    )}
-                  >
-                    {text}
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
-                    />
-                  </Link>
-                ) : (
-                  <div className={row}>{text}</div>
-                )}
-              </li>
-            );
-          })}
+        <ul className="flex flex-col divide-y">
+          {family.children.map((c, i) => (
+            <ChildRow
+              key={c.id ?? `out-${i}`}
+              child={c}
+              showEstablishment={showEstablishment}
+              testId={c.inScope ? 'child-in-scope' : 'child-out-of-scope'}
+            />
+          ))}
         </ul>
       )}
-    </SectionCard>
+    </Section>
   );
 }
 
-export function AddressCard({
+export function Address({
   address,
   onEdit,
 }: {
@@ -364,7 +278,7 @@ export function AddressCard({
 }) {
   const t = useTranslations('students');
   return (
-    <SectionCard
+    <Section
       title={t('fam.address')}
       testId="address-card"
       actions={
@@ -379,6 +293,6 @@ export function AddressCard({
       <p dir="auto" className="whitespace-pre-line" data-testid="family-address">
         {address ?? t('fam.noAddress')}
       </p>
-    </SectionCard>
+    </Section>
   );
 }

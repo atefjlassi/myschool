@@ -26,18 +26,18 @@ import { STUDENT_TABS, type StudentListParams, studentUrlParams } from '../list-
 import { establishmentName, familyLastName, initials } from '../names';
 import type { StudentListItem, StudentPage } from '../types';
 import {
+  CallLink,
   DoneStatus,
   GapBadges,
   InfoNote,
   MatriculeText,
   PersonName,
-  PhoneText,
   ReadOnlyBadge,
   StatusBadge,
 } from './bits';
 import { ClickableRow } from './ClickableRow';
 import { ListPager, pageHref } from './ListPager';
-import { ListCard, ListTabs } from './ListTabs';
+import { ListPanel, ListTabs } from './ListTabs';
 import { PageHeader } from '@/components/PageHeader';
 import { Notice } from '@/components/Notice';
 import { EmptyState } from '@/components/EmptyState';
@@ -188,7 +188,7 @@ export function StudentList({
           }
         />
       ) : (
-        <ListCard testId="students-card">
+        <ListPanel testId="students-card">
           <ListTabs
             label={t('list.tabsLabel')}
             current={params.tab}
@@ -202,29 +202,25 @@ export function StudentList({
           />
           {filters}
           {state.kind === 'error' ? (
-            <div className="p-4 pt-0">
-              <Notice
-                tone="destructive"
-                role="alert"
-                testId="students-error"
-                action={
-                  <Link
-                    href={pageHref('/students', urlParams, params.page)}
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                  >
-                    {t('common.retry')}
-                  </Link>
-                }
-              >
-                {t('list.loadError')}
-              </Notice>
-            </div>
+            <Notice
+              tone="destructive"
+              role="alert"
+              testId="students-error"
+              action={
+                <Link
+                  href={pageHref('/students', urlParams, params.page)}
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                  {t('common.retry')}
+                </Link>
+              }
+            >
+              {t('list.loadError')}
+            </Notice>
           ) : (
-            <div aria-live="polite" className="border-t">
+            <div aria-live="polite" className="flex flex-col gap-4">
               {params.tab === 'ARCHIVED' && state.data.content.length > 0 && (
-                <div className="p-4">
-                  <InfoNote testId="archived-info">{t('list.archivedInfo')}</InfoNote>
-                </div>
+                <InfoNote testId="archived-info">{t('list.archivedInfo')}</InfoNote>
               )}
               {state.data.content.length === 0 ? (
                 <EmptyState
@@ -277,7 +273,7 @@ export function StudentList({
                           {t('list.colGuardian')}
                         </TableHead>
                         <TableHead className="hidden lg:table-cell">
-                          {t('families.colFamily')}
+                          {t('families.colPhone')}
                         </TableHead>
                       </TableRow>
                     </TableHeader>
@@ -297,7 +293,7 @@ export function StudentList({
                                     <Link
                                       href={`/students/${s.id}`}
                                       prefetch={false}
-                                      className="font-medium underline-offset-4 hover:underline"
+                                      className="text-base font-medium underline-offset-4 hover:underline"
                                     >
                                       <PersonName
                                         names={s}
@@ -317,8 +313,8 @@ export function StudentList({
                                     </span>
                                     <EnrollmentText enrollment={s.currentEnrollment} quiet />
                                     {age && <span>{age}</span>}
-                                    <PhoneText phone={s.primaryGuardianPhone} link />
                                     <FamilyLink student={s} />
+                                    <CallLink phone={s.primaryGuardianPhone} />
                                   </div>
                                 </div>
                               </div>
@@ -357,33 +353,30 @@ export function StudentList({
                                   />
                                 </span>
                               )}
-                              <PhoneText phone={s.primaryGuardianPhone} link />
-                              <span className="block lg:hidden">
+                              <span className="block" data-testid="student-family">
                                 <FamilyLink student={s} />
                               </span>
+                              <span className="mt-1 block lg:hidden">
+                                <CallLink phone={s.primaryGuardianPhone} />
+                              </span>
                             </TableCell>
-                            <TableCell
-                              className="hidden lg:table-cell"
-                              data-testid="student-family"
-                            >
-                              <FamilyLink student={s} />
+                            <TableCell className="hidden w-px lg:table-cell">
+                              <CallLink phone={s.primaryGuardianPhone} />
                             </TableCell>
                           </ClickableRow>
                         );
                       })}
                     </TableBody>
                   </Table>
-                  <div className="border-t px-4 py-3">
-                    <ListPager
-                      page={state.data.page}
-                      hrefFor={(n) => pageHref('/students', urlParams, n)}
-                    />
-                  </div>
+                  <ListPager
+                    page={state.data.page}
+                    hrefFor={(n) => pageHref('/students', urlParams, n)}
+                  />
                 </>
               )}
             </div>
           )}
-        </ListCard>
+        </ListPanel>
       )}
     </div>
   );

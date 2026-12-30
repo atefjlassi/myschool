@@ -1,5 +1,6 @@
 'use client';
 
+import { Button as Press } from '@base-ui/react/button';
 import { CheckIcon, CircleAlertIcon, HourglassIcon, LoaderCircleIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { monthName } from '@/features/fees/plan';
@@ -110,7 +111,7 @@ export function MonthBox({
       data-label={cell.label}
       data-pending={pending || undefined}
     >
-      <button
+      <Press
         type="button"
         data-stop
         tabIndex={-1}
@@ -145,8 +146,8 @@ export function MonthBox({
             {look === 'paid' && <CheckIcon className={large ? 'size-4' : 'size-3'} />}
           </span>
         )}
-      </button>
-      <button
+      </Press>
+      <Press
         type="button"
         data-stop
         tabIndex={-1}
@@ -163,7 +164,7 @@ export function MonthBox({
       >
         {look === 'late' && <CircleAlertIcon aria-hidden className="size-3 shrink-0" />}
         <bdi dir="ltr">{wide ? amountText(amount) : boxAmount(amount)}</bdi>
-      </button>
+      </Press>
       {!settled && part > 0 && (
         <span
           aria-hidden

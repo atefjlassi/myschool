@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { useSetupAction } from '@/features/setup/use-setup-action';
@@ -49,7 +49,7 @@ export function StaffCard({
     setSaved(true);
   };
   return (
-    <SectionCard
+    <Section
       title={t('staff.title')}
       testId="staff-mark"
       actions={
@@ -101,7 +101,7 @@ export function StaffCard({
           testId="staff-unmark-dialog"
         />
       )}
-    </SectionCard>
+    </Section>
   );
 }
 

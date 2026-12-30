@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavTabs } from '@/components/NavTabs';
-import { Card } from '@/components/ui/card';
+import { flushTableClass } from '@/components/TableFrame';
+import { cn } from '@/lib/utils';
 
 export type ListTab = {
   key: string;
@@ -27,7 +28,6 @@ export function ListTabs({
       label={label}
       scroll={false}
       prefetch={false}
-      className="px-4"
       tabs={tabs.map(({ key, ...tab }) => ({
         ...tab,
         testId: `tab-${key}`,
@@ -37,14 +37,11 @@ export function ListTabs({
   );
 }
 
-/** One card holding a list's tabs, filters and rows; the table runs from edge to edge. */
-export function ListCard({ children, testId }: { children: ReactNode; testId?: string }) {
+/** Tabs, filters and rows of a list. The table runs from edge to edge, its text in line with the title. */
+export function ListPanel({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
-    <Card
-      data-testid={testId}
-      className="min-w-0 gap-0 py-0 [&_:is(th,td):first-child]:ps-4 [&_:is(th,td):last-child]:pe-4"
-    >
+    <div data-testid={testId} className={cn('flex min-w-0 flex-col gap-5', flushTableClass)}>
       {children}
-    </Card>
+    </div>
   );
 }

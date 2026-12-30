@@ -8,6 +8,7 @@ import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
 import { InUseDialog } from '@/components/InUseDialog';
+import { Section } from '@/components/Section';
 import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -57,9 +58,11 @@ export function ServicesTable({
   const [saved, setSaved] = useState(false);
   const editing = services.find((s) => s.id === target) ?? null;
   return (
-    <div className="flex flex-col gap-4" data-testid="service-list">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-medium">{t('services.offeredTitle')}</h2>
+    <Section
+      testId="service-list"
+      title={t('services.offeredTitle')}
+      description={t('services.pricesLater')}
+      actions={
         <Button
           className="w-full sm:w-auto"
           onClick={() => setTarget('new')}
@@ -68,8 +71,8 @@ export function ServicesTable({
           <PlusIcon data-icon="inline-start" />
           {t('services.addOne')}
         </Button>
-      </div>
-      <p className="text-sm text-muted-foreground">{t('services.pricesLater')}</p>
+      }
+    >
       <FormFeedback failure={null} saved={saved} testId="service-list" />
       {services.length === 0 ? (
         <EmptyState testId="services-empty" title={t('services.empty')} />
@@ -136,7 +139,7 @@ export function ServicesTable({
           }}
         />
       )}
-    </div>
+    </Section>
   );
 }
 

@@ -2,11 +2,10 @@
 
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
   Table,
@@ -83,7 +82,6 @@ export function CashDeskView({
           {desk.ownOnly && <Note testId="desk-own">{t('desk.own')}</Note>}
           {desk.payments.length === 0 && desk.movements.length === 0 ? (
             <Centered
-              className="border"
               title={t('desk.emptyTitle')}
               description={desk.ownOnly ? t('desk.emptyOwn') : t('desk.empty')}
               testId="desk-empty"
@@ -107,38 +105,40 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
     amounts.find((a) => a.method === method)?.amount;
   const linkOf = (paymentId: string) => paymentHref({ establishmentId, paymentId });
   const linkClass = 'inline-flex items-center text-link max-md:min-h-11';
+  const figures: Array<[string, string, string]> = [
+    ['received', t('desk.received'), cash.received],
+    ...(cash.refunded == null
+      ? []
+      : ([['refunded', t('desk.less', { label: t('desk.refunded') }), cash.refunded]] as Array<
+          [string, string, string]
+        >)),
+    ['cancelled', t('desk.less', { label: t('desk.cancelled') }), cash.cancelled],
+  ];
   return (
     <>
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className="text-muted-foreground">{t('desk.net')}</span>
-            <strong className="block text-2xl font-semibold" data-testid="desk-net">
-              {formatMoney(cash.net, locale)}
-            </strong>
-          </div>
-          <dl className="grid grid-cols-[auto_auto] gap-x-4 text-muted-foreground">
-            <dt>{t('desk.received')}</dt>
-            <dd className="text-end" data-testid="desk-received">
-              <Amount value={cash.received} />
-            </dd>
-            {cash.refunded != null && (
-              <>
-                <dt>{t('desk.less', { label: t('desk.refunded') })}</dt>
-                <dd className="text-end" data-testid="desk-refunded">
-                  <Amount value={cash.refunded} />
-                </dd>
-              </>
-            )}
-            <dt>{t('desk.less', { label: t('desk.cancelled') })}</dt>
-            <dd className="text-end" data-testid="desk-cancelled">
-              <Amount value={cash.cancelled} />
-            </dd>
-          </dl>
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <p>
+          <span className="block text-muted-foreground">{t('desk.net')}</span>
+          <strong
+            className="block font-heading text-3xl leading-tight font-semibold tabular-nums"
+            data-testid="desk-net"
+          >
+            {formatMoney(cash.net, locale)}
+          </strong>
+        </p>
+        <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          {figures.map(([key, label, amount]) => (
+            <div key={key}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-base font-medium" data-testid={`desk-${key}`}>
+                <Amount value={amount} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
-      <SectionCard title={<span id="desk-by-person">{t('desk.byPerson')}</span>}>
+      <Section title={<span id="desk-by-person">{t('desk.byPerson')}</span>}>
         {desk.people.length === 0 ? (
           <p className="text-muted-foreground">{t('desk.none')}</p>
         ) : (
@@ -152,7 +152,7 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
             <Table className="min-w-150" data-testid="desk-people">
               <TableHeader>
                 <TableRow>
-                  <TableHead scope="col" className="sticky inset-s-0 bg-card">
+                  <TableHead scope="col" className="sticky inset-s-0 bg-background">
                     {t('desk.person')}
                   </TableHead>
                   {METHODS.map((m) => (
@@ -168,7 +168,10 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
               <TableBody>
                 {desk.people.map((p) => (
                   <TableRow key={p.person.userId}>
-                    <TableHead scope="row" className="sticky inset-s-0 bg-card whitespace-normal">
+                    <TableHead
+                      scope="row"
+                      className="sticky inset-s-0 bg-background whitespace-normal"
+                    >
                       {staffName(p.person)}
                     </TableHead>
                     {METHODS.map((m) => {
@@ -203,13 +206,10 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
             </Table>
           </TableFrame>
         )}
-      </SectionCard>
+      </Section>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <SectionCard
-          title={t('desk.recorded', { count: desk.payments.length })}
-          testId="desk-payments"
-        >
+      <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-2">
+        <Section title={t('desk.recorded', { count: desk.payments.length })} testId="desk-payments">
           {desk.payments.length === 0 ? (
             <p className="text-muted-foreground">{t('desk.noMovement')}</p>
           ) : (
@@ -249,8 +249,8 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
               ))}
             </ul>
           )}
-        </SectionCard>
-        <SectionCard
+        </Section>
+        <Section
           title={desk.ownOnly ? t('desk.movementsOwn') : t('desk.movements')}
           testId="desk-movements"
         >
@@ -296,7 +296,7 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
               ))}
             </ul>
           )}
-        </SectionCard>
+        </Section>
       </div>
     </>
   );
