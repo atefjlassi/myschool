@@ -17,6 +17,8 @@ test('the months of a family fill in while the amount is typed', async ({ page }
   await login(page, SECRETARY_E1, newPayment(FAMILY_BEN_SALAH));
   const [yassine, mariem] = [0, 1].map((n) => page.getByTestId('year-strip').nth(n));
   await expectText(yassine.getByRole('listitem').first(), /reste 12,000 sur 12,000/);
+  // The form does not take what is typed before the page is ready.
+  await expect(page.getByTestId('payment-save')).toBeEnabled();
   await page.locator('[data-first]').pressSequentially('400');
   // 12 + 342, then 46 of the 280 of the next month.
   await expect(yassine.locator('[data-label="PAID"]')).toHaveCount(1);
