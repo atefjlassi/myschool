@@ -206,8 +206,9 @@ describe('FeePlanView', () => {
     // A level with a price keeps one (AC-11).
     await user.clear(first);
     expect(actions.preview).not.toHaveBeenCalled();
-    await user.type(first, '290');
+    // The month first: opening its list can take longer than the pause that asks for the effect.
     await choose(screen.getByTestId('fee-from'), '2027-02');
+    await user.type(first, '290');
     expect(screen.getByTestId('fee-save')).toBeDisabled();
     await waitFor(() => expect(screen.getByTestId('effect-students')).toHaveTextContent('47'));
     expect(plain(screen.getByTestId('effect-difference'))).toBe('+4 230,000 DT');

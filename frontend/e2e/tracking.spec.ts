@@ -386,6 +386,8 @@ test('Arabic, on a phone and a tablet: one click, the window, 44 px targets, no 
     at: daysAgo(20),
   });
   const tall = async (scope: Locator) => {
+    // A window grows while it opens: measured too early, its buttons are smaller.
+    await animationsDone(page);
     for (const button of await scope.locator('button:visible, a[data-testid]:visible').all()) {
       if (
         ['grid-student', 'late-family-link', 'toast-close'].includes(
