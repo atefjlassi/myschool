@@ -309,6 +309,18 @@ public class AllocationStore {
                         AllocationStore::line);
     }
 
+    /** The means that pay these installments, or paid them until they were rejected or returned. */
+    public Set<UUID> meansOn(Collection<UUID> installmentIds) {
+        return installmentIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(jdbc.queryForList(
+                        "SELECT DISTINCT payment_means_id FROM payment_allocation WHERE tenant_id = :tenantId"
+                                + " AND installment_id = ANY (:ids) AND (released_at IS NULL"
+                                + " OR release_reason IN ('MEANS_REJECTED', 'MEANS_RETURNED'))",
+                        tenant().addValue("ids", array(installmentIds)),
+                        UUID.class));
+    }
+
     /** Live lines on these installments, whoever paid. */
     public List<Held> heldBy(Collection<UUID> installmentIds) {
         return installmentIds.isEmpty()
@@ -364,6 +376,17 @@ public class AllocationStore {
                                 + " AND credit_use_id = ANY (:ids) AND released_at IS NULL",
                         tenant().addValue("ids", array(creditUseIds)),
                         UUID.class));
+    }
+
+    /** Credit that this payment left pays something now (F-106 AC-53). */
+    public boolean paysByCredit(UUID paymentId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM payment_allocation a"
+                        + " JOIN payment_means m ON m.tenant_id = a.tenant_id AND m.id = a.payment_means_id"
+                        + " WHERE a.tenant_id = :tenantId AND m.payment_id = :paymentId"
+                        + " AND a.credit_use_id IS NOT NULL AND a.released_at IS NULL)",
+                tenant().addValue("paymentId", paymentId),
+                Boolean.class));
     }
 
     /** Those of these families with credit in the establishment. */

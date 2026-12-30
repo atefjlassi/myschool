@@ -171,3 +171,34 @@ sequenceDiagram
     A->>A: PDF from the frozen copy (Apache FOP)
     A-->>N: PDF, never cached
 ```
+
+## 5.6 One click in the payment table
+F-106, ADR-0027. The same locks and rules as a payment of F-105; only the way in is shorter.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Secretary
+    participant N as Next.js BFF
+    participant A as Spring API (finance)
+    participant DB as PostgreSQL
+
+    S->>N: click the circle of a month (a second click within 0.7 s is ignored)
+    N->>A: POST …/payment-grid/students/{id}/months/{month}/payments (idempotencyKey, left, date)
+    A->>DB: lock the money of the family, then look for the key
+    alt same key
+        A-->>N: 201, the same payment (a lost answer is asked again)
+    else what is left is not the amount on the screen
+        A-->>N: 409 resource.conflict, the table is read again
+    else the family has a credit here
+        A-->>N: 409 payment.creditAvailable, the window opens
+    else
+        A->>DB: INSERT payment (one_click), cash, allocations, receipt, audit
+        A-->>N: 201 receipt number, end of the undo, new row of the student
+    end
+    N-->>S: the box is paid, with « Annuler » and « Imprimer le reçu »
+    opt Annuler, by the same person, within 10 minutes, receipt not opened
+        N->>A: POST …/payments/{paymentId}/undo
+        A->>DB: cancel as in F-105, reason « Erreur de saisie », audit
+    end
+```

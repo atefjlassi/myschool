@@ -100,6 +100,10 @@ public class PaymentMeans extends TenantAwareEntity {
     @Column(name = "status_changed_at")
     private Instant statusChangedAt;
 
+    /** Day it was taken to the bank (F-106): a date, not a status. Null = still at the school. */
+    @Column(name = "deposited_on")
+    private LocalDate depositedOn;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "rejection_reason", length = 20)
     private RejectionReason rejectionReason;

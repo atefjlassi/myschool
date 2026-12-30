@@ -128,6 +128,15 @@ tags:
     description: |
       What a family owes to one establishment, its credit and refunds, and the effect of a money
       action before confirming (F-105).
+  - name: payment-grid
+    description: |
+      Payment table by class, with one-click payment (F-106).
+  - name: late-families
+    description: |
+      Families with a late amount, numbers and totals of an establishment (F-106).
+  - name: cheques
+    description: |
+      Cheques and traites by date, taken to the bank and cleared (F-106).
   - name: payments
     description: |
       Payments, cheques and traites, receipts and the cash desk of an establishment (F-105).
@@ -4206,8 +4215,8 @@ paths:
       operationId: returnPaymentMeans
       summary: A cheque or a traite is given back to the family (F-105 AC-21)
       description: |
-        From `RECEIVED` only (`409 cheque.invalidStatus`). Same effect as a rejection, without
-        counting as one. Audited as `cheque.returned`.
+        From `RECEIVED` only (`409 cheque.invalidStatus`), and not while it is deposited
+        (`409 cheque.deposited`, F-106 AC-27). Same effect as a rejection, without counting as one. Audited as `cheque.returned`.
       tags: [payments]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -4342,6 +4351,444 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CashDesk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------- F-106 payment table, late families, cheques
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/payment-grid:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: getPaymentGrid
+      summary: Payments of a level or a class, month by month (F-106 AC-45, AC-46, AC-57, AC-58)
+      description: |
+        One row per student enrolled in this school year, by their last placement. A student who left stays
+        while something is left for this year. `offeredLevelId` or `schoolClassId` is required
+        (`400 validation.required`). Bounded by the size of a level, not paged. Holds no total of the class
+        or the school (AC-31). Writes no audit event.
+      tags: [payment-grid]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OfferedLevelFilter'
+        - $ref: '#/components/parameters/SchoolClassFilter'
+      responses:
+        '200':
+          description: The table
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGrid'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/payment-grid/students/{studentId}/months/{month}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/StudentId'
+      - $ref: '#/components/parameters/GridMonth'
+    get:
+      operationId: getPaymentGridMonth
+      summary: Fees and payments of one box (F-106 AC-49, AC-51)
+      description: |
+        `404 student.notFound` when the student is not in the table of this year. What can be paid with the
+        same receipt (other months, brothers and sisters) comes from `getFamilyAccount`. Writes no audit
+        event.
+      tags: [payment-grid]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The box
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGridMonth'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/payment-grid/students/{studentId}/months/{month}/payments:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/StudentId'
+      - $ref: '#/components/parameters/GridMonth'
+    post:
+      operationId: payGridMonth
+      summary: One click, the month is paid in cash (F-106 AC-47, AC-54, AC-55)
+      description: |
+        Records a payment of all that is left in this month, with one cash means and one receipt, by the
+        rules of `recordPayment`. The payer is the primary guardian. Not for `before`
+        (`400 validation.invalid`).
+
+        Conflicts: `resource.conflict` when what is left is not `left` any more, nothing left included;
+        `payment.creditAvailable` when the family has a credit here: open the box and let the user choose.
+        There is no `payment.possibleDuplicate`: several months of the same amount on one day are normal
+        here.
+
+        The same `idempotencyKey` sent again answers the payment already saved. Audited as
+        `payment.recorded`.
+      tags: [payment-grid]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentGridClickRequest'
+      responses:
+        '201':
+          description: The payment and the row of the student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGridClick'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/payment-grid/totals:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: getPaymentGridTotals
+      summary: Totals of a level or a class (F-106 AC-29, AC-31)
+      description: |
+        Same filters and same students as `getPaymentGrid`.
+      tags: [payment-grid]
+      x-roles: [OWNER]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OfferedLevelFilter'
+        - $ref: '#/components/parameters/SchoolClassFilter'
+      responses:
+        '200':
+          description: The totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGridTotals'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/payments/{paymentId}/undo:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/PaymentId'
+    post:
+      operationId: undoGridPayment
+      summary: Undo one's own click (F-106 AC-52)
+      description: |
+        Same effect as `cancelPayment`. Only for a payment made by `payGridMonth`, by the person who made
+        it, less than 10 minutes after, and while its receipt was never opened; otherwise
+        `409 payment.undoNotAllowed`. After that, OWNER and DIRECTOR use `cancelPayment`. Audited as
+        `payment.cancelled`.
+      tags: [payment-grid]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelReasonRequest'
+      responses:
+        '200':
+          description: The cancelled payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/late-families:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listLateFamilies
+      summary: Families with a late amount in this establishment (F-106 AC-1..AC-15)
+      description: |
+        Late: something is left and the due date has passed (F-105 AC-16), in every school year. A filter
+        chooses families and never changes their amounts (AC-15). The phone is given only when the caller
+        may open the family (`family.visible`, ADR-0014 §1b (h)). Ties by the oldest late date, then id.
+        Writes no audit event.
+      tags: [late-families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/OfferedLevelFilter'
+        - $ref: '#/components/parameters/SchoolClassFilter'
+        - $ref: '#/components/parameters/LateDaysFilter'
+        - $ref: '#/components/parameters/RejectedChequeFilter'
+        - $ref: '#/components/parameters/FormerStudentFilter'
+        - $ref: '#/components/parameters/LateFamilySort'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+      responses:
+        '200':
+          description: A page of families
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LateFamilyPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/cheques:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listCheques
+      summary: Cheques and traites by group (F-106 AC-17..AC-20)
+      description: |
+        Those of cancelled payments, cleared and returned ones are in no group. `q` matches the names FR/AR
+        of the family and its students, the matricule and the number of the cheque. `from` and `to` are the
+        dates written on the cheques, inclusive. Order: AC-17. Writes no audit event.
+      tags: [cheques]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/ChequeGroupFilter'
+        - $ref: '#/components/parameters/ChequeMethodFilter'
+        - $ref: '#/components/parameters/BankFilter'
+        - $ref: '#/components/parameters/FromDate'
+        - $ref: '#/components/parameters/ToDate'
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+      responses:
+        '200':
+          description: A page of cheques
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChequePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/cheque-deposits:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    post:
+      operationId: depositCheques
+      summary: Cheques taken to the bank (F-106 AC-21, AC-25)
+      description: |
+        All or none. One that cannot be changed answers `409` with `errors` on `cheques[i]`:
+        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`.
+        Status `RECEIVED` only, without a deposit yet. `date` is not in the future and not before the
+        payment date. No amount changes. Audited as `cheque.deposited`, one event per cheque.
+      tags: [cheques]
+      x-roles: [OWNER, DIRECTOR, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChequeDepositRequest'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChequeBatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/cheque-deposits/undo:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    post:
+      operationId: undoChequeDeposits
+      summary: Remove the mark of a deposit (F-106 AC-23)
+      description: |
+        All or none. One that cannot be changed answers `409` with `errors` on `cheques[i]`:
+        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`.
+        Audited as `cheque.depositRemoved`, one event per cheque.
+      tags: [cheques]
+      x-roles: [OWNER, DIRECTOR, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChequeBatchRequest'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChequeBatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/cheque-clearings:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    post:
+      operationId: clearCheques
+      summary: Several cheques are on the account (F-106 AC-24, AC-25)
+      description: |
+        All or none. One that cannot be changed answers `409` with `errors` on `cheques[i]`:
+        `resource.conflict` (its payment changed), `cheque.invalidStatus` or `payment.cancelled`.
+        Each has the effect of `clearPaymentMeans`. `date` is not in the future, and not before the payment
+        or the deposit. Audited as `cheque.cleared`, one event per cheque.
+      tags: [cheques]
+      x-roles: [OWNER, DIRECTOR, ACCOUNTANT]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChequeDepositRequest'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChequeBatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+
+  /api/v1/establishments/{establishmentId}/money-overview:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: getMoneyOverview
+      summary: Numbers to follow, without any amount (F-106 AC-33, AC-35, AC-36)
+      description: |
+        For the home page, the tabs of "Paiements" and the empty states.
+      tags: [late-families]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The numbers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoneyOverview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/money-totals:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: getMoneyTotals
+      summary: Totals of the establishment (F-106 AC-29, AC-30, AC-32)
+      description: |
+        With at least one filter, `foundLate` is the late amount of the families that `listLateFamilies`
+        finds with the same filters.
+      tags: [late-families]
+      x-roles: [OWNER]
+      x-establishment-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/OfferedLevelFilter'
+        - $ref: '#/components/parameters/SchoolClassFilter'
+        - $ref: '#/components/parameters/LateDaysFilter'
+        - $ref: '#/components/parameters/RejectedChequeFilter'
+        - $ref: '#/components/parameters/FormerStudentFilter'
+      responses:
+        '200':
+          description: The totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoneyTotals'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -4558,6 +5005,78 @@ components:
         type: string
         minLength: 2
         maxLength: 100
+    GridMonth:
+      name: month
+      in: path
+      required: true
+      description: "Month of the table, or `before`: late amounts of earlier school years."
+      schema:
+        type: string
+        pattern: '^(\d{4}-(0[1-9]|1[0-2])|before)$'
+        example: 2026-10
+    OfferedLevelFilter:
+      name: offeredLevelId
+      in: query
+      description: Level of the student.
+      schema:
+        type: string
+        format: uuid
+    SchoolClassFilter:
+      name: schoolClassId
+      in: query
+      description: Class of the student.
+      schema:
+        type: string
+        format: uuid
+    LateDaysFilter:
+      name: lateDays
+      in: query
+      description: Days since the oldest late date.
+      schema:
+        $ref: '#/components/schemas/LateDays'
+    RejectedChequeFilter:
+      name: rejectedCheque
+      in: query
+      description: Only families late because of a rejected cheque (AC-7).
+      schema:
+        type: boolean
+        default: false
+    FormerStudentFilter:
+      name: former
+      in: query
+      description: Only families with a student who left (AC-8).
+      schema:
+        type: boolean
+        default: false
+    LateFamilySort:
+      name: sort
+      in: query
+      description: Highest amount first, or oldest first.
+      schema:
+        type: string
+        pattern: '^(late,desc|lateSince,asc)$'
+        default: late,desc
+    ChequeGroupFilter:
+      name: group
+      in: query
+      required: true
+      description: Group to list.
+      schema:
+        $ref: '#/components/schemas/ChequeGroup'
+    ChequeMethodFilter:
+      name: method
+      in: query
+      description: Cheques or traites only.
+      schema:
+        $ref: '#/components/schemas/ChequeMethod'
+    BankFilter:
+      name: bank
+      in: query
+      description: "Exact name, as in `ChequePage.banks`."
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
     ListSize:
       name: size
       in: query
@@ -4713,7 +5232,8 @@ components:
       description: |
         F-105: `resource.conflict` (stale `version`, or an installment changed since it was read),
         `payment.exceedsInstallment`, `payment.possibleDuplicate` (with `duplicate`),
-        `payment.keyReused`, `payment.cancelled`, `payment.refunded`,
+        `payment.keyReused`, `payment.cancelled`, `payment.refunded`, `payment.creditAvailable` and
+        `payment.undoNotAllowed` (F-106), `cheque.deposited` (F-106: remove the deposit first),
         `payment.academicYearMissing` (the establishment has no school year to number a receipt),
         `cheque.invalidStatus`, `cheque.refunded`, `creditUse.exceedsCredit`, `creditUse.undone`,
         `refund.exceedsCredit`, `refund.cancelled`, `receipt.arabicNameMissing`; `errors` may list
@@ -9850,7 +10370,8 @@ components:
 
     PaymentMeansAction:
       type: string
-      enum: [CLEAR, REJECT, RETURN, PUT_BACK]
+      description: "`DEPOSIT` and `UNDO_DEPOSIT`: F-106."
+      enum: [CLEAR, REJECT, RETURN, PUT_BACK, DEPOSIT, UNDO_DEPOSIT]
 
     PaymentReceipt:
       type: object
@@ -9961,6 +10482,11 @@ components:
           type: string
           format: date
           nullable: true
+        depositedOn:
+          type: string
+          format: date
+          nullable: true
+          description: Day it was taken to the bank (F-106); kept after the answer of the bank.
         rejectionReason:
           type: string
           nullable: true
@@ -10036,7 +10562,7 @@ components:
 
     PaymentHistoryType:
       type: string
-      enum: [RECORDED, CHEQUE_CLEARED, CHEQUE_REJECTED, CHEQUE_RETURNED, CHEQUE_PUT_BACK, CREDIT_USED, CREDIT_USE_UNDONE, INSTALLMENT_RELEASED, REFUNDED, REFUND_CANCELLED, CANCELLED]
+      enum: [RECORDED, CHEQUE_CLEARED, CHEQUE_REJECTED, CHEQUE_RETURNED, CHEQUE_PUT_BACK, CHEQUE_DEPOSITED, CHEQUE_DEPOSIT_REMOVED, CREDIT_USED, CREDIT_USE_UNDONE, INSTALLMENT_RELEASED, REFUNDED, REFUND_CANCELLED, CANCELLED]
 
     PaymentHistoryItem:
       type: object
@@ -10543,3 +11069,560 @@ components:
           properties:
             duplicate:
               $ref: '#/components/schemas/PossibleDuplicatePayment'
+
+    LateDays:
+      type: string
+      description: F-106 AC-13.
+      enum: [UP_TO_30, FROM_31_TO_60, OVER_60]
+
+    ChequeGroup:
+      type: string
+      description: F-106 AC-17. `TO_DEPOSIT` has a date of today or before, `UPCOMING` a later one.
+      enum: [TO_DEPOSIT, UPCOMING, DEPOSITED, REJECTED]
+
+    ChequeMethod:
+      type: string
+      description: Cheque or traite.
+      enum: [CHEQUE, BILL_OF_EXCHANGE]
+
+    PaymentGridCell:
+      type: object
+      description: One box of the table (F-106 AC-46). A month where nothing is charged has no box.
+      required: [month, total, paid, covered, left]
+      properties:
+        month:
+          type: string
+          description: "`2026-10`, or `before`."
+        label:
+          type: string
+          nullable: true
+          description: Of the sums of the month. Null when the total is 0.000.
+          allOf:
+            - $ref: '#/components/schemas/InstallmentLabel'
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+        paid:
+          $ref: '#/components/schemas/TotalMoney'
+        covered:
+          $ref: '#/components/schemas/TotalMoney'
+        left:
+          $ref: '#/components/schemas/TotalMoney'
+
+    PaymentGridStudent:
+      type: object
+      description: A row of the table.
+      required: [student, familyId, former, rejectedCheque, late, credit, cells]
+      properties:
+        student:
+          $ref: '#/components/schemas/AccountStudent'
+        familyId:
+          type: string
+          format: uuid
+        schoolClassId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null when the student has no class.
+        former:
+          type: boolean
+          description: The student left (AC-58).
+        rejectedCheque:
+          type: boolean
+          description: A rejected cheque paid a month that is late now (AC-7).
+        late:
+          description: Late amount of this student, earlier years included.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        credit:
+          description: Of the family, in this establishment. Above 0.000, one click is refused (AC-54).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        cells:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentGridCell'
+
+    PaymentGridClass:
+      type: object
+      required: [id, name, levelShortCode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        levelShortCode:
+          type: string
+
+    PaymentGrid:
+      type: object
+      required: [academicYearId, academicYearLabel, closed, months, currentMonth, earliestPaymentDate, classes, students]
+      properties:
+        academicYearId:
+          type: string
+          format: uuid
+        academicYearLabel:
+          type: string
+        closed:
+          type: boolean
+          description: The school year has ended.
+        months:
+          type: array
+          description: Every month charged to someone here, without a gap.
+          items:
+            $ref: '#/components/schemas/Month'
+        currentMonth:
+          description: Today in Tunisia.
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        earliestPaymentDate:
+          type: string
+          format: date
+          description: For the role of the caller (F-105 AC-11).
+        classes:
+          type: array
+          description: In the order of the page. Students without a class come last.
+          items:
+            $ref: '#/components/schemas/PaymentGridClass'
+        students:
+          type: array
+          description: By class, then by name.
+          items:
+            $ref: '#/components/schemas/PaymentGridStudent'
+
+    PaymentGridPayment:
+      type: object
+      description: A means of payment on a box.
+      required: [paymentId, paymentVersion, receipt, paymentDate, recordedBy, means, amountHere, onlyThisMonth, canCancel]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        paymentVersion:
+          type: integer
+          format: int64
+        receipt:
+          $ref: '#/components/schemas/ReceiptRef'
+        paymentDate:
+          type: string
+          format: date
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
+        means:
+          description: With all its lines, also on other months and children (AC-51).
+          allOf:
+            - $ref: '#/components/schemas/PaymentMeans'
+        amountHere:
+          description: What this means gives to this month. 0.000 when it was rejected or returned.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        onlyThisMonth:
+          type: boolean
+          description: The payment has one means, and it pays nothing else.
+        undoUntil:
+          type: string
+          format: date-time
+          nullable: true
+          description: The caller can undo this click until then. Null when they cannot.
+        canCancel:
+          type: boolean
+          description: The caller may use `cancelPayment`.
+
+    PaymentGridMonth:
+      type: object
+      required: [student, familyId, cell, installments, payments]
+      properties:
+        student:
+          $ref: '#/components/schemas/AccountStudent'
+        familyId:
+          type: string
+          format: uuid
+        cell:
+          $ref: '#/components/schemas/PaymentGridCell'
+        installments:
+          type: array
+          description: Every fee of the month, settled ones included.
+          items:
+            $ref: '#/components/schemas/AccountInstallment'
+        payments:
+          type: array
+          description: Oldest first, with rejected and returned cheques. Cancelled payments are left out.
+          items:
+            $ref: '#/components/schemas/PaymentGridPayment'
+
+    PaymentGridClickRequest:
+      type: object
+      required: [idempotencyKey, left, paymentDate]
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: Made once per click; the same one for every retry.
+        left:
+          description: What the box shows.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        paymentDate:
+          type: string
+          format: date
+
+    PaymentGridClick:
+      type: object
+      required: [paymentId, paymentVersion, receipt, amount, undoUntil, row]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        paymentVersion:
+          type: integer
+          format: int64
+        receipt:
+          $ref: '#/components/schemas/ReceiptRef'
+        amount:
+          $ref: '#/components/schemas/Money'
+        undoUntil:
+          type: string
+          format: date-time
+        row:
+          description: The row of the student now.
+          allOf:
+            - $ref: '#/components/schemas/PaymentGridStudent'
+
+    PaymentGridTotals:
+      type: object
+      required: [late, lateStudents, toCome, covered]
+      properties:
+        late:
+          $ref: '#/components/schemas/TotalMoney'
+        lateStudents:
+          type: integer
+          format: int32
+        toCome:
+          $ref: '#/components/schemas/TotalMoney'
+        covered:
+          description: Cheques and traites received, not cleared.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+
+    FamilyContact:
+      type: object
+      description: The primary guardian of a family the caller may open.
+      required: [guardian, phone]
+      properties:
+        guardian:
+          $ref: '#/components/schemas/AccountGuardian'
+        phone:
+          type: string
+          nullable: true
+          description: E.164. Null when none is known (families added by an import, F-109). Never logged.
+
+    LateFamilyStudent:
+      type: object
+      required: [student, late, former]
+      properties:
+        student:
+          $ref: '#/components/schemas/AccountStudent'
+        className:
+          type: string
+          nullable: true
+          description: Of the current school year.
+        levelShortCode:
+          type: string
+          nullable: true
+        late:
+          $ref: '#/components/schemas/TotalMoney'
+        former:
+          type: boolean
+
+    LateFamily:
+      type: object
+      required: [family, guardians, students, late, lateSince, lateDays, lateOfEarlierYears, toCome, credit, rejectedCheque]
+      properties:
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        guardians:
+          type: array
+          description: Names only.
+          items:
+            $ref: '#/components/schemas/AccountGuardian'
+        contact:
+          type: object
+          nullable: true
+          description: Null when `family.visible` is false.
+          allOf:
+            - $ref: '#/components/schemas/FamilyContact'
+        students:
+          type: array
+          description: Those with something charged here.
+          items:
+            $ref: '#/components/schemas/LateFamilyStudent'
+        late:
+          $ref: '#/components/schemas/TotalMoney'
+        lateSince:
+          type: string
+          format: date
+          description: Oldest late due date.
+        lateDays:
+          type: integer
+          format: int32
+        lateOfEarlierYears:
+          description: Part of `late` (AC-3).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        toCome:
+          $ref: '#/components/schemas/TotalMoney'
+        credit:
+          description: Not taken off `late` (AC-6).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        rejectedCheque:
+          type: boolean
+
+    LateFamilyPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/LateFamily'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    ChequeItem:
+      type: object
+      required: [id, paymentId, paymentVersion, receipt, family, method, amount, date, paymentDate, allowedActions]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Of the means.
+        paymentId:
+          type: string
+          format: uuid
+        paymentVersion:
+          type: integer
+          format: int64
+        receipt:
+          $ref: '#/components/schemas/ReceiptRef'
+        family:
+          $ref: '#/components/schemas/AccountFamily'
+        method:
+          $ref: '#/components/schemas/ChequeMethod'
+        amount:
+          $ref: '#/components/schemas/Money'
+        bank:
+          type: string
+          nullable: true
+        number:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          description: Written on it.
+        holderName:
+          type: string
+          nullable: true
+        paymentDate:
+          type: string
+          format: date
+          description: First day accepted for a deposit.
+        depositedOn:
+          type: string
+          format: date
+          nullable: true
+        statusDate:
+          type: string
+          format: date
+          nullable: true
+        rejectionReason:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ChequeRejectionReason'
+        familyLate:
+          type: string
+          nullable: true
+          description: For `REJECTED` only, what the family has late now.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        allowedActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMeansAction'
+
+    ChequeGroupCount:
+      type: object
+      required: [group, count]
+      properties:
+        group:
+          $ref: '#/components/schemas/ChequeGroup'
+        count:
+          type: integer
+          format: int32
+
+    ChequePage:
+      type: object
+      required: [content, page, counts, banks]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChequeItem'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+        counts:
+          type: array
+          description: Every group, with the same filters.
+          items:
+            $ref: '#/components/schemas/ChequeGroupCount'
+        banks:
+          type: array
+          description: Banks of the cheques of the four groups, for the filter.
+          items:
+            type: string
+
+    ChequeRef:
+      type: object
+      required: [id, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Of the means.
+        version:
+          type: integer
+          format: int64
+          description: Of its payment.
+
+    ChequeBatchRequest:
+      type: object
+      required: [cheques]
+      properties:
+        cheques:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Each cheque once.
+          items:
+            $ref: '#/components/schemas/ChequeRef'
+
+    ChequeDepositRequest:
+      type: object
+      required: [cheques, date]
+      properties:
+        cheques:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Each cheque once.
+          items:
+            $ref: '#/components/schemas/ChequeRef'
+        date:
+          type: string
+          format: date
+
+    ChequeBatchResult:
+      type: object
+      required: [changed]
+      properties:
+        changed:
+          type: integer
+          format: int32
+
+    MoneyOverview:
+      type: object
+      required: [charged, yearCharged, lateFamilies, cheques, anyCheque, unpricedStudents]
+      properties:
+        charged:
+          type: boolean
+          description: Something was charged here. False means that late amounts are not known (AC-35).
+        yearCharged:
+          type: boolean
+          description: |
+            The same for the current school year only. False with `charged` true: the prices of the new year are
+            not active yet, so its late amounts are not known. True when there is no current year.
+        lateFamilies:
+          type: integer
+          format: int32
+        nextDueDate:
+          type: string
+          format: date
+          nullable: true
+        cheques:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChequeGroupCount'
+        anyCheque:
+          type: boolean
+          description: A cheque or traite was recorded once.
+        unpricedStudents:
+          type: integer
+          format: int32
+          description: Enrolled at a level without a tuition price, so not counted (AC-36).
+
+    ChequeGroupTotal:
+      type: object
+      required: [group, count, total]
+      properties:
+        group:
+          $ref: '#/components/schemas/ChequeGroup'
+        count:
+          type: integer
+          format: int32
+        total:
+          $ref: '#/components/schemas/TotalMoney'
+
+    MoneyYearTotals:
+      type: object
+      required: [academicYearLabel, charged, paid, covered, late, toCome]
+      properties:
+        academicYearLabel:
+          type: string
+        charged:
+          description: Always `paid` + `covered` + `late` + `toCome`.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        paid:
+          $ref: '#/components/schemas/TotalMoney'
+        covered:
+          $ref: '#/components/schemas/TotalMoney'
+        late:
+          $ref: '#/components/schemas/TotalMoney'
+        toCome:
+          $ref: '#/components/schemas/TotalMoney'
+
+    MoneyTotals:
+      type: object
+      required: [late, lateFamilies, lateOfEarlierYears, toCome, cheques]
+      properties:
+        late:
+          description: Every school year.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        lateFamilies:
+          type: integer
+          format: int32
+        lateOfEarlierYears:
+          description: Part of `late` that is before the current school year.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        toCome:
+          $ref: '#/components/schemas/TotalMoney'
+        cheques:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChequeGroupTotal'
+        foundLate:
+          type: string
+          nullable: true
+          description: Null without a filter.
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
+        year:
+          type: object
+          nullable: true
+          description: Current school year (F-101 AC-13). Null when there is none.
+          allOf:
+            - $ref: '#/components/schemas/MoneyYearTotals'

@@ -77,7 +77,7 @@ test('Arabic, on a phone: the whole flow, no sideways scroll, 44 px targets, axe
   await expect(page.getByTestId('means-status')).toHaveText('مستخلص');
   await expect(page.getByTestId('payment-title')).toBeFocused();
 
-  await page.goto('/ar/payments');
+  await page.goto('/ar/payments?tab=payments');
   await expect(page.getByTestId('payment-row')).toBeVisible();
   await fits();
   await accessible();
@@ -88,7 +88,7 @@ test('Arabic, on a phone: the whole flow, no sideways scroll, 44 px targets, axe
 
   // The school loses its Arabic name: the Arabic receipt is refused, with the setting to open.
   await stub('/__stub/receipt-names', { establishmentId: E1, nameAr: null });
-  await page.goto('/ar/payments');
+  await page.goto('/ar/payments?tab=payments');
   await page.getByTestId('payment-row').getByRole('link').first().click();
   await page.getByTestId('print-ar').click();
   await expect(page.getByTestId('receipt-no-arabic').getByRole('link')).toBeVisible();

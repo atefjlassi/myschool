@@ -924,9 +924,104 @@ Start with an active fee plan and a family with two children (F-104). Amounts de
 
 **Result:** ☐ pass ☐ fail —
 
+## F-106 — Payment table, unpaid families and cheques
+
+Start with an active fee plan, a class with some students, and at least one month whose due date has passed (F-104).
+
+### MT-F106-01 — One click = paid
+**Covers:** AC-45…AC-48, AC-52, AC-55, AC-58…AC-60 · **As:** `owner.a@`, on a screen of 1280 px or more
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Menu "Paiements" | "Suivi par classe" opens: students in rows, months in columns, by class. The help is open; "J'ai compris" closes it for good |
+| 2 | Scroll down, then to the right | The months and the names stay visible |
+| 3 | Click the circle of a red month | A spinner, then a green tick. A message: amount, "en espèces", receipt number, "Annuler", "Imprimer le reçu". If an older month is late, the message says so |
+| 4 | Double-click the circle of another month | One payment only; no window opens |
+| 5 | "Annuler" in the message | The month is red again; in "Annulés et remboursements" there is a line "Erreur de saisie" |
+| 6 | Click the circle of a paid month | Only its details open |
+| 7 | Change "Date des paiements" to yesterday, click a month, open its details | The payment has yesterday's date. Reload the page: the date is today again |
+| 8 | "En retard seulement"; then "Pas encore payé" with a month; then type a name | The table shows only those students. The address of the page has no name |
+| 9 | Tab until the table, then the arrow keys, then Enter | The focus goes from place to place; Enter does what a click does |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F106-02 — The window of a month
+**Covers:** AC-49…AC-54, AC-57 · **As:** `owner.a@`, a family with two children
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Click the **amount** of a month not paid | The fees of the month, "Reste à payer", the methods |
+| 2 | Tick another month and a month of the brother or sister | The amount follows |
+| 3 | "Chèque", bank, number, date written on it, save | One receipt; every ticked month is dashed with an hourglass |
+| 4 | Open one of these months | The cheque, everything it pays, and its status |
+| 5 | "Rejeté", with a reason of the bank | An orange note says how many months are due again; after saving they are red |
+| 6 | Pay a part of a month | The box shows what is left, with a green line |
+| 7 | A paid month whose payment also covers others → "Remettre à « non payé »" | Nothing is cancelled yet: the list of what will be due again, and a reason to write |
+| 8 | A family with a credit: click a circle | Nothing is saved; the window offers "Utiliser l'avoir" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F106-03 — Impayés
+**Covers:** AC-1…AC-16, AC-29, AC-30 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Impayés" | One line per late family, the highest amount first; the totals above |
+| 2 | Open a line with the arrow | The late months, with the same amounts as on the family page |
+| 3 | Add up the late boxes of this family in "Suivi par classe" | The same amount as its line |
+| 4 | "Trier par" → "Retard le plus ancien"; filter by class and by duration | The lines change, never the amounts inside a line; "Familles trouvées" gives their total |
+| 5 | Search a name, then reload the page | The search is still there; the address of the page has no name |
+| 6 | Click the phone number (on a phone: "Appeler") | The call starts |
+| 7 | "Nouveau paiement" | The page of F-105 with this family chosen |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F106-04 — Chèques et traites
+**Covers:** AC-17…AC-28 · **As:** `owner.a@`, with three cheques: two with a past date, one with a date next month
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Chèques et traites" | "À déposer" has the two past ones, with "il y a … jours"; "À venir" has the other |
+| 2 | Tick both | Their sum, in a bar at the bottom |
+| 3 | "Remis à la banque", a date, confirm | They are in "Remis à la banque". In the table the months are still dashed |
+| 4 | In "À venir", tick the cheque and "Remis à la banque" | A warning about its date; it is not refused. Close without saving |
+| 5 | Open the payment of a deposited cheque | "Remis à la banque" with the date; the history says who and when; "Rendre à la famille" says why it is refused |
+| 6 | In "Remis à la banque": tick one → "Encaissés" | Its months become paid |
+| 7 | The other one → "Rejeté…" | The window of F-105; then it is in "Rejetés" with what the family has late now |
+| 8 | Open the list in two tabs, deposit the same cheque in both | In the second tab: nothing is saved, the cheque is named, the list is up to date |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F106-05 — Home page and empty screens
+**Covers:** AC-32…AC-36 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Home page | "Les paiements": late amount and families, cheques to deposit, the year in four parts. Paid + covered + late + to come = "Total demandé" |
+| 2 | Click each number | It opens the list it counts |
+| 3 | A school without active prices | The table and "Impayés" say that the prices are not active, with a link; never "Aucune famille en retard" |
+| 4 | Enrol a student at a level without a price | A note says how many students are not counted |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F106-06 — Arabic, phone, tablet, dark
+**Covers:** AC-41, AC-42, AC-60 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | The table in Arabic | Right to left, the first month on the right; amounts read left to right |
+| 2 | On a phone (375 px) | One month at a time, chosen in a row of buttons; the same click and the same window, from the bottom of the screen |
+| 3 | On a tablet | Three months; every place is easy to touch |
+| 4 | Dark theme, the three tabs | Every state can be read, also without the colours: tick, hourglass, warning sign |
+
+**Result:** ☐ pass ☐ fail —
+
 ---
 
 ## Not testable by hand yet
+- **F-106 as DIRECTOR, ACCOUNTANT or SECRETARY, and with several establishments (AC-8, AC-9, AC-16, AC-31, AC-33, AC-37):** the local seed has one establishment and no such account until F-107; covered by the backend tests and the stub e2e `tracking.spec.ts`.
+- **F-106 undo after 10 minutes (AC-52), two users on the same box (AC-55), 1,500 students (AC-44, AC-61):** covered by `PaymentGridIT` and `TrackingLoadIT`.
+- **F-106 Arabic texts of the screens:** proofreading by a native speaker.
 - **F-105 as DIRECTOR, SECRETARY or ACCOUNTANT, and with several establishments (AC-2, AC-31, AC-32, AC-56, AC-57):** the local seed has one establishment and no such account until F-107; covered by the backend tests and the stub e2e.
 - **F-105 Arabic texts of the screens:** proofreading by a native speaker before the first sale. The Arabic receipt was read and accepted by the user on 2026-12-25.
 - **F-104 with several establishments or as DIRECTOR, SECRETARY, ACCOUNTANT (AC-35, AC-41, AC-42, and "Donner la remise" for a mark set by another school):** the local seed has one establishment and no such account until F-107; covered by the stub e2e `student-fees.spec.ts` and the backend tests.

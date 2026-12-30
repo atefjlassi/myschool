@@ -60,6 +60,19 @@ class EstablishmentScopeSecurityIT {
     private static final Map<String, Object> SHARING =
             Map.of("installmentId", UUID.randomUUID(), "amount", "1.000", "left", "1.000");
 
+    private static final Map<String, Object> CHEQUE = Map.of("id", UUID.randomUUID(), "version", 0);
+
+    /** A query that passes bean validation, per operation that needs one. */
+    private static final Map<String, String> QUERIES = Map.of(
+            "listFamilyAccounts",
+            "?q=test",
+            "listCheques",
+            "?group=TO_DEPOSIT",
+            "getPaymentGrid",
+            "?offeredLevelId=" + UUID.randomUUID(),
+            "getPaymentGridTotals",
+            "?offeredLevelId=" + UUID.randomUUID());
+
     /** A body that passes bean validation, per operation. */
     private static final Map<String, Object> BODIES = Map.ofEntries(
             Map.entry("createEstablishment", Map.of("nameFr", "École Z", "cycles", List.of("PRIMARY"))),
@@ -152,6 +165,14 @@ class EstablishmentScopeSecurityIT {
                             List.of(Map.of("method", "CASH", "amount", "1.000")),
                             "sharing",
                             List.of(SHARING))),
+            // F-106
+            Map.entry(
+                    "payGridMonth",
+                    Map.of("idempotencyKey", UUID.randomUUID(), "left", "1.000", "paymentDate", "2026-10-01")),
+            Map.entry("undoGridPayment", Map.of("version", 0, "reason", "Test")),
+            Map.entry("depositCheques", Map.of("cheques", List.of(CHEQUE), "date", "2026-10-01")),
+            Map.entry("clearCheques", Map.of("cheques", List.of(CHEQUE), "date", "2026-10-01")),
+            Map.entry("undoChequeDeposits", Map.of("cheques", List.of(CHEQUE))),
             // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
             Map.entry(
                     "changeStudentEstablishment",
@@ -177,10 +198,10 @@ class EstablishmentScopeSecurityIT {
     }
 
     // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7, the 2 of F-103, the 4 of
-    // F-109, the 21 of F-104 and the 19 of F-105
+    // F-109, the 21 of F-104, the 19 of F-105 and the 12 of F-106
     @Test
-    void contract_flaggedOperations_sixtySix() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(66);
+    void contract_flaggedOperations_all() {
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(78);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",
@@ -190,7 +211,10 @@ class EstablishmentScopeSecurityIT {
                         // F-102 (record-scoped / tenant singleton, not establishment-scoped)
                         "changeStudentEstablishment",
                         "deleteFamily",
-                        "updateStudentNumbering");
+                        "updateStudentNumbering",
+                        // F-106 AC-31
+                        "getMoneyTotals",
+                        "getPaymentGridTotals");
     }
 
     // AC-10: DIRECTOR of A1 on A2 -> 403 auth.forbidden
@@ -261,9 +285,7 @@ class EstablishmentScopeSecurityIT {
 
     private MvcTestResult call(Operation operation, String path, TestUser user, UUID tenant) {
         String uri = operation.method().equals("delete") ? path + "?version=0" : path;
-        if (operation.operationId().equals("listFamilyAccounts")) {
-            uri += "?q=test";
-        }
+        uri += QUERIES.getOrDefault(operation.operationId(), "");
         if (operation.operationId().equals("previewStudentImport")) {
             return mvc.post()
                     .uri(uri)

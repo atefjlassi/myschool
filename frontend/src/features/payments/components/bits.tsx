@@ -57,11 +57,19 @@ const MEANS_VARIANT = {
   RETURNED: 'secondary',
 } as const satisfies Record<PaymentMeansStatus, string>;
 
-export function MeansStatusBadge({ status }: { status: PaymentMeansStatus }) {
+/** "Remis à la banque" is a date on a cheque that is still "received" (ADR-0027 point 4). */
+export function MeansStatusBadge({
+  status,
+  depositedOn,
+}: {
+  status: PaymentMeansStatus;
+  depositedOn?: string | null;
+}) {
   const t = useTranslations('payments');
+  const shown = status === 'RECEIVED' && depositedOn ? 'DEPOSITED' : status;
   return (
-    <Badge variant={MEANS_VARIANT[status]} data-testid="means-status" data-status={status}>
-      {t(`meansStatus.${status}`)}
+    <Badge variant={MEANS_VARIANT[status]} data-testid="means-status" data-status={shown}>
+      {t(`meansStatus.${shown}`)}
     </Badge>
   );
 }

@@ -57,6 +57,11 @@ record FamilyMoney(LocalDate today, List<AccountRow> rows, List<Source> sources)
         return sum(rows.stream().filter(row -> !row.installment().dueDate().isAfter(today)), AccountRow::left);
     }
 
+    /** F-105 AC-16, of every school year: due today is not late. */
+    BigDecimal late() {
+        return sum(rows.stream().filter(row -> row.installment().dueDate().isBefore(today)), AccountRow::left);
+    }
+
     /** The current and later school years, and the ended ones where something is left. */
     Balance balance() {
         Set<UUID> owing = rows.stream()

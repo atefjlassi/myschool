@@ -29,6 +29,7 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -170,6 +171,16 @@ class StudentApiService implements StudentApi {
     @Override
     public List<FamilyGuardian> guardiansOf(Collection<UUID> familyIds) {
         return payers.guardiansOf(familyIds);
+    }
+
+    @Override
+    public Map<UUID, String> primaryPhones(Collection<UUID> familyIds) {
+        return payers.primaryPhones(familyIds);
+    }
+
+    @Override
+    public Set<UUID> archived(Collection<UUID> studentIds) {
+        return payers.archived(studentIds);
     }
 
     @Override

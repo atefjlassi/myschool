@@ -230,6 +230,7 @@ classDiagram
     Payment "0..*" --> "1" Establishment : received by
     Payment "1" *-- "1..20" PaymentMeans : cash, cheque, traite, transfer
     PaymentMeans "1" *-- "0..*" PaymentMeansStatus : one row per change
+    PaymentMeans "1" *-- "0..*" PaymentMeansDeposit : at the bank, or mark removed (F-106)
     PaymentMeans "1" *-- "0..*" PaymentAllocation : what it pays
     PaymentAllocation "0..*" --> "0..1" Installment : live, or released
     CreditUse "1" -- "1..*" PaymentAllocation : one click
@@ -272,4 +273,5 @@ classDiagram
 - An offered level or class that is referenced cannot be deleted: deactivate it instead (F-101 AC-8).
 - Fees (F-104, ADR-0017): an installment copies its price, discount and due date; a change rewrites only the periods it names, never a paid one unless OWNER or DIRECTOR releases it (F-105). It keeps the establishment where it was charged when the student moves.
 - Payments (F-105, ADR-0019): an allocation never changes its amount, it is released. The live allocations of an installment never exceed its amount, and those of a means, with its refunds, never exceed the means; triggers check both at commit. Credit is calculated, never stored. A payment is never edited or deleted. The receipt is a frozen copy, numbered without gap per establishment and school year.
+- Payment table (F-106, ADR-0027): a click is a real cash payment (`Payment.oneClick`), so nothing says "paid" twice. "Remis à la banque" is a date on the means (`depositedOn`), not a status; `PaymentMeansDeposit` keeps who set it and who removed it. Late amounts, groups of cheques and totals are calculated at each read, never stored.
 - Students and families (F-102): a guardian phone is unique per organization; a family has 1–4 guardians with exactly one primary, who has a phone (deferred trigger); a matricule is unique per organization and never reissued (`used_matricule`); archive is the normal end of a file, delete only when nothing references the record. Students are establishment-scoped, families organization-wide (visible through their children, ADR-0014 §1b).

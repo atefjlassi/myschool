@@ -2,6 +2,7 @@ package com.myschool.student;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -55,6 +56,15 @@ public interface StudentApi {
 
     /** Guardians of these families, the primary one first. */
     List<FamilyGuardian> guardiansOf(Collection<UUID> familyIds);
+
+    /**
+     * Phone (E.164) of the primary guardian of those of these families that the current caller may open ({@link
+     * #visibleFamilies}, checked here); a family without a phone is missing (F-106). Personal data: never logged.
+     */
+    Map<UUID, String> primaryPhones(Collection<UUID> familyIds);
+
+    /** Those of these students that are archived (F-106). */
+    Set<UUID> archived(Collection<UUID> studentIds);
 
     /** Enrollments of these students that have not ended, in every school year and establishment. */
     List<RunningEnrollment> runningEnrollments(Collection<UUID> studentIds);

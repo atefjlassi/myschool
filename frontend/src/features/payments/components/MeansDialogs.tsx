@@ -11,7 +11,7 @@ import { Note } from '@/features/fees/components/FeePlanView';
 import { isPlainDate, todayInTunis } from '@/lib/dates';
 import { compareAmounts, formatMoney, subtractAmounts, sumAmounts } from '@/lib/money';
 import type { cancelPayment, clearMeans, putBackMeans, rejectMeans, returnMeans } from '../actions';
-import { receiptNumber } from '../format';
+import { dayText, receiptNumber } from '../format';
 import {
   type Payment,
   type PaymentEffectRequest,
@@ -32,8 +32,11 @@ import { useErrorText } from './MoneyField';
  */
 export type MeansDialogProps = {
   tenantId: string;
-  payment: Payment;
-  means: PaymentMeans;
+  payment: Pick<Payment, 'id' | 'version' | 'paymentDate' | 'establishment' | 'family'>;
+  means: Pick<
+    PaymentMeans,
+    'id' | 'method' | 'bank' | 'number' | 'date' | 'amount' | 'status' | 'depositedOn'
+  >;
   onClose: () => void;
   onDone: () => void;
 };
@@ -41,8 +44,15 @@ export type MeansDialogProps = {
 const help = 'text-sm text-muted-foreground';
 
 /** Today by default, between the payment date and today. */
-function useStatusDate(payment: Payment) {
+function useStatusDate(
+  payment: MeansDialogProps['payment'],
+  depositedOn: string | null | undefined,
+) {
   const today = todayInTunis();
+  const tAll = useTranslations();
+  /** F-106 AC-24: nor before it went to the bank. */
+  const deposited = !!depositedOn && depositedOn > payment.paymentDate;
+  const earliest = deposited ? depositedOn : payment.paymentDate;
   const errorText = useErrorText(payment.paymentDate);
   const [date, setDate] = useState(today);
   const [asked, setAsked] = useState(false);
@@ -50,7 +60,7 @@ function useStatusDate(payment: Payment) {
     ? 'date'
     : date > today
       ? 'future'
-      : date < payment.paymentDate
+      : date < earliest
         ? 'beforePayment'
         : null;
   return {
@@ -63,12 +73,20 @@ function useStatusDate(payment: Payment) {
         id="means-date"
         data-testid="means-date"
         label={label}
-        min={payment.paymentDate}
+        min={earliest}
         max={today}
         value={date}
         onValueChange={setDate}
         aria-required
-        errorMessage={asked && code ? errorText(code) : refused ? errorText('invalid') : undefined}
+        errorMessage={
+          asked && code === 'beforePayment' && deposited
+            ? tAll('tracking.cheques.beforePayment', { date: dayText(earliest) })
+            : asked && code
+              ? errorText(code)
+              : refused
+                ? errorText('invalid')
+                : undefined
+        }
       />
     ),
   };
@@ -76,7 +94,11 @@ function useStatusDate(payment: Payment) {
 
 const focusOn = (id: string) => document.getElementById(id)?.focus();
 
-const target = (tenantId: string, payment: Payment, means: PaymentMeans) => ({
+const target = (
+  tenantId: string,
+  payment: MeansDialogProps['payment'],
+  means: MeansDialogProps['means'],
+) => ({
   tenantId,
   establishmentId: payment.establishment.id,
   paymentId: payment.id,
@@ -85,8 +107,8 @@ const target = (tenantId: string, payment: Payment, means: PaymentMeans) => ({
 });
 
 function useMeansEffect(
-  payment: Payment,
-  means: PaymentMeans,
+  payment: MeansDialogProps['payment'],
+  means: MeansDialogProps['means'],
   action: PaymentEffectRequest['action'],
 ) {
   return useMoneyEffect(
@@ -97,7 +119,7 @@ function useMeansEffect(
 }
 
 /** "Chèque BIAT n° 1204582 du 05/11/2026 · 700,000 DT". */
-function MeansLine({ means }: { means: PaymentMeans }) {
+function MeansLine({ means }: { means: MeansDialogProps['means'] }) {
   const locale = useLocale();
   const text = useMeansText();
   return (
@@ -117,7 +139,7 @@ export function ClearDialog({
 }: MeansDialogProps & { action: typeof clearMeans }) {
   const t = useTranslations('payments');
   const { pending, failure, run } = useMoneyAction();
-  const day = useStatusDate(payment);
+  const day = useStatusDate(payment, means.depositedOn);
   const effect = useMeansEffect(payment, means, 'CLEAR_MEANS');
   return (
     <FeeFormDialog
@@ -158,7 +180,7 @@ export function RejectDialog({
   const t = useTranslations('payments');
   const errorText = useErrorText();
   const { pending, failure, run } = useMoneyAction();
-  const day = useStatusDate(payment);
+  const day = useStatusDate(payment, means.depositedOn);
   const [reason, setReason] = useState<RejectionReason | ''>('');
   const [asked, setAsked] = useState(false);
   const effect = useMeansEffect(payment, means, 'REJECT_MEANS');
@@ -218,7 +240,7 @@ export function ReturnDialog({
 }: MeansDialogProps & { action: typeof returnMeans }) {
   const t = useTranslations('payments');
   const { pending, failure, run } = useMoneyAction();
-  const day = useStatusDate(payment);
+  const day = useStatusDate(payment, means.depositedOn);
   const [reason, setReason] = useState('');
   const [asked, setAsked] = useState(false);
   const effect = useMeansEffect(payment, means, 'RETURN_MEANS');
@@ -320,7 +342,8 @@ export function CancelPaymentDialog({
   onCancelRefund,
   onClose,
   onDone,
-}: Omit<MeansDialogProps, 'means'> & {
+}: Omit<MeansDialogProps, 'means' | 'payment'> & {
+  payment: Payment;
   action: typeof cancelPayment;
   /** The refund to cancel first. */
   onCancelRefund: (refund: Refund) => void;

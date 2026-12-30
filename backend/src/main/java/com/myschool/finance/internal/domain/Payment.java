@@ -72,6 +72,10 @@ public class Payment extends TenantAwareEntity {
     @Column(name = "request_hash", nullable = false, updatable = false, length = 64)
     private String requestHash;
 
+    /** One click in the payment table (F-106 AC-47): its author can undo it for a few minutes. */
+    @Column(name = "one_click", nullable = false, updatable = false)
+    private boolean oneClick;
+
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 

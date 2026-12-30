@@ -11,7 +11,7 @@ import { useHydrated } from '@/components/use-hydrated';
 import { pageHref } from '@/features/students/components/ListPager';
 import { Link, useRouter } from '@/i18n/navigation';
 import { newPaymentHref, paymentsParams } from '../links';
-import type { PaymentsTab } from '../types';
+import type { MoneyOverview, PaymentsTab } from '../types';
 
 export type SchoolOption = { id: string; label: string };
 
@@ -44,21 +44,30 @@ export function SchoolSelect({
   );
 }
 
-const TABS: PaymentsTab[] = ['payments', 'reversals', 'desk'];
+const TABS: PaymentsTab[] = ['grid', 'late', 'cheques', 'payments', 'reversals', 'desk'];
 
-/** Title, school, "Nouveau paiement" and the three tabs of "Paiements" (README, choice 1). */
+/** Title, school, "Nouveau paiement" and the tabs of "Paiements": the three of F-106 come first. */
 export function PaymentsHeader({
   tab,
   schools,
   schoolId,
   canRecord,
+  overview = null,
 }: {
   tab: PaymentsTab;
   schools: SchoolOption[];
   schoolId: string;
   canRecord: boolean;
+  /** Late families and cheques to deposit; `null`: not loaded. */
+  overview?: MoneyOverview | null;
 }) {
   const t = useTranslations('payments');
+  const counts: Partial<Record<PaymentsTab, number>> = overview
+    ? {
+        late: overview.lateFamilies,
+        cheques: overview.cheques.find((c) => c.group === 'TO_DEPOSIT')?.count,
+      }
+    : {};
   const hrefOf = (id: string, to: PaymentsTab) => pageHref('/payments', paymentsParams(id, to), 0);
   return (
     <>
@@ -88,6 +97,8 @@ export function PaymentsHeader({
           href: hrefOf(schoolId, key),
           testId: `tab-${key}`,
           current: key === tab,
+          count: counts[key],
+          attention: true,
         }))}
       />
     </>

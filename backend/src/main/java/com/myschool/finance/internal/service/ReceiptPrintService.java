@@ -70,18 +70,21 @@ public class ReceiptPrintService {
                 entry,
                 () -> transactions.inTransaction(() -> {
                     plans.requireEstablishment(establishmentId);
+                    // one print at a time for a receipt: the names added are written once. Locked before the payment
+                    // is read: a click undone at the same moment prints "Annulé" (F-106 AC-52)
+                    Receipt receipt = receiptRepository
+                            .lockByPaymentId(paymentId)
+                            .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.PAYMENT_NOT_FOUND));
                     Payment payment = paymentRepository
                             .findByIdAndEstablishmentId(paymentId, establishmentId)
                             .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.PAYMENT_NOT_FOUND));
-                    Printed printed = print(payment, arabic);
+                    Printed printed = print(payment, receipt, arabic);
                     auditLog.record(entry);
                     return printed;
                 }));
     }
 
-    private Printed print(Payment payment, boolean arabic) {
-        // one print at a time for a receipt: the names added are written once
-        Receipt receipt = receiptRepository.lockByPaymentId(payment.getId()).orElseThrow();
+    private Printed print(Payment payment, Receipt receipt, boolean arabic) {
         ReceiptContent content = ReceiptContent.fromJson(receipt.getContent());
         Map<String, String> known = ReceiptNames.parse(receipt.getAddedNames());
         Map<String, String> added = names.complete(content, payment.getFamilyId(), arabic, known);

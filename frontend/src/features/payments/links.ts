@@ -1,3 +1,4 @@
+import type { ChequeFilters, GridPlace, LateFilters } from './tracking/filters';
 import type { PaymentFilters, PaymentsTab, ReceiptLanguage } from './types';
 
 /** Paths of the payment screens. Ids only: no name, amount or search text in a URL. */
@@ -22,7 +23,8 @@ export function paymentsParams(
 ): Record<string, string | undefined> {
   return {
     establishment: establishmentId,
-    tab: tab === 'payments' ? undefined : tab,
+    // "Paiements" opens on the table of the class (F-106).
+    tab: tab === 'grid' ? undefined : tab,
     from: filters.from,
     to: filters.to,
     method: filters.method,
@@ -31,3 +33,31 @@ export function paymentsParams(
     day,
   };
 }
+
+type Params = Record<string, string | undefined>;
+
+/** The table of a level or of one class (F-106). */
+export const gridParams = (establishmentId: string, place: Partial<GridPlace>): Params => ({
+  ...paymentsParams(establishmentId, 'grid'),
+  year: place.year,
+  level: place.level,
+  class: place.schoolClass,
+});
+
+export const lateParams = (establishmentId: string, f: Partial<LateFilters>): Params => ({
+  ...paymentsParams(establishmentId, 'late'),
+  level: f.level,
+  class: f.schoolClass,
+  late: f.lateDays,
+  situation: f.situation,
+  sort: f.sort === 'lateSince,asc' ? 'oldest' : undefined,
+});
+
+export const chequeParams = (establishmentId: string, f: Partial<ChequeFilters>): Params => ({
+  ...paymentsParams(establishmentId, 'cheques'),
+  group: f.group === 'TO_DEPOSIT' ? undefined : f.group,
+  method: f.method,
+  bank: f.bank,
+  from: f.from,
+  to: f.to,
+});

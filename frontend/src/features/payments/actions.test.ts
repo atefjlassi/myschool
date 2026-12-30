@@ -4,13 +4,18 @@ import { makeSession } from '../../../test/auth-fixtures';
 import { E1, FAMILY, FATHER, OCTOBER_M, PAYMENT } from '../../../test/payment-fixtures';
 import {
   cancelPayment,
+  clearCheques,
   clearMeans,
+  depositCheques,
+  payMonth,
   recordPayment,
   recordRefund,
   rejectMeans,
   returnMeans,
   spendCredit,
+  undoClick,
   undoCreditUse,
+  undoDeposits,
 } from './actions';
 
 const auth = vi.hoisted(() => ({ requireSession: vi.fn() }));
@@ -88,8 +93,11 @@ describe('payment Server Actions (F-105)', () => {
   });
 
   it('AC-13: sends the key of the form and exact amounts as text, and gives the payment back', async () => {
-    fetchMock.mockResolvedValue(Response.json({ id: PAYMENT }, { status: 201 }));
-    expect(await recordPayment(payment)).toEqual({ ok: true, paymentId: PAYMENT });
+    const receipt = { academicYearLabel: '2026-2027', number: 42 };
+    fetchMock.mockResolvedValue(
+      Response.json({ id: PAYMENT, receipt: { ...receipt, opened: false } }, { status: 201 }),
+    );
+    expect(await recordPayment(payment)).toEqual({ ok: true, paymentId: PAYMENT, receipt });
     const { path, body } = await sent();
     expect(path).toBe(`/api/v1/establishments/${E1}/payments`);
     expect(body.idempotencyKey).toBe(KEY);
@@ -246,5 +254,95 @@ describe('payment Server Actions (F-105)', () => {
     expect(await undoCreditUse(undo)).toEqual({ ok: true });
     fetchMock.mockImplementation(async () => problem(403, 'auth.forbidden'));
     expect(await undoCreditUse(undo)).toMatchObject({ ok: false, code: 'auth.forbidden' });
+  });
+});
+
+describe('Server Actions of the payment table and of several cheques (F-106)', () => {
+  beforeEach(async () => {
+    vi.stubEnv('BACKEND_URL', 'http://backend.test');
+    auth.requireSession.mockResolvedValue(await makeSession({ activeTenantId: TENANT }));
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+    cache.revalidatePath.mockReset();
+  });
+  const click = {
+    tenantId: TENANT,
+    establishmentId: E1,
+    academicYearId: FATHER,
+    studentId: FAMILY,
+    month: '2026-12',
+    idempotencyKey: KEY,
+    left: '280.000',
+    paymentDate: '2026-12-23',
+  };
+
+  it('AC-47: a click sends the key, what is left and the day; the page is asked again later', async () => {
+    fetchMock.mockResolvedValue(Response.json({ paymentId: PAYMENT }, { status: 201 }));
+    expect(await payMonth(click)).toEqual({ ok: true, click: { paymentId: PAYMENT } });
+    const { path, body } = await sent();
+    expect(path).toBe(
+      `/api/v1/establishments/${E1}/academic-years/${FATHER}/payment-grid/students/${FAMILY}/months/2026-12/payments`,
+    );
+    expect(body).toEqual({ idempotencyKey: KEY, left: '280.000', paymentDate: '2026-12-23' });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('AC-57: the column "Avant" and a day in the future never reach the API', async () => {
+    expect(await payMonth({ ...click, month: 'before' })).toMatchObject({ ok: false });
+    expect(await payMonth({ ...click, paymentDate: '2026-12-24' })).toMatchObject({ ok: false });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('AC-52: undo is its own operation', async () => {
+    fetchMock.mockResolvedValue(Response.json({ id: PAYMENT }));
+    const input = {
+      tenantId: TENANT,
+      establishmentId: E1,
+      paymentId: PAYMENT,
+      version: 0,
+      reason: 'Erreur de saisie',
+    };
+    expect(await undoClick(input)).toEqual({ ok: true });
+    expect(await sent()).toEqual({
+      path: `/api/v1/establishments/${E1}/payments/${PAYMENT}/undo`,
+      body: { version: 0, reason: 'Erreur de saisie' },
+    });
+    expect(cache.revalidatePath).toHaveBeenCalled();
+  });
+
+  it('AC-21, AC-23, AC-24: several cheques in one request', async () => {
+    fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+    const cheques = [{ id: MEANS, version: 3 }];
+    const several = { tenantId: TENANT, establishmentId: E1, cheques };
+    const date = '2026-12-22';
+    expect(await depositCheques({ ...several, date })).toEqual({ ok: true });
+    expect(await undoDeposits(several)).toEqual({ ok: true });
+    expect(await clearCheques({ ...several, date })).toEqual({ ok: true });
+    const all = await Promise.all([0, 1, 2].map(sent));
+    expect(all).toEqual([
+      { path: `/api/v1/establishments/${E1}/cheque-deposits`, body: { cheques, date } },
+      { path: `/api/v1/establishments/${E1}/cheque-deposits/undo`, body: { cheques } },
+      { path: `/api/v1/establishments/${E1}/cheque-clearings`, body: { cheques, date } },
+    ]);
+  });
+
+  it('AC-25: 1 to 100 cheques; which one changed is given back', async () => {
+    const one = { id: MEANS, version: 3 };
+    const input = { tenantId: TENANT, establishmentId: E1, date: '2026-12-22' };
+    expect(await depositCheques({ ...input, cheques: [] })).toMatchObject({ ok: false });
+    expect(await depositCheques({ ...input, cheques: Array(101).fill(one) })).toMatchObject({
+      ok: false,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValue(
+      problem(409, 'resource.conflict', {
+        errors: [{ field: 'cheques[0]', code: 'resource.conflict' }],
+      }),
+    );
+    expect(await depositCheques({ ...input, cheques: [one] })).toMatchObject({
+      ok: false,
+      code: 'resource.conflict',
+      fieldErrors: { 'cheques[0]': expect.any(String) },
+    });
   });
 });

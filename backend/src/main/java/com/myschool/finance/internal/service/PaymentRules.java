@@ -171,6 +171,18 @@ final class PaymentRules {
         return sha256(values);
     }
 
+    /** The same for a click in the payment table (F-106 AC-55). */
+    static String hash(UUID establishmentId, PaymentService.Click click) {
+        return sha256(List.of(
+                "click",
+                establishmentId.toString(),
+                click.academicYearId().toString(),
+                click.studentId().toString(),
+                click.month(),
+                click.request().getLeft(),
+                click.request().getPaymentDate().toString()));
+    }
+
     /** The same for a use of credit. */
     static String hash(UUID establishmentId, UUID familyId, CreditUseRequest request) {
         List<@Nullable Object> values = new ArrayList<>(List.of(establishmentId.toString(), familyId.toString()));

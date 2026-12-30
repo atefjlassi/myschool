@@ -108,12 +108,17 @@ async function settle<T>(what: string, load: () => Promise<T>): Promise<T | null
   }
 }
 
-/** "Paiements": one of the three tabs of an establishment. */
+const TABS: readonly PaymentsTab[] = ['grid', 'late', 'cheques', 'payments', 'reversals', 'desk'];
+/** Of the list of payments: a link of before F-106 with one of them still opens the list. */
+const LIST_FILTERS = ['from', 'to', 'method', 'status', 'person', 'page'];
+export const paymentsTab = (sp: Search): PaymentsTab =>
+  TABS.find((t) => t === one(sp.tab)) ?? (LIST_FILTERS.some((f) => sp[f]) ? 'payments' : 'grid');
+
+/** "Paiements": one of the tabs of an establishment. Those of F-106 load in `tracking/data`. */
 export async function loadPaymentsPage(sp: Search) {
   const access = await requireStudentsAccess();
   const establishment = chosenEstablishment(access, one(sp.establishment));
-  const asked = one(sp.tab);
-  const tab: PaymentsTab = asked === 'reversals' || asked === 'desk' ? asked : 'payments';
+  const tab = paymentsTab(sp);
   const today = todayInTunis();
   const askedDay = one(sp.day);
   const day = isPlainDate(askedDay) && askedDay < today ? askedDay : today;

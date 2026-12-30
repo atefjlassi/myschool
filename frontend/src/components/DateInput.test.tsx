@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../test/intl';
 import { DateInput } from './DateInput';
 
@@ -23,6 +23,9 @@ function Controlled({ start = '', onValueChange, ...props }: Props & { start?: s
 }
 
 const field = () => screen.getByRole('textbox', { name: 'Jour' });
+
+// Loaded when the calendar opens; on a loaded machine that takes longer than the test waits.
+beforeAll(() => import('./DayCalendar').then(() => undefined), 60_000);
 
 describe('DateInput', () => {
   it('shows the day first; typed digits get their slashes', async () => {
