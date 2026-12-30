@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { choose } from '../helpers';
 import { fillGuardian, fillStudent, openDialog, openMore, studentIdOf } from '../students-helpers';
 import { keycloakLogin } from './helpers';
 
@@ -97,7 +98,7 @@ test('plan → registration → subscription, discount, correction → family �
     firstNameFr: 'Salma',
   });
   await fillStudent(page, { lastNameFr: 'Mejri', firstNameFr: 'Aya', gender: 'FEMALE' });
-  await page.getByTestId('s-level').selectOption({ label: '6ème année de base' });
+  await choose(page.getByTestId('s-level'), { label: '6ème année de base' });
   await expect(page.getByTestId('level-prices')).toContainText('280,000');
   await page.getByTestId('registration-save').click();
   const aya = await studentIdOf(page);
@@ -112,7 +113,7 @@ test('plan → registration → subscription, discount, correction → family �
   const familyId = /families\/([0-9a-f-]{36})/.exec(family!)![1];
   await page.goto(`/fr/students/new?familyId=${familyId}`);
   await fillStudent(page, { lastNameFr: 'Mejri', firstNameFr: 'Omar', gender: 'MALE' });
-  await page.getByTestId('s-level').selectOption({ label: '6ème année de base' });
+  await choose(page.getByTestId('s-level'), { label: '6ème année de base' });
   await page.getByTestId('registration-save').click();
   await expect(page.getByTestId('done-status')).toContainText('Inscription enregistrée');
   const omar = await studentIdOf(page);
@@ -124,7 +125,7 @@ test('plan → registration → subscription, discount, correction → family �
   await openDialog(page, 'subscription-add', 'add-subscription');
   await confirm(page, 'add-subscription');
   await openDialog(page, 'subscription-end', 'end-subscription');
-  await page.getByTestId('sub-last').selectOption({ index: 1 });
+  await choose(page.getByTestId('sub-last'), { index: 1 });
   await confirm(page, 'end-subscription');
 
   // Individual discount for both, ended for one; one corrected amount (AC-28, AC-40).
@@ -136,7 +137,7 @@ test('plan → registration → subscription, discount, correction → family �
   await confirm(page, 'individual-discount');
   const individual = page.getByTestId('discount').filter({ hasText: 'Remise individuelle' });
   await openDialog(page, individual.getByTestId('discount-end'), 'end-discount');
-  await page.getByTestId('end-discount-from').selectOption({ index: 2 });
+  await choose(page.getByTestId('end-discount-from'), { index: 2 });
   await confirm(page, 'end-discount');
   const correct = page.getByTestId('installment-correct').filter({ visible: true }).first();
   await openDialog(page, correct, 'correct-installment');
@@ -148,7 +149,7 @@ test('plan → registration → subscription, discount, correction → family �
   // An enrollment with a subscription is not cancelled (AC-39).
   await page.getByTestId('tab-file').click();
   await openDialog(page, 'change-class', 'change-class-dialog');
-  await page.getByTestId('cc-level').selectOption({ label: '5ème année de base' });
+  await choose(page.getByTestId('cc-level'), { label: '5ème année de base' });
   await expect(page.getByTestId('effect-total')).toBeVisible();
   await page.getByTestId('cc-cancel-enrollment').click();
   await expect(page.getByTestId('cancel-blocked')).toBeVisible();

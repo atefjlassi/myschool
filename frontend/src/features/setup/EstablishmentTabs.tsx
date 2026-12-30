@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl';
 import { NavTabs } from '@/components/NavTabs';
 import { pageTitleClass } from '@/components/page-title-class';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
-import { PageHeader } from '@/components/PageHeader';
+import { OtherName, RecordHeader } from '@/components/RecordHeader';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { SelectInput } from '@/components/SelectInput';
 import { useHydrated } from '@/components/use-hydrated';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { ESTABLISHMENT_STEPS, settingsHref } from './steps';
@@ -22,11 +22,13 @@ const YEARLY = ['ACADEMIC_YEAR', 'LEVELS', 'CLASSES'] as const;
 export function EstablishmentTabs({
   establishmentId,
   name,
+  otherName,
   years,
   currentYearId,
 }: {
   establishmentId: string;
   name: string;
+  otherName?: { text: string; lang: string } | null;
   years: Array<{ id: string; label: string }>;
   currentYearId: string | null;
 }) {
@@ -48,34 +50,44 @@ export function EstablishmentTabs({
     })),
   ];
   return (
-    <div className="flex flex-col gap-4">
-      <PageBreadcrumb
-        parents={[{ href: '/settings/establishments', label: t('establishments') }]}
-        current={<bdi>{name}</bdi>}
+    <div className="flex flex-col gap-6">
+      <RecordHeader
+        breadcrumb={
+          <PageBreadcrumb
+            parents={[{ href: '/settings/establishments', label: t('establishments') }]}
+            current={<bdi>{name}</bdi>}
+          />
+        }
+        title={
+          <h1 className={pageTitleClass} data-testid="settings-establishment-name">
+            <bdi>{name}</bdi>
+          </h1>
+        }
+        other={
+          otherName && (
+            <OtherName>
+              <bdi lang={otherName.lang}>{otherName.text}</bdi>
+            </OtherName>
+          )
+        }
+        actions={
+          yearly &&
+          years.length > 0 &&
+          chosen !== 'new' && (
+            <Field orientation="horizontal" className="w-auto">
+              <FieldLabel htmlFor="settings-year">{t('year')}</FieldLabel>
+              <SelectInput
+                id="settings-year"
+                value={yearId ?? currentYearId ?? ''}
+                disabled={!hydrated}
+                onValueChange={(year) => router.push(`${pathname}?year=${year}`)}
+                options={years.map((y) => ({ value: y.id, label: y.label }))}
+                data-testid="settings-year"
+              />
+            </Field>
+          )
+        }
       />
-      <PageHeader>
-        <h1 className={pageTitleClass} data-testid="settings-establishment-name">
-          <bdi>{name}</bdi>
-        </h1>
-        {yearly && years.length > 0 && chosen !== 'new' && (
-          <Field orientation="horizontal" className="w-auto">
-            <FieldLabel htmlFor="settings-year">{t('year')}</FieldLabel>
-            <NativeSelect
-              id="settings-year"
-              value={yearId ?? currentYearId ?? ''}
-              disabled={!hydrated}
-              onChange={(e) => router.push(`${pathname}?year=${e.target.value}`)}
-              data-testid="settings-year"
-            >
-              {years.map((y) => (
-                <NativeSelectOption key={y.id} value={y.id}>
-                  {y.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-        )}
-      </PageHeader>
       <NavTabs
         label={t('establishmentTabs')}
         tabs={tabs.map(({ href, label, testId, keepYear }) => ({

@@ -1,5 +1,6 @@
 'use client';
 
+import { levelHue } from '../level-hue';
 import { useLocale, useTranslations } from 'next-intl';
 import { FieldSelect } from '@/components/FieldSelect';
 import { WarningCallout } from '@/components/WarningCallout';
@@ -22,7 +23,7 @@ export function usePlacementData(
   );
 }
 
-/** Left-to-right isolate: a `<option>` takes no markup. */
+/** Left-to-right isolate: the text of a choice takes no markup. */
 const ltr = (value: string) => `\u2066${value}\u2069`;
 
 /** Option text "7B2 · 6 places libres". */
@@ -112,11 +113,8 @@ export function PlacementFields({
   const classLabel = useClassLabel();
   const level = data.levels.find((l) => l.level.id === levelId);
   return (
-    <FieldSet
-      className="min-w-0 rounded-lg border p-3 sm:p-4"
-      data-testid={`${idPrefix}-placement`}
-    >
-      <FieldLegend variant="label" className="mb-0 px-1">
+    <FieldSet className="min-w-0" data-testid={`${idPrefix}-placement`}>
+      <FieldLegend variant="label" className="mb-0">
         {t('fields.title', { year: ltr(data.year?.label ?? '') })}{' '}
         <span className="font-normal text-muted-foreground">({t('fields.optional')})</span>
       </FieldLegend>
@@ -130,6 +128,7 @@ export function PlacementFields({
           options={data.levels.map((l) => ({
             value: l.level.id,
             label: label(l.level, locale),
+            hue: levelHue(l.level.shortCode),
           }))}
           error={errors.offeredLevelId}
           data-testid={`${idPrefix}-level`}
@@ -141,7 +140,11 @@ export function PlacementFields({
           onValueChange={(v) => onChange(levelId, v)}
           placeholder={t('withoutClass')}
           disabled={!level}
-          options={(level?.classes ?? []).map((c) => ({ value: c.id, label: classLabel(c) }))}
+          options={(level?.classes ?? []).map((c) => ({
+            value: c.id,
+            label: classLabel(c),
+            hue: level && levelHue(level.level.shortCode),
+          }))}
           error={errors.schoolClassId}
           data-testid={`${idPrefix}-class`}
         />

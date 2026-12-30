@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { FormFeedback } from '@/components/FormFeedback';
-import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -24,14 +23,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { WarningCallout } from '@/components/WarningCallout';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -44,7 +35,9 @@ import type {
 import { label } from './catalog-label';
 import { EMPTY_ESTABLISHMENT, EstablishmentForm, type SplitChoice } from './EstablishmentForm';
 import { establishmentItems, remainingCycles } from './establishment-split';
+import { EstablishmentIdentity } from './EstablishmentIdentity';
 import type { EstablishmentValues } from './schemas';
+import { StepHeader } from './StepHeader';
 import { type EstablishmentStep, stepHref } from './steps';
 import type { ActionFailure, CatalogCycle, Establishment } from './types';
 import { useSetupAction } from './use-setup-action';
@@ -225,27 +218,35 @@ export function EstablishmentsManager({
 
   return (
     <div className="flex flex-col gap-6">
+      {view === 'list' && (
+        <StepHeader
+          title={t('steps.ESTABLISHMENTS')}
+          description={t('establishments.settingsDescription')}
+          actions={
+            canManage && (
+              <Button
+                className="w-full sm:w-auto"
+                onClick={openCreate}
+                data-testid="establishment-add"
+              >
+                <PlusIcon data-icon="inline-start" />
+                {t('establishments.add')}
+              </Button>
+            )
+          }
+        />
+      )}
       <FormFeedback failure={list.failure} testId="establishments" />
       {!organization.legalNameAr && (
         <WarningCallout testId="warning-legal-name-ar">
           {t('establishments.warnLegalNameAr')}
         </WarningCallout>
       )}
-      {canManage && view === 'list' && (
-        <Button
-          className="w-full sm:w-auto sm:self-start"
-          onClick={openCreate}
-          data-testid="establishment-add"
-        >
-          <PlusIcon data-icon="inline-start" />
-          {t('establishments.add')}
-        </Button>
-      )}
       {establishments.length === 0 ? (
         <EmptyState testId="establishments-empty" title={t('establishments.empty')} />
       ) : view === 'detail' ? (
         establishments.map((e) => (
-          <Identity
+          <EstablishmentIdentity
             key={e.id}
             establishment={e}
             cycles={e.cycles.map(cycleLabel).join(', ')}
@@ -295,7 +296,7 @@ export function EstablishmentsManager({
               <li
                 key={e.id}
                 data-testid="establishment-card"
-                className="flex min-w-0 flex-col gap-3 rounded-lg border p-3"
+                className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-border"
               >
                 <EstablishmentNames establishment={e} />
                 <ul className="flex flex-wrap gap-1.5">
@@ -398,7 +399,9 @@ function EstablishmentNames({ establishment: e }: { establishment: Establishment
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <CardTitle>
-        <h2 data-testid="establishment-name">{e.nameFr}</h2>
+        <h2 className="font-heading text-xl font-semibold" data-testid="establishment-name">
+          {e.nameFr}
+        </h2>
       </CardTitle>
       {e.nameAr && (
         <CardDescription lang="ar" className="text-start">
@@ -445,7 +448,7 @@ function SummaryDetails({ summary, cycles }: { summary?: EstablishmentSummary; c
             })}
           </Badge>
         ))}
-      <dl className="grid grid-cols-2 gap-3 text-sm">
+      <dl className="grid grid-cols-2 gap-3">
         {facts.map(([term, value]) => (
           <div key={term}>
             <dt className="text-muted-foreground">{term}</dt>
@@ -454,78 +457,5 @@ function SummaryDetails({ summary, cycles }: { summary?: EstablishmentSummary; c
         ))}
       </dl>
     </>
-  );
-}
-
-/** Overview page: names, director and address in both languages, then the other details. */
-function Identity({
-  establishment: e,
-  cycles,
-  actions,
-}: {
-  establishment: Establishment;
-  cycles: string;
-  actions: React.ReactNode;
-}) {
-  const t = useTranslations('setup');
-  const bilingual: Array<[string, string, string | null | undefined, string | null | undefined]> = [
-    ['name', t('establishments.establishment'), e.nameFr, e.nameAr],
-    ['director', t('establishments.director'), e.directorNameFr, e.directorNameAr],
-    ['address', t('establishments.address'), e.addressFr, e.addressAr],
-  ];
-  const details: Array<[string, React.ReactNode]> = [
-    [t('establishments.cycle'), cycles],
-    [t('fields.phone'), e.phone ? <bdi dir="ltr">{e.phone}</bdi> : null],
-    [
-      t('establishments.authorizationNumber'),
-      e.authorizationNumber ? <bdi dir="ltr">{e.authorizationNumber}</bdi> : null,
-    ],
-  ];
-  const missing = <span className="text-muted-foreground">{t('establishments.notProvided')}</span>;
-  return (
-    <section className="flex flex-col gap-4" data-testid="establishment-identity">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-medium">{t('establishments.identity')}</h2>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-      </div>
-      <TableFrame>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                <span className="sr-only">{t('establishments.identity')}</span>
-              </TableHead>
-              <TableHead>{t('establishments.french')}</TableHead>
-              <TableHead>{t('establishments.arabic')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {bilingual.map(([key, term, french, arabic]) => (
-              <TableRow key={key}>
-                <TableHead scope="row">{term}</TableHead>
-                <TableCell>
-                  {french ? (
-                    <bdi lang="fr" data-testid={key === 'name' ? 'establishment-name' : undefined}>
-                      {french}
-                    </bdi>
-                  ) : (
-                    missing
-                  )}
-                </TableCell>
-                <TableCell>{arabic ? <bdi lang="ar">{arabic}</bdi> : missing}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableFrame>
-      <dl className="grid gap-4 text-sm sm:grid-cols-3">
-        {details.map(([term, value]) => (
-          <div key={term}>
-            <dt className="text-muted-foreground">{term}</dt>
-            <dd className="font-medium">{value ?? missing}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
   );
 }

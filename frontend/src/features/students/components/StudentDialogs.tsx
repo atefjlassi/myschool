@@ -1,5 +1,8 @@
 'use client';
 
+import { ChoiceLabel } from '@/components/ChoiceLabel';
+import { DateInput } from '@/components/DateInput';
+import { FieldDate } from '@/components/FieldDate';
 import { ResultToast } from '@/components/ResultToast';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { useLocale, useTranslations } from 'next-intl';
@@ -150,11 +153,8 @@ export function EditStudentDialog({
             errors={errors}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <FieldText
+            <FieldDate
               id="e-birthDate"
-              type="date"
-              dir="ltr"
-              className="text-start"
               label={t('f.birthDate')}
               optional
               value={values.birthDate}
@@ -279,14 +279,11 @@ export function ArchiveDialog({
               {t('archive.date')}
               <RequiredMark />
             </FieldLabel>
-            <Input
+            <DateInput
               id="archive-date"
-              type="date"
-              dir="ltr"
-              className="text-start"
               max={todayInTunis()}
               value={archivedOn}
-              onChange={(e) => setArchivedOn(e.target.value)}
+              onValueChange={setArchivedOn}
               aria-required
               aria-invalid={errors.archivedOn ? true : undefined}
               aria-describedby={errors.archivedOn ? 'archive-date-error' : undefined}
@@ -314,17 +311,14 @@ export function ArchiveDialog({
               className="gap-0"
             >
               {ARCHIVE_REASONS.map((r) => (
-                <label
-                  key={r}
-                  className="relative flex min-h-8 items-center gap-2 text-sm max-md:min-h-11"
-                >
+                <ChoiceLabel look="plain" key={r}>
                   <RadioGroupItem
                     value={r}
                     aria-invalid={errors.reason ? true : undefined}
                     data-testid={`archive-reason-${r}`}
                   />
                   {t(`reason.${r}`)}
-                </label>
+                </ChoiceLabel>
               ))}
             </RadioGroup>
             {errors.reason && (
@@ -496,10 +490,11 @@ export function MoveFamilyDialog({
                 {results.map((f) => {
                   const current = f.id === currentFamilyId;
                   return (
-                    <label
+                    <ChoiceLabel
+                      look="card"
+                      className="items-start p-3"
                       key={f.id}
                       data-testid="move-option"
-                      className="relative flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm has-data-checked:border-primary has-data-checked:bg-accent has-data-disabled:opacity-50"
                     >
                       <RadioGroupItem value={f.id} disabled={current} className="mt-0.5" />
                       <span className="flex flex-col gap-0.5">
@@ -513,7 +508,7 @@ export function MoveFamilyDialog({
                           {t('move.children', { n: f.activeStudentCount })}
                         </span>
                       </span>
-                    </label>
+                    </ChoiceLabel>
                   );
                 })}
               </RadioGroup>

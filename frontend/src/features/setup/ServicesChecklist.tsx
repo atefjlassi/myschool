@@ -3,6 +3,7 @@
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useMemo, useState } from 'react';
+import { ChoiceLabel } from '@/components/ChoiceLabel';
 import { FieldErrorText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
 import { Button } from '@/components/ui/button';
@@ -128,7 +129,7 @@ export function ServicesChecklist({
       <ul className="grid gap-3 sm:grid-cols-2">
         {rows.map((row) => (
           <li key={row.key}>
-            <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 has-data-checked:border-primary has-data-checked:bg-accent">
+            <ChoiceLabel look="card">
               <Checkbox
                 checked={row.on}
                 onCheckedChange={(checked) =>
@@ -149,7 +150,7 @@ export function ServicesChecklist({
                   </span>
                 )}
               </span>
-            </label>
+            </ChoiceLabel>
           </li>
         ))}
       </ul>
@@ -160,7 +161,7 @@ export function ServicesChecklist({
             <li
               key={i}
               data-testid="service-custom-row"
-              className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
+              className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
             >
               <Field data-invalid={errors[`${i}.nameFr`] ? true : undefined}>
                 <Input
@@ -224,7 +225,7 @@ export function ServicesChecklist({
       {draft.custom.some((r) => r.nameFr.trim() && !r.nameAr.trim()) && (
         <WarningCallout testId="service-ar-warning">{t('services.warnNameAr')}</WarningCallout>
       )}
-      <p className="text-sm text-muted-foreground">{t('services.pricesLater')}</p>
+      <p className="text-muted-foreground">{t('services.pricesLater')}</p>
 
       <WizardNav mode="wizard" previousHref={previousHref} pending={pending} />
     </form>

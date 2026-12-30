@@ -4,14 +4,15 @@ import { ResultToast } from '@/components/ResultToast';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useMemo, useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
+import { Figures } from '@/components/Figures';
+import { tabClass } from '@/components/NavTabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { WarningCallout } from '@/components/WarningCallout';
 import { isOverCapacity, usePlacementData } from '@/features/enrollment/components/PlacementFields';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { ConfirmDialog } from '@/features/students/components/ConfirmDialog';
-import { ListCard } from '@/features/students/components/ListTabs';
+import { ListPanel } from '@/features/students/components/ListTabs';
 import { normalizePhone } from '@/features/students/phone';
 import { cn } from '@/lib/utils';
 import { FamilyRows } from './FamilyRows';
@@ -206,29 +207,22 @@ export function ImportReview({
 
   return (
     <div className="flex flex-col gap-6" data-testid="import-review">
-      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {(
+      <Figures
+        figures={(
           [
             ['students', included.length, false],
             ['families', families.length, false],
             ['check', check.length, true],
             ['noPhone', noPhone.length, true],
           ] as const
-        ).map(([key, value, attention]) => (
-          <Card key={key} className="flex-col-reverse justify-end gap-1 px-4">
-            <dt className="text-sm text-muted-foreground">{t(`review.figure.${key}`)}</dt>
-            <dd
-              data-testid={`import-count-${key}`}
-              className={cn(
-                'text-2xl font-semibold tabular-nums',
-                attention && value > 0 && 'text-warning',
-              )}
-            >
-              {value}
-            </dd>
-          </Card>
-        ))}
-      </dl>
+        ).map(([key, value, attention]) => ({
+          key,
+          label: t(`review.figure.${key}`),
+          value,
+          attention,
+          testId: `import-count-${key}`,
+        }))}
+      />
 
       {failure && (
         <ActionErrorMessage code={failure.code} trigger={failure} testId="import-error" />
@@ -241,38 +235,36 @@ export function ImportReview({
         />
       )}
 
-      <ListCard testId="import-card">
+      <ListPanel testId="import-card">
         <div
           role="group"
           aria-label={t('review.tabsLabel')}
-          className="flex gap-1 overflow-x-auto border-b p-2"
+          className="flex gap-5 overflow-x-auto border-b"
         >
-          {TABS.map((key) => (
-            <Button
-              key={key}
-              variant={tab === key ? 'secondary' : 'ghost'}
-              aria-pressed={tab === key}
-              onClick={() => open(key)}
-              data-testid={`import-tab-${key}`}
-            >
-              {t(`review.tab.${key}`)}
-              <Badge
-                variant={
-                  (key === 'check' || key === 'noPhone') && counts[key] > 0 ? 'warning' : 'outline'
-                }
-                className="tabular-nums"
+          {TABS.map((key) => {
+            const todo = (key === 'check' || key === 'noPhone') && counts[key] > 0;
+            return (
+              <Button
+                key={key}
+                variant="ghost"
+                aria-pressed={tab === key}
+                onClick={() => open(key)}
+                className={cn(tabClass, 'rounded-none hover:bg-transparent')}
+                data-testid={`import-tab-${key}`}
               >
-                {counts[key]}
-              </Badge>
-            </Button>
-          ))}
+                {t(`review.tab.${key}`)}
+                <Badge
+                  variant={todo ? 'warning' : 'ghost'}
+                  className={cn('tabular-nums', !todo && 'px-0')}
+                >
+                  {counts[key]}
+                </Badge>
+              </Button>
+            );
+          })}
         </div>
-        <p className="px-4 py-3 text-muted-foreground">{t(`review.help.${tab}`)}</p>
-        {total === 0 && (
-          <div className="border-t">
-            <EmptyState title={t('review.nothing')} testId="import-tab-empty" />
-          </div>
-        )}
+        <p className="text-muted-foreground">{t(`review.help.${tab}`)}</p>
+        {total === 0 && <EmptyState title={t('review.nothing')} testId="import-tab-empty" />}
         <ul className="divide-y border-t">
           {tab === 'families'
             ? shared
@@ -319,7 +311,7 @@ export function ImportReview({
                 )}
         </ul>
         {total > shown && (
-          <div className="border-t px-4 py-3 text-center">
+          <div className="border-t pt-4 text-center">
             <Button
               variant="outline"
               onClick={() => setShown((n) => n + PAGE)}
@@ -329,10 +321,10 @@ export function ImportReview({
             </Button>
           </div>
         )}
-      </ListCard>
+      </ListPanel>
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background px-4 py-3 md:-mx-6 md:px-6">
-        <p className="text-sm text-muted-foreground max-sm:hidden">{t('review.kept')}</p>
+      <div className="sticky bottom-0 z-10 -mx-(--page-x) flex flex-wrap items-center justify-between gap-3 border-t bg-background px-(--page-x) py-3">
+        <p className="text-muted-foreground max-sm:hidden">{t('review.kept')}</p>
         <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
           <Button variant="outline" onClick={onBack} data-testid="import-back">
             {t('review.otherFile')}

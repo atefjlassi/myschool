@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { login, openFilters, stub } from './helpers';
+import { choose, expectChoice, login, openFilters, stub } from './helpers';
 import {
   ACCOUNTANT_E1,
   DIRECTOR_E1,
@@ -38,7 +38,7 @@ test('AC-14/AC-16: classes of the year, then the students without a class are pl
   );
 
   await openDialog(page, 'place-2B', 'add-students-dialog');
-  await page.getByTestId('add-class').selectOption({ index: 1 });
+  await choose(page.getByTestId('add-class'), { index: 1 });
   await expect(page.getByTestId('add-candidate')).toHaveCount(2);
   for (const box of await page.getByTestId('add-candidate').all()) await box.check();
   await expect(page.getByTestId('add-after')).toContainText('2 élèves · 28 places libres');
@@ -84,7 +84,7 @@ test('AC-8/AC-9: change of class with a date, history kept, then cancelled', asy
   await expect(page.getByTestId('enrollment-row')).toHaveCount(2);
 
   await openDialog(page, 'change-class', 'change-class-dialog');
-  await page.getByTestId('cc-level').selectOption({ label: '6ème année de base' });
+  await choose(page.getByTestId('cc-level'), { label: '6ème année de base' });
   await page.getByTestId('cc-class-6B1').getByRole('radio').check();
   await page.getByTestId('cc-date').fill('2026-12-01');
   await expect(page.getByTestId('cc-history')).toContainText('du 10 novembre 2026 au 30 novembre');
@@ -110,7 +110,7 @@ test('AC-1: a student not enrolled is enrolled at a level, class later', async (
   await openDialog(page, 'enroll-student', 'change-class-dialog');
   await page.getByTestId('cc-save').click();
   await expect(page.getByTestId('cc-level-error')).toBeVisible();
-  await page.getByTestId('cc-level').selectOption({ label: '1ère année de base' });
+  await choose(page.getByTestId('cc-level'), { label: '1ère année de base' });
   await page.getByTestId('cc-save').click();
   await expect(page.getByTestId('done-status')).toHaveText('Élève inscrit en classe.');
   await expect(page.getByTestId('fact-class')).toContainText('Sans classe');
@@ -127,8 +127,8 @@ test('AC-5: registration with level and class, warned when the class is full', a
   });
   await fillStudent(page, { lastNameFr: 'Jaziri', firstNameFr: 'Ines' });
   await expect(page.getByTestId('s-class')).toBeDisabled();
-  await page.getByTestId('s-level').selectOption({ label: '5ème année de base' });
-  await page.getByTestId('s-class').selectOption({ index: 2 });
+  await choose(page.getByTestId('s-level'), { label: '5ème année de base' });
+  await choose(page.getByTestId('s-class'), { index: 2 });
   await expect(page.getByTestId('capacity-warning')).toContainText('5B2');
   await page.getByTestId('registration-save').click();
   await studentIdOf(page);
@@ -156,17 +156,17 @@ test('AC-18/AC-19: the student list by level and class, class next to each name'
   const yassine = page.getByTestId('student-row').filter({ hasText: 'Yassine' });
   await expect(yassine.getByTestId('student-class')).toHaveText('5B2');
   await openFilters(page);
-  await page.getByTestId('students-level').selectOption({ label: '2ème année de base' });
+  await choose(page.getByTestId('students-level'), { label: '2ème année de base' });
   await expect(page.getByTestId('student-row')).toHaveCount(2);
-  await page.getByTestId('students-class').selectOption('without');
+  await choose(page.getByTestId('students-class'), 'without');
   await expect(page.getByTestId('chip-class')).toContainText('Sans classe');
   await expect(page.getByTestId('student-row')).toHaveCount(2);
 
   // "Non inscrits" have no level: that filter goes.
-  await page.getByTestId('students-class').selectOption('none');
+  await choose(page.getByTestId('students-class'), 'none');
   await expect(page).toHaveURL('/fr/students?class=none');
   await expect(page.getByTestId('student-row').filter({ hasText: 'Lina' })).toHaveCount(1);
-  await expect(page.getByTestId('students-level')).toHaveValue('');
+  await expectChoice(page.getByTestId('students-level'), '');
 });
 
 test('AC-17: a class with students cannot be deactivated', async ({ page }) => {
@@ -202,7 +202,7 @@ test.describe('375 px', () => {
     await openClass(page, '5B2');
     expect(await width()).toBeLessThanOrEqual(375);
     await page.goto(`/ar/students/${YASSINE}`);
-    await expect(page.getByTestId('enrollments-table')).toBeVisible();
+    await expect(page.getByTestId('enrollments-list')).toBeVisible();
     expect(await width()).toBeLessThanOrEqual(375);
   });
 });

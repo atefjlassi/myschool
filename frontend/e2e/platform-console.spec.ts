@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
+  choose,
   login,
   openUserMenu,
   ORG_A,
@@ -76,7 +77,7 @@ test('admin: create → invite → copy link → resend → revoke → status li
 
   // AC-2: invite → one-time link + email delivery status, copy.
   await page.getByLabel('Email du promoteur').fill('Owner@Jasmins.tn');
-  await page.locator('#field-language').selectOption('ar');
+  await choose(page.locator('#field-language'), 'ar');
   await page.getByTestId('invite-submit').click();
   const dialog = page.getByTestId('invitation-link-dialog');
   await expect(dialog).toBeVisible();
@@ -146,8 +147,8 @@ test('admin: create → invite → copy link → resend → revoke → status li
   const organizationId = organizationUrl.split('/').pop()!;
   await page.getByTestId('platform-nav-audit').click();
   await expect(page.getByTestId('audit-table')).toBeVisible();
-  await page.getByTestId('audit-filter-organization').selectOption(organizationId);
-  await page.getByTestId('audit-filter-action').selectOption('organization.statusChanged');
+  await choose(page.getByTestId('audit-filter-organization'), organizationId);
+  await choose(page.getByTestId('audit-filter-action'), 'organization.statusChanged');
   await page.getByTestId('audit-filters-apply').click();
   await expect(page).toHaveURL(new RegExp(`organizationId=${organizationId}`));
   const rows = page.getByTestId('audit-row');
@@ -155,7 +156,7 @@ test('admin: create → invite → copy link → resend → revoke → status li
   await expect(rows.first()).toContainText('ARCHIVED->SUSPENDED');
   await expect(rows.first()).toContainText('Réussi');
 
-  await page.getByTestId('audit-filter-action').selectOption('invitation.sent');
+  await choose(page.getByTestId('audit-filter-action'), 'invitation.sent');
   await page.getByTestId('audit-filters-apply').click();
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Invitation envoyée');

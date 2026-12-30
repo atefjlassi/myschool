@@ -3,7 +3,7 @@ import { AcademicYearForm, type YearSource } from '@/features/setup/AcademicYear
 import { saveAcademicYear } from '@/features/setup/actions';
 import { currentYear } from '@/features/setup/current-year';
 import { establishmentContext, getCatalog, listAcademicYears } from '@/features/setup/data';
-import { StepCard, WizardStepHeader } from '@/features/setup/StepHeader';
+import { StepBody, WizardStepHeader } from '@/features/setup/StepHeader';
 import { previousHref } from '@/features/setup/steps';
 import type { SetupProgress } from '@/features/setup/types';
 import { todayInTunis } from '@/lib/dates';
@@ -31,7 +31,7 @@ export default async function AcademicYearStepPage({
         title={t('titles.ACADEMIC_YEAR')}
         description={t('academicYear.description')}
       />
-      <StepCard>
+      <StepBody>
         <AcademicYearForm
           tenantId={ctx.access.tenantId}
           mode="wizard"
@@ -43,7 +43,7 @@ export default async function AcademicYearStepPage({
           previousHref={previousHref(ctx.progress, { step: 'ACADEMIC_YEAR', establishmentId })}
           action={saveAcademicYear}
         />
-      </StepCard>
+      </StepBody>
     </>
   );
 }

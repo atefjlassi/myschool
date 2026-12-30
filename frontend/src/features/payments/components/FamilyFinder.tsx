@@ -6,10 +6,9 @@ import { EmptyState } from '@/components/EmptyState';
 import { Notice } from '@/components/Notice';
 import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
+import { SearchInput } from '@/components/SearchInput';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useHydrated } from '@/components/use-hydrated';
 import { useBff } from '@/features/enrollment/use-bff';
 import { Amount } from '@/features/fees/components/bits';
@@ -46,7 +45,7 @@ export function FamilyFinder({
   useEffect(() => {
     if (hydrated) input.current?.focus();
   }, [hydrated]);
-  const hint = 'p-4 text-muted-foreground';
+  const hint = 'text-muted-foreground';
   return (
     <div className="flex flex-col gap-6" data-testid="family-finder">
       <BackLink
@@ -60,59 +59,50 @@ export function FamilyFinder({
         <SchoolSelect schools={schools} schoolId={schoolId} hrefOf={(id) => newPaymentHref(id)} />
       </PageHeader>
       {unknownFamily && <DangerNote testId="unknown-family">{t('find.unknown')}</DangerNote>}
-      <Card className="min-w-0 pb-0">
-        <CardContent>
-          <Field>
-            <FieldLabel htmlFor="family-search">{t('find.label')}</FieldLabel>
-            <Input
-              ref={input}
-              id="family-search"
-              type="search"
-              dir="auto"
-              autoComplete="off"
-              maxLength={100}
-              value={q}
-              disabled={!hydrated}
-              onChange={(e) => setQ(e.target.value)}
-              aria-describedby="family-search-hint"
-              data-testid="family-search"
-            />
-            <FieldDescription id="family-search-hint">{t('find.hint')}</FieldDescription>
-          </Field>
-        </CardContent>
-        <div aria-live="polite" aria-busy={found.status === 'loading'} className="border-t">
+      <div className="flex min-w-0 flex-col gap-4">
+        <Field>
+          <FieldLabel htmlFor="family-search">{t('find.label')}</FieldLabel>
+          <SearchInput
+            ref={input}
+            id="family-search"
+            maxLength={100}
+            value={q}
+            disabled={!hydrated}
+            onChange={(e) => setQ(e.target.value)}
+            aria-describedby="family-search-hint"
+            data-testid="family-search"
+          />
+          <FieldDescription id="family-search-hint">{t('find.hint')}</FieldDescription>
+        </Field>
+        <div aria-live="polite" aria-busy={found.status === 'loading'}>
           {found.status === 'idle' && <p className={hint}>{t('list.min')}</p>}
           {found.status === 'loading' && <p className={hint}>{t('loading')}</p>}
           {found.status === 'error' && (
-            <div className="p-4">
-              <Notice tone="destructive" role="alert">
-                {t('loadError')}
-              </Notice>
-            </div>
+            <Notice tone="destructive" role="alert">
+              {t('loadError')}
+            </Notice>
           )}
           {found.status === 'expired' && (
-            <div className="p-4">
-              <Notice tone="destructive" role="alert">
-                {t('effect.expired')}
-              </Notice>
-            </div>
+            <Notice tone="destructive" role="alert">
+              {t('effect.expired')}
+            </Notice>
           )}
           {found.data && found.data.content.length === 0 && (
             <EmptyState title={t('find.none')} testId="family-none" />
           )}
           {found.data && found.data.content.length > 0 && (
-            <ul className="divide-y">
+            <ul className="divide-y border-t">
               {found.data.content.map(({ family, guardians, former, left }) => (
                 <li key={family.id}>
                   <Link
                     href={newPaymentHref(schoolId, family.id)}
                     prefetch={false}
-                    className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    className="flex items-center gap-3 py-4 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
                     data-testid="family-result"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <strong className="font-medium">{familyText(family)}</strong>
+                        <strong className="text-base font-medium">{familyText(family)}</strong>
                         {former && <Badge variant="secondary">{t('former')}</Badge>}
                       </span>
                       <span className="block meta-line">
@@ -144,7 +134,7 @@ export function FamilyFinder({
             <p className={hint}>{t('find.more', { total: found.data.page.totalElements })}</p>
           )}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

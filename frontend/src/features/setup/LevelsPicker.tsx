@@ -1,5 +1,6 @@
 'use client';
 
+import { Fold } from '@/components/Fold';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, Fragment, useMemo, useState } from 'react';
@@ -401,7 +402,9 @@ export function LevelsPicker({
       <FormFeedback failure={failure} saved={saved} testId="levels" />
       {own.map((cycle) => (
         <section key={cycle.code} className="flex flex-col gap-3">
-          {own.length > 1 && <h2 className="text-base font-medium">{label(cycle, locale)}</h2>}
+          {own.length > 1 && (
+            <h2 className="font-heading text-xl font-semibold">{label(cycle, locale)}</h2>
+          )}
           {renderCycle(cycle)}
         </section>
       ))}
@@ -410,16 +413,13 @@ export function LevelsPicker({
         <p className="text-sm text-muted-foreground">{t('levels.deactivateHint')}</p>
       )}
       {others.map((cycle) => (
-        <details
+        <Fold
           key={cycle.code}
-          className="rounded-lg border px-4"
-          data-testid={`other-cycle-${cycle.code}`}
+          title={t('levels.otherCycle', { cycle: label(cycle, locale) })}
+          testId={`other-cycle-${cycle.code}`}
         >
-          <summary className="cursor-pointer py-3 text-sm font-medium">
-            {t('levels.otherCycle', { cycle: label(cycle, locale) })}
-          </summary>
-          <div className="pb-4">{renderCycle(cycle)}</div>
-        </details>
+          {renderCycle(cycle)}
+        </Fold>
       ))}
 
       <InUseDialog
@@ -434,7 +434,7 @@ export function LevelsPicker({
 
       {changedLevels.size > 0 ? (
         <div
-          className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background px-4 py-3"
+          className="sticky bottom-0 z-10 -mx-(--page-x) flex flex-wrap items-center justify-between gap-3 border-t bg-background px-(--page-x) py-3"
           data-testid="unsaved-bar"
         >
           <span role="status" className="flex items-center gap-2 text-sm font-medium text-warning">

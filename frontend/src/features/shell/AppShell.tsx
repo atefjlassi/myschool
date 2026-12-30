@@ -1,3 +1,4 @@
+import { pageMainClass } from '@/components/page-main-class';
 import type { ReactNode } from 'react';
 import { SidebarInset } from '@/components/ui/sidebar';
 import type { CurrentUser } from '@/features/me/data';
@@ -37,7 +38,7 @@ export function AppShell({
           navItems={items}
           leading={<SidebarToggle />}
         />
-        <main id="main" className="min-w-0 flex-1 p-4 md:p-6">
+        <main id="main" className={pageMainClass}>
           {banners}
           <SectionTint>{children}</SectionTint>
         </main>

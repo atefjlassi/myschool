@@ -99,9 +99,11 @@ export function NamePairs({
     );
   };
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      {pair('Fr')}
-      {pair('Ar')}
+    <div className="@container">
+      <div className="grid gap-x-4 gap-y-6 @lg:grid-cols-2">
+        {pair('Fr')}
+        {pair('Ar')}
+      </div>
     </div>
   );
 }

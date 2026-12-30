@@ -10,6 +10,8 @@ import { FieldText } from '@/components/FieldText';
 import { FieldTextarea } from '@/components/FieldTextarea';
 import { InUseDialog } from '@/components/InUseDialog';
 import { PageTitle } from '@/components/PageTitle';
+import { OtherName, RecordHeader } from '@/components/RecordHeader';
+import { SectionColumns, SectionStack } from '@/components/Section';
 import { RequiredLegend } from '@/components/RequiredLegend';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -38,9 +40,8 @@ import { RELATIONSHIPS } from '../types';
 import { useStudentAction } from '../use-student-action';
 import { DoneStatus, InfoNote, ReadOnlyBadge, RecordTabs } from './bits';
 import { ConfirmDialog } from './ConfirmDialog';
-import { AddressCard, ChildrenCard, FamilyFacts, GuardiansCard } from './FamilyFile';
+import { Address, Children, FamilyFacts, Guardians } from './FamilyFile';
 import { NamePairs, useFieldMessage } from './form-bits';
-import { PageHeader } from '@/components/PageHeader';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 
 export type FamilyDetailActions = {
@@ -132,56 +133,56 @@ export function FamilyDetailView({
 
   return (
     <div className="flex flex-col gap-6" data-testid="family-detail">
-      <PageBreadcrumb
-        parents={[
-          { href: '/students', label: t('list.title') },
-          { href: '/families', label: t('fam.back') },
-        ]}
-        current={familyName}
-      />
-      <PageHeader>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <PageTitle testId="family-title">{familyName}</PageTitle>
-            {readOnly && <ReadOnlyBadge />}
-          </div>
-          {otherLastName && (
-            <p className="text-start text-muted-foreground" data-testid="family-subtitle">
+      <RecordHeader
+        breadcrumb={
+          <PageBreadcrumb
+            parents={[
+              { href: '/students', label: t('list.title') },
+              { href: '/families', label: t('fam.back') },
+            ]}
+            current={familyName}
+          />
+        }
+        title={<PageTitle testId="family-title">{familyName}</PageTitle>}
+        badges={readOnly && <ReadOnlyBadge />}
+        other={
+          otherLastName && (
+            <OtherName testId="family-subtitle">
               <bdi {...scriptAttrs(otherScript)}>
                 {t(`familyNameIn.${otherScript}`, { name: otherLastName })}
               </bdi>
-            </p>
-          )}
-        </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
-          <NewPaymentButton familyId={family.id} schools={payTo} />
-          {can('ADD_SIBLING') && family.children.some((c) => c.inScope) && (
-            <Link
-              href={`/students/new?familyId=${family.id}`}
-              className={buttonVariants({
-                variant: 'outline',
-                className: 'w-full sm:w-auto',
-              })}
-              data-testid="family-add-sibling"
-            >
-              <PlusIcon data-icon="inline-start" />
-              {t('action.addSibling')}
-            </Link>
-          )}
-          {can('DELETE') && family.studentCount === 0 && (
-            <Button
-              variant="destructive"
-              className="w-full sm:w-auto"
-              onClick={() => open({ kind: 'delete' })}
-              data-testid="family-delete"
-            >
-              <Trash2Icon data-icon="inline-start" />
-              {t('fam.delete')}
-            </Button>
-          )}
-        </div>
-      </PageHeader>
-      <FamilyFacts family={family} primary={primary} />
+            </OtherName>
+          )
+        }
+        facts={<FamilyFacts family={family} primary={primary} />}
+        actions={
+          <>
+            <NewPaymentButton familyId={family.id} schools={payTo} />
+            {can('ADD_SIBLING') && family.children.some((c) => c.inScope) && (
+              <Link
+                href={`/students/new?familyId=${family.id}`}
+                className={buttonVariants({
+                  variant: 'outline',
+                })}
+                data-testid="family-add-sibling"
+              >
+                <PlusIcon data-icon="inline-start" />
+                {t('action.addSibling')}
+              </Link>
+            )}
+            {can('DELETE') && family.studentCount === 0 && (
+              <Button
+                variant="destructive"
+                onClick={() => open({ kind: 'delete' })}
+                data-testid="family-delete"
+              >
+                <Trash2Icon data-icon="inline-start" />
+                {t('fam.delete')}
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <DoneStatus message={done} />
       {action.failure?.code && !dialog && (
@@ -214,9 +215,9 @@ export function FamilyDetailView({
       ) : (
         <>
           {fees}
-          <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
-            <div className="flex min-w-0 flex-col gap-4">
-              <GuardiansCard
+          <SectionColumns className={cn(Boolean(fees) && 'border-t pt-8')}>
+            <SectionStack>
+              <Guardians
                 family={family}
                 handlers={{
                   onAdd: () => open({ kind: 'guardian', guardian: null }),
@@ -225,18 +226,18 @@ export function FamilyDetailView({
                   onRemove: (guardian) => open({ kind: 'remove', guardian }),
                 }}
               />
-              <AddressCard
+              <Address
                 address={family.addressText}
                 onEdit={can('EDIT_ADDRESS') ? () => open({ kind: 'address' }) : undefined}
               />
-            </div>
-            <div className="flex min-w-0 flex-col gap-4">
+            </SectionStack>
+            <SectionStack>
               {!childrenInFees && (
-                <ChildrenCard family={family} showEstablishment={showEstablishment} />
+                <Children family={family} showEstablishment={showEstablishment} />
               )}
               {aside}
-            </div>
-          </div>
+            </SectionStack>
+          </SectionColumns>
         </>
       )}
 

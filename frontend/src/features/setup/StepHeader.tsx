@@ -2,7 +2,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { pageTitleClass } from '@/components/page-title-class';
 import { PageHeader } from '@/components/PageHeader';
-import { Card, CardContent } from '@/components/ui/card';
 import { nameOf } from './catalog-label';
 import { type StepRef, stepPosition } from './steps';
 import type { SetupProgress } from './types';
@@ -22,23 +21,23 @@ export function StepHeader({
 }) {
   return (
     <PageHeader>
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-3">
         {context && (
-          <p className="text-sm font-medium text-muted-foreground" data-testid="step-context">
+          <p className="font-medium text-muted-foreground" data-testid="step-context">
             {context}
           </p>
         )}
         <h1 className={pageTitleClass} data-testid="step-title">
           {title}
         </h1>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="max-w-prose text-muted-foreground">{description}</p>}
       </div>
       {actions}
     </PageHeader>
   );
 }
 
-/** `StepHeader` of a wizard step: "Étape 5 sur 11 · Collège – Ennasr". */
+/** `StepHeader` of a wizard step: its position, then its establishment. */
 export function WizardStepHeader({
   progress,
   step,
@@ -61,9 +60,10 @@ export function WizardStepHeader({
     <StepHeader
       context={
         establishment ? (
-          <>
-            {position} · <bdi>{nameOf(establishment, locale)}</bdi>
-          </>
+          <span className="flex flex-wrap gap-x-4">
+            <span>{position}</span>
+            <bdi className="text-foreground">{nameOf(establishment, locale)}</bdi>
+          </span>
         ) : (
           position
         )
@@ -74,12 +74,7 @@ export function WizardStepHeader({
   );
 }
 
-/** Card holding a step's form. */
-// `overflow-clip`: with `hidden`, the bar of the levels would not stick to the bottom of the screen.
-export function StepCard({ children }: { children: ReactNode }) {
-  return (
-    <Card className="min-w-0 overflow-clip">
-      <CardContent className="flex min-w-0 flex-col gap-6">{children}</CardContent>
-    </Card>
-  );
+/** What a step or a settings page holds, under its title. */
+export function StepBody({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-0 flex-col gap-6">{children}</div>;
 }

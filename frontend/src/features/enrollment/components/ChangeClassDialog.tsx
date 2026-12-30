@@ -1,10 +1,12 @@
 'use client';
 
+import { levelHue } from '../level-hue';
+import { ChoiceLabel } from '@/components/ChoiceLabel';
+import { FieldDate } from '@/components/FieldDate';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { FieldSelect } from '@/components/FieldSelect';
-import { FieldText } from '@/components/FieldText';
 import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import {
@@ -258,6 +260,7 @@ export function ChangeClassDialog({
               options={data!.levels.map((l) => ({
                 value: l.level.id,
                 label: label(l.level, locale),
+                hue: levelHue(l.level.shortCode),
               }))}
               error={missing === 'level' ? 'validation.required' : fieldErrors.offeredLevelId}
               data-testid="cc-level"
@@ -277,13 +280,13 @@ export function ChangeClassDialog({
                     <ClassChoice key={c.id} schoolClass={c} />
                   ))}
                   {canBeWithoutClass && (
-                    <label className={choiceClass}>
+                    <ChoiceLabel look="card">
                       <RadioGroupItem value="" data-testid="cc-class-none" />
                       <span className="flex flex-col">
                         <span className="font-medium">{t('withoutClass')}</span>
                         <span className="text-muted-foreground">{t('change.later')}</span>
                       </span>
-                    </label>
+                    </ChoiceLabel>
                   )}
                 </RadioGroup>
                 {(missing === 'class' || fieldErrors.schoolClassId) && (
@@ -299,11 +302,8 @@ export function ChangeClassDialog({
                 {t('fields.fromStart', { date: formatPlainDate(year.startDate, locale) })}
               </p>
             ) : (
-              <FieldText
+              <FieldDate
                 id="cc-date"
-                type="date"
-                dir="ltr"
-                className="text-start"
                 label={t('fields.fromDate')}
                 min={
                   current && current.fromDate > year.startDate ? current.fromDate : year.startDate
@@ -392,13 +392,10 @@ export function ChangeClassDialog({
   );
 }
 
-const choiceClass =
-  'relative flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm has-data-checked:border-primary has-data-checked:bg-accent';
-
 function ClassChoice({ schoolClass }: { schoolClass: ClassOverviewClass }) {
   const t = useTranslations('enrollment');
   return (
-    <label className={choiceClass} data-testid={`cc-class-${schoolClass.name}`}>
+    <ChoiceLabel look="card" data-testid={`cc-class-${schoolClass.name}`}>
       <RadioGroupItem value={schoolClass.id} />
       <span className="flex min-w-0 flex-1 flex-col">
         <ClassName name={schoolClass.name} className="self-start font-medium" />
@@ -407,6 +404,6 @@ function ClassChoice({ schoolClass }: { schoolClass: ClassOverviewClass }) {
         </span>
       </span>
       <PlacesBadge schoolClass={schoolClass} />
-    </label>
+    </ChoiceLabel>
   );
 }

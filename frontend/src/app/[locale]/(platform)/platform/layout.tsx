@@ -1,9 +1,8 @@
-import NextLink from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { buttonVariants } from '@/components/ui/button';
+import { pageMainClass } from '@/components/page-main-class';
 import { getMe } from '@/features/me/data';
-import { CONSOLE_AUDIT, CONSOLE_ORGANIZATIONS } from '@/features/platform/paths';
+import { PlatformNav } from '@/features/platform/PlatformNav';
 import { UserMenu } from '@/features/shell/UserMenu';
 import { currentPath, requireSession } from '@/lib/auth/get-session';
 
@@ -29,35 +28,17 @@ export default async function PlatformLayout({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background px-3 md:px-4">
-        <span className="font-semibold" data-testid="platform-title">
+      <header className="sticky top-0 z-10 flex h-14 items-center gap-6 border-b bg-background px-4 md:px-8">
+        <span
+          className="font-heading text-base font-semibold max-sm:sr-only"
+          data-testid="platform-title"
+        >
           {t('title')}
         </span>
-        <nav aria-label={t('nav.label')} className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
-          <NextLink
-            href={CONSOLE_ORGANIZATIONS}
-            data-testid="platform-nav-organizations"
-            className={buttonVariants({ variant: 'ghost' })}
-          >
-            {t('nav.organizations')}
-          </NextLink>
-          <NextLink
-            href={CONSOLE_AUDIT}
-            data-testid="platform-nav-audit"
-            className={buttonVariants({ variant: 'ghost' })}
-          >
-            {t('nav.audit')}
-          </NextLink>
-          <NextLink
-            href="/fr"
-            className={buttonVariants({ variant: 'ghost', className: 'text-muted-foreground' })}
-          >
-            {t('nav.backToApp')}
-          </NextLink>
-        </nav>
+        <PlatformNav />
         <UserMenu displayName={me.user.displayName} roleLabels={t('roleLabel')} />
       </header>
-      <main id="main" className="min-w-0 flex-1 p-4 md:p-6">
+      <main id="main" className={pageMainClass}>
         {children}
       </main>
     </div>

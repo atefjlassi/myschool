@@ -18,7 +18,13 @@ export const RHYTHMS: readonly FeeRhythm[] = ['MONTH', 'TERM', 'ONCE'];
 export type PlanRef = { tenantId: string; establishmentId: string; academicYearId: string };
 
 /** A level of the school year with its number of students. */
-export type PlanLevel = { id: string; labelFr: string; labelAr: string; students: number };
+export type PlanLevel = {
+  id: string;
+  shortCode?: string;
+  labelFr: string;
+  labelAr: string;
+  students: number;
+};
 
 /** An active service of the establishment. */
 export type PlanService = { id: string; nameFr: string; nameAr?: string | null };

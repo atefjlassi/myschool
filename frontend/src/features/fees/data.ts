@@ -82,6 +82,7 @@ export async function loadFeePlanPage(search: Search) {
   ]);
   const levels: PlanLevel[] = (overview?.levels ?? []).map((l) => ({
     id: l.level.id,
+    shortCode: l.level.shortCode,
     labelFr: l.level.labelFr,
     labelAr: l.level.labelAr,
     students: l.withoutClassCount + l.classes.reduce((n, c) => n + c.studentCount, 0),

@@ -7,7 +7,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { useHydrated } from '@/components/use-hydrated';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { useStaffName } from '@/features/payments/components/bits';
@@ -127,8 +126,10 @@ export function FeeReviewsView({
   return (
     <div className="flex flex-col gap-6" data-testid="reviews-page">
       <PageHeader>
-        <PageTitle testId="reviews-title">{t('review.title')}</PageTitle>
-        <p className="text-sm text-muted-foreground">{t('review.intro')}</p>
+        <div className="flex flex-col gap-3">
+          <PageTitle testId="reviews-title">{t('review.title')}</PageTitle>
+          <p className="max-w-prose text-muted-foreground">{t('review.intro')}</p>
+        </div>
       </PageHeader>
       {done && (
         <Notice
@@ -159,24 +160,22 @@ export function FeeReviewsView({
       {reviews.content.length === 0 ? (
         <Empty testId="reviews-empty" title={t('review.empty')} />
       ) : (
-        <Card className="py-0">
-          <ul className="divide-y px-4">
-            {reviews.content.map((r) => (
-              <Item
-                key={r.id}
-                review={r}
-                showEstablishment={showEstablishment}
-                disabled={!hydrated || pending}
-                onKeep={readOnly ? undefined : () => decide(r, 'KEEP')}
-                onAct={() => {
-                  setFailure(null);
-                  setDone(null);
-                  setOpenedId(r.id);
-                }}
-              />
-            ))}
-          </ul>
-        </Card>
+        <ul className="divide-y border-t">
+          {reviews.content.map((r) => (
+            <Item
+              key={r.id}
+              review={r}
+              showEstablishment={showEstablishment}
+              disabled={!hydrated || pending}
+              onKeep={readOnly ? undefined : () => decide(r, 'KEEP')}
+              onAct={() => {
+                setFailure(null);
+                setDone(null);
+                setOpenedId(r.id);
+              }}
+            />
+          ))}
+        </ul>
       )}
       {reviews.content.some((r) => isPaid(r.type)) && (
         <p className="text-sm text-muted-foreground" data-testid="review-paid-help">
@@ -257,30 +256,27 @@ function Item({
   );
   return (
     <li
-      className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4"
+      className="flex flex-wrap items-center gap-x-6 gap-y-3 py-5"
       data-testid="review-item"
       data-type={r.type}
     >
-      <div className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
-        <Link
-          href={`/student-fees/${r.establishment.id}/${r.academicYearId}/${r.student.id}`}
-          prefetch={false}
-          className="font-medium text-foreground underline-offset-4 hover:underline"
-        >
-          <PersonName names={r.student} order="natural" context="table" />
-        </Link>
-        {paid && (
-          <Badge variant="warning" className="ms-2" data-testid="review-paid">
-            {t('review.paidTag')}
-          </Badge>
-        )}
-        {(r.student.className || showEstablishment) && (
-          <span className="block">
-            {r.student.className && <bdi dir="ltr">{r.student.className}</bdi>}
-            {r.student.className && showEstablishment && ' · '}
-            {showEstablishment && establishmentName(r.establishment, locale)}
-          </span>
-        )}
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5 text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link
+            href={`/student-fees/${r.establishment.id}/${r.academicYearId}/${r.student.id}`}
+            prefetch={false}
+            className="text-base font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            <PersonName names={r.student} order="natural" context="table" />
+          </Link>
+          {r.student.className && <bdi dir="ltr">{r.student.className}</bdi>}
+          {showEstablishment && <span>{establishmentName(r.establishment, locale)}</span>}
+          {paid && (
+            <Badge variant="warning" data-testid="review-paid">
+              {t('review.paidTag')}
+            </Badge>
+          )}
+        </div>
         <span className="block text-foreground">
           {paid ? (
             <PaidEvent review={r} />

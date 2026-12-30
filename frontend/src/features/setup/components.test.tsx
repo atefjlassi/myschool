@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import catalog from '../../../e2e/stub/catalog.json';
+import { choose } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import { AcademicYearForm } from './AcademicYearForm';
 import { ClassPlanner } from './ClassPlanner';
@@ -408,14 +409,14 @@ describe('AcademicYearForm (AC-3a)', () => {
     const user = userEvent.setup();
     renderWithIntl(<AcademicYearForm {...props} action={vi.fn()} />);
     expect(value('year-label')).toBe('2026-2027');
-    expect(value('term-1-startDate')).toBe('2026-12-28');
+    expect(value('term-1-startDate')).toBe('28/12/2026');
     expect(screen.getByTestId('year-note')).toHaveTextContent('Les dates habituelles en Tunisie');
     expect(screen.queryByTestId('year-usual')).not.toBeInTheDocument();
     await user.clear(document.getElementById('term-1-startDate')!);
-    await user.type(document.getElementById('term-1-startDate')!, '2027-01-04');
-    expect(value('term-1-startDate')).toBe('2027-01-04');
+    await user.type(document.getElementById('term-1-startDate')!, '04012027');
+    expect(value('term-1-startDate')).toBe('04/01/2027');
     await user.click(screen.getByTestId('year-usual'));
-    expect(value('term-1-startDate')).toBe('2026-12-28');
+    expect(value('term-1-startDate')).toBe('28/12/2026');
   });
 
   it('starts from the establishment configured before', () => {
@@ -436,7 +437,7 @@ describe('AcademicYearForm (AC-3a)', () => {
       />,
       'ar',
     );
-    expect(value('year-startDate')).toBe('2026-09-14');
+    expect(value('year-startDate')).toBe('14/09/2026');
     expect(screen.getByTestId('year-note')).toHaveTextContent('إعدادية النصر');
     expect(screen.getByTestId('year-usual')).toBeInTheDocument();
   });
@@ -444,7 +445,7 @@ describe('AcademicYearForm (AC-3a)', () => {
   it('no published calendar: the terms stay empty and it says why', () => {
     renderWithIntl(<AcademicYearForm {...props} takenLabels={['2026-2027']} action={vi.fn()} />);
     expect(value('year-label')).toBe('2027-2028');
-    expect(value('year-startDate')).toBe('2027-09-15');
+    expect(value('year-startDate')).toBe('15/09/2027');
     expect(value('term-0-startDate')).toBe('');
     expect(screen.getByTestId('year-note')).toHaveTextContent('2027-2028');
   });
@@ -527,7 +528,7 @@ describe('ClassPlanner (AC-7, AC-7a)', () => {
     await user.clear(screen.getByTestId('plan-count-7B'));
     await user.type(screen.getByTestId('plan-count-7B'), '2');
     await user.click(screen.getByTestId('plan-naming'));
-    await user.selectOptions(await screen.findByTestId('plan-pattern'), 'custom');
+    await choose(await screen.findByTestId('plan-pattern'), 'custom');
     await user.clear(screen.getByTestId('plan-custom'));
     await user.type(screen.getByTestId('plan-custom'), 'A');
     expect(screen.getByTestId('plan-error-7B')).toHaveTextContent('{n}');
@@ -539,7 +540,7 @@ describe('ClassPlanner (AC-7, AC-7a)', () => {
     const user = userEvent.setup();
     renderWithIntl(<ClassPlanner {...props} action={vi.fn()} />);
     await user.click(screen.getByTestId('plan-naming'));
-    await user.selectOptions(await screen.findByTestId('plan-pattern'), '{code}{letter}');
+    await choose(await screen.findByTestId('plan-pattern'), '{code}{letter}');
     expect(screen.getByTestId('plan-name-7B-0')).toHaveValue('7BA');
   });
 });

@@ -1,3 +1,4 @@
+import { Hint } from '@/components/Hint';
 import { useLocale, useTranslations } from 'next-intl';
 import { EmptyState } from '@/components/EmptyState';
 import { TableFrame } from '@/components/TableFrame';
@@ -68,11 +69,10 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
               <TableCell>
                 {t(`actorTypes.${e.actorType}`)}
                 {e.actorUserId && (
-                  <span
-                    className="block font-mono text-xs text-muted-foreground"
-                    title={e.actorUserId}
-                  >
-                    {shortId(e.actorUserId)}
+                  <span className="block">
+                    <Hint text={e.actorUserId} className="font-mono text-xs text-muted-foreground">
+                      {shortId(e.actorUserId)}
+                    </Hint>
                   </span>
                 )}
                 {e.platformScope && (
@@ -82,11 +82,10 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
               <TableCell>
                 {e.targetType ?? '—'}
                 {e.targetId && (
-                  <span
-                    className="block font-mono text-xs text-muted-foreground"
-                    title={e.targetId}
-                  >
-                    {shortId(e.targetId)}
+                  <span className="block">
+                    <Hint text={e.targetId} className="font-mono text-xs text-muted-foreground">
+                      {shortId(e.targetId)}
+                    </Hint>
                   </span>
                 )}
               </TableCell>
@@ -96,8 +95,10 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
                   <span className="block font-mono text-destructive">{e.errorCode}</span>
                 )}
                 {e.requestId && (
-                  <span className="block font-mono text-muted-foreground" title={t('requestId')}>
-                    {e.requestId}
+                  <span className="block">
+                    <Hint text={t('requestId')} className="font-mono text-muted-foreground">
+                      {e.requestId}
+                    </Hint>
                   </span>
                 )}
               </TableCell>

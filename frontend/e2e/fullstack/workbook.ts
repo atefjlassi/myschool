@@ -67,6 +67,7 @@ export function workbook(rows: Cell[][]): Buffer {
       `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
         `<Override PartName="/xl/workbook.xml" ContentType="${TYPES}.sheet.main+xml"/>` +
+        `<Override PartName="/xl/styles.xml" ContentType="${TYPES}.styles+xml"/>` +
         `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="${TYPES}.worksheet+xml"/></Types>`,
     ],
     [
@@ -82,7 +83,15 @@ export function workbook(rows: Cell[][]): Buffer {
     [
       'xl/_rels/workbook.xml.rels',
       `${XML}<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" ` +
-        `Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+        `Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" ` +
+        `Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
+    ],
+    // The backend reads the date formats, so it refuses a workbook without this part.
+    [
+      'xl/styles.xml',
+      `${XML}<styleSheet xmlns="${MAIN}"><fonts count="1"><font/></fonts>` +
+        '<fills count="1"><fill/></fills><borders count="1"><border/></borders>' +
+        '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0"/></cellXfs></styleSheet>',
     ],
     ['xl/worksheets/sheet1.xml', sheetXml(rows)],
   ]);

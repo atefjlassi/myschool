@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { choose, login, stub } from './helpers';
 import {
   fillGuardian,
   fillStudent,
@@ -138,7 +138,7 @@ test('AC-10: a possible duplicate asks first; "not the same child" saves', async
     lastNameFr: 'Ben Salah',
     firstNameFr: 'Hedi',
   });
-  await page.getByTestId('s-establishmentId').selectOption({ label: 'École Les Oliviers' });
+  await choose(page.getByTestId('s-establishmentId'), { label: 'École Les Oliviers' });
   await fillStudent(page, {
     lastNameFr: 'ben salah',
     firstNameFr: 'Yassine',

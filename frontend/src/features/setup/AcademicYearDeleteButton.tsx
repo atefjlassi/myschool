@@ -32,6 +32,7 @@ export function AcademicYearDeleteButton({
   const t = useTranslations('setup');
   const [open, setOpen] = useState(false);
   const { pending, failure, run } = useSetupAction();
+  const label = `\u2066${year.label}\u2069`;
 
   function confirm() {
     setOpen(false);
@@ -46,16 +47,14 @@ export function AcademicYearDeleteButton({
       <div>
         <Button variant="ghost" onClick={() => setOpen(true)} data-testid="year-delete">
           <Trash2Icon data-icon="inline-start" />
-          {t('academicYear.delete', { label: year.label })}
+          {t('academicYear.delete', { label })}
         </Button>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent closeLabel={t('common.cancel')}>
           <DialogHeader>
             <DialogTitle>{t('academicYear.deleteTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('academicYear.deleteDescription', { label: year.label })}
-            </DialogDescription>
+            <DialogDescription>{t('academicYear.deleteDescription', { label })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>

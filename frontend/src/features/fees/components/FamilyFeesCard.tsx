@@ -2,9 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { Notice } from '@/components/Notice';
-import { SectionCard } from '@/components/SectionCard';
-import { TableFrame } from '@/components/TableFrame';
-import { Card, CardContent } from '@/components/ui/card';
+import { Section, SectionStack } from '@/components/Section';
 import {
   Table,
   TableBody,
@@ -52,11 +50,11 @@ export function FamilyFeesCard({
   const t = useTranslations('fees');
   if (!data) {
     return (
-      <SectionCard title={t('family.title')} testId="family-fees">
+      <Section title={t('family.title')} testId="family-fees">
         <Notice tone="destructive" role="alert">
           {t('loadError')}
         </Notice>
-      </SectionCard>
+      </Section>
     );
   }
   const { fees, strips } = data;
@@ -74,47 +72,42 @@ export function FamilyFeesCard({
       : null;
   const months = stripMonths(Object.values(strips));
   return (
-    <div className="flex flex-col gap-4" data-testid="family-money">
-      <Card className="gap-0 pb-0">
-        {(late !== null || only) && (
-          <CardContent className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-4">
-            {late !== null && (
-              <LateFigure
-                late={late}
-                left={sumAmounts(balances.map((b) => b.left))}
-                testId="family-late"
+    <SectionStack data-testid="family-money">
+      {(late !== null || only) && (
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          {late !== null && (
+            <LateFigure
+              late={late}
+              left={sumAmounts(balances.map((b) => b.left))}
+              testId="family-late"
+            />
+          )}
+          {only && (
+            <BalanceStats
+              balance={only}
+              leftLabel={fees.complete ? undefined : t('family.scopeTotal', { n: 1 })}
+              testId="family-balance"
+            />
+          )}
+        </div>
+      )}
+      {fees.children.length > 0 && (
+        <Section title={t('family.title')} testId="family-fees">
+          <ul className="divide-y">
+            {fees.children.map((c, i) => (
+              <FamilyChildFees
+                key={c.id ?? i}
+                child={c}
+                strip={c.id ? strips[c.id] : undefined}
+                months={months}
+                today={today}
               />
-            )}
-            {only && (
-              <BalanceStats
-                balance={only}
-                leftLabel={fees.complete ? undefined : t('family.scopeTotal', { n: 1 })}
-                testId="family-balance"
-              />
-            )}
-          </CardContent>
-        )}
-        {fees.children.length > 0 && (
-          <CardContent className="border-t pb-4" data-testid="family-fees">
-            <h2 className="sr-only">{t('family.title')}</h2>
-            <ul className="divide-y">
-              {fees.children.map((c, i) => (
-                <FamilyChildFees
-                  key={c.id ?? i}
-                  child={c}
-                  strip={c.id ? strips[c.id] : undefined}
-                  months={months}
-                  today={today}
-                />
-              ))}
-            </ul>
-            <div className="flex flex-col gap-4">
-              <StripLegend strips={Object.values(strips)} />
-              <Totals fees={fees} />
-            </div>
-          </CardContent>
-        )}
-      </Card>
+            ))}
+          </ul>
+          <StripLegend strips={Object.values(strips)} />
+          <Totals fees={fees} />
+        </Section>
+      )}
       {money && (
         <CreditCards
           tenantId={tenantId}
@@ -124,7 +117,7 @@ export function FamilyFeesCard({
           readOnly={money.readOnly}
         />
       )}
-    </div>
+    </SectionStack>
   );
 }
 
@@ -156,45 +149,43 @@ function Totals({ fees }: { fees: FamilyFeesData['fees'] }) {
         </p>
       )}
       {several && (
-        <TableFrame>
-          <Table
-            className="max-sm:text-xs max-sm:[&_:is(th,td)]:px-1.5"
-            data-testid="family-schools"
-          >
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('family.school')}</TableHead>
-                <TableHead className="text-end max-sm:whitespace-normal">
-                  {tp('balance.paid')}
+        <Table
+          className="max-sm:text-xs max-sm:[&_:is(th,td)]:px-1.5 [&_:is(th,td):first-child]:ps-0 [&_:is(th,td):last-child]:pe-0"
+          data-testid="family-schools"
+        >
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('family.school')}</TableHead>
+              <TableHead className="text-end max-sm:whitespace-normal">
+                {tp('balance.paid')}
+              </TableHead>
+              <TableHead className="text-end max-sm:whitespace-normal">
+                {tp('effect.covered')}
+              </TableHead>
+              <TableHead className="text-end max-sm:whitespace-normal">
+                {tp('balance.left')}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {balances.map((b) => (
+              <TableRow key={b.establishment.id} data-testid="family-school">
+                <TableHead scope="row" className="whitespace-normal">
+                  {establishmentName(b.establishment, locale)}
                 </TableHead>
-                <TableHead className="text-end max-sm:whitespace-normal">
-                  {tp('effect.covered')}
-                </TableHead>
-                <TableHead className="text-end max-sm:whitespace-normal">
-                  {tp('balance.left')}
-                </TableHead>
+                <TableCell className="text-end">
+                  <Amount value={b.paid} />
+                </TableCell>
+                <TableCell className="text-end">
+                  <Amount value={b.covered} />
+                </TableCell>
+                <TableCell className="text-end font-medium">
+                  <Amount value={b.left} />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {balances.map((b) => (
-                <TableRow key={b.establishment.id} data-testid="family-school">
-                  <TableHead scope="row" className="whitespace-normal">
-                    {establishmentName(b.establishment, locale)}
-                  </TableHead>
-                  <TableCell className="text-end">
-                    <Amount value={b.paid} />
-                  </TableCell>
-                  <TableCell className="text-end">
-                    <Amount value={b.covered} />
-                  </TableCell>
-                  <TableCell className="text-end font-medium">
-                    <Amount value={b.left} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableFrame>
+            ))}
+          </TableBody>
+        </Table>
       )}
       {balances.length !== 1 && (
         <p className="flex flex-wrap justify-between gap-2 border-t pt-3 font-medium">

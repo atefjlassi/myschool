@@ -21,6 +21,7 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
 }));
 vi.mock('@/features/shell/UserMenu', () => ({ UserMenu: () => null }));
+vi.mock('@/features/platform/PlatformNav', () => ({ PlatformNav: () => null }));
 
 async function render(locale: string) {
   const { default: PlatformLayout } = await import('./layout');

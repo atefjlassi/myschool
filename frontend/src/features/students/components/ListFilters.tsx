@@ -1,12 +1,12 @@
 'use client';
 
-import { SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
+import { SlidersHorizontalIcon, XIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { SearchInput } from '@/components/SearchInput';
+import { type Choice, SelectInput } from '@/components/SelectInput';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
 import { useHydrated } from '@/components/use-hydrated';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { onNavigationStart } from '@/lib/navigation-start';
@@ -23,7 +23,7 @@ type Filter = {
   name: 'establishment' | 'level' | 'class' | 'age' | 'gender';
   label: string;
   all: string;
-  options: Array<{ value: string; label: string }>;
+  options: Choice[];
 };
 
 /**
@@ -44,8 +44,8 @@ export function ListFilters({
   /** Establishment options (already labelled in the UI language); the filter shows from 2. */
   establishments?: Array<{ id: string; label: string }>;
   /** Levels of the national catalog open this year, and the classes (F-103 AC-18). */
-  levels?: Array<{ value: string; label: string }>;
-  classes?: Array<{ value: string; label: string }>;
+  levels?: Choice[];
+  classes?: Choice[];
 }) {
   const t = useTranslations('students');
   const router = useRouter();
@@ -193,6 +193,7 @@ export function ListFilters({
   });
 
   const folds = filters.length > 1;
+  const single = filters.length === 1;
   const searchId = `${kind}-search`;
   const filtersId = `${kind}-filters`;
   const tooShort = q.trim().length === 1;
@@ -201,7 +202,10 @@ export function ListFilters({
       ref={form}
       role="search"
       tabIndex={-1}
-      className="flex flex-col gap-4 p-4 outline-none"
+      className={cn(
+        'flex flex-col gap-4 outline-none',
+        single && 'md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:items-start',
+      )}
       onSubmit={(e) => {
         e.preventDefault();
         if (timer.current) clearTimeout(timer.current);
@@ -209,31 +213,21 @@ export function ListFilters({
       }}
     >
       <Field className="min-w-0">
-        <FieldLabel htmlFor={searchId}>
+        <FieldLabel htmlFor={searchId} className="sr-only">
           {kind === 'students' ? t('list.searchLabel') : t('families.searchLabel')}
         </FieldLabel>
         <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <SearchIcon
-              aria-hidden
-              className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              id={searchId}
-              type="search"
-              dir="auto"
-              autoComplete="off"
-              value={q}
-              disabled={!hydrated}
-              onChange={(e) => onSearch(e.target.value)}
-              placeholder={
-                kind === 'students' ? t('list.searchPlaceholder') : t('families.searchPlaceholder')
-              }
-              aria-describedby={tooShort ? `${searchId}-hint` : undefined}
-              className="ps-9"
-              data-testid={`${kind}-search`}
-            />
-          </div>
+          <SearchInput
+            id={searchId}
+            value={q}
+            disabled={!hydrated}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder={
+              kind === 'students' ? t('list.searchPlaceholder') : t('families.searchPlaceholder')
+            }
+            aria-describedby={tooShort ? `${searchId}-hint` : undefined}
+            data-testid={`${kind}-search`}
+          />
           {folds && (
             <Button
               type="button"
@@ -277,28 +271,27 @@ export function ListFilters({
         >
           {filters.map((f) => (
             <Field key={f.name} className="md:min-w-40 md:flex-1">
-              <FieldLabel htmlFor={`${kind}-${f.name}`}>{f.label}</FieldLabel>
-              <NativeSelect
+              <FieldLabel htmlFor={`${kind}-${f.name}`} className={cn(single && 'md:sr-only')}>
+                {f.label}
+              </FieldLabel>
+              <SelectInput
                 className="w-full"
                 id={`${kind}-${f.name}`}
                 value={active.find((a) => a.filter.name === f.name)?.option.value ?? ''}
                 disabled={!hydrated}
-                onChange={(e) => choose(f.name, e.target.value)}
+                onValueChange={(value) => choose(f.name, value)}
+                options={[{ value: '', label: f.all }, ...f.options]}
                 data-testid={`${kind}-${f.name}`}
-              >
-                <option value="">{f.all}</option>
-                {f.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             </Field>
           ))}
         </div>
       )}
       {active.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" data-testid="filter-chips">
+        <div
+          className="flex flex-wrap items-center gap-2 md:col-span-full"
+          data-testid="filter-chips"
+        >
           {active.map(({ filter, option }) => (
             <Button
               key={filter.name}

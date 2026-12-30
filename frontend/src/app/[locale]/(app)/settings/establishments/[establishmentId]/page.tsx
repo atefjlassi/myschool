@@ -1,3 +1,4 @@
+import { Section, SectionColumns } from '@/components/Section';
 import { CheckIcon, CircleIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import {
@@ -26,7 +27,7 @@ export default async function EstablishmentOverviewPage({
     getTranslations('setup'),
   ]);
   return (
-    <>
+    <SectionColumns>
       <EstablishmentsManager
         tenantId={ctx.access.tenantId}
         view="detail"
@@ -41,9 +42,8 @@ export default async function EstablishmentOverviewPage({
           complete: completeStep,
         }}
       />
-      <section className="flex flex-col gap-2" data-testid="establishment-checklist">
-        <h2 className="text-base font-medium">{t('done.checklist')}</h2>
-        <ul className="flex flex-col gap-1">
+      <Section title={t('done.checklist')} testId="establishment-checklist">
+        <ul className="flex flex-col divide-y">
           {ESTABLISHMENT_STEPS.map((step) => {
             const done = completedAt(ctx.progress, { step, establishmentId }) !== null;
             return (
@@ -52,7 +52,7 @@ export default async function EstablishmentOverviewPage({
                   href={settingsHref(establishmentId, step)}
                   data-state={done ? 'completed' : 'missing'}
                   data-testid={`checklist-${step}`}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted max-md:min-h-11"
+                  className="flex min-h-11 items-center gap-2 rounded-md outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {done ? (
                     <CheckIcon className="size-4 text-success" />
@@ -68,7 +68,7 @@ export default async function EstablishmentOverviewPage({
             );
           })}
         </ul>
-      </section>
-    </>
+      </Section>
+    </SectionColumns>
   );
 }

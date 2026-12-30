@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page } from '@playwright/test';
+import { choose } from '../helpers';
 
 // Shared helpers of the full-stack specs (local only: Keycloak + Mailpit + backend + Next).
 // Every origin comes from the environment, so agents run on Next :3001 / backend :8081 without
@@ -128,7 +129,7 @@ export async function createOrganization(page: Page, name: string): Promise<stri
 /** Admin invites `email` from the organization page; returns the one-time link shown. */
 export async function inviteOwner(page: Page, email: string, language: 'fr' | 'ar') {
   await page.getByLabel('Email du promoteur').fill(email);
-  await page.getByLabel("Langue de l'email").selectOption(language);
+  await choose(page.getByLabel("Langue de l'email"), language);
   await page.getByTestId('invite-submit').click();
   await expect(page.getByTestId('invitation-link-dialog')).toBeVisible();
   const link = await page.getByTestId('invitation-link').inputValue();

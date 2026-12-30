@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { SelectInput } from '@/components/SelectInput';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import { todayInTunis } from '@/lib/dates';
 import { parseAmount } from '@/lib/money';
@@ -215,16 +215,17 @@ export function RulesDialog({
                       aria-describedby={bad ? `${id}-error` : undefined}
                       data-testid={id}
                     />
-                    <NativeSelect
+                    <SelectInput
                       className="w-24 shrink-0"
                       value={unit}
-                      onChange={(e) => setValue(key, { unit: e.target.value as 'RATE' | 'AMOUNT' })}
+                      onValueChange={(next) => setValue(key, { unit: next as 'RATE' | 'AMOUNT' })}
+                      options={[
+                        { value: 'RATE', label: t('rules.rate') },
+                        { value: 'AMOUNT', label: t('rules.amount') },
+                      ]}
                       aria-label={t('rules.unit', { name })}
                       data-testid={`${id}-unit`}
-                    >
-                      <NativeSelectOption value="RATE">{t('rules.rate')}</NativeSelectOption>
-                      <NativeSelectOption value="AMOUNT">{t('rules.amount')}</NativeSelectOption>
-                    </NativeSelect>
+                    />
                   </div>
                   {bad && (
                     <FieldError id={`${id}-error`} role={undefined}>

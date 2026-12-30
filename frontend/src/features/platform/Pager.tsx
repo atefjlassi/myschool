@@ -17,7 +17,10 @@ export function Pager({
   const hasPrev = page.number > 0;
   const hasNext = page.number + 1 < page.totalPages;
   return (
-    <nav aria-label={t('label')} className="flex items-center justify-between gap-3 text-sm">
+    <nav
+      aria-label={t('label')}
+      className="flex items-center justify-between gap-3 border-t pt-4 text-muted-foreground"
+    >
       <span data-testid="pager-status">
         {t('status', { page: page.number + 1, pages: page.totalPages })}
       </span>

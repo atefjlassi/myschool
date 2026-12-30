@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useId, useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Section, SectionStack } from '@/components/Section';
+import { Card } from '@/components/ui/card';
 import { monthName } from '../plan';
 import { groupByMonth } from '../student';
 import type { DiscountType, Installment } from '../types';
@@ -12,7 +13,7 @@ import { StripLegend, YearStrip } from './YearStrip';
 export type TypeName = (type: DiscountType, rank?: number | null) => string;
 
 /** The money of a student's school year: what is late, the months, and the fees of the chosen month. */
-export function SchoolYearCard({
+export function SchoolYear({
   summary,
   installments,
   student,
@@ -45,14 +46,16 @@ export function SchoolYearCard({
   const month = strip.some((m) => m.month === chosen) ? chosen : openingMonth(strip, today);
   const group = groupByMonth(installments).find((g) => g.month === month);
   return (
-    <Card data-testid="fees-installments" className="gap-0 pb-0">
-      <CardContent className="flex flex-col gap-4 pb-4">{summary}</CardContent>
-      <CardContent className="flex flex-col gap-3 border-t py-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 className="font-heading text-base font-semibold">
+    <SectionStack data-testid="fees-installments">
+      <div className="flex flex-col gap-5">{summary}</div>
+      <Section
+        title={
+          <>
             {t('student.installments')} <bdi dir="ltr">{year}</bdi>
-          </h2>
-          {strip.length > 0 ? (
+          </>
+        }
+        actions={
+          strip.length > 0 ? (
             <p>
               <span className="text-muted-foreground">{t('student.total')}</span>{' '}
               <strong className="font-medium" data-testid="fees-total">
@@ -62,8 +65,9 @@ export function SchoolYearCard({
             </p>
           ) : (
             <p className="text-muted-foreground">{t('student.none')}</p>
-          )}
-        </div>
+          )
+        }
+      >
         {strip.length > 0 && (
           <>
             <YearStrip
@@ -81,23 +85,24 @@ export function SchoolYearCard({
             </div>
           </>
         )}
-      </CardContent>
-      {group && (
-        <section
-          id={detailId}
-          aria-label={monthName(group.month, locale)}
-          className="border-t bg-muted/35"
-        >
-          <MonthDetail
-            group={group}
-            today={today}
-            canCorrect={canCorrect}
-            typeName={typeName}
-            disabled={disabled}
-            onCorrect={onCorrect}
-          />
-        </section>
-      )}
-    </Card>
+        {group && (
+          <Card
+            id={detailId}
+            role="region"
+            aria-label={monthName(group.month, locale)}
+            className="py-1"
+          >
+            <MonthDetail
+              group={group}
+              today={today}
+              canCorrect={canCorrect}
+              typeName={typeName}
+              disabled={disabled}
+              onCorrect={onCorrect}
+            />
+          </Card>
+        )}
+      </Section>
+    </SectionStack>
   );
 }

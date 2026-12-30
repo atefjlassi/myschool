@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import {
   Table,
   TableBody,
@@ -27,7 +27,7 @@ export function LatestRegistrations({
   const t = useTranslations('home');
   const locale = useLocale();
   return (
-    <SectionCard
+    <Section
       testId="home-latest"
       title={t('latest')}
       actions={
@@ -85,6 +85,6 @@ export function LatestRegistrations({
           ))}
         </TableBody>
       </Table>
-    </SectionCard>
+    </Section>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { choose, login, stub } from './helpers';
 import { openDialog } from './students-helpers';
 import { DIRECTOR_A1, EST_A1, EST_A2 } from './setup-helpers';
 
@@ -108,7 +108,7 @@ test('AC-7: several classes are created from Settings; the year stays chosen acr
   await page.getByTestId('est-tab-academic-years').click();
   await page.getByTestId('year-new').click();
   await expect(page.locator('#year-label')).toHaveValue('2027-2028');
-  await expect(page.locator('#year-startDate')).toHaveValue('2027-09-15');
+  await expect(page.locator('#year-startDate')).toHaveValue('15/09/2027');
   await expect(page.locator('#term-0-startDate')).toHaveValue('');
 });
 
@@ -167,7 +167,7 @@ test('AC-10: a DIRECTOR sees only their establishment, no organization page, no 
   // Their own establishment's data is editable (steps 3–6).
   await page.goto(`/fr/settings/establishments/${EST_A1}/services`);
   await openDialog(page, page.getByTestId('service-add'), 'service-dialog');
-  await page.getByTestId('service-type').selectOption('DAYCARE');
+  await choose(page.getByTestId('service-type'), 'DAYCARE');
   await page.getByTestId('service-save').click();
   await expect(page.locator('[data-testid="service-item"][data-type="DAYCARE"]')).toBeVisible();
 });

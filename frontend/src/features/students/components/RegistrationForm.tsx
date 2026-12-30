@@ -4,7 +4,7 @@ import { ResultToast } from '@/components/ResultToast';
 import { useHydrated } from '@/components/use-hydrated';
 import { CircleCheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
 import { FieldTextarea } from '@/components/FieldTextarea';
@@ -15,7 +15,6 @@ import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import { isOverCapacity, usePlacementData } from '@/features/enrollment/components/PlacementFields';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { useRouter } from '@/i18n/navigation';
-import { cn } from '@/lib/utils';
 import type { addStudentToFamily, registerFamily } from '../actions';
 import { familyLastName, nameGaps } from '../names';
 import { normalizePhone } from '../phone';
@@ -37,10 +36,11 @@ import type { GapGroup } from './IncompleteCallout';
 import { KnownPhoneCallout, RelatedChildren } from './KnownPhoneCallout';
 import { RegistrationStudentFields } from './RegistrationStudentFields';
 import { RegistrationSummary, typedLastName } from './RegistrationSummary';
-import { SectionCard } from '@/components/SectionCard';
+import { FormSection, FormSheet } from '@/components/FormSheet';
 import { PageHeader } from '@/components/PageHeader';
 import { PageBreadcrumb } from '@/components/PageBreadcrumb';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
+import { Separator } from '@/components/ui/separator';
 
 /** A family the new student joins (sibling mode): from the phone lookup or `?familyId=`. */
 export type SiblingFamily = Pick<FamilyLookupFamily, 'id' | 'guardians' | 'children'>;
@@ -354,9 +354,9 @@ export function RegistrationForm({
           parents={[{ href: '/students', label: t('detail.back') }]}
           current={title}
         />
-        <PageHeader className="flex-col items-start gap-1">
+        <PageHeader className="flex-col items-start gap-3">
           <PageTitle testId="registration-title">{title}</PageTitle>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground">
             {sibling ? t('reg.subtitleSibling') : t('reg.sectionGuardiansHelp')}
           </p>
           {(!sibling ||
@@ -377,10 +377,10 @@ export function RegistrationForm({
           <ActionErrorMessage code={failureCode} trigger={attempt} testId="registration-error" />
         )}
 
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start lg:gap-10">
+          <FormSheet>
             {sibling ? (
-              <SectionCard
+              <FormSection
                 title={t('reg.step', { n: 1, title: siblingName })}
                 testId="sibling-family"
               >
@@ -414,13 +414,13 @@ export function RegistrationForm({
                 >
                   {t('sib.leave')}
                 </Button>
-              </SectionCard>
+              </FormSection>
             ) : (
-              <SectionCard
+              <FormSection
                 title={t('reg.step', { n: 1, title: t('reg.primary') })}
+                description={t('reg.primaryHelp')}
                 testId="guardians-section"
               >
-                <p className="text-muted-foreground">{t('reg.primaryHelp')}</p>
                 {values.guardians.map((g, i) => {
                   const ge = errorsUnder(errors, `guardians[${i}].`);
                   const l = lookups[i];
@@ -437,119 +437,121 @@ export function RegistrationForm({
                           o.email)),
                   );
                   return (
-                    <FieldSet
-                      key={i}
-                      data-testid={`guardian-card-${i}`}
-                      className={cn('min-w-0', !isPrimary && 'rounded-lg border p-4')}
-                    >
-                      <FieldLegend variant="label" className={isPrimary ? 'sr-only' : 'mb-0 px-1'}>
-                        {guardianTitle(i)}
-                      </FieldLegend>
-                      <div className="grid items-start gap-4 sm:grid-cols-2">
-                        <div className="flex flex-col gap-1.5">
+                    <Fragment key={i}>
+                      {!isPrimary && <Separator />}
+                      <FieldSet data-testid={`guardian-card-${i}`} className="min-w-0">
+                        <FieldLegend className={isPrimary ? 'sr-only' : 'mb-0'}>
+                          {guardianTitle(i)}
+                        </FieldLegend>
+                        <div className="grid items-start gap-4 sm:grid-cols-2">
+                          <div className="flex flex-col gap-1.5">
+                            <FieldText
+                              id={`g${i}-phone`}
+                              label={t('f.phone')}
+                              type="tel"
+                              inputMode="tel"
+                              dir="ltr"
+                              autoComplete="off"
+                              className="text-start"
+                              optional={!isPrimary}
+                              required={isPrimary}
+                              value={g.phone}
+                              onValueChange={(v) => setGuardian(i, 'phone', v)}
+                              error={ge.phone}
+                              hint={t('f.phoneHint', {
+                                tn: '98 123 456',
+                                intl: '+33 6 12 34 56 78',
+                              })}
+                              data-testid={`g${i}-phone`}
+                            />
+                            <p
+                              role="status"
+                              className="text-muted-foreground"
+                              data-testid={`g${i}-lookup-status`}
+                            >
+                              {l?.status === 'checking' ? t('f.phoneChecking') : ''}
+                              {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
+                              {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
+                              {l?.status === 'none' && isPrimary && (
+                                <span className="flex items-center gap-1.5 text-success">
+                                  <CircleCheckIcon aria-hidden className="size-4 shrink-0" />
+                                  {t('reg.phoneFree')}
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          <FieldSelect
+                            id={`g${i}-relationship`}
+                            label={t('f.relationship')}
+                            required
+                            value={g.relationship}
+                            onValueChange={(v) => setGuardian(i, 'relationship', v)}
+                            placeholder={t('common.choose')}
+                            options={RELATIONSHIPS.map((r) => ({ value: r, label: t(`rel.${r}`) }))}
+                            error={ge.relationship}
+                            errorMessage={
+                              ge.relationship ? message('relationship', ge.relationship) : undefined
+                            }
+                            data-testid={`g${i}-relationship`}
+                          />
+                        </div>
+                        {known && offered?.index === i && (
+                          <KnownPhoneCallout
+                            family={known}
+                            dismissed={dismissed.includes(known.id)}
+                            otherGuardiansTyped={!!othersTyped}
+                            onAdd={() => joinFamily(known)}
+                            onDismiss={() => dismiss(known.id, i)}
+                          />
+                        )}
+                        <NamePairs
+                          idPrefix={`g${i}`}
+                          values={g}
+                          onChange={(field, v) => setGuardian(i, field, v)}
+                          errors={ge}
+                        />
+                        <div className="grid items-start gap-4 sm:grid-cols-2">
                           <FieldText
-                            id={`g${i}-phone`}
-                            label={t('f.phone')}
+                            id={`g${i}-secondPhone`}
+                            label={t('f.secondPhone')}
                             type="tel"
                             inputMode="tel"
                             dir="ltr"
-                            autoComplete="off"
                             className="text-start"
-                            optional={!isPrimary}
-                            required={isPrimary}
-                            value={g.phone}
-                            onValueChange={(v) => setGuardian(i, 'phone', v)}
-                            error={ge.phone}
-                            hint={t('f.phoneHint', { tn: '98 123 456', intl: '+33 6 12 34 56 78' })}
-                            data-testid={`g${i}-phone`}
+                            optional
+                            value={g.secondPhone ?? ''}
+                            onValueChange={(v) => setGuardian(i, 'secondPhone', v)}
+                            error={ge.secondPhone}
+                            data-testid={`g${i}-secondPhone`}
                           />
-                          <p
-                            role="status"
-                            className="text-muted-foreground"
-                            data-testid={`g${i}-lookup-status`}
-                          >
-                            {l?.status === 'checking' ? t('f.phoneChecking') : ''}
-                            {l?.status === 'rateLimited' ? t('known.rateLimited') : ''}
-                            {l?.status === 'sessionExpired' ? t('common.sessionExpired') : ''}
-                            {l?.status === 'none' && isPrimary && (
-                              <span className="flex items-center gap-1.5 text-success">
-                                <CircleCheckIcon aria-hidden className="size-4 shrink-0" />
-                                {t('reg.phoneFree')}
-                              </span>
-                            )}
-                          </p>
+                          <FieldText
+                            id={`g${i}-email`}
+                            label={t('f.email')}
+                            type="email"
+                            dir="ltr"
+                            className="text-start"
+                            optional
+                            value={g.email}
+                            onValueChange={(v) => setGuardian(i, 'email', v)}
+                            error={ge.email}
+                            maxLength={254}
+                            data-testid={`g${i}-email`}
+                          />
                         </div>
-                        <FieldSelect
-                          id={`g${i}-relationship`}
-                          label={t('f.relationship')}
-                          required
-                          value={g.relationship}
-                          onValueChange={(v) => setGuardian(i, 'relationship', v)}
-                          placeholder={t('common.choose')}
-                          options={RELATIONSHIPS.map((r) => ({ value: r, label: t(`rel.${r}`) }))}
-                          error={ge.relationship}
-                          errorMessage={
-                            ge.relationship ? message('relationship', ge.relationship) : undefined
-                          }
-                          data-testid={`g${i}-relationship`}
-                        />
-                      </div>
-                      {known && offered?.index === i && (
-                        <KnownPhoneCallout
-                          family={known}
-                          dismissed={dismissed.includes(known.id)}
-                          otherGuardiansTyped={!!othersTyped}
-                          onAdd={() => joinFamily(known)}
-                          onDismiss={() => dismiss(known.id, i)}
-                        />
-                      )}
-                      <NamePairs
-                        idPrefix={`g${i}`}
-                        values={g}
-                        onChange={(field, v) => setGuardian(i, field, v)}
-                        errors={ge}
-                      />
-                      <div className="grid items-start gap-4 sm:grid-cols-2">
-                        <FieldText
-                          id={`g${i}-secondPhone`}
-                          label={t('f.secondPhone')}
-                          type="tel"
-                          inputMode="tel"
-                          dir="ltr"
-                          className="text-start"
-                          optional
-                          value={g.secondPhone ?? ''}
-                          onValueChange={(v) => setGuardian(i, 'secondPhone', v)}
-                          error={ge.secondPhone}
-                          data-testid={`g${i}-secondPhone`}
-                        />
-                        <FieldText
-                          id={`g${i}-email`}
-                          label={t('f.email')}
-                          type="email"
-                          dir="ltr"
-                          className="text-start"
-                          optional
-                          value={g.email}
-                          onValueChange={(v) => setGuardian(i, 'email', v)}
-                          error={ge.email}
-                          maxLength={254}
-                          data-testid={`g${i}-email`}
-                        />
-                      </div>
-                      {!isPrimary && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          className="self-start"
-                          onClick={() => removeGuardian(i)}
-                          data-testid={`g${i}-remove`}
-                        >
-                          <Trash2Icon data-icon="inline-start" />
-                          {t('reg.removeGuardian')}
-                        </Button>
-                      )}
-                    </FieldSet>
+                        {!isPrimary && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="self-start"
+                            onClick={() => removeGuardian(i)}
+                            data-testid={`g${i}-remove`}
+                          >
+                            <Trash2Icon data-icon="inline-start" />
+                            {t('reg.removeGuardian')}
+                          </Button>
+                        )}
+                      </FieldSet>
+                    </Fragment>
                   );
                 })}
                 {values.guardians.length < MAX_GUARDIANS ? (
@@ -568,10 +570,10 @@ export function RegistrationForm({
                     {t('reg.limit')}
                   </p>
                 )}
-              </SectionCard>
+              </FormSection>
             )}
 
-            <SectionCard
+            <FormSection
               title={t('reg.step', { n: 2, title: t('reg.sectionStudent') })}
               testId="student-section"
             >
@@ -585,10 +587,10 @@ export function RegistrationForm({
                 placement={placement}
                 onPlace={setPlace}
               />
-            </SectionCard>
+            </FormSection>
 
             {!sibling && (
-              <SectionCard title={t('reg.step', { n: 3, title: t('f.address') })}>
+              <FormSection title={t('reg.step', { n: 3, title: t('f.address') })}>
                 <FieldTextarea
                   id="addressText"
                   label={t('f.address')}
@@ -600,9 +602,9 @@ export function RegistrationForm({
                   error={errors.addressText}
                   data-testid="addressText"
                 />
-              </SectionCard>
+              </FormSection>
             )}
-          </div>
+          </FormSheet>
 
           <RegistrationSummary
             familyName={

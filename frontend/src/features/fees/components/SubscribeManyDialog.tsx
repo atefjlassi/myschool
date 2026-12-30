@@ -1,17 +1,15 @@
 'use client';
 
+import { levelHue } from '@/features/enrollment/level-hue';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ChoiceLabel } from '@/components/ChoiceLabel';
 import { FieldErrorText, FieldText } from '@/components/FieldText';
 import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from '@/components/ui/native-select';
+import { SelectInput } from '@/components/SelectInput';
 import {
   type Candidate,
   type CandidatePage,
@@ -196,28 +194,26 @@ export function SubscribeManyDialog({
         />
         <Field>
           <FieldLabel htmlFor="many-group">{t('service.group')}</FieldLabel>
-          <NativeSelect
+          <SelectInput
             id="many-group"
+            className="w-full"
             value={group}
-            onChange={(e) => setGroup(e.target.value)}
+            onValueChange={setGroup}
+            options={[
+              ...(isCurrentYear || !levels[0] ? [{ value: '', label: t('service.everyone') }] : []),
+              ...levels.map((l) => {
+                const hue = levelHue(l.level.shortCode);
+                return {
+                  label: label(l.level, locale),
+                  options: [
+                    { value: `l:${l.level.id}`, label: label(l.level, locale), hue },
+                    ...l.classes.map((c) => ({ value: `c:${c.id}`, label: c.name, hue })),
+                  ],
+                };
+              }),
+            ]}
             data-testid="many-group"
-          >
-            {(isCurrentYear || !levels[0]) && (
-              <NativeSelectOption value="">{t('service.everyone')}</NativeSelectOption>
-            )}
-            {levels.map((l) => (
-              <NativeSelectOptGroup key={l.level.id} label={label(l.level, locale)}>
-                <NativeSelectOption value={`l:${l.level.id}`}>
-                  {label(l.level, locale)}
-                </NativeSelectOption>
-                {l.classes.map((c) => (
-                  <NativeSelectOption key={c.id} value={`c:${c.id}`}>
-                    {`\u2066${c.name}\u2069`}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelectOptGroup>
-            ))}
-          </NativeSelect>
+          />
         </Field>
       </div>
 
@@ -255,7 +251,7 @@ export function SubscribeManyDialog({
           >
             {students.map((s) => (
               <li key={s.id}>
-                <label className="relative flex min-h-10 items-center gap-3 px-3 py-2 text-sm has-data-checked:bg-accent max-md:min-h-11">
+                <ChoiceLabel look="row">
                   <Checkbox
                     name="many-candidate"
                     checked={picked.has(s.id)}
@@ -268,7 +264,7 @@ export function SubscribeManyDialog({
                       {s.className}
                     </bdi>
                   )}
-                </label>
+                </ChoiceLabel>
               </li>
             ))}
           </ul>

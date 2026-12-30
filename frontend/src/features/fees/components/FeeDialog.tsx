@@ -1,5 +1,7 @@
 'use client';
 
+import { ChoiceLabel } from '@/components/ChoiceLabel';
+import { FieldDate } from '@/components/FieldDate';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
@@ -47,7 +49,6 @@ import {
 } from '../types';
 import {
   ChipGroup,
-  chipClass,
   EffectBox,
   Failure,
   feeName,
@@ -348,10 +349,10 @@ export function FeeDialog({
                   disabled={locked}
                 >
                   {RHYTHMS.map((r) => (
-                    <label key={r} className={chipClass}>
+                    <ChoiceLabel look="chip" key={r}>
                       <RadioGroupItem value={r} data-testid={`fee-rhythm-${r}`} />
                       {t(`rhythm.${r}`)}
-                    </label>
+                    </ChoiceLabel>
                   ))}
                 </RadioGroup>
               </FieldSet>
@@ -565,11 +566,9 @@ function DueDate({
   hint?: string;
 }) {
   return (
-    <FieldText
+    <FieldDate
       id={id}
-      type="date"
-      dir="ltr"
-      className="text-start sm:max-w-56"
+      className="sm:max-w-56"
       label={text}
       hint={hint}
       value={value}

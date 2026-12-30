@@ -1,6 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { DataList, DataRow } from '@/components/Facts';
 import { formatDateTime, formatPlainDate } from '@/lib/dates';
 import { StatusBadge } from './StatusBadge';
 import type { OrganizationDetail } from './types';
@@ -26,28 +26,18 @@ export function OrganizationDetails({ organization: o }: { organization: Organiz
     { label: t('fields.createdAt'), value: formatDateTime(o.createdAt, locale) },
   ];
   return (
-    <Card>
-      <CardContent>
-        <dl
-          data-testid="organization-details"
-          className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]"
-        >
-          {rows.map((row) => (
-            <div key={row.label} className="contents">
-              <dt className="font-medium text-muted-foreground">{row.label}</dt>
-              <dd>
-                {row.ar ? (
-                  <bdi dir="rtl" lang="ar">
-                    {row.value}
-                  </bdi>
-                ) : (
-                  row.value
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
+    <DataList data-testid="organization-details">
+      {rows.map((row) => (
+        <DataRow key={row.label} label={row.label}>
+          {row.ar ? (
+            <bdi dir="rtl" lang="ar">
+              {row.value}
+            </bdi>
+          ) : (
+            row.value
+          )}
+        </DataRow>
+      ))}
+    </DataList>
   );
 }

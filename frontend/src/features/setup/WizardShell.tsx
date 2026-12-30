@@ -1,3 +1,5 @@
+import { pageMainClass } from '@/components/page-main-class';
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import type { CurrentUser } from '@/features/me/data';
 import { AppHeader } from '@/features/shell/AppHeader';
@@ -34,8 +36,8 @@ export function WizardShell({
         className="ps-4 lg:col-start-2 lg:row-start-1"
       />
       <WizardSidebar groups={stepperGroups(progress)} summary={setupSummary(progress)} />
-      <main id="main" className="min-w-0 flex-1 p-4 md:p-6 lg:col-start-2 lg:row-start-2">
-        <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <main id="main" className={cn(pageMainClass, 'lg:col-start-2 lg:row-start-2')}>
+        <div className="mx-auto flex max-w-5xl flex-col gap-6">
           {banners}
           {children}
         </div>

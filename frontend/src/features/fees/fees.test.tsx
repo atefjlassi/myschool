@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { choose } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import { ActivationView } from './components/ActivationView';
 import { type FeePlanActions, FeePlanView } from './components/FeePlanView';
@@ -206,7 +207,7 @@ describe('FeePlanView', () => {
     await user.clear(first);
     expect(actions.preview).not.toHaveBeenCalled();
     await user.type(first, '290');
-    await user.selectOptions(screen.getByTestId('fee-from'), '2027-02');
+    await choose(screen.getByTestId('fee-from'), '2027-02');
     expect(screen.getByTestId('fee-save')).toBeDisabled();
     await waitFor(() => expect(screen.getByTestId('effect-students')).toHaveTextContent('47'));
     expect(plain(screen.getByTestId('effect-difference'))).toBe('+4 230,000 DT');
@@ -241,7 +242,7 @@ describe('FeePlanView', () => {
     show(plan({ status: 'ACTIVE', fees: [PLANNED] }));
     await user.click(screen.getByTestId('fee-edit'));
     const [first, second] = screen.getAllByTestId('fee-price-input');
-    await user.selectOptions(screen.getByTestId('fee-from'), '2027-01');
+    await choose(screen.getByTestId('fee-from'), '2027-01');
     expect(second).toHaveValue('300');
     expect(plain(screen.getByTestId('fee-price-planned'))).toBe('Prévu en mars : 330,000');
     await user.clear(first);
@@ -320,7 +321,7 @@ describe('FeePlanView', () => {
       'mars 2027 :2ème enfant15 %',
     );
     await user.click(screen.getByTestId('rules-edit-staff'));
-    await user.selectOptions(screen.getByTestId('rules-from'), '2027-01');
+    await choose(screen.getByTestId('rules-from'), '2027-01');
     // One window per discount (IMP-009): the other one is sent back as it is in January.
     expect(screen.getByTestId('rules-dialog')).toHaveTextContent('Remise personnel');
     expect(screen.queryByTestId('rule-rank2')).toBeNull();
@@ -386,7 +387,7 @@ describe('FeePlanView', () => {
     const user = userEvent.setup();
     show(plan());
     await user.click(screen.getByTestId('rules-edit-staff'));
-    await user.selectOptions(screen.getByTestId('rule-staff-unit'), 'AMOUNT');
+    await choose(screen.getByTestId('rule-staff-unit'), 'AMOUNT');
     await user.type(screen.getByTestId('rule-staff'), '50');
     await user.click(screen.getByTestId('rules-save'));
     await waitFor(() => expect(actions.saveRules).toHaveBeenCalled());
@@ -457,7 +458,7 @@ describe('ActivationView', () => {
     render(preview());
     await user.click(screen.getByTestId('late-EACH'));
     const item = screen.getByTestId('late-student');
-    await user.selectOptions(within(item).getByTestId('late-month'), '2026-11');
+    await choose(within(item).getByTestId('late-month'), '2026-11');
     await user.click(screen.getByTestId('activate-save'));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/fee-plan/activate?done=184'));
     expect(activate).toHaveBeenCalledWith(REF, {

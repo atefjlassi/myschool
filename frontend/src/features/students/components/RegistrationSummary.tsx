@@ -7,7 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { displayName, scriptAttrs } from '../names';
 import type { GuardianValues, StudentValues } from '../schemas';
 import { type GapGroup, IncompleteCallout } from './IncompleteCallout';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 
 /**
  * Summary beside the registration form (docs/design/ui-redesign): who is being registered, what is
@@ -36,7 +36,7 @@ export function RegistrationSummary({
   const name = displayName(student, locale, 'natural');
   return (
     <aside className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4">
-      <SectionCard testId="registration-summary" title={t('reg.summary')}>
+      <Section testId="registration-summary" title={t('reg.summary')}>
         {undecidedFamily ? (
           <p
             id="registration-decide"
@@ -66,9 +66,9 @@ export function RegistrationSummary({
             <IncompleteCallout groups={gapGroups} showCanSave />
           </>
         )}
-      </SectionCard>
+      </Section>
 
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-6 md:-mb-6 md:px-6 lg:static lg:m-0 lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      <div className="sticky bottom-0 z-10 -mx-(--page-x) -mb-10 flex gap-2 border-t bg-background/95 px-(--page-x) py-3 backdrop-blur lg:static lg:m-0 lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         <Button
           type="submit"
           className="flex-1 lg:flex-none"

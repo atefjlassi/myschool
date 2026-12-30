@@ -35,7 +35,7 @@ export default async function OrganizationsPage({
         </NextLink>
       </PageHeader>
       <OrganizationFilters query={query} basePath={CONSOLE_ORGANIZATIONS} />
-      <p className="text-sm text-muted-foreground" data-testid="organization-count">
+      <p className="border-t pt-6 text-muted-foreground" data-testid="organization-count">
         {t('count', { count: result.page.totalElements })}
       </p>
       <OrganizationTable organizations={result.content} basePath={CONSOLE_ORGANIZATIONS} />

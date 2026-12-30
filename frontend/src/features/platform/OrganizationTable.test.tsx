@@ -67,6 +67,10 @@ describe('OrganizationFilters (AC-10)', () => {
     expect(screen.getByRole('searchbox', { name: 'Rechercher' })).toHaveValue('enn');
     expect(screen.getByTestId('filter-status-SUSPENDED')).toBeChecked();
     expect(screen.getByTestId('filter-status-TRIAL')).not.toBeChecked();
-    expect(screen.getByRole('combobox', { name: 'Tri' })).toHaveValue('planExpiresOn,asc');
+    expect(screen.getByRole('combobox', { name: 'Tri' })).toBeVisible();
+    // What the browser sends.
+    const sent = new FormData(form as HTMLFormElement);
+    expect(sent.getAll('status')).toEqual(['SUSPENDED']);
+    expect(sent.get('sort')).toBe('planExpiresOn,asc');
   });
 });

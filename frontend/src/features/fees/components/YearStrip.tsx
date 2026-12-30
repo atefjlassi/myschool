@@ -1,6 +1,7 @@
 import { CheckIcon, CircleAlertIcon, HourglassIcon, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
+import { Toggle } from '@/components/ui/toggle';
 import { amountText } from '@/features/payments/format';
 import type { InstallmentLabel } from '@/features/payments/types';
 import { editableAmount } from '@/lib/money';
@@ -99,8 +100,6 @@ export function YearStrip({
             className: cn(
               'relative flex h-13 w-full flex-col items-center justify-center overflow-hidden rounded-md border text-xs transition-colors duration-300',
               m?.label ? LOOK[m.label].box : 'border-dashed text-muted-foreground',
-              onSelect &&
-                'outline-none hover:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary/50',
             ),
             'data-testid': `strip-${month}`,
             'data-label': m?.label ?? undefined,
@@ -127,16 +126,17 @@ export function YearStrip({
           return (
             <li key={month} aria-current={month === today.slice(0, 7) ? 'date' : undefined}>
               {onSelect && m ? (
-                <button
-                  type="button"
+                <Toggle
+                  variant="tile"
+                  size="tile"
                   {...box}
                   aria-label={text}
-                  aria-pressed={month === selected}
+                  pressed={month === selected}
                   aria-controls={controls}
-                  onClick={() => onSelect(month)}
+                  onPressedChange={() => onSelect(month)}
                 >
                   {content}
-                </button>
+                </Toggle>
               ) : (
                 <div {...box}>
                   <span className="sr-only">{text}</span>

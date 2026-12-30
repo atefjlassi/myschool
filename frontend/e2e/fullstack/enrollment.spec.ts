@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { choose } from '../helpers';
 import { fillGuardian, fillStudent, openDialog, studentIdOf } from '../students-helpers';
 import { keycloakLogin } from './helpers';
 
@@ -19,9 +20,9 @@ test('registration with a class → change of class → history kept → cancell
   });
   await fillStudent(page, { lastNameFr: 'Jaziri', firstNameFr: 'Ines', gender: 'FEMALE' });
   await expect(page.getByTestId('s-class')).toBeDisabled(); // a level first
-  await page.getByTestId('s-level').selectOption({ label: '6ème année de base' });
-  const firstClass = page.getByTestId('s-class').locator('option').filter({ hasText: '6B1' });
-  await page.getByTestId('s-class').selectOption((await firstClass.getAttribute('value'))!);
+  await choose(page.getByTestId('s-level'), { label: '6ème année de base' });
+  await page.getByTestId('s-class').click();
+  await page.getByRole('option', { name: /6B1/ }).click();
   await page.getByTestId('registration-save').click();
   const studentId = await studentIdOf(page);
   await expect(page.getByTestId('done-status')).toContainText('Inscription enregistrée');

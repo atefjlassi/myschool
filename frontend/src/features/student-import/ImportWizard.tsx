@@ -36,13 +36,15 @@ export function ImportWizard({
   return (
     <div className="flex flex-col gap-6" data-testid="import-wizard">
       <PageHeader>
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-3">
           <PageTitle testId="import-title">
             {current ? t('review.title') : t('file.title')}
           </PageTitle>
           {current && (
-            <p className="text-sm text-muted-foreground">
-              <bdi>{current.fileName}</bdi> · {place} · {t('review.nothingSaved')}
+            <p className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
+              <bdi className="font-medium text-foreground">{current.fileName}</bdi>
+              <span>{place}</span>
+              <span>{t('review.nothingSaved')}</span>
             </p>
           )}
         </div>

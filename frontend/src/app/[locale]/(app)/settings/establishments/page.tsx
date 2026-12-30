@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale } from 'next-intl/server';
 import {
   completeStep,
   createEstablishments,
@@ -21,7 +21,6 @@ import { getAcademicOverview } from '@/features/home/data';
 import { listStudents } from '@/features/students/data';
 import type { Session } from '@/lib/auth/session';
 import { unstable_rethrow } from 'next/navigation';
-import { StepHeader } from '@/features/setup/StepHeader';
 
 /**
  * Settings → Établissements (AC-9/AC-10): the caller's establishments (a DIRECTOR sees only
@@ -30,13 +29,12 @@ import { StepHeader } from '@/features/setup/StepHeader';
 export default async function EstablishmentsSettingsPage() {
   const { session, tenantId, isOwner } = await requireSetupAccess();
   const locale = await getLocale();
-  const [establishments, catalog, profile, progress, overview, t] = await Promise.all([
+  const [establishments, catalog, profile, progress, overview] = await Promise.all([
     listEstablishments(),
     getCatalog(),
     getOrganizationProfile(),
     getSetupProgress(),
     getAcademicOverview(session),
-    getTranslations('setup'),
   ]);
   const summaries: Record<string, EstablishmentSummary> = Object.fromEntries(
     await Promise.all(
@@ -55,27 +53,21 @@ export default async function EstablishmentsSettingsPage() {
     ),
   );
   return (
-    <>
-      <StepHeader
-        title={t('steps.ESTABLISHMENTS')}
-        description={t('establishments.settingsDescription')}
-      />
-      <EstablishmentsManager
-        tenantId={tenantId}
-        view="list"
-        summaries={summaries}
-        establishments={establishments}
-        cycles={catalog.cycles}
-        organization={{ legalNameFr: profile.legalNameFr, legalNameAr: profile.legalNameAr }}
-        canManage={isOwner}
-        actions={{
-          create: createEstablishments,
-          update: updateEstablishment,
-          remove: deleteEstablishment,
-          complete: completeStep,
-        }}
-      />
-    </>
+    <EstablishmentsManager
+      tenantId={tenantId}
+      view="list"
+      summaries={summaries}
+      establishments={establishments}
+      cycles={catalog.cycles}
+      organization={{ legalNameFr: profile.legalNameFr, legalNameAr: profile.legalNameAr }}
+      canManage={isOwner}
+      actions={{
+        create: createEstablishments,
+        update: updateEstablishment,
+        remove: deleteEstablishment,
+        complete: completeStep,
+      }}
+    />
   );
 }
 
