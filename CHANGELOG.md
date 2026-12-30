@@ -42,7 +42,7 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Settings, "Niveaux": a changed row is saved or undone in place. One window for the sibling discount, one for the staff discount. The Excel import reads the birth date, and the model has its column.
   - An archived organization can be reactivated; an account is blocked for a minute after 5 wrong passwords.
   - **FR :** Résultat de chaque action dans un message, langue avec des drapeaux, familles dans « Élèves », enregistrement dans la ligne, date de naissance dans l'import Excel.
-- **Every page redrawn** (ADR-0026): a large title with the name in both languages and the key facts under it, flat sections in place of boxes, forms on one sheet with the help at the side, single messages on the chalkboard. Lists, dates, bank names and fold-out blocks are no longer the browser's own: a date is typed or chosen in a calendar, day first in French and in Arabic.
+- **Every page redrawn** ([#42](https://github.com/atefjlassi/myschool/pull/42); ADR-0026): a large title with the name in both languages and the key facts under it, flat sections in place of boxes, forms on one sheet with the help at the side, single messages on the chalkboard. Lists, dates, bank names and fold-out blocks are no longer the browser's own: a date is typed or chosen in a calendar, day first in French and in Arabic.
   - **FR :** Toutes les pages redessinées : grands titres, sections plus claires, formulaires sur une seule feuille, dates à taper ou à choisir dans un calendrier.
 - **Dark green menu** ([#39](https://github.com/atefjlassi/myschool/pull/39); IMP-010, ADR-0025): the current page is a light tab joined to the content, with one chalk colour per section; also on a phone and in the setup wizard.
   - **FR :** Menu vert foncé, avec la page en cours en onglet clair et une couleur par rubrique.
@@ -56,8 +56,8 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
 - "À vérifier" stays fast with a long list, and the thousands in amounts are easier to read ([#31](https://github.com/atefjlassi/myschool/pull/31)).
 
 ### Fixed
-- In Arabic, the school year is written 2026-2027 everywhere: it was reversed in the title and the messages of the school year settings.
-- A red button at the bottom of a window is easy to read under the pointer and in the dark theme (contrast above 4.5).
+- In Arabic, the school year is written 2026-2027 everywhere: it was reversed in the title and the messages of the school year settings ([#42](https://github.com/atefjlassi/myschool/pull/42)).
+- A red button at the bottom of a window is easy to read under the pointer and in the dark theme ([#42](https://github.com/atefjlassi/myschool/pull/42)).
 - A person who is already owner of an organization can no longer be invited again to it, and the invitation form and the cash line of a payment stay on one line when an error shows (BUG-001, BUG-002).
 - "À vérifier" forgets a change that was undone (a service taken again, a level put back): ending such an item could cancel months that were really due ([#31](https://github.com/atefjlassi/myschool/pull/31)).
 - A school that is not set up yet is no longer shown as read-only to staff who can register students, and "Annuler l'import" is fully visible on a phone ([#27](https://github.com/atefjlassi/myschool/pull/27)).
