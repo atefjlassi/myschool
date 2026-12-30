@@ -1,7 +1,7 @@
 # F-106 — Payment table by class, unpaid dashboard and cheque due-date tracking
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-29), with every recommendation · design approved (Gate 2, 2026-12-29) · screens approved (Gate 1b, 2026-12-29) in [`docs/design/F-106-unpaid-cheques/`](../design/F-106-unpaid-cheques/README.md) · payment table by class added at the user's request the same day
+- **Status:** done, merged 2026-12-30 ([#43](https://github.com/atefjlassi/myschool/pull/43)) · approved (Gate 1, 2026-12-29), with every recommendation · design approved (Gate 2, 2026-12-29) · screens approved (Gate 1b, 2026-12-29) in [`docs/design/F-106-unpaid-cheques/`](../design/F-106-unpaid-cheques/README.md) · payment table by class added at the user's request the same day
 - **Modules:** `finance` (payment table, late amounts, cheques, totals); `student` (names, classes, phones)
 - **Roles:** OWNER, DIRECTOR, ACCOUNTANT, SECRETARY; TEACHER, PARENT, STUDENT none in R1
 - **Depends on:** F-102 (families, phones), F-103 (classes), F-104 (installments, due dates), F-105 (payments, cheques, credit)
