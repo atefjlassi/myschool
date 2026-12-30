@@ -135,8 +135,9 @@ export function NewPaymentForm({
   const busy = pending || waiting;
 
   useEffect(() => {
-    form.current?.querySelector<HTMLInputElement>('[data-first]')?.focus();
-  }, []);
+    // A closed field takes no focus.
+    if (hydrated) form.current?.querySelector<HTMLInputElement>('[data-first]')?.focus();
+  }, [hydrated]);
   useEffect(() => {
     if (conflict > 0) conflictNote.current?.focus();
   }, [conflict]);
@@ -364,60 +365,63 @@ export function NewPaymentForm({
           className="items-start gap-6 max-lg:contents lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
         >
           <Section sheet title={t('form.gives')} className="max-lg:order-1">
-            <MeansFields
-              rows={rows}
-              errors={errors}
-              proposal={sharing.proposal}
-              loading={sharing.loading}
-              students={family.students}
-              dueToday={account.dueToday}
-              onChange={setRow}
-              onAdd={add}
-              onRemove={remove}
-              onDueToday={(key) => {
-                setRow(key, { amount: amountField(account.dueToday) });
-                focusOn('[type="submit"]');
-              }}
-            />
-            <div className="grid items-start gap-4 border-t pt-5 sm:grid-cols-2">
-              <FieldSelect
-                id="payer"
-                label={t('form.payer')}
-                value={payer}
-                options={guardians.map((g) => ({
-                  value: g.id,
-                  label: t('form.payerOption', {
-                    name: displayName(g, locale, 'natural').text,
-                    relationship: ts(`rel.${g.relationship}`),
-                  }),
-                }))}
-                onValueChange={(id) => {
-                  changed('payer');
-                  setPayer(id);
+            {/* Closed until the page is ready: what is typed before would be seen, but not counted. */}
+            <fieldset disabled={!hydrated} className="contents">
+              <MeansFields
+                rows={rows}
+                errors={errors}
+                proposal={sharing.proposal}
+                loading={sharing.loading}
+                students={family.students}
+                dueToday={account.dueToday}
+                onChange={setRow}
+                onAdd={add}
+                onRemove={remove}
+                onDueToday={(key) => {
+                  setRow(key, { amount: amountField(account.dueToday) });
+                  focusOn('[type="submit"]');
                 }}
-                error={errors.payer}
-                errorMessage={errors.payer && errorText(errors.payer)}
-                data-testid="payer"
               />
-              <FieldDate
-                id="payment-date"
-                data-testid="payment-date"
-                label={t('form.paymentDate')}
-                min={account.earliestPaymentDate}
-                max={today}
-                value={date}
-                onValueChange={(value) => {
-                  changed('paymentDate');
-                  setDate(value);
-                }}
-                errorMessage={
-                  errors.paymentDate &&
-                  `${errorText(errors.paymentDate)}${
-                    errors.paymentDate === 'old' && !isLead ? ` ${t('askDirector')}` : ''
-                  }`
-                }
-              />
-            </div>
+              <div className="grid items-start gap-4 border-t pt-5 sm:grid-cols-2">
+                <FieldSelect
+                  id="payer"
+                  label={t('form.payer')}
+                  value={payer}
+                  options={guardians.map((g) => ({
+                    value: g.id,
+                    label: t('form.payerOption', {
+                      name: displayName(g, locale, 'natural').text,
+                      relationship: ts(`rel.${g.relationship}`),
+                    }),
+                  }))}
+                  onValueChange={(id) => {
+                    changed('payer');
+                    setPayer(id);
+                  }}
+                  error={errors.payer}
+                  errorMessage={errors.payer && errorText(errors.payer)}
+                  data-testid="payer"
+                />
+                <FieldDate
+                  id="payment-date"
+                  data-testid="payment-date"
+                  label={t('form.paymentDate')}
+                  min={account.earliestPaymentDate}
+                  max={today}
+                  value={date}
+                  onValueChange={(value) => {
+                    changed('paymentDate');
+                    setDate(value);
+                  }}
+                  errorMessage={
+                    errors.paymentDate &&
+                    `${errorText(errors.paymentDate)}${
+                      errors.paymentDate === 'old' && !isLead ? ` ${t('askDirector')}` : ''
+                    }`
+                  }
+                />
+              </div>
+            </fieldset>
           </Section>
 
           <SharingPanel
