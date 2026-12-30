@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { buttonVariants } from '@/components/ui/button';
 import { SECTION_HUES } from '@/features/shell/section-hues';
 import { contrast, themeNumbers, themeTokens, tint, toLinearRgb } from './theme-colours';
 
@@ -60,6 +61,18 @@ describe.each([
     for (const hue of [...everyFiveDegrees, ...Object.values(SECTION_HUES)]) {
       const ratio = contrast(toLinearRgb(textL, textC, hue), toLinearRgb(l, c, hue));
       expect(ratio, `hue ${hue}`).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  it('a destructive button in the footer of a dialog, at rest and under the pointer', () => {
+    const footer = tint(theme.muted, theme.popover, 0.5);
+    const tints = [
+      ...buttonVariants({ variant: 'destructive' }).matchAll(/(?<=^| |:)bg-destructive\/(\d+)/g),
+    ].map((m) => Number(m[1]) / 100);
+    expect(tints.length).toBeGreaterThanOrEqual(2);
+    for (const strength of tints) {
+      const ground = tint(theme.destructive, footer, strength);
+      expect(contrast(theme.destructive, ground), `${strength}`).toBeGreaterThanOrEqual(AA);
     }
   });
 

@@ -57,6 +57,7 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
 
 ### Fixed
 - In Arabic, the school year is written 2026-2027 everywhere: it was reversed in the title and the messages of the school year settings.
+- A red button at the bottom of a window is easy to read under the pointer and in the dark theme (contrast above 4.5).
 - A person who is already owner of an organization can no longer be invited again to it, and the invitation form and the cash line of a payment stay on one line when an error shows (BUG-001, BUG-002).
 - "À vérifier" forgets a change that was undone (a service taken again, a level put back): ending such an item could cancel months that were really due ([#31](https://github.com/atefjlassi/myschool/pull/31)).
 - A school that is not set up yet is no longer shown as read-only to staff who can register students, and "Annuler l'import" is fully visible on a phone ([#27](https://github.com/atefjlassi/myschool/pull/27)).
