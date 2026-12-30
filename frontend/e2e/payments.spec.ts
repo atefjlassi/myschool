@@ -104,6 +104,23 @@ test('usual case: find the family, type, Enter, print; one click asks for one PD
   ]);
 });
 
+test('a slow page: no amount is typed before the form listens, so none is lost (AC-3)', async ({
+  page,
+}) => {
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
+  await login(page, SECRETARY_E1, newPayment(FAMILY_FERCHICHI));
+  const amount = page.locator('[data-first]');
+  await expect(amount).toBeVisible();
+  await expect(amount).toBeDisabled();
+  // Waits until the field opens, then the cursor is in it.
+  await expect(amount).toBeFocused({ timeout: 20_000 });
+  await page.keyboard.type('75');
+  await expectText(page.getByTestId('payment-save'), 'Enregistrer : 75,000 DT');
+});
+
 test('the example of the spec: cash and two cheques; the cheque is rejected, then put back (AC-3…AC-11, AC-18…AC-22)', async ({
   page,
 }) => {
