@@ -42,7 +42,7 @@ flowchart TB
         plan["FeePlan, Fee, FeePeriod, FeePrice,<br/>DiscountRule (F-104)"]
         fees["StudentFeeFile, installment, Subscription,<br/>StudentDiscount, StaffFamily, FeeReview<br/>InstallmentPlanner (F-104)"]
         efees["EnrollmentLifecycle impl"]
-        pay["Payment, PaymentMeans, payment_allocation,<br/>CreditUse, Refund, Receipt<br/>SharingPlanner, MoneyPlanner (F-105)"]
+        pay["Payment, PaymentMeans, payment_allocation,<br/>CreditUse, Refund, Receipt<br/>SharingPlanner, MoneyPlanner (F-105)<br/>payment table, late families,<br/>cheques, totals (F-106)"]
     end
 
     subgraph student["student"]
@@ -94,6 +94,6 @@ flowchart TB
 |---|---|---|
 | `platform` | `EstablishmentApi` (`findSummary`, `findAll`, `exists`, `lock`, header of a document), `Cycle`, `SetupStep`, `SetupStepRequirement` | `academic`, `finance`, `identity` |
 | `academic` | `AcademicStructureApi` (years, terms, offered levels, classes, `lockOfferedLevel`, `lockClass`), `ClassStudents` SPI | `student` (F-103 enrollment, F-109 import), `finance` (F-104 fee plan) |
-| `student` | `StudentApi` (students, enrollments of a year, levels of a student over the year, family members, family visible to the caller; for F-105, names only: children and guardians of a family, search of people), `EnrollmentLifecycle` SPI | `finance` (F-104, F-105) |
+| `student` | `StudentApi` (students, enrollments of a year, levels of a student over the year, family members, family visible to the caller; for F-105, names only: children and guardians of a family, search of people; for F-106, phone of the primary guardian of a visible family), `EnrollmentLifecycle` SPI | `finance` (F-104, F-105, F-106) |
 | `finance` | `SchoolServiceApi.findActive` | nobody yet |
 | `shared` | `TenantContext`, `AuditLog`, `EstablishmentAccess`, `Role` | everyone |

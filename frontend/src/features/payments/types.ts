@@ -36,6 +36,31 @@ export type PossibleDuplicate = S['PossibleDuplicatePayment'];
 export type CashDesk = S['CashDesk'];
 export type ReceiptLanguage = S['Locale'];
 
+export type PaymentMeansAction = S['PaymentMeansAction'];
+export type PaymentGrid = S['PaymentGrid'];
+export type GridStudent = S['PaymentGridStudent'];
+export type GridCell = S['PaymentGridCell'];
+export type GridMonth = S['PaymentGridMonth'];
+export type GridPayment = S['PaymentGridPayment'];
+export type GridClick = S['PaymentGridClick'];
+export type GridTotals = S['PaymentGridTotals'];
+export type LateFamily = S['LateFamily'];
+export type LateFamilyPage = S['LateFamilyPage'];
+export type LateDays = S['LateDays'];
+export type ChequeGroup = S['ChequeGroup'];
+export type ChequeItem = S['ChequeItem'];
+export type ChequePage = S['ChequePage'];
+export type MoneyOverview = S['MoneyOverview'];
+export type MoneyTotals = S['MoneyTotals'];
+
+export const LATE_DAYS: readonly LateDays[] = ['UP_TO_30', 'FROM_31_TO_60', 'OVER_60'];
+export const CHEQUE_GROUPS: readonly ChequeGroup[] = [
+  'TO_DEPOSIT',
+  'UPCOMING',
+  'DEPOSITED',
+  'REJECTED',
+];
+
 export const METHODS: readonly PaymentMethod[] = ['CASH', 'CHEQUE', 'BILL_OF_EXCHANGE', 'TRANSFER'];
 export const REFUND_METHODS: readonly RefundMethod[] = ['CASH', 'CHEQUE', 'TRANSFER'];
 export const STATUSES: readonly PaymentStatus[] = [
@@ -62,7 +87,12 @@ export type ActionFailure = {
   duplicate?: PossibleDuplicate;
 };
 export type ActionResult = { ok: true } | ActionFailure;
-export type RecordResult = { ok: true; paymentId: string } | ActionFailure;
+export type RecordResult = { ok: true; paymentId: string; receipt: ReceiptRef } | ActionFailure;
+
+/** Answer of `/bff/grid-months`. */
+export type GridMonthAnswer = { box: GridMonth; account: FamilyAccount };
+/** Answer of `/bff/late-families`. */
+export type LateSearchAnswer = LateFamilyPage & { foundLate: string | null };
 
 /** Answer of `/bff/sharing-proposals`: `code` when the API refused these amounts. */
 export type ProposalAnswer = { proposal: SharingProposal | null; code?: string };
@@ -76,4 +106,5 @@ export type PaymentFilters = {
   person?: string;
   page: number;
 };
-export type PaymentsTab = 'payments' | 'reversals' | 'desk';
+/** `grid`, `late` and `cheques`: F-106. */
+export type PaymentsTab = 'grid' | 'late' | 'cheques' | 'payments' | 'reversals' | 'desk';

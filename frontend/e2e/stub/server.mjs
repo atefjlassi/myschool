@@ -81,6 +81,17 @@ async function handleControl(req, res, url) {
     case 'POST /__stub/payment':
       // F-105: { establishmentId, familyId, username, means, at?, paymentDate?, share? } → { id }
       return send(addPayment(await readJson(req)));
+    case 'POST /__stub/unpriced':
+      // F-106 AC-36: { students }: enrolled at a level without a price.
+      state.unpricedStudents = (await readJson(req)).students;
+      return send();
+    case 'POST /__stub/payment-age': {
+      // F-106 AC-52: { id, minutes }: a click of some minutes ago.
+      const body = await readJson(req);
+      const p = state.payments.payments.find((x) => x.id === body.id);
+      p.recordedAt = new Date(Date.now() - body.minutes * 60_000).toISOString();
+      return send();
+    }
     case 'GET /__stub/payments':
       // F-105: the PDFs asked and the keys of the payments received.
       return send({ prints: state.payments.prints, keys: state.payments.keys });

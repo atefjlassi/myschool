@@ -35,7 +35,7 @@ test('usual case: find the family, type, Enter, print; one click asks for one PD
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, SECRETARY_E1, '/fr');
   await page.getByTestId('nav-payments').click();
-  await expect(page.getByTestId('payments-empty')).toBeVisible();
+  await expect(page.getByTestId('grid-card')).toBeVisible();
   await page.getByTestId('payment-new').click();
   await expect(page.getByTestId('family-search')).toBeFocused();
   await page.getByTestId('family-search').fill('mariem');
@@ -160,7 +160,7 @@ test('the example of the spec: cash and two cheques; the cheque is rejected, the
   await openDialog(page, 'means-PUT_BACK', 'put-back-means');
   await expectText(page.getByTestId('effect-left'), '4 830,000 → 4 208,000');
   await page.getByTestId('put-back-means-save').click();
-  await expect(page.getByTestId('means-status').first()).toHaveText('Reçu, à encaisser');
+  await expect(page.getByTestId('means-status').first()).toHaveText('Reçu, à l’école');
   await expect(page.getByTestId('payment-history')).toContainText('remis en « reçu »');
 });
 
@@ -208,7 +208,7 @@ test('credit, refund and cancellation; the owner sees them (AC-24…AC-27, AC-37
   await expect(page.getByTestId('payment-cancelled')).toContainText('Montant mal saisi');
   await expect(page.getByTestId('payment-cancel')).toHaveCount(0);
 
-  await switchUser(page, OWNER, `/fr/payments?establishment=${E1}`);
+  await switchUser(page, OWNER, `/fr/payments?establishment=${E1}&tab=payments`);
   await expect(page.getByTestId('payment-row')).toContainText('Annulé');
   await page.getByTestId('tab-reversals').click();
   await expect(page.getByTestId('reversal')).toHaveCount(2);
@@ -298,7 +298,7 @@ test('the days of the filters are typed on a keyboard (AC-60)', async ({ page })
     username: SECRETARY_E1,
     means: [{ method: 'CASH', amount: '20.000' }],
   });
-  await login(page, OWNER, `/fr/payments?establishment=${E1}`);
+  await login(page, OWNER, `/fr/payments?establishment=${E1}&tab=payments`);
   const typeDay = async (id: string, digits: string) => {
     await expect(page.getByTestId(id)).toBeEnabled();
     await page.getByTestId(id).focus();
@@ -431,7 +431,7 @@ test('search, filters and pages; the entry points of the student and the family 
       at: daysAgo(30 - i),
     });
   }
-  await login(page, OWNER, `/fr/payments?establishment=${E1}`);
+  await login(page, OWNER, `/fr/payments?establishment=${E1}&tab=payments`);
   await expect(page.getByTestId('payment-row')).toHaveCount(25);
   await page.getByTestId('pager-next').click();
   await expect(page.getByTestId('payment-row')).toHaveCount(2);

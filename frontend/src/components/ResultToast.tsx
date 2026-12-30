@@ -23,6 +23,7 @@ export function ResultToast({
   text,
   trigger,
   action,
+  duration = SUCCESS_MS,
   testId,
 }: {
   tone: Tone;
@@ -31,6 +32,8 @@ export function ResultToast({
   trigger?: unknown;
   /** One link or button after the text. */
   action?: ReactNode;
+  /** Of a success, when there is something to do in it. */
+  duration?: number;
   testId?: string;
 }) {
   const own = useId();
@@ -49,12 +52,12 @@ export function ResultToast({
           {latest.current}
         </ToastCard>
       ),
-      { id, duration: tone === 'success' ? SUCCESS_MS : Infinity },
+      { id, duration: tone === 'success' ? duration : Infinity },
     );
     return () => {
       if (tone !== 'success') toast.dismiss(id);
     };
-  }, [own, tone, text, trigger, testId]);
+  }, [own, tone, text, trigger, duration, testId]);
   return null;
 }
 

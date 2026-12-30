@@ -75,6 +75,32 @@ flowchart LR
 
 Those who receive the money cannot make it disappear: only OWNER and DIRECTOR cancel or refund, and the OWNER sees every cancellation. In the cash desk, a secretary sees only their own payments.
 
+## Payment table, late families and cheques (F-106)
+
+```mermaid
+flowchart LR
+    owner(["👤 Owner"])
+    director(["👤 Director"])
+    accountant(["👤 Accountant"])
+    secretary(["👤 Secretary"])
+
+    subgraph track["Follow-up of an establishment"]
+        t1(["See the table by class,<br/>late families, cheques"])
+        t2(["Mark a month paid in one click"])
+        t3(["Undo one's own click<br/>(10 minutes, receipt not opened)"])
+        t4(["Mark cheques deposited,<br/>remove the mark, cleared"])
+        t5(["Set any payment back to « non payé »"])
+        t6(["See the totals of a class<br/>and of the school"])
+    end
+
+    secretary --- t1 & t2 & t3
+    accountant --- t1 & t2 & t3 & t4
+    director --- t1 & t2 & t3 & t4 & t5
+    owner --- t1 & t2 & t3 & t4 & t5 & t6
+```
+
+The totals are separate operations for the OWNER: the answers to the others do not hold them.
+
 **Notes**
 - Owner and director share steps 3–6 of the wizard; a director only for **their own** establishment(s) (ADR-0014). Only the owner creates establishments and edits the organization profile (`legalNameFr`, plan, status and slug stay platform-only).
 - Accepting is refused (`409 invitation.accountInOtherOrganization`) when it would give a staff role to an account bound to another organization (ADR-0013).

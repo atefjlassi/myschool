@@ -130,6 +130,16 @@ stateDiagram-v2
         Not put back when a refund
         used its money (409 cheque.refunded)
     end note
+    state RECEIVED {
+        [*] --> AtSchool
+        AtSchool --> AtBank : deposited on a date (OWNER, DIRECTOR, ACCOUNTANT)
+        AtBank --> AtSchool : mark removed (same roles)
+    }
+    note left of RECEIVED
+        F-106: a date, not a status. No amount changes.
+        At the bank: not returned (409 cheque.deposited).
+        Put back: the date is kept.
+    end note
 ```
 
 A payment itself has two states: live, or cancelled for good (OWNER, DIRECTOR, with a reason). It is refused while a refund uses its money.

@@ -10,6 +10,7 @@ import { todayInTunis } from '@/lib/dates';
 import type {
   ActionFailure,
   ActionResult,
+  GridClick,
   PaymentMethod,
   PossibleDuplicate,
   RecordResult,
@@ -43,6 +44,8 @@ async function act<T extends z.ZodType, R>(
     api: ReturnType<typeof apiFor>,
     body: z.output<T>,
   ) => Promise<{ data?: R; error?: unknown; response: Response }>,
+  /** False: the answer has the new state, and the page asks again later (F-106 AC-61). */
+  revalidate = true,
 ): Promise<{ ok: true; data: R } | ActionFailure> {
   const session = await guard(input?.tenantId);
   if (isFailure(session)) return session;
@@ -59,8 +62,10 @@ async function act<T extends z.ZodType, R>(
       const duplicate = (error as { duplicate?: PossibleDuplicate } | null)?.duplicate;
       return { ok, code, fieldErrors, ...(duplicate && { duplicate }) };
     }
-    for (const page of ['payments', 'families', 'students']) {
-      revalidatePath(`/[locale]/${page}`, 'layout');
+    if (revalidate) {
+      for (const page of ['payments', 'families', 'students']) {
+        revalidatePath(`/[locale]/${page}`, 'layout');
+      }
     }
     return { ok: true, data: data as R };
   } catch (e) {
@@ -122,7 +127,9 @@ export async function recordPayment(input: RecordInput): Promise<RecordResult> {
         body,
       }),
   );
-  return result.ok ? { ok: true, paymentId: result.data.id } : result;
+  if (!result.ok) return result;
+  const { academicYearLabel, number } = result.data.receipt;
+  return { ok: true, paymentId: result.data.id, receipt: { academicYearLabel, number } };
 }
 
 // ------------------------------------------------------------------ cancel (AC-37…AC-39)
@@ -285,6 +292,100 @@ export async function cancelRefund(
       api.POST('/api/v1/establishments/{establishmentId}/refunds/{refundId}/cancel', {
         params: { path },
         body: { version, reason },
+      }),
+    ),
+  );
+}
+
+// ------------------------------------------------------------------ payment table (F-106 AC-47…AC-56)
+
+const clickInput = z.object({
+  establishmentId: uuid,
+  academicYearId: uuid,
+  studentId: uuid,
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  idempotencyKey: uuid,
+  left: total,
+  paymentDate: pastDay,
+});
+export type ClickInput = { tenantId: string } & z.input<typeof clickInput>;
+export type ClickResult = { ok: true; click: GridClick } | ActionFailure;
+
+/** One click: everything left in the month, in cash. The answer has the new row of the student. */
+export async function payMonth(input: ClickInput): Promise<ClickResult> {
+  const result = await act(
+    'Pay a month',
+    clickInput,
+    input,
+    (api, { idempotencyKey, left, paymentDate, ...path }) =>
+      api.POST(
+        '/api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/payment-grid/students/{studentId}/months/{month}/payments',
+        { params: { path }, body: { idempotencyKey, left, paymentDate } },
+      ),
+    false,
+  );
+  return result.ok ? { ok: true, click: result.data } : result;
+}
+
+/** One's own click, for a few minutes (AC-52). */
+export async function undoClick(
+  input: { tenantId: string } & z.input<typeof cancelInput>,
+): Promise<ActionResult> {
+  return done(
+    await act('Undo a click', cancelInput, input, (api, { version, reason, ...path }) =>
+      api.POST('/api/v1/establishments/{establishmentId}/payments/{paymentId}/undo', {
+        params: { path },
+        body: { version, reason },
+      }),
+    ),
+  );
+}
+
+// ------------------------------------------------------------------ several cheques (F-106 AC-21…AC-25)
+
+const chequesInput = z.object({
+  establishmentId: uuid,
+  cheques: z
+    .array(z.object({ id: uuid, version }))
+    .min(1)
+    .max(100),
+});
+const datedChequesInput = chequesInput.extend({ date: pastDay });
+
+export async function depositCheques(
+  input: { tenantId: string } & z.input<typeof datedChequesInput>,
+): Promise<ActionResult> {
+  return done(
+    await act('Deposit cheques', datedChequesInput, input, (api, { establishmentId, ...body }) =>
+      api.POST('/api/v1/establishments/{establishmentId}/cheque-deposits', {
+        params: { path: { establishmentId } },
+        body,
+      }),
+    ),
+  );
+}
+
+export async function undoDeposits(
+  input: { tenantId: string } & z.input<typeof chequesInput>,
+): Promise<ActionResult> {
+  return done(
+    await act('Undo deposits', chequesInput, input, (api, { establishmentId, ...body }) =>
+      api.POST('/api/v1/establishments/{establishmentId}/cheque-deposits/undo', {
+        params: { path: { establishmentId } },
+        body,
+      }),
+    ),
+  );
+}
+
+export async function clearCheques(
+  input: { tenantId: string } & z.input<typeof datedChequesInput>,
+): Promise<ActionResult> {
+  return done(
+    await act('Clear cheques', datedChequesInput, input, (api, { establishmentId, ...body }) =>
+      api.POST('/api/v1/establishments/{establishmentId}/cheque-clearings', {
+        params: { path: { establishmentId } },
+        body,
       }),
     ),
   );

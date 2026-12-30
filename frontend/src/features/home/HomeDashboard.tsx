@@ -4,12 +4,14 @@ import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Notice } from '@/components/Notice';
 import type { FeeTodo } from '@/features/fees/types';
+import type { HomeMoney } from '@/features/payments/tracking/data';
 import { todayInTunis } from '@/lib/dates';
 import type { HomeData } from './data';
 import { FeeTodoCards } from './FeeTodoCards';
 import { HomeActions } from './HomeActions';
 import { HomeBoard } from './HomeBoard';
 import { LatestRegistrations } from './LatestRegistrations';
+import { MoneyCard } from './MoneyCard';
 import { SchoolFigures } from './SchoolFigures';
 import { TodoNotebook } from './TodoNotebook';
 
@@ -22,6 +24,7 @@ export function HomeDashboard({
   data,
   setup = null,
   fees = null,
+  money = [],
   canWrite,
   canPay = false,
   awaitingSetup = false,
@@ -35,6 +38,8 @@ export function HomeDashboard({
   setup?: ReactNode;
   /** Fee plans to activate and fees to verify, for OWNER and DIRECTOR (F-104). */
   fees?: FeeTodo | null;
+  /** One card per school (F-106). */
+  money?: HomeMoney[];
   canWrite: boolean;
   canPay?: boolean;
   /** No establishment yet: a secretary has no `setup` card, but is told the same. */
@@ -85,6 +90,9 @@ export function HomeDashboard({
         </>
       ) : (
         <>
+          {money.map((m) => (
+            <MoneyCard key={m.establishment.id} money={m} named={money.length > 1} />
+          ))}
           <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
             <div className="flex min-w-0 flex-col gap-4">
               {counts && (

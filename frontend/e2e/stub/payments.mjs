@@ -419,7 +419,8 @@ function lineView(l, e, familyId, can) {
 function meansActions(m, p, can) {
   if (!isPaper(m) || p.cancellation) return [];
   if (m.status !== 'RECEIVED') return can.manage ? ['PUT_BACK'] : [];
-  return [...(can.cheques ? ['CLEAR', 'REJECT'] : []), ...(can.manage ? ['RETURN'] : [])];
+  const mark = m.depositedOn ? 'UNDO_DEPOSIT' : 'DEPOSIT';
+  return [...(can.cheques ? ['CLEAR', 'REJECT', mark] : []), ...(can.manage ? ['RETURN'] : [])];
 }
 const refundView = (r, can) => ({
   id: r.id,
@@ -463,6 +464,7 @@ function paymentView(p, can) {
         holderName: m.holderName,
         status: m.status,
         statusDate: m.statusDate,
+        depositedOn: m.depositedOn ?? null,
         rejectionReason: m.rejectionReason,
         returnReason: m.returnReason,
         lines: mine.filter((l) => !l.useId).map((l) => lineView(l, e, f, can)),
@@ -554,6 +556,8 @@ function record({ establishmentId, familyId, by, at, paymentDate, means, lines, 
 function changeStatus(m, to, by, { date, reason } = {}) {
   if (m.status === to || (to !== 'RECEIVED' && m.status !== 'RECEIVED'))
     return 'cheque.invalidStatus';
+  // F-106 AC-27: not while it is at the bank.
+  if (to === 'RETURNED' && m.depositedOn) return 'cheque.deposited';
   if (to === 'RECEIVED' && P.refunds.some((r) => !r.cancellation && r.parts[m.id]))
     return 'cheque.refunded';
   const p = paymentOf(m);
@@ -589,6 +593,15 @@ function changeStatus(m, to, by, { date, reason } = {}) {
     },
   );
   return null;
+}
+
+/** F-106: a date on the cheque; `null` removes it. The caller changes the version. */
+function deposit(m, by, date) {
+  m.depositedOn = date;
+  log(paymentOf(m), by, date ? 'CHEQUE_DEPOSITED' : 'CHEQUE_DEPOSIT_REMOVED', {
+    paymentMeansId: m.id,
+    date,
+  });
 }
 
 function cancel(p, by, reason) {
@@ -859,6 +872,57 @@ export function addPayment({ establishmentId, familyId, username, at, paymentDat
   return { id: p.id };
 }
 
+/** What the caller may do here. */
+function rightsOf(auth, e) {
+  const mine = auth.user.memberships.filter((x) => x.tenantId === auth.tenantId);
+  const at = (id, roles) =>
+    mine.some((x) => roles.includes(x.role) && (!x.establishmentId || x.establishmentId === id));
+  const STAFF = ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'];
+  return {
+    read: (id) => at(id, STAFF),
+    cheques: at(e, ['OWNER', 'DIRECTOR', 'ACCOUNTANT']),
+    manage: at(e, ['OWNER', 'DIRECTOR']),
+    owner: at(e, ['OWNER']),
+    suspended: state.organizations.get(auth.tenantId)?.status === 'SUSPENDED',
+  };
+}
+
+/** The store and its rules, for payment-tracking.mjs (F-106). */
+export function paymentKit() {
+  P = state.payments;
+  return {
+    P,
+    balance,
+    cancel,
+    changeStatus,
+    childrenOf,
+    deposit,
+    earliest,
+    familyView,
+    guardianViews,
+    installments,
+    installmentView,
+    invalid,
+    isPaper,
+    matches,
+    meansActions,
+    page,
+    paymentOf,
+    paymentView,
+    person,
+    problem,
+    readJson,
+    receiptRef,
+    record,
+    rightsOf,
+    send,
+    stateOf,
+    studentView,
+    sum,
+    today,
+  };
+}
+
 export async function handlePayments(req, res, url, auth) {
   const [name, m] =
     ROUTES.map(([k, re]) => [k, re.exec(url.pathname)]).find(([, found]) => found) ?? [];
@@ -868,16 +932,7 @@ export async function handlePayments(req, res, url, auth) {
   const by = auth.user.id;
   if (state.setup.establishments.get(e)?.tenantId !== auth.tenantId)
     return problem(res, 404, 'establishment.notFound');
-  const mine = auth.user.memberships.filter((x) => x.tenantId === auth.tenantId);
-  const at = (id, roles) =>
-    mine.some((x) => roles.includes(x.role) && (!x.establishmentId || x.establishmentId === id));
-  const STAFF = ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'];
-  const can = {
-    read: (id) => at(id, STAFF),
-    cheques: at(e, ['OWNER', 'DIRECTOR', 'ACCOUNTANT']),
-    manage: at(e, ['OWNER', 'DIRECTOR']),
-    suspended: state.organizations.get(auth.tenantId)?.status === 'SUSPENDED',
-  };
+  const can = rightsOf(auth, e);
   if (!can.read(e)) return problem(res, 403, 'auth.forbidden');
   // Every POST, also a proposal, an effect and a receipt (TenantResolutionFilter).
   if (req.method !== 'GET' && can.suspended) return problem(res, 403, 'organization.suspended');
@@ -1088,11 +1143,7 @@ export async function handlePayments(req, res, url, auth) {
       });
     }
     case 'desk':
-      return send(
-        res,
-        200,
-        deskView(e, q.get('day') ?? today(), by, can, at(e, ['OWNER', 'DIRECTOR', 'ACCOUNTANT'])),
-      );
+      return send(res, 200, deskView(e, q.get('day') ?? today(), by, can, can.cheques));
     default: {
       const p = P.payments.find((x) => x.id === m[2] && x.establishmentId === e);
       if (!p) return problem(res, 404, 'payment.notFound');
@@ -1128,7 +1179,12 @@ export async function handlePayments(req, res, url, auth) {
       const lead = m[4] === 'return' || m[4] === 'put-back';
       if (lead ? !can.manage : !can.cheques) return problem(res, 403, 'auth.forbidden');
       if (body.version !== p.version) return problem(res, 409, 'resource.conflict');
-      if (body.date && (body.date > today() || body.date < p.paymentDate))
+      if (
+        body.date &&
+        (body.date > today() ||
+          body.date < p.paymentDate ||
+          (means.depositedOn && body.date < means.depositedOn))
+      )
         return invalid(res, 'date', 'validation.invalid');
       const to = {
         clear: 'CLEARED',

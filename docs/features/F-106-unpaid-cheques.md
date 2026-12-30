@@ -382,6 +382,31 @@ The user accepted both proposals at Gate 2 (2026-12-29).
 1. **Warning "same amount, same day".** With it, the second month of the same price would be stopped at almost every family. **Proposal:** no warning for a click. *Alternative:* keep it, and lose the one click.
 2. **Undo after printing.** The parent may already hold the receipt. **Proposal:** once the receipt PDF was opened, only OWNER or DIRECTOR can cancel. *Alternative:* undo for 10 minutes in every case; then a paper that looks valid can be outside the school.
 
+Found while building (2026-12-30). None changes a rule of the spec; the user can still ask for something else.
+
+3. **One API tag became three.** The generated Java interface of a tag must be implemented by one class, so `payment-tracking` is now `payment-grid`, `late-families` and `cheques`. Paths, bodies and answers are the approved ones.
+4. **A primary guardian without a phone** (possible after an Excel import, F-109). `FamilyContact.phone` can be null, and "Impayés" says "Pas de téléphone".
+5. **AC-59, "those who have not paid a chosen month"** was not in the drawings. It is one more field above the table: "Pas encore payé" with the months.
+6. **AC-57:** the column "Avant" is there only when somebody at this level has an older debt. An empty column would take the place of a month.
+7. **AC-60, arrow keys:** a box has two places to press, so the arrows stop on the circle, then on the amount. The arrow down keeps the same place in the next row.
+8. **AC-13, "stay after a reload":** the search text is a name, so it is not in the URL (rule of F-105). It is kept in this tab of the browser (`sessionStorage`) and removed at the logout, like the drafts of the forms.
+9. **AC-35 on the home card:** while no price is active, the number of late families is not shown at all, and the card says why. "0" would look like good news.
+10. **Transfer in the window:** its date is the date of the payment. The window asks for the reference only.
+11. **AC-27 on the payment page:** "Rendre à la famille" can be opened while the cheque is at the bank; the window then says why it is refused and what to do first. In the window of a box the choice is there, disabled, with the reason.
+
+### Where each criterion is tested
+Backend: `backend/src/test/java/com/myschool/finance/`. Frontend: `tracking/` = `frontend/src/features/payments/tracking/`; e2e = `frontend/e2e/tracking.spec.ts`.
+
+| Criteria | Backend | Frontend |
+|---|---|---|
+| AC-1 to AC-16 | `LateFamilyIT`; AC-4 `TrackingSumsIT` | `tracking/lists.test.tsx`, `tracking/grid.test.ts` (AC-13), e2e |
+| AC-17 to AC-28 | `ChequeIT`; AC-26 `MoneyActionsIT` | `tracking/lists.test.tsx`, `tracking/grid-view.test.tsx`, e2e |
+| AC-29 to AC-36 | `LateFamilyIT`, `PaymentGridIT`, `TrackingSumsIT` (500 random actions, AC-30); AC-31 also `SchoolTotalsContractTest` | `tracking/lists.test.tsx`, e2e |
+| AC-37 to AC-40 | `ChequeIT`, `LateFamilyIT`, `PaymentGridIT`, `EstablishmentScopeSecurityIT`, `RlsCoverageIT` | `payment-routes.test.ts` (nothing logged), e2e (roles) |
+| AC-41 to AC-43 | `LateFamilyIT`, `PaymentGridIT` (AC-43) | `tracking/*.test.tsx`, e2e with axe: French, Arabic, phone, tablet, dark |
+| AC-44, AC-61 | `TrackingLoadIT` (1,500 students) | — |
+| AC-45 to AC-60 | `PaymentGridIT`, `MonthSumsTest` | `tracking/grid-view.test.tsx`, `tracking/grid.test.ts`, e2e |
+
 ## Out of scope
 - SMS, e-mail or WhatsApp reminders (F-302); letters to parents.
 - Notes about calls and promises to pay (question 4).

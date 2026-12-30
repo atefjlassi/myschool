@@ -260,6 +260,7 @@ export function reset() {
   state.audit = [];
   state.requestIds = [];
   state.setup = seedSetup();
+  state.unpricedStudents = 0;
   state.students = seedStudents();
   state.enrollments = seedEnrollments(state.setup);
   state.imports = [];

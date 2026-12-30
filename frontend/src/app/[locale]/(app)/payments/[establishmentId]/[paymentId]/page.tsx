@@ -4,11 +4,13 @@ import {
   cancelPayment,
   cancelRefund,
   clearMeans,
+  depositCheques,
   putBackMeans,
   recordRefund,
   rejectMeans,
   returnMeans,
   undoCreditUse,
+  undoDeposits,
 } from '@/features/payments/actions';
 import { PaymentView } from '@/features/payments/components/PaymentView';
 import { loadPayment } from '@/features/payments/data';
@@ -33,6 +35,8 @@ export default async function PaymentPage({
         reject: rejectMeans,
         return: returnMeans,
         putBack: putBackMeans,
+        deposit: depositCheques,
+        undoDeposit: undoDeposits,
         undoCredit: undoCreditUse,
         refund: recordRefund,
         cancelRefund,

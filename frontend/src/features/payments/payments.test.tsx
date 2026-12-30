@@ -514,6 +514,8 @@ function page(
     reject: action(),
     return: action(),
     putBack: action(),
+    deposit: action(),
+    undoDeposit: action(),
     undoCredit: action(),
     refund: action(),
     cancelRefund: action(),
@@ -534,13 +536,46 @@ describe('Payment page (screen 4)', () => {
     page();
     expect(screen.getByTestId('payment-status')).toHaveTextContent('À encaisser');
     expect(plain(screen.getAllByTestId('means')[1])).toContain(
-      'Chèque BIAT n° 1204581 du 05/10/2026622,000Reçu, à encaisser',
+      'Chèque BIAT n° 1204581 du 05/10/2026622,000Reçu, à l’école',
     );
     expect(screen.getByRole('button', { name: 'Rejeté : Chèque 1204581' })).toBeVisible();
     expect(plain(screen.getByTestId('payment-people'))).toBe(
       'Payé par Sami Ben Salah le 20/09/2026 · reçu par Hela Zouari',
     );
     expect(plain(screen.getByTestId('payment-history'))).toContain('20/09/2026 10:30');
+  });
+
+  it('F-106 AC-21, AC-28: taken to the bank from here, with its date and who marked it', async () => {
+    const actions = page({
+      means: [means({ allowedActions: ['CLEAR', 'REJECT', 'RETURN', 'DEPOSIT'] })],
+      history: [{ type: 'CHEQUE_DEPOSITED', at: '2026-12-21T09:30:00Z', by: DIRECTOR }],
+    });
+    expect(plain(screen.getByTestId('payment-history'))).toContain('Karim Mansour');
+    await userEvent.click(screen.getByTestId('means-DEPOSIT'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmer' }));
+    await waitFor(() =>
+      expect(actions.deposit).toHaveBeenCalledWith(
+        expect.objectContaining({ cheques: [{ id: means().id, version: 4 }], date: TODAY }),
+      ),
+    );
+  });
+
+  it('F-106 AC-23, AC-24: at the bank: its date is said, and cleared is not before it', async () => {
+    const actions = page({
+      means: [
+        means({
+          depositedOn: '2026-12-20',
+          allowedActions: ['CLEAR', 'REJECT', 'RETURN', 'UNDO_DEPOSIT'],
+        }),
+      ],
+    });
+    expect(screen.getByTestId('means-status')).toHaveTextContent('Remis à la banque');
+    await userEvent.click(screen.getByTestId('means-CLEAR'));
+    fireEvent.change(await screen.findByLabelText(/Date/), { target: { value: '2026-12-19' } });
+    await waitFor(() => expect(screen.getByTestId('clear-means-save')).toBeEnabled());
+    await userEvent.click(screen.getByTestId('clear-means-save'));
+    expect(actions.clear).not.toHaveBeenCalled();
+    expect(plain(screen.getByTestId('clear-means'))).toContain('avant le 20/12/2026');
   });
 
   it('a SECRETARY has no money action; nor anybody in a suspended organization', () => {
@@ -968,7 +1003,7 @@ describe('Paiements (screen 1)', () => {
     list();
     await userEvent.selectOptions(screen.getByTestId('payments-status'), 'CANCELLED');
     expect(nav.replace).toHaveBeenCalledWith(
-      `/payments?establishment=${E1}&status=CANCELLED`,
+      `/payments?establishment=${E1}&tab=payments&status=CANCELLED`,
       expect.anything(),
     );
     nav.replace.mockClear();
@@ -999,7 +1034,7 @@ describe('Paiements (screen 1)', () => {
     fireEvent.change(from, { target: { value: '2026-11-05' } });
     await waitFor(() =>
       expect(nav.replace).toHaveBeenCalledWith(
-        `/payments?establishment=${E1}&from=2026-11-05`,
+        `/payments?establishment=${E1}&tab=payments&from=2026-11-05`,
         expect.anything(),
       ),
     );
@@ -1021,7 +1056,7 @@ describe('Paiements (screen 1)', () => {
     // The page of the first filters has not come yet.
     await userEvent.selectOptions(screen.getByTestId('payments-status'), 'CASHED');
     expect(last()).toBe(
-      `/payments?establishment=${E1}&from=2026-10-01&to=2026-10-31&status=CASHED`,
+      `/payments?establishment=${E1}&tab=payments&from=2026-10-01&to=2026-10-31&status=CASHED`,
     );
     act(() => from.focus());
     fireEvent.change(from, { target: { value: '' } });

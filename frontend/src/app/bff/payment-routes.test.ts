@@ -2,9 +2,13 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSession, stubAuthEnv, TEST_KEY } from '../../../test/auth-fixtures';
-import { E1, FAMILY, PAYMENT, PROPOSAL } from '../../../test/payment-fixtures';
+import { E1, FAMILY, MERIEM, PAYMENT, PROPOSAL, YEAR } from '../../../test/payment-fixtures';
 import { sealSession } from '@/lib/auth/session';
+import { POST as findCheques } from './cheques/route';
+import { POST as familyAccount } from './family-account/route';
 import { POST as findFamily } from './family-accounts/route';
+import { POST as gridMonth } from './grid-months/route';
+import { POST as findLate } from './late-families/route';
 import { POST as effect } from './payment-effects/route';
 import { POST as search } from './payments/route';
 import { POST as printReceipt } from './receipt-prints/route';
@@ -35,6 +39,9 @@ const proposal = {
   familyId: FAMILY,
   request: { means: [{ method: 'CASH', amount: '622.000' }] },
 };
+const box = { establishmentId: E1, academicYearId: YEAR, studentId: MERIEM, month: '2026-12' };
+const late = { establishmentId: E1, q: 'ben', sort: 'late,desc', page: 0, totals: false };
+const cheques = { establishmentId: E1, q: 'ben', group: 'TO_DEPOSIT', page: 0 };
 const ROUTES = [
   ['family-accounts', findFamily, { establishmentId: E1, q: 'ben' }],
   ['payments', search, { kind: 'payments', establishmentId: E1, q: 'ben', page: 0 }],
@@ -45,9 +52,13 @@ const ROUTES = [
     { establishmentId: E1, request: { action: 'CANCEL_PAYMENT', paymentId: PAYMENT } },
   ],
   ['receipt-prints', printReceipt, receipt],
+  ['grid-months', gridMonth, box],
+  ['late-families', findLate, late],
+  ['cheques', findCheques, cheques],
+  ['family-account', familyAccount, { establishmentId: E1, familyId: FAMILY }],
 ] as const;
 
-describe('BFF routes of the payments (F-105)', () => {
+describe('BFF routes of the payments (F-105, F-106)', () => {
   const logs = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'error')];
   beforeEach(() => {
     stubAuthEnv();
@@ -125,6 +136,43 @@ describe('BFF routes of the payments (F-105)', () => {
     const refused = await propose(await request(proposal));
     expect(refused.status).toBe(200);
     expect(await refused.json()).toEqual({ proposal: null, code: 'payment.exceedsInstallment' });
+  });
+
+  it('F-106: a box comes with the account of its family, found by the API', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ familyId: FAMILY }))
+      .mockResolvedValueOnce(Response.json({ installments: [] }));
+    const res = await gridMonth(await request({ ...box, month: 'before' }));
+    expect(await res.json()).toEqual({
+      box: { familyId: FAMILY },
+      account: { installments: [] },
+    });
+    const paths = fetchMock.mock.calls.map(([r]) => new URL((r as Request).url).pathname);
+    expect(paths[0]).toMatch(/students\/[^/]+\/months\/before$/);
+    expect(paths[1]).toMatch(new RegExp(`family-accounts/${FAMILY}$`));
+  });
+
+  it('F-106 AC-31: the total of a search is asked for the OWNER only', async () => {
+    fetchMock.mockImplementation(async (r) =>
+      Response.json(
+        new URL((r as Request).url).pathname.endsWith('money-totals')
+          ? { foundLate: '622.000' }
+          : { content: [], page: {} },
+      ),
+    );
+    const others = await findLate(await request(late));
+    expect(await others.json()).toMatchObject({ foundLate: null });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const owner = await findLate(
+      await request({ ...late, totals: true, lateDays: 'OVER_60', situation: 'rejected' }),
+    );
+    expect(await owner.json()).toMatchObject({ foundLate: '622.000' });
+    const query = new URL((fetchMock.mock.calls[2][0] as Request).url).searchParams;
+    expect(Object.fromEntries(query)).toEqual({
+      q: 'ben',
+      lateDays: 'OVER_60',
+      rejectedCheque: 'true',
+    });
   });
 
   it('search: filters of the tab only', async () => {

@@ -6,6 +6,7 @@ const deps = vi.hoisted(() => ({
   getMe: vi.fn(),
   fetchSetupProgress: vi.fn(),
   getHomeData: vi.fn(async () => ({})),
+  loadHomeMoney: vi.fn(async () => []),
   boardCookie: undefined as string | undefined,
   dashboard: vi.fn<(props: { setup: unknown; today: string; boardWrites: boolean }) => null>(
     () => null,
@@ -19,6 +20,7 @@ vi.mock('@/features/me/data', () => ({ getMe: deps.getMe }));
 vi.mock('@/features/setup/data', () => ({ fetchSetupProgress: deps.fetchSetupProgress }));
 vi.mock('@/lib/auth/get-session', () => ({ requireSession: deps.requireSession }));
 vi.mock('@/features/home/data', () => ({ getHomeData: deps.getHomeData }));
+vi.mock('@/features/payments/tracking/data', () => ({ loadHomeMoney: deps.loadHomeMoney }));
 vi.mock('@/features/home/HomeDashboard', () => ({ HomeDashboard: deps.dashboard }));
 vi.mock('@/features/setup/ResumeSetupCard', () => ({ ResumeSetupCard: () => null }));
 vi.mock('@/features/students/data', () => ({

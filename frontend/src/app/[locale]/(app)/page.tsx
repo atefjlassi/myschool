@@ -4,6 +4,7 @@ import { getFeeTodo } from '@/features/fees/student-data';
 import { BOARD_COOKIE } from '@/features/home/board-cookie';
 import { getHomeData } from '@/features/home/data';
 import { HomeDashboard } from '@/features/home/HomeDashboard';
+import { loadHomeMoney } from '@/features/payments/tracking/data';
 import { getMe } from '@/features/me/data';
 import { fetchSetupProgress } from '@/features/setup/data';
 import { ResumeSetupCard } from '@/features/setup/ResumeSetupCard';
@@ -42,9 +43,10 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
   let dashboard: React.ReactNode = null;
   if (me.activeTenant && me.roles.some((role) => READ_ROLES.includes(role))) {
     const access = await requireStudentsAccess();
-    const [data, fees] = await Promise.all([
+    const [data, fees, money] = await Promise.all([
       getHomeData(access.session, locale),
       getFeeTodo(access, locale),
+      loadHomeMoney(access.session, access.establishments),
     ]);
     dashboard = (
       <HomeDashboard
@@ -52,6 +54,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
         setup={progress && next ? <ResumeSetupCard progress={progress} next={next} /> : null}
         data={data}
         fees={fees}
+        money={money}
         canWrite={access.canWrite}
         canPay={!access.suspended && access.establishments.length > 0}
         awaitingSetup={access.awaitingSetup}

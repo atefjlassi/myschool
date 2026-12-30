@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { Amount } from '@/features/fees/components/bits';
 import { DoneStatus } from '@/features/students/components/bits';
+import { pageHref } from '@/features/students/components/ListPager';
 import { establishmentName } from '@/features/students/names';
 import { Link } from '@/i18n/navigation';
 import { todayInTunis } from '@/lib/dates';
@@ -23,6 +24,8 @@ import type {
   rejectMeans,
   returnMeans,
   undoCreditUse,
+  depositCheques,
+  undoDeposits,
 } from '../actions';
 import {
   coverText,
@@ -35,6 +38,7 @@ import {
   severalYears,
   timeText,
 } from '../format';
+import { paymentsParams } from '../links';
 import { forgetReceipt } from '../receipt-store';
 import type {
   Payment,
@@ -42,8 +46,10 @@ import type {
   PaymentHistoryItem,
   PaymentLine,
   PaymentMeans,
+  PaymentMeansAction,
   Refund,
 } from '../types';
+import { ChequeBatchDialog } from '../tracking/components/ChequeBatchDialog';
 import {
   BackLink,
   DangerNote,
@@ -71,6 +77,8 @@ export type PaymentActions = {
   reject: typeof rejectMeans;
   return: typeof returnMeans;
   putBack: typeof putBackMeans;
+  deposit: typeof depositCheques;
+  undoDeposit: typeof undoDeposits;
   undoCredit: typeof undoCreditUse;
   refund: typeof recordRefund;
   cancelRefund: typeof cancelRefund;
@@ -79,7 +87,7 @@ export type PaymentActions = {
 type Opened =
   | { kind: 'cancel' }
   | { kind: 'refund' }
-  | { kind: 'CLEAR' | 'REJECT' | 'RETURN' | 'PUT_BACK'; id: string }
+  | { kind: PaymentMeansAction; id: string }
   | { kind: 'undo'; id: string }
   | { kind: 'cancelRefund'; id: string };
 
@@ -88,6 +96,8 @@ const DIALOGS = {
   REJECT: { Dialog: RejectDialog, action: 'reject', text: 'reject' },
   RETURN: { Dialog: ReturnDialog, action: 'return', text: 'return' },
   PUT_BACK: { Dialog: PutBackDialog, action: 'putBack', text: 'putBack' },
+  DEPOSIT: { text: 'deposit' },
+  UNDO_DEPOSIT: { text: 'undoDeposit' },
 } as const;
 
 /** Of the lines of a means: the student is a part of the line, not of the account. */
@@ -167,7 +177,7 @@ export function PaymentView({
   return (
     <div ref={root} className="flex flex-col gap-6" data-testid="payment-page">
       <BackLink
-        href={`/payments?${new URLSearchParams({ establishment: establishment.id })}`}
+        href={pageHref('/payments', paymentsParams(establishment.id, 'payments'), 0)}
         current={title}
       >
         {t('back')}
@@ -246,8 +256,10 @@ export function PaymentView({
                 </div>
                 {m.status && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <MeansStatusBadge status={m.status} />
-                    {m.statusDate && <span className="meta-line">{statusDetail(m)}</span>}
+                    <MeansStatusBadge status={m.status} depositedOn={m.depositedOn} />
+                    {(m.statusDate || m.depositedOn) && (
+                      <span className="meta-line">{statusDetail(m)}</span>
+                    )}
                   </div>
                 )}
                 {!readOnly && m.allowedActions.length > 0 && (
@@ -423,7 +435,8 @@ export function PaymentView({
   /** "le 08/10/2026 · Compte fermé". */
   function statusDetail(m: PaymentMeans): string {
     return [
-      t('detail.on', { date: dayText(m.statusDate!) }),
+      m.statusDate && t('detail.on', { date: dayText(m.statusDate) }),
+      m.depositedOn && t('detail.depositedOn', { date: dayText(m.depositedOn) }),
       m.rejectionReason && t(`reason.${m.rejectionReason}`),
       m.returnReason && isolate(m.returnReason),
     ]
@@ -505,6 +518,26 @@ export function PaymentView({
         return <ReturnDialog {...shared} action={actions.return} />;
       case 'PUT_BACK':
         return <PutBackDialog {...shared} action={actions.putBack} />;
+      case 'DEPOSIT':
+      case 'UNDO_DEPOSIT':
+        return (
+          <ChequeBatchDialog
+            {...base}
+            establishmentId={establishmentId}
+            kind={o.kind === 'DEPOSIT' ? 'deposit' : 'undo'}
+            cheques={[
+              {
+                ...means,
+                method: means.method as 'CHEQUE' | 'BILL_OF_EXCHANGE',
+                date: means.date!,
+                paymentVersion: p.version,
+                paymentDate: p.paymentDate,
+              },
+            ]}
+            today={todayInTunis()}
+            actions={{ deposit: actions.deposit, undoDeposit: actions.undoDeposit }}
+          />
+        );
     }
   }
 }
