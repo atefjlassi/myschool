@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { type DragEvent, type FormEvent, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Notice } from '@/components/Notice';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -106,9 +106,9 @@ export function ImportFileStep({
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
+    <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[1.5fr_1fr]">
       <form noValidate onSubmit={submit} data-testid="import-file-form">
-        <SectionCard>
+        <Section sheet>
           {establishments.length > 1 ? (
             <FieldSelect
               id="import-establishment"
@@ -136,7 +136,7 @@ export function ImportFileStep({
             }}
             onDragLeave={() => setOver(false)}
             onDrop={drop}
-            className={cn('border', over && 'border-primary bg-accent')}
+            className={cn('border bg-muted/40', over && 'border-primary bg-accent')}
           >
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -209,9 +209,9 @@ export function ImportFileStep({
               {pending ? t('file.reading') : t('file.continue')}
             </Button>
           </div>
-        </SectionCard>
+        </Section>
       </form>
-      <SectionCard title={t('file.reads')}>
+      <Section title={t('file.reads')}>
         <dl className="divide-y">
           {COLUMNS.map(([header, key]) => (
             <div key={key} className="grid grid-cols-2 gap-3 py-2.5 first:pt-0">
@@ -225,7 +225,7 @@ export function ImportFileStep({
           ))}
         </dl>
         <p className="text-muted-foreground">{t('file.ignored')}</p>
-      </SectionCard>
+      </Section>
     </div>
   );
 }

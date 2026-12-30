@@ -7,7 +7,11 @@
     "appName": "MySchool",
     "loading": "Chargement…",
     "closeMessage": "Fermer le message",
-    "messages": "Messages"
+    "messages": "Messages",
+    "day": {
+      "placeholder": "jj/mm/aaaa",
+      "open": "Ouvrir le calendrier"
+    }
   },
   "languages": {
     "fr": "Français",
@@ -617,6 +621,7 @@
     },
     "academicYear": {
       "description": "Vérifiez les dates et modifiez-les si votre calendrier est différent.",
+      "dates": "Dates de l’année",
       "label": "Année scolaire",
       "labelHint": "Ex. 2026-2027",
       "startDate": "Début",
@@ -1008,7 +1013,8 @@
       "addressHelp": "Une seule adresse pour la famille. 300 caractères au plus.",
       "class": "Classe",
       "level": "Niveau",
-      "secondPhone": "2ème téléphone"
+      "secondPhone": "2ème téléphone",
+      "status": "Statut"
     },
     "known": {
       "title": "Ce numéro appartient à la {family}",
@@ -1347,6 +1353,10 @@
       "students": "Élèves"
     },
     "class": {
+      "phone": "Téléphone",
+      "level": "Niveau",
+      "establishment": "Établissement",
+      "year": "Année scolaire",
       "free": "Places libres",
       "over": "En plus des places",
       "girls": "Filles",
@@ -1403,8 +1413,10 @@
     "card": {
       "title": "Scolarité",
       "empty": "Pas encore inscrit en classe.",
-      "from": "Du",
-      "to": "Au",
+      "levelYear": "{level}, {year}",
+      "since": "Depuis le {date}",
+      "starts": "À partir du {date}",
+      "period": "Du {from} au {to}",
       "current": "En cours",
       "future": "À venir"
     }

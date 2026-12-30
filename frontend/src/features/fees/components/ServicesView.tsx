@@ -3,11 +3,12 @@
 import { PlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
-import { FieldSelect } from '@/components/FieldSelect';
-import { FieldText } from '@/components/FieldText';
 import { NavTabs } from '@/components/NavTabs';
 import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
+import { SearchInput } from '@/components/SearchInput';
+import { SelectInput } from '@/components/SelectInput';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +22,7 @@ import {
 import { useHydrated } from '@/components/use-hydrated';
 import type { ClassOverviewLevel } from '@/features/enrollment/types';
 import { DoneStatus, PersonName } from '@/features/students/components/bits';
-import { ListCard } from '@/features/students/components/ListTabs';
+import { ListPanel } from '@/features/students/components/ListTabs';
 import { displayName } from '@/features/students/names';
 import { Link } from '@/i18n/navigation';
 import { todayInTunis } from '@/lib/dates';
@@ -130,22 +131,29 @@ export function ServicesView({
   return (
     <div className="flex flex-col gap-6" data-testid="services-page">
       <PageHeader>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-3">
           <PageTitle testId="services-title">
             {service ? feeName(service, locale) : t('service.title')}
           </PageTitle>
           {service && data && (
-            <p className="text-sm text-muted-foreground" data-testid="service-summary">
-              <ServicePrice service={service} data={data} month={now} />
+            <p
+              className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground"
+              data-testid="service-summary"
+            >
+              <span>
+                <ServicePrice service={service} data={data} month={now} />
+              </span>
               {data.isCurrentYear && (
-                <> · {t('service.month', { n: all.filter((s) => s.current).length })}</>
+                <span>{t('service.month', { n: all.filter((s) => s.current).length })}</span>
               )}
             </p>
           )}
         </div>
-        {all.length > 0 && addButton}
+        <div className="flex flex-wrap items-end gap-3 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+          {filters}
+          {all.length > 0 && addButton}
+        </div>
       </PageHeader>
-      {filters}
       <DoneStatus message={saved ? t('saved') : null} />
 
       {!data || !planRef ? (
@@ -175,39 +183,42 @@ export function ServicesView({
             </Empty>
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-                <FieldText
-                  id="service-search"
-                  type="search"
-                  dir="auto"
-                  autoComplete="off"
-                  label={t('service.search')}
-                  value={q}
-                  disabled={!hydrated}
-                  onValueChange={setQ}
-                  data-testid="service-search"
-                />
-                <FieldSelect
-                  id="service-class"
-                  label={t('service.class')}
-                  value={className}
-                  disabled={!hydrated}
-                  onValueChange={setClassName}
-                  placeholder={t('service.all')}
-                  options={classes.map((c) => ({
-                    value: c,
-                    label: c === NO_CLASS ? t('service.noClass') : `\u2066${c}\u2069`,
-                  }))}
-                  data-testid="service-class"
-                />
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+                <Field>
+                  <FieldLabel htmlFor="service-search" className="sr-only">
+                    {t('service.search')}
+                  </FieldLabel>
+                  <SearchInput
+                    id="service-search"
+                    placeholder={t('service.search')}
+                    value={q}
+                    disabled={!hydrated}
+                    onChange={(e) => setQ(e.target.value)}
+                    data-testid="service-search"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="service-class" className="sr-only">
+                    {t('service.class')}
+                  </FieldLabel>
+                  <SelectInput
+                    id="service-class"
+                    className="w-full"
+                    value={className}
+                    disabled={!hydrated}
+                    onValueChange={setClassName}
+                    placeholder={t('service.all')}
+                    options={classes.map((c) => ({
+                      value: c,
+                      label: c === NO_CLASS ? t('service.noClass') : `\u2066${c}\u2069`,
+                    }))}
+                    data-testid="service-class"
+                  />
+                </Field>
               </div>
-              <ListCard>
+              <ListPanel>
                 {shown.length === 0 ? (
-                  <p
-                    role="status"
-                    className="p-4 text-sm text-muted-foreground"
-                    data-testid="service-no-match"
-                  >
+                  <p role="status" className="text-muted-foreground" data-testid="service-no-match">
                     {t('service.noMatch')}
                   </p>
                 ) : (
@@ -244,7 +255,7 @@ export function ServicesView({
                     </TableBody>
                   </Table>
                 )}
-              </ListCard>
+              </ListPanel>
             </>
           )}
 
@@ -347,7 +358,7 @@ function SubscriberRow({
         <Link
           href={href}
           prefetch={false}
-          className="font-medium underline-offset-4 hover:underline"
+          className="text-base font-medium underline-offset-4 hover:underline"
         >
           <PersonName names={s.student} context="table" />
         </Link>

@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { choose } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import {
   account,
@@ -110,7 +111,7 @@ describe('Nouveau paiement (F-105 screen 2)', () => {
     answers['/bff/sharing-proposals'] = () => Response.json({ proposal: oneCash() });
     const { record } = form();
     expect(amountField()).toHaveFocus();
-    expect(screen.getByTestId('payer')).toHaveDisplayValue('Sami Ben Salah (Père)');
+    expect(screen.getByTestId('payer')).toHaveTextContent('Sami Ben Salah (Père)');
     await userEvent.type(amountField(), '622');
     expect(plain(screen.getByTestId('payment-save'))).toBe('Enregistrer : 622,000 DT');
     const rows = await screen.findAllByTestId('sharing-row');
@@ -204,11 +205,12 @@ describe('Nouveau paiement (F-105 screen 2)', () => {
     );
     // The next one: same bank, next month; amount and number stay empty.
     await userEvent.type(within(cheque).getByLabelText('Banque'), 'BIAT');
+    await userEvent.tab();
     fireEvent.change(within(cheque).getByLabelText('Date'), { target: { value: '2027-01-05' } });
     await userEvent.click(screen.getByRole('button', { name: /Ajouter un autre chèque/ }));
     const second = screen.getByRole('group', { name: 'Chèque 2' });
     expect(within(second).getByLabelText('Banque')).toHaveValue('BIAT');
-    expect(within(second).getByLabelText('Date')).toHaveValue('2027-02-05');
+    expect(within(second).getByLabelText('Date')).toHaveValue('05/02/2027');
     expect(within(second).getByLabelText('Montant')).toHaveValue('');
     await userEvent.click(screen.getByRole('button', { name: 'Retirer : Chèque 2' }));
     expect(screen.queryByRole('group', { name: 'Chèque 2' })).toBeNull();
@@ -581,7 +583,7 @@ describe('Payment page (screen 4)', () => {
     });
     await userEvent.click(screen.getByTestId('reject-means-save'));
     expect(screen.getByTestId('reject-reason-error')).toHaveTextContent('Choisissez un motif.');
-    await userEvent.selectOptions(screen.getByTestId('reject-reason'), 'ACCOUNT_CLOSED');
+    await choose(screen.getByTestId('reject-reason'), 'ACCOUNT_CLOSED');
     fireEvent.change(screen.getByTestId('means-date'), { target: { value: '2026-09-19' } });
     await userEvent.click(screen.getByTestId('reject-means-save'));
     expect(plain(screen.getByTestId('means-date-error'))).toContain('20/09/2026');
@@ -966,7 +968,7 @@ describe('Paiements (screen 1)', () => {
   it('filters go in the URL; a searched name does not', async () => {
     answers['/bff/payments'] = () => Response.json(data({ content: [], page: none }));
     list();
-    await userEvent.selectOptions(screen.getByTestId('payments-status'), 'CANCELLED');
+    await choose(screen.getByTestId('payments-status'), 'CANCELLED');
     expect(nav.replace).toHaveBeenCalledWith(
       `/payments?establishment=${E1}&status=CANCELLED`,
       expect.anything(),
@@ -989,37 +991,30 @@ describe('Paiements (screen 1)', () => {
     list();
     const from = screen.getByTestId('payments-from');
     act(() => from.focus());
-    // What Chrome sends while 2026 is typed.
-    for (const value of ['0002-11-05', '0020-11-05', '0202-11-05']) {
-      fireEvent.change(from, { target: { value } });
-      expect(from).toHaveValue(value);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    await userEvent.type(from, '0511202');
+    expect(from).toHaveValue('05/11/202');
     expect(nav.replace).not.toHaveBeenCalled();
-    fireEvent.change(from, { target: { value: '2026-11-05' } });
-    await waitFor(() =>
-      expect(nav.replace).toHaveBeenCalledWith(
-        `/payments?establishment=${E1}&from=2026-11-05`,
-        expect.anything(),
-      ),
+    await userEvent.type(from, '6');
+    expect(nav.replace).toHaveBeenCalledExactlyOnceWith(
+      `/payments?establishment=${E1}&from=2026-11-05`,
+      expect.anything(),
     );
     expect(from).toHaveFocus();
-    expect(from).toHaveValue('2026-11-05');
+    expect(from).toHaveValue('05/11/2026');
   });
 
-  it('a day is applied on Enter and on leaving the field; two quick filters are both kept', async () => {
+  it('a whole day is applied at once; two quick filters are both kept', async () => {
     list({}, { from: '2026-09-01' });
     const last = () => nav.replace.mock.lastCall![0];
     const from = screen.getByTestId('payments-from');
     act(() => from.focus());
     fireEvent.change(from, { target: { value: '2026-10-01' } });
-    fireEvent.keyDown(from, { key: 'Enter' });
     expect(last()).toContain('from=2026-10-01');
     const to = screen.getByTestId('payments-to');
     act(() => to.focus());
     fireEvent.change(to, { target: { value: '2026-10-31' } });
     // The page of the first filters has not come yet.
-    await userEvent.selectOptions(screen.getByTestId('payments-status'), 'CASHED');
+    await choose(screen.getByTestId('payments-status'), 'CASHED');
     expect(last()).toBe(
       `/payments?establishment=${E1}&from=2026-10-01&to=2026-10-31&status=CASHED`,
     );
@@ -1027,11 +1022,11 @@ describe('Paiements (screen 1)', () => {
     fireEvent.change(from, { target: { value: '' } });
     act(() => from.blur());
     expect(last()).not.toContain('from=');
-    // A year that cannot be: the day in use comes back.
+    // Half typed: the day in use comes back.
     act(() => to.focus());
-    fireEvent.change(to, { target: { value: '0020-01-01' } });
+    fireEvent.change(to, { target: { value: '01/01/20' } });
     act(() => to.blur());
-    expect(to).toHaveValue('2026-10-31');
+    expect(to).toHaveValue('31/10/2026');
   });
 
   it('a failed search is asked again; an expired session has its own words', async () => {
@@ -1142,16 +1137,16 @@ describe('Caisse du jour (screen 7)', () => {
     act(() => screen.getByTestId('desk-day').focus());
     const type = (value: string) =>
       fireEvent.change(screen.getByTestId('desk-day'), { target: { value } });
-    type('0202-12-20');
-    type('2026-12-20');
+    type('20/12/202');
+    type('20/12/2026');
     expect(await screen.findByRole('link', { name: 'Lendemain' })).toBeVisible();
     expect(nav.replace).toHaveBeenCalledTimes(1);
     expect(nav.replace.mock.calls[0][0]).toContain('day=2026-12-20');
     expect(screen.getByTestId('desk-day')).toHaveFocus();
     // Tomorrow is not a day of the cash desk.
-    type('2026-12-24');
+    type('24/12/2026');
     act(() => screen.getByTestId('desk-day').blur());
-    expect(screen.getByTestId('desk-day')).toHaveValue('2026-12-20');
+    expect(screen.getByTestId('desk-day')).toHaveValue('20/12/2026');
     expect(nav.replace).toHaveBeenCalledTimes(1);
   });
 

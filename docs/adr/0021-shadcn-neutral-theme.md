@@ -1,6 +1,6 @@
 # ADR-0021: Stock shadcn/ui components with the neutral theme, light and dark
 
-**Status:** accepted · 2026-12-28 · §2 and §8 superseded and §9 amended by [ADR-0022](0022-chalkboard-look.md) · supersedes ADR-0020 and ADR-0012 §2 (tokens) · amends ADR-0012 §1, §3 and ADR-0015 (login page colours)
+**Status:** accepted · 2026-12-28 · §2 and §8 superseded and §9 amended by [ADR-0022](0022-chalkboard-look.md) · §1 and §4 amended by [ADR-0026](0026-flat-pages-own-controls.md) · supersedes ADR-0020 and ADR-0012 §2 (tokens) · amends ADR-0012 §1, §3 and ADR-0015 (login page colours)
 
 ## Context
 

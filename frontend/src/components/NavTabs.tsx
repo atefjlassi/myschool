@@ -15,6 +15,10 @@ export type NavTab = {
   attention?: boolean;
 };
 
+/** Underlined tab: a link (`aria-current`) or a button (`aria-pressed`). */
+export const tabClass =
+  'relative flex h-10 items-center gap-1.5 rounded-md px-0.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary after:opacity-0 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset aria-[current=page]:text-foreground aria-pressed:text-foreground aria-[current=page]:after:opacity-100 aria-pressed:after:opacity-100 max-md:h-11';
+
 /** On a phone the row scrolls sideways: the current tab may start out of view. */
 function reveal(link: HTMLAnchorElement | null) {
   const row = link?.closest('nav');
@@ -44,7 +48,7 @@ export function NavTabs({
 }) {
   return (
     <nav aria-label={label} className={cn('overflow-x-auto border-b', className)}>
-      <ul className="flex gap-1">
+      <ul className="flex gap-5">
         {tabs.map((tab) => (
           <li key={tab.href}>
             <Link
@@ -54,13 +58,13 @@ export function NavTabs({
               prefetch={prefetch}
               aria-current={tab.current ? 'page' : undefined}
               data-testid={tab.testId}
-              className="relative flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-foreground after:opacity-0 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset aria-[current=page]:text-foreground aria-[current=page]:after:opacity-100 max-md:h-11"
+              className={tabClass}
             >
               {tab.label}
               {tab.count !== undefined && (
                 <Badge
-                  variant={tab.attention && tab.count > 0 ? 'warning' : 'secondary'}
-                  className="tabular-nums"
+                  variant={tab.attention && tab.count > 0 ? 'warning' : 'ghost'}
+                  className={cn('tabular-nums', !(tab.attention && tab.count > 0) && 'px-0')}
                   data-testid={`${tab.testId}-count`}
                 >
                   {tab.count}

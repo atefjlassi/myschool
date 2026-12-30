@@ -31,13 +31,13 @@ export function HistoryTable({
   const locale = useLocale();
   return (
     <div className="flex flex-col gap-4" data-testid="history">
-      <p className="text-sm text-muted-foreground">{t('history.intro')}</p>
+      <p className="text-muted-foreground">{t('history.intro')}</p>
       {data === null ? (
         <Notice tone="destructive" role="alert" testId="history-error">
           {t('history.loadError')}
         </Notice>
       ) : data.content.length === 0 ? (
-        <EmptyState testId="history-empty" className="border" title={t('history.empty')} />
+        <EmptyState testId="history-empty" title={t('history.empty')} />
       ) : (
         <>
           <TableFrame>

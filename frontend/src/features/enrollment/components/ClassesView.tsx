@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { buttonVariants } from '@/components/ui/button';
-import { ListCard } from '@/features/students/components/ListTabs';
+import { ListPanel } from '@/features/students/components/ListTabs';
 import { Link } from '@/i18n/navigation';
 import type { addStudentsToClass } from '../actions';
 import { totals } from '../places';
@@ -45,17 +45,20 @@ export function ClassesView({
   return (
     <div className="flex flex-col gap-6" data-testid="classes-page">
       <PageHeader>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-3">
           <PageTitle testId="classes-title">{t('classes.title')}</PageTitle>
           {overview && (
-            <p className="text-sm text-muted-foreground" data-testid="classes-totals">
-              {[
-                t('classes.count', { n: sum.classes }),
-                t('studentCount', { n: sum.students }),
-                sum.withoutClass > 0 && t('withoutClassCount', { n: sum.withoutClass }),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+            <p
+              className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground"
+              data-testid="classes-totals"
+            >
+              <span>{t('classes.count', { n: sum.classes })}</span>
+              <span>{t('studentCount', { n: sum.students })}</span>
+              {sum.withoutClass > 0 && (
+                <span className="text-warning">
+                  {t('withoutClassCount', { n: sum.withoutClass })}
+                </span>
+              )}
             </p>
           )}
         </div>
@@ -73,12 +76,12 @@ export function ClassesView({
         </div>
       </PageHeader>
       {!overview || !establishmentId ? (
-        <EmptyState testId="classes-no-year" className="border" title={t('classes.noYear')} />
+        <EmptyState testId="classes-no-year" title={t('classes.noYear')} />
       ) : overview.levels.length === 0 ? (
-        <EmptyState testId="classes-no-level" className="border" title={t('classes.noLevel')} />
+        <EmptyState testId="classes-no-level" title={t('classes.noLevel')} />
       ) : (
-        <ListCard>
-          <ul className="divide-y">
+        <ListPanel>
+          <ul className="divide-y border-t">
             {overview.levels.map((level) => (
               <LevelRow
                 key={level.level.id}
@@ -101,7 +104,7 @@ export function ClassesView({
               />
             ))}
           </ul>
-        </ListCard>
+        </ListPanel>
       )}
     </div>
   );

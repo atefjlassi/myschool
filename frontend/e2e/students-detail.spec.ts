@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, settled, stub } from './helpers';
+import { choose, login, settled, stub } from './helpers';
 import {
   AHMED,
   DIRECTOR_E1,
@@ -144,7 +144,7 @@ test('AC-24: the owner changes the establishment; AC-33: Historique with former 
 
   await page.getByTestId('tab-file').click();
   await openMore(page, 'action-establishment');
-  await page.getByTestId('est-new').selectOption({ label: 'Lycée Les Oliviers' });
+  await choose(page.getByTestId('est-new'), { label: 'Lycée Les Oliviers' });
   await page.getByTestId('establishment-confirm').click();
   await expect(page.getByTestId('done-status')).toHaveText('Établissement modifié.');
   await expect(page.getByTestId('fact-establishment')).toHaveText('Lycée Les Oliviers');

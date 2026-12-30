@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, ORG_A, stub } from './helpers';
+import { choose, login, ORG_A, stub } from './helpers';
 import {
   addCheque,
   daysAgo,
@@ -61,10 +61,7 @@ test('usual case: find the family, type, Enter, print; one click asks for one PD
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/fr\/payments\/[^/]+\/[^/]+\/saved$/);
   await expectText(page.getByTestId('saved-title'), 'Paiement enregistré : 622,000 DT');
-  await expectText(
-    page.getByTestId('saved-receipt'),
-    'Famille Ben Salah · Reçu n° 2026-2027 / 00001',
-  );
+  await expectText(page.getByTestId('saved-receipt'), 'Famille Ben SalahReçu n° 2026-2027 / 00001');
   await expectText(page.getByTestId('saved-left'), '5 808,000');
   await expect(page.getByTestId('print-fr')).toBeFocused();
   expect((await prints()).prints).toEqual([]);
@@ -144,7 +141,7 @@ test('the example of the spec: cash and two cheques; the cheque is rejected, the
   await expectText(page.getByTestId('effect-covered'), '1 322,000 → 700,000');
   await expectText(page.getByTestId('effect-left'), '4 208,000 → 4 830,000');
   await page.getByTestId('means-date').fill('2026-10-08');
-  await page.getByTestId('reject-reason').selectOption('NOT_ENOUGH_MONEY');
+  await choose(page.getByTestId('reject-reason'), 'NOT_ENOUGH_MONEY');
   await page.getByTestId('reject-means-save').click();
   await expect(page.getByTestId('done-status')).toHaveText('Enregistré.');
   await expect(page.getByTestId('payment-title')).toBeFocused();
@@ -304,13 +301,12 @@ test('the days of the filters are typed on a keyboard (AC-60)', async ({ page })
     await page.getByTestId(id).focus();
     await page.keyboard.type(digits, { delay: 60 });
   };
-  // Chromium of the tests: month, day, year.
-  await typeDay('payments-from', '09152026');
+  await typeDay('payments-from', '15092026');
   await expect(page).toHaveURL(/from=2026-09-15/);
   await expect(page.getByTestId('payments-from')).toBeFocused();
   await expect(page.getByTestId('payment-row')).toHaveCount(1);
   await page.goto(`/fr/payments?establishment=${E1}&tab=desk`);
-  await typeDay('desk-day', '10052026');
+  await typeDay('desk-day', '05102026');
   await expect(page).toHaveURL(/day=2026-10-05/);
   await expect(page.getByTestId('desk-empty')).toBeVisible();
   await expect(page.getByTestId('desk-day')).toBeFocused();
@@ -443,8 +439,7 @@ test('search, filters and pages; the entry points of the student and the family 
   await page.getByTestId('payments-clear').click();
   await expect(page.getByTestId('payment-row')).toHaveCount(25);
   const person = page.getByTestId('payments-person');
-  const accountant = person.locator('option', { hasText: 'Hatem Ayadi' });
-  await person.selectOption((await accountant.getAttribute('value'))!);
+  await choose(person, { label: /Hatem Ayadi/ });
   await expect(page).toHaveURL(/person=/);
   await expect(page.getByTestId('payment-row')).toHaveCount(13);
 

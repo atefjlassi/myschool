@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { ChoiceLabel } from '@/components/ChoiceLabel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -200,14 +201,14 @@ export function CheckRow({
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {row.duplicate && !row.excluded && (
-          <label className="flex items-center gap-2 text-warning max-md:min-h-11">
+          <ChoiceLabel look="plain" className="text-warning">
             <Checkbox
               checked={row.duplicateOk}
               onCheckedChange={(duplicateOk) => onPatch({ duplicateOk })}
               data-testid="row-duplicate"
             />
             {t('row.duplicate')}
-          </label>
+          </ChoiceLabel>
         )}
         {row.uncertain && !row.excluded && problems.length === 0 && (
           <Button

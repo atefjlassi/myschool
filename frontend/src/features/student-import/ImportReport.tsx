@@ -2,11 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { SectionCard } from '@/components/SectionCard';
+import { Figures } from '@/components/Figures';
+import { Section } from '@/components/Section';
 import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -38,19 +38,17 @@ export function ImportReport({
     ['noPhone', item.withoutPhoneCount],
   ] as const;
   return (
-    <div className="flex flex-col gap-6" data-testid="import-report">
-      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {figures.map(([key, value]) => (
-          <Card key={key} className="flex-col-reverse justify-end gap-1 px-4">
-            <dt className="text-sm text-muted-foreground">{t(`report.${key}`)}</dt>
-            <dd className="text-2xl font-semibold tabular-nums" data-testid={`report-${key}`}>
-              {value}
-            </dd>
-          </Card>
-        ))}
-      </dl>
+    <div className="flex flex-col gap-8" data-testid="import-report">
+      <Figures
+        figures={figures.map(([key, value]) => ({
+          key,
+          label: t(`report.${key}`),
+          value,
+          testId: `report-${key}`,
+        }))}
+      />
       {!item.undoneAt && (
-        <SectionCard title={t('report.next')}>
+        <Section title={t('report.next')} className="border-t pt-8">
           {(
             [
               ['classes', `/classes?establishment=${establishmentId}`, 'default'],
@@ -71,7 +69,7 @@ export function ImportReport({
               </Link>
             </div>
           ))}
-        </SectionCard>
+        </Section>
       )}
     </div>
   );
@@ -94,7 +92,7 @@ export function ImportHistory({
   const [target, setTarget] = useState<StudentImport | null>(null);
   if (items.length === 0) return null;
   return (
-    <SectionCard title={t('history.title')} testId="import-history">
+    <Section title={t('history.title')} testId="import-history">
       <TableFrame>
         <Table>
           <TableHeader>
@@ -165,6 +163,6 @@ export function ImportHistory({
         }
         testId="undo-dialog"
       />
-    </SectionCard>
+    </Section>
   );
 }

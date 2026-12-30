@@ -6,7 +6,7 @@ import { NavTabs } from '@/components/NavTabs';
 import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
 import { buttonVariants } from '@/components/ui/button';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { SelectInput } from '@/components/SelectInput';
 import { useHydrated } from '@/components/use-hydrated';
 import { pageHref } from '@/features/students/components/ListPager';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -32,20 +32,15 @@ export function SchoolSelect({
     return <span>{schools[0]?.label}</span>;
   }
   return (
-    <NativeSelect
+    <SelectInput
       aria-label={t('establishment')}
       value={schoolId}
       disabled={!hydrated}
-      onChange={(e) => router.replace(hrefOf(e.target.value))}
-      className="w-auto max-sm:w-full"
+      onValueChange={(id) => router.replace(hrefOf(id))}
+      options={schools.map((s) => ({ value: s.id, label: s.label }))}
+      className="max-sm:w-full"
       data-testid="payments-establishment"
-    >
-      {schools.map((s) => (
-        <NativeSelectOption key={s.id} value={s.id}>
-          {s.label}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
+    />
   );
 }
 

@@ -25,7 +25,7 @@ export function WizardNav({
 }) {
   const t = useTranslations('setup');
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       {mode === 'wizard' && previousHref ? (
         <Link
           href={previousHref}
@@ -36,7 +36,7 @@ export function WizardNav({
           {t('nav.previous')}
         </Link>
       ) : (
-        <span />
+        mode === 'settings' && <span />
       )}
       {mode === 'wizard' && (
         <span className="me-auto text-sm text-muted-foreground">{t('nav.saved')}</span>

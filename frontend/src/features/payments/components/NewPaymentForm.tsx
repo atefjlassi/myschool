@@ -1,14 +1,14 @@
 'use client';
 
+import { FieldDate } from '@/components/FieldDate';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
 import { PageHeader } from '@/components/PageHeader';
 import { PageTitle } from '@/components/PageTitle';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -57,7 +57,7 @@ import { BackLink, DangerNote, TaxIdWarning, useFamilyText } from './bits';
 import { UseCreditDialog } from './CreditDialogs';
 import { DuplicateDialog } from './DuplicateDialog';
 import { MeansFields } from './MeansFields';
-import { ErrorText, MoneyField, useErrorText } from './MoneyField';
+import { ErrorText, useErrorText } from './MoneyField';
 import { PaymentYear } from './PaymentYear';
 import { SharingPanel } from './SharingPanel';
 
@@ -268,7 +268,7 @@ export function NewPaymentForm({
   );
 
   return (
-    <div className="flex flex-col gap-4" data-testid="new-payment">
+    <div className="flex flex-col gap-6" data-testid="new-payment">
       <BackLink
         href={`/payments?${new URLSearchParams({ establishment: establishment.id })}`}
         current={t('new')}
@@ -295,46 +295,43 @@ export function NewPaymentForm({
       )}
       <DoneStatus message={creditUsed ? t('saved') : null} />
 
-      <Card size="sm" data-testid="payment-family">
-        <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <div className="min-w-0 flex-1 basis-60">
-            <span className="flex flex-wrap items-center gap-2">
-              <strong className="text-base font-medium">{familyText(family)}</strong>
-              {account.former && (
-                <Badge variant="secondary" data-testid="former-student">
-                  {t('former')}
-                </Badge>
-              )}
-            </span>
-            <span className="block meta-line">
-              {family.students
-                .map((s) => `${firstName(s, locale)} ${ltr(s.matricule)}`)
-                .concat(establishmentName(establishment, locale))
-                .join(' · ')}
-            </span>
-          </div>
-          <Figure label={t('balance.left')} value={balance.left} testId="family-left" />
-          {!isZero(balance.credit) && (
-            <Figure
-              label={t('form.creditAvailable')}
-              value={balance.credit}
-              testId="family-credit"
-            />
-          )}
-          {canUseCredit && !isZero(balance.left) && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!hydrated}
-              onClick={() => setUsingCredit(true)}
-              data-testid="use-credit-open"
-            >
-              {t('dialog.useConfirm')}
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+      <div
+        data-testid="payment-family"
+        className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b pb-6"
+      >
+        <div className="min-w-0 flex-1 basis-60">
+          <span className="flex flex-wrap items-center gap-2">
+            <strong className="font-heading text-xl font-semibold">{familyText(family)}</strong>
+            {account.former && (
+              <Badge variant="secondary" data-testid="former-student">
+                {t('former')}
+              </Badge>
+            )}
+          </span>
+          <span className="flex flex-wrap gap-x-4 text-muted-foreground">
+            {family.students.map((s) => (
+              <span key={s.id}>{`${firstName(s, locale)} ${ltr(s.matricule)}`}</span>
+            ))}
+            <span>{establishmentName(establishment, locale)}</span>
+          </span>
+        </div>
+        <Figure label={t('balance.left')} value={balance.left} testId="family-left" />
+        {!isZero(balance.credit) && (
+          <Figure label={t('form.creditAvailable')} value={balance.credit} testId="family-credit" />
+        )}
+        {canUseCredit && !isZero(balance.left) && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!hydrated}
+            onClick={() => setUsingCredit(true)}
+            data-testid="use-credit-open"
+          >
+            {t('dialog.useConfirm')}
+          </Button>
+        )}
+      </div>
       {canRecord && (
         <PaymentYear
           installments={installments}
@@ -364,9 +361,9 @@ export function NewPaymentForm({
           noValidate
           onSubmit={submit}
           // Narrow: the cards join the page, and the months go between the amount and the sharing.
-          className="items-start gap-4 max-lg:contents lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
+          className="items-start gap-6 max-lg:contents lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
         >
-          <SectionCard title={t('form.gives')} className="max-lg:order-1">
+          <Section sheet title={t('form.gives')} className="max-lg:order-1">
             <MeansFields
               rows={rows}
               errors={errors}
@@ -382,7 +379,7 @@ export function NewPaymentForm({
                 focusOn('[type="submit"]');
               }}
             />
-            <div className="grid items-start gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-4 border-t pt-5 sm:grid-cols-2">
               <FieldSelect
                 id="payer"
                 label={t('form.payer')}
@@ -402,9 +399,9 @@ export function NewPaymentForm({
                 errorMessage={errors.payer && errorText(errors.payer)}
                 data-testid="payer"
               />
-              <MoneyField
+              <FieldDate
                 id="payment-date"
-                type="date"
+                data-testid="payment-date"
                 label={t('form.paymentDate')}
                 min={account.earliestPaymentDate}
                 max={today}
@@ -413,7 +410,7 @@ export function NewPaymentForm({
                   changed('paymentDate');
                   setDate(value);
                 }}
-                error={
+                errorMessage={
                   errors.paymentDate &&
                   `${errorText(errors.paymentDate)}${
                     errors.paymentDate === 'old' && !isLead ? ` ${t('askDirector')}` : ''
@@ -421,7 +418,7 @@ export function NewPaymentForm({
                 }
               />
             </div>
-          </SectionCard>
+          </Section>
 
           <SharingPanel
             installments={installments}
@@ -549,8 +546,8 @@ function Figure({ label, value, testId }: { label: string; value: string; testId
   const locale = useLocale();
   return (
     <div>
-      <span className="block meta-line">{label}</span>
-      <strong className="text-base font-semibold" data-testid={testId}>
+      <span className="block text-muted-foreground">{label}</span>
+      <strong className="font-heading text-xl font-semibold tabular-nums" data-testid={testId}>
         {formatMoney(value, locale)}
       </strong>
     </div>

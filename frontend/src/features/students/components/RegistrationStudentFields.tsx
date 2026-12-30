@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldDate } from '@/components/FieldDate';
 import { useTranslations } from 'next-intl';
 import { FieldSelect } from '@/components/FieldSelect';
 import { FieldText } from '@/components/FieldText';
@@ -40,11 +41,8 @@ export function RegistrationStudentFields({
       <p className="text-muted-foreground">{t('f.namesHelp')}</p>
       <NamePairs idPrefix="s" values={values} onChange={onChange} errors={errors} />
       <div className="grid items-start gap-4 sm:grid-cols-2">
-        <FieldText
+        <FieldDate
           id="s-birthDate"
-          type="date"
-          dir="ltr"
-          className="text-start"
           label={t('f.birthDate')}
           optional
           value={values.birthDate}

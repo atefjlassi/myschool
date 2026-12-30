@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { animationsDone, login, settled, stub } from './helpers';
+import { animationsDone, choose, login, settled, stub } from './helpers';
 import { ACCOUNTANT_E1, DIRECTOR_E1, openDialog, OWNER, SECRETARY_E1 } from './students-helpers';
 
 // F-104 on the stub (e2e/stub/fee-plans.mjs): no plan at the start; 8 students are enrolled in E1
@@ -75,7 +75,7 @@ test('AC-10, AC-11: a new price from a month, seen before it is confirmed; then 
   await openDialog(page, row(page, 'TUITION').getByTestId('fee-edit'), 'fee-dialog');
   await expect(page.getByTestId('fee-rhythm-TERM')).toBeDisabled();
   await expect(page.getByTestId('fee-save')).toBeDisabled();
-  await page.getByTestId('fee-from').selectOption('2027-04');
+  await choose(page.getByTestId('fee-from'), '2027-04');
   await page.getByTestId('fee-same').fill('300');
   await page.getByTestId('fee-copy-all').click();
   await expect(page.getByTestId('effect-students')).toHaveText('8');
@@ -95,7 +95,7 @@ test('AC-10, AC-11: a new price from a month, seen before it is confirmed; then 
   await expect(row(page, 'SERVICE')).toHaveCount(1);
   await openDialog(page, row(page, 'TUITION').getByTestId('fee-edit'), 'fee-dialog');
   await page.getByTestId('fee-stop').click();
-  await page.getByTestId('fee-from').selectOption('2027-06');
+  await choose(page.getByTestId('fee-from'), '2027-06');
   await expect(page.getByTestId('effect-students')).toHaveText('8');
   await page.getByTestId('fee-save').click();
   await expect(row(page, 'TUITION')).toContainText('Arrêté à partir de juin 2027');
@@ -115,7 +115,7 @@ test('AC-24, AC-27, AC-3: automatic discounts, due day, and a new fee', async ({
   await expect(page.getByTestId('rules-dialog')).toHaveCount(0);
   await expect(page.getByTestId('discount-sibling')).toContainText('3ème enfant15 %');
   await openDialog(page, 'rules-edit-staff', 'rules-dialog');
-  await page.getByTestId('rule-staff-unit').selectOption('AMOUNT');
+  await choose(page.getByTestId('rule-staff-unit'), 'AMOUNT');
   await page.getByTestId('rule-staff').fill('50');
   await page.getByTestId('rules-save').click();
   await expect(page.getByTestId('rules-dialog')).toHaveCount(0);
@@ -149,7 +149,7 @@ test('AC-13: students enrolled late, chosen one by one', async ({ page }) => {
   const LINA = '0193b1c2-7a00-7000-8000-000000000c04';
   await login(page, DIRECTOR_E1, `/fr/students/${LINA}`);
   await openDialog(page, 'enroll-student', 'change-class-dialog');
-  await page.getByTestId('cc-level').selectOption({ index: 1 });
+  await choose(page.getByTestId('cc-level'), { index: 1 });
   await page.getByTestId('cc-save').click();
   await expect(page.getByTestId('done-status')).toBeVisible();
   await page.goto('/fr/fee-plan');
@@ -159,7 +159,7 @@ test('AC-13: students enrolled late, chosen one by one', async ({ page }) => {
   await expect(page.getByTestId('late-student')).toHaveCount(1);
   await expect(page.getByTestId('late-month')).toHaveCount(0);
   await page.getByTestId('late-EACH').check();
-  await page.getByTestId('late-month').selectOption('2027-01');
+  await choose(page.getByTestId('late-month'), '2027-01');
   await page.getByTestId('activate-save').click();
   await expect(page.getByTestId('activate-done')).toContainText('9 élèves');
   const { request } = (await stub('/__stub/activation')) as { request: unknown };

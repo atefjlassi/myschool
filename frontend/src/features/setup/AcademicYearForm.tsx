@@ -1,13 +1,14 @@
 'use client';
 
+import { FieldDate } from '@/components/FieldDate';
 import { RotateCcwIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useMemo } from 'react';
 import { FieldErrorText, FieldText } from '@/components/FieldText';
 import { FormFeedback } from '@/components/FormFeedback';
+import { FormSection, FormSheet } from '@/components/FormSheet';
 import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
-import { FieldDescription, FieldLegend, FieldSet } from '@/components/ui/field';
 import { draftKey, useFormDraft } from '@/components/use-form-draft';
 import type { saveAcademicYear } from './actions';
 import { nameOf } from './catalog-label';
@@ -117,7 +118,7 @@ export function AcademicYearForm({
         ? isUsual
           ? t('academicYear.usual')
           : null
-        : t('academicYear.notPublished', { label: values.label });
+        : t('academicYear.notPublished', { label: `\u2066${values.label}\u2069` });
 
   return (
     <form
@@ -133,90 +134,83 @@ export function AcademicYearForm({
         </Notice>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FieldText
-          id="year-label"
-          label={t('academicYear.label')}
-          hint={t('academicYear.labelHint')}
-          value={values.label}
-          onValueChange={setLabel}
-          error={err('label')}
-          maxLength={9}
-          dir="ltr"
-          inputMode="numeric"
-          required
-        />
-        <FieldText
-          id="year-startDate"
-          type="date"
-          label={t('academicYear.startDate')}
-          value={values.startDate}
-          onValueChange={(v) => setField('startDate', v)}
-          error={err('startDate')}
-          dir="ltr"
-          required
-        />
-        <FieldText
-          id="year-endDate"
-          type="date"
-          label={t('academicYear.endDate')}
-          value={values.endDate}
-          onValueChange={(v) => setField('endDate', v)}
-          error={err('endDate')}
-          dir="ltr"
-          required
-        />
-      </div>
-
-      <FieldSet>
-        <FieldLegend>{t('academicYear.terms')}</FieldLegend>
-        <FieldDescription>{t('academicYear.termsHint')}</FieldDescription>
-        <FieldErrorText code={err('terms')} testId="terms-error" />
-        {values.terms.map((term, i) => (
-          <div
-            key={i}
-            data-testid={`term-${i + 1}`}
-            className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[10rem_1fr_1fr] sm:items-start"
-          >
-            <span className="text-sm font-medium sm:pt-8">
-              {t(`academicYear.termNames.${i + 1}` as 'academicYear.termNames.1')}
-            </span>
+      <FormSheet>
+        <FormSection title={t('academicYear.dates')}>
+          <div className="grid gap-4 sm:grid-cols-3">
             <FieldText
-              id={`term-${i}-startDate`}
-              type="date"
-              label={t('academicYear.termStart')}
-              value={term.startDate}
-              onValueChange={(v) => setTerm(i, 'startDate', v)}
-              error={err(`terms[${i}].startDate`) ?? err(`terms[${i}].ordinal`)}
+              id="year-label"
+              label={t('academicYear.label')}
+              hint={t('academicYear.labelHint')}
+              value={values.label}
+              onValueChange={setLabel}
+              error={err('label')}
+              maxLength={9}
               dir="ltr"
+              inputMode="numeric"
               required
             />
-            <FieldText
-              id={`term-${i}-endDate`}
-              type="date"
-              label={t('academicYear.termEnd')}
-              value={term.endDate}
-              onValueChange={(v) => setTerm(i, 'endDate', v)}
-              error={err(`terms[${i}].endDate`)}
-              dir="ltr"
+            <FieldDate
+              id="year-startDate"
+              label={t('academicYear.startDate')}
+              value={values.startDate}
+              onValueChange={(v) => setField('startDate', v)}
+              error={err('startDate')}
+              required
+            />
+            <FieldDate
+              id="year-endDate"
+              label={t('academicYear.endDate')}
+              value={values.endDate}
+              onValueChange={(v) => setField('endDate', v)}
+              error={err('endDate')}
               required
             />
           </div>
-        ))}
-      </FieldSet>
-      {usual?.published && !isUsual && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="self-start"
-          onClick={() => setValues(usual.values)}
-          data-testid="year-usual"
-        >
-          <RotateCcwIcon data-icon="inline-start" aria-hidden />
-          {t('academicYear.useUsual')}
-        </Button>
-      )}
+        </FormSection>
+        <FormSection title={t('academicYear.terms')} description={t('academicYear.termsHint')}>
+          <FieldErrorText code={err('terms')} testId="terms-error" />
+          {values.terms.map((term, i) => (
+            <div
+              key={i}
+              data-testid={`term-${i + 1}`}
+              className="grid gap-3 sm:grid-cols-[6rem_1fr_1fr] sm:items-start"
+            >
+              <span className="font-medium sm:pt-8">
+                {t(`academicYear.termNames.${i + 1}` as 'academicYear.termNames.1')}
+              </span>
+              <FieldDate
+                id={`term-${i}-startDate`}
+                label={t('academicYear.termStart')}
+                value={term.startDate}
+                onValueChange={(v) => setTerm(i, 'startDate', v)}
+                error={err(`terms[${i}].startDate`) ?? err(`terms[${i}].ordinal`)}
+                required
+              />
+              <FieldDate
+                id={`term-${i}-endDate`}
+                label={t('academicYear.termEnd')}
+                value={term.endDate}
+                onValueChange={(v) => setTerm(i, 'endDate', v)}
+                error={err(`terms[${i}].endDate`)}
+                required
+              />
+            </div>
+          ))}
+          {usual?.published && !isUsual && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-start"
+              onClick={() => setValues(usual.values)}
+              data-testid="year-usual"
+            >
+              <RotateCcwIcon data-icon="inline-start" aria-hidden />
+              {t('academicYear.useUsual')}
+            </Button>
+          )}
+        </FormSection>
+      </FormSheet>
 
       <WizardNav mode={mode} previousHref={previousHref} pending={pending} />
     </form>

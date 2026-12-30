@@ -1,12 +1,14 @@
 'use client';
 
+import { levelHue } from '../level-hue';
+import { ChoiceLabel } from '@/components/ChoiceLabel';
+import { FieldDate } from '@/components/FieldDate';
 import { ResultToast } from '@/components/ResultToast';
 import { SearchIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
 import { FieldSelect } from '@/components/FieldSelect';
-import { FieldText } from '@/components/FieldText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -195,7 +197,11 @@ export function AddStudentsDialog({
                 setMissing(null);
               }}
               placeholder={t('fields.choose')}
-              options={level.classes.map((c) => ({ value: c.id, label: classLabel(c) }))}
+              options={level.classes.map((c) => ({
+                value: c.id,
+                label: classLabel(c),
+                hue: levelHue(level.level.shortCode),
+              }))}
               error={missing === 'class' ? 'validation.required' : errors.schoolClassId}
               data-testid="add-class"
             />
@@ -250,11 +256,8 @@ export function AddStudentsDialog({
               {t('fields.fromStart', { date: formatPlainDate(yearStart, locale) })}
             </p>
           ) : (
-            <FieldText
+            <FieldDate
               id="add-date"
-              type="date"
-              dir="ltr"
-              className="text-start"
               label={t('fields.fromDate')}
               min={yearStart}
               max={todayInTunis()}
@@ -335,7 +338,7 @@ function CandidateChoices({
       >
         {students.map((s) => (
           <li key={s.id}>
-            <label className="relative flex min-h-10 items-center gap-3 px-3 py-2 text-sm has-data-checked:bg-accent max-md:min-h-11">
+            <ChoiceLabel look="row">
               <Checkbox
                 name="add-candidate"
                 checked={picked.has(s.id)}
@@ -353,7 +356,7 @@ function CandidateChoices({
                     .join(' · ')}
                 </span>
               </span>
-            </label>
+            </ChoiceLabel>
           </li>
         ))}
       </ul>

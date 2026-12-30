@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { choose } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import { account, BALANCE, NOVEMBER_M } from '../../../test/payment-fixtures';
 import { NewPaymentButton } from '../payments/components/FamilyMoney';
@@ -386,7 +387,7 @@ describe('correction and first month with money on them (AC-29, AC-33)', () => {
     const user = userEvent.setup();
     show();
     await user.click(screen.getByTestId('first-month-edit'));
-    await user.selectOptions(screen.getByTestId('first-month-from'), '2026-12');
+    await choose(screen.getByTestId('first-month-from'), '2026-12');
     expect(await screen.findByTestId('fee-effect-paid')).toHaveTextContent('2');
     expect(screen.getByTestId('first-month')).toHaveTextContent('sauf ceux déjà payés');
   });
@@ -509,7 +510,7 @@ describe('dialogs that stop fees (AC-30, AC-31)', () => {
         onClose={vi.fn()}
       />,
     );
-    await user.selectOptions(screen.getByTestId('est-new'), 'e2');
+    await choose(screen.getByTestId('est-new'), 'e2');
     await user.click(await screen.findByTestId('paid-KEEP'));
     await waitFor(() => expect(screen.getByTestId('establishment-confirm')).toBeEnabled());
     expect(screen.getByTestId('establishment-dialog')).toHaveTextContent(

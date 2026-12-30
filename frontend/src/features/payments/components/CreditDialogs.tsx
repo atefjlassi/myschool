@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldDate } from '@/components/FieldDate';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -351,15 +352,15 @@ export function RefundDialog({
           onValueChange={(m) => set({ method: m as RefundMethod })}
           data-testid="refund-method"
         />
-        <MoneyField
+        <FieldDate
           id="refund-date"
-          type="date"
+          data-testid="refund-date"
           label={t('dialog.date')}
           max={today}
           aria-required
           value={form.date}
           onValueChange={(date) => set({ date })}
-          error={
+          errorMessage={
             asked && dateError
               ? errorText(dateError)
               : refused?.refundDate

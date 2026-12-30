@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, stub } from './helpers';
+import { choose, login, stub } from './helpers';
 import { DIRECTOR_E1, fillGuardian, fillStudent, OWNER, studentIdOf } from './students-helpers';
 
 // F-102 Settings → Matricules (design §3.8, AC-25…AC-27, Q8) on the stub.
@@ -15,7 +15,7 @@ test('AC-27: the owner sets a prefix; the next registration uses it', async ({ p
   await page.getByTestId('mat-prefix').fill('ol/');
   await expect(page.getByTestId('mat-next')).toHaveText('—');
   await page.getByTestId('mat-prefix').fill('ol-');
-  await page.getByTestId('mat-width').selectOption('6');
+  await choose(page.getByTestId('mat-width'), '6');
   await expect(page.getByTestId('mat-next')).toHaveText('OL-000015');
   await page.getByTestId('mat-save').click();
   await expect(page.getByTestId('matricules-saved')).toBeVisible();
@@ -28,7 +28,7 @@ test('AC-27: the owner sets a prefix; the next registration uses it', async ({ p
     lastNameFr: 'Kharrat',
     firstNameFr: 'Nadia',
   });
-  await page.getByTestId('s-establishmentId').selectOption({ label: 'École Les Oliviers' });
+  await choose(page.getByTestId('s-establishmentId'), { label: 'École Les Oliviers' });
   await fillStudent(page, { lastNameFr: 'Kharrat', firstNameFr: 'Youssef' });
   await page.getByTestId('registration-save').click();
   await studentIdOf(page);

@@ -9,7 +9,7 @@ import {
   requireSetupAccess,
 } from '@/features/setup/data';
 import { SetupSummary, type SummaryRow } from '@/features/setup/SetupSummary';
-import { StepCard, WizardStepHeader } from '@/features/setup/StepHeader';
+import { StepBody, WizardStepHeader } from '@/features/setup/StepHeader';
 import { missingSteps, previousHref } from '@/features/setup/steps';
 
 /** Last step: summary per establishment, next actions and (owner) "Terminer la configuration". */
@@ -53,7 +53,7 @@ export default async function DoneStepPage() {
       ) : (
         <h1 className="sr-only">{t('steps.DONE')}</h1>
       )}
-      <StepCard>
+      <StepBody>
         <SetupSummary
           tenantId={tenantId}
           progress={progress}
@@ -63,7 +63,7 @@ export default async function DoneStepPage() {
           previousHref={previousHref(progress, { step: 'DONE' })}
           action={finishSetup}
         />
-      </StepCard>
+      </StepBody>
     </>
   );
 }

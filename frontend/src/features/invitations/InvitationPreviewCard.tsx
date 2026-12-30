@@ -1,8 +1,9 @@
-import { MailCheckIcon, TriangleAlertIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Board, chalkClass } from '@/components/Board';
+import { Notice } from '@/components/Notice';
 import { organizationName } from '@/features/me/org-name';
+import { BrandMark } from '@/features/shell/BrandMark';
 import { formatDateTime } from '@/lib/dates';
 import type { InvitationPreview } from './data';
 
@@ -54,7 +55,7 @@ export function previewViewOf(
   }
 }
 
-/** Public invitation card (FR/AR): organization + role + validity when VALID, else why not. */
+/** The invitation on the board, and beside it the organization, role and validity when VALID, else why not. */
 export function InvitationPreviewCard({
   view,
   children,
@@ -70,48 +71,64 @@ export function InvitationPreviewCard({
   if (view.state !== 'VALID') {
     const key = STATE_KEY[view.state];
     return (
-      <Card data-testid="invitation-preview" data-state={view.state} className="w-full max-w-lg">
-        <CardHeader>
-          <CardTitle>
-            <h1 className="flex items-center gap-2">
-              <TriangleAlertIcon aria-hidden className="size-5 shrink-0 text-warning" />
-              {t(`states.${key}.title`)}
-            </h1>
-          </CardTitle>
-          <CardDescription data-testid="invitation-state-message">
-            {t(`states.${key}.description`)}
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <Layout state={view.state} title={t(`states.${key}.title`)}>
+        <Notice tone="warning" testId="invitation-state-message">
+          {t(`states.${key}.description`)}
+        </Notice>
+      </Layout>
     );
   }
 
   const { preview } = view;
   const org = preview.organization!;
   return (
-    <Card data-testid="invitation-preview" data-state="VALID" className="w-full max-w-lg">
-      <CardHeader>
-        <CardTitle>
-          <h1 className="flex items-center gap-2">
-            <MailCheckIcon aria-hidden className="size-5 shrink-0 text-success" />
-            {t('valid.title')}
-          </h1>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p data-testid="invitation-organization">
+    <Layout state="VALID" title={t('valid.title')}>
+      <div className="flex flex-col gap-2">
+        <p className="text-lg leading-snug font-medium" data-testid="invitation-organization">
           {t('valid.description', {
             organization: organizationName(org, locale),
             role: tRoles(preview.role),
           })}
         </p>
         {preview.expiresAt && (
-          <p className="text-sm text-muted-foreground" data-testid="invitation-expires">
+          <p className="text-muted-foreground" data-testid="invitation-expires">
             {t('valid.expiresAt', { date: formatDateTime(preview.expiresAt, locale) })}
           </p>
         )}
-        {children}
-      </CardContent>
-    </Card>
+      </div>
+      {children}
+    </Layout>
+  );
+}
+
+function Layout({
+  state,
+  title,
+  children,
+}: {
+  state: PreviewView['state'];
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      data-testid="invitation-preview"
+      data-state={state}
+      className="grid flex-1 max-lg:content-start lg:grid-cols-2"
+    >
+      <Board className="flex flex-col px-6 pt-8 pb-14 lg:px-14 lg:pt-6 lg:pb-32">
+        <div className="max-lg:hidden">
+          <BrandMark />
+        </div>
+        <h1
+          className={`max-w-lg text-3xl leading-tight text-balance lg:mt-auto lg:text-5xl ${chalkClass}`}
+        >
+          {title}
+        </h1>
+      </Board>
+      <div className="flex flex-col justify-center px-6 py-10 lg:px-14">
+        <div className="flex w-full max-w-md flex-col gap-8">{children}</div>
+      </div>
+    </div>
   );
 }

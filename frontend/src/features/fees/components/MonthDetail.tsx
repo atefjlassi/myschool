@@ -8,7 +8,7 @@ import { type MonthGroup, moneyOf, monthOf, sumMoney } from '../student';
 import type { Installment } from '../types';
 import { Amount, feeName } from './bits';
 import { LineButton } from './LineButton';
-import type { TypeName } from './SchoolYearCard';
+import type { TypeName } from './SchoolYear';
 
 type Actions = {
   canCorrect: boolean;

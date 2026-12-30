@@ -4,6 +4,7 @@ import { FileSpreadsheetIcon, UserPlusIcon, UsersIcon, WalletIcon } from 'lucide
 import { useLocale, useTranslations } from 'next-intl';
 import { FormFeedback } from '@/components/FormFeedback';
 import { Notice } from '@/components/Notice';
+import { Section } from '@/components/Section';
 import { TableFrame } from '@/components/TableFrame';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -153,8 +154,7 @@ export function SetupSummary({
         </Notice>
       )}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-medium">{t('done.nextActions')}</h2>
+      <Section title={t('done.nextActions')}>
         <ul className="grid gap-3 sm:grid-cols-2">
           <NextAction
             icon={<FileSpreadsheetIcon aria-hidden className="size-5 shrink-0" />}
@@ -185,11 +185,11 @@ export function SetupSummary({
             testId="next-invite-staff"
           />
         </ul>
-      </section>
+      </Section>
 
       {isOwner && missing.length > 0 && !progress.completed ? (
         // Finishing would be refused: go on with the first step left.
-        <div className="flex justify-end border-t pt-4">
+        <div className="flex justify-end">
           <Link
             href={stepHref(missing[0])}
             className={buttonVariants()}
@@ -207,7 +207,7 @@ export function SetupSummary({
           onNext={() => run(() => action({ tenantId }))}
         />
       ) : (
-        <div className="flex justify-end border-t pt-4">
+        <div className="flex justify-end">
           <Link href="/" className={buttonVariants()} data-testid="setup-home">
             {t('done.home')}
           </Link>
@@ -242,11 +242,11 @@ function NextAction({
       </span>
     </>
   );
-  const shape = 'flex h-full items-start gap-3 rounded-lg border p-3 text-sm';
+  const shape = 'flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors';
   return (
     <li>
       {href ? (
-        <Link href={href} data-testid={testId} className={`${shape} hover:bg-muted/50`}>
+        <Link href={href} data-testid={testId} className={`${shape} hover:border-ring`}>
           {body}
         </Link>
       ) : (

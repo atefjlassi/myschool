@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
 import { AuditFilters } from './AuditFilters';
@@ -23,15 +23,18 @@ describe('AuditFilters (AC-21)', () => {
       />,
     );
     expect(screen.getByTestId('audit-filters')).toHaveAttribute('method', 'get');
-    expect(screen.getByTestId('audit-filter-organization')).toHaveValue(ORG);
-    expect(screen.getByTestId('audit-filter-action')).toHaveValue('invitation.sent');
-    expect(
-      within(screen.getByTestId('audit-filter-action')).getByRole('option', {
-        name: 'Invitation envoyée',
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('audit-filter-from')).toHaveValue('2026-12-01');
-    expect(screen.getByTestId('audit-filter-to')).toHaveValue('2026-12-15');
+    expect(screen.getByTestId('audit-filter-organization')).toHaveTextContent('École Les Oliviers');
+    expect(screen.getByTestId('audit-filter-action')).toHaveTextContent('Invitation envoyée');
+    expect(screen.getByTestId('audit-filter-from')).toHaveValue('01/12/2026');
+    expect(screen.getByTestId('audit-filter-to')).toHaveValue('15/12/2026');
+    // What the browser sends.
+    const sent = new FormData(screen.getByTestId<HTMLFormElement>('audit-filters'));
+    expect(Object.fromEntries(sent)).toEqual({
+      organizationId: ORG,
+      action: 'invitation.sent',
+      from: '2026-12-01',
+      to: '2026-12-15',
+    });
   });
 });
 

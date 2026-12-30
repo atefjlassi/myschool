@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const STUB = 'http://localhost:4010';
 export const ORG_A = '0193b1c2-7a00-7000-8000-00000000000a';
@@ -112,3 +112,26 @@ export async function settled(page: Page) {
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
   await animationsDone(page);
 }
+
+/** Opens a list and picks a choice: by value, by its text, or by its place in the list. */
+export async function choose(
+  list: Locator,
+  choice: string | { label: string | RegExp } | { index: number },
+) {
+  await expect(list).toBeEnabled();
+  await list.click();
+  // The choices of a list opened before stay in the page: only those of this one.
+  await expect(list).toHaveAttribute('aria-controls', /.+/);
+  const open = list.page().locator(`[id="${await list.getAttribute('aria-controls')}"]`);
+  const option =
+    typeof choice === 'string'
+      ? open.locator(`[data-value="${choice}"]`)
+      : 'label' in choice
+        ? open.getByRole('option', { name: choice.label, exact: true })
+        : open.getByRole('option').nth(choice.index);
+  await option.click();
+  await expect(list).toHaveAttribute('aria-expanded', 'false');
+}
+
+export const expectChoice = (list: Locator, value: string) =>
+  expect(list).toHaveAttribute('data-value', value);

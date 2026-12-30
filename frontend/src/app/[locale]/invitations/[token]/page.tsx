@@ -42,13 +42,13 @@ export default async function InvitationPage({
   return (
     <InvitationFrame>
       <InvitationPreviewCard view={view}>
-        <div className="flex flex-col gap-4 border-t pt-4">
-          <div className="flex flex-col gap-2">
-            <h2 className="font-medium">{t('newAccount')}</h2>
+        <div className="flex flex-col gap-6 border-t pt-6">
+          <div className="flex flex-col gap-3">
+            <h2 className="font-heading text-lg font-semibold">{t('newAccount')}</h2>
             <RequestAccountButton token={token} action={requestAccount} />
           </div>
-          <div className="flex flex-col gap-2 border-t pt-4">
-            <h2 className="font-medium">{t('existingAccount')}</h2>
+          <div className="flex flex-col gap-3 border-t pt-6">
+            <h2 className="font-heading text-lg font-semibold">{t('existingAccount')}</h2>
             {/* Full navigation: /auth/login is a route handler. */}
             <a
               className={buttonVariants({ variant: 'outline' })}

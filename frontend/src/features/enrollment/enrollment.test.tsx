@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { choose } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import { AddStudentsDialog } from './components/AddStudentsDialog';
 import { ClassesView } from './components/ClassesView';
@@ -121,9 +122,8 @@ function renderClasses(
 describe('ClassesView (AC-14)', () => {
   it('totals, and the places of each class', () => {
     renderClasses();
-    expect(screen.getByTestId('classes-totals')).toHaveTextContent(
-      '5 classes · 140 élèves · 5 élèves sans classe',
-    );
+    const totals = [...screen.getByTestId('classes-totals').children].map((e) => e.textContent);
+    expect(totals).toEqual(['5 classes', '140 élèves', '5 élèves sans classe']);
     const rows = within(screen.getByTestId('level-7B')).getAllByTestId('class-row');
     expect(rows[0]).toHaveTextContent('30 / 30');
     expect(rows[0]).toHaveTextContent('Complète');
@@ -240,7 +240,7 @@ describe('AddStudentsDialog (AC-6, AC-16)', () => {
     await user.click(screen.getByTestId('add-save'));
     expect(screen.getByTestId('add-class-error')).toBeInTheDocument();
     expect(add).not.toHaveBeenCalled();
-    await user.selectOptions(screen.getByTestId('add-class'), '7B2');
+    await choose(screen.getByTestId('add-class'), '7B2');
     expect(screen.getByTestId('add-after')).toHaveTextContent(
       'Après l’ajout : 25 élèves · 5 places libres',
     );
@@ -261,7 +261,7 @@ describe('AddStudentsDialog (AC-6, AC-16)', () => {
     renderAdd({ action: add });
     const user = userEvent.setup();
     await user.click(await screen.findByTestId('add-candidate'));
-    await user.selectOptions(screen.getByTestId('add-class'), '7B2');
+    await choose(screen.getByTestId('add-class'), '7B2');
     await user.click(screen.getByTestId('add-save'));
     expect(await screen.findByTestId('add-students-changed')).toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -369,7 +369,7 @@ describe('EnrollmentsCard and ChangeClassDialog', () => {
     const user = userEvent.setup();
     await user.click(screen.getByTestId('enroll-student'));
     expect(await screen.findByTestId('cc-not-started')).toHaveTextContent('15 septembre 2099');
-    await user.selectOptions(screen.getByTestId('cc-level'), 'l8');
+    await choose(screen.getByTestId('cc-level'), 'l8');
     await user.click(screen.getByTestId('cc-save'));
     await waitFor(() =>
       expect(actions.enroll).toHaveBeenCalledWith(

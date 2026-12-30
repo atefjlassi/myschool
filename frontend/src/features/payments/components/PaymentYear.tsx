@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { StripLegend, YearStrip } from '@/features/fees/components/YearStrip';
 import { lateAfter, openStrips } from '@/features/fees/year-strip';
 import { formatMoney, isZero } from '@/lib/money';
@@ -36,7 +36,7 @@ export function PaymentYear({
   const late = lateAfter(installments, today);
   const after = lateAfter(installments, today, applied);
   return (
-    <SectionCard testId="payment-year" className={className}>
+    <Section testId="payment-year" className={className}>
       <h2 className="sr-only">{t('form.months')}</h2>
       <ul className="flex flex-col gap-3">
         {students
@@ -73,6 +73,6 @@ export function PaymentYear({
           </p>
         )}
       </div>
-    </SectionCard>
+    </Section>
   );
 }

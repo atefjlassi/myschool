@@ -1,9 +1,10 @@
 'use client';
 
+import { Fold } from '@/components/Fold';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Notice } from '@/components/Notice';
-import { SectionCard } from '@/components/SectionCard';
+import { Section } from '@/components/Section';
 import { Button } from '@/components/ui/button';
 import { Amount } from '@/features/fees/components/bits';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
@@ -68,7 +69,8 @@ export function SharingPanel({
   );
 
   return (
-    <SectionCard
+    <Section
+      sheet
       className="max-lg:order-3"
       title={typed ? t('sharing.changed') : t('sharing.proposed')}
       actions={
@@ -109,12 +111,9 @@ export function SharingPanel({
         >
           <ul>{groups.slice(0, VISIBLE).map(row)}</ul>
           {groups.length > VISIBLE && (
-            <details>
-              <summary className="flex w-fit cursor-pointer items-center py-2 text-link max-md:min-h-11">
-                {t('sharing.others', { count: groups.length - VISIBLE })}
-              </summary>
+            <Fold look="line" title={t('sharing.others', { count: groups.length - VISIBLE })}>
               <ul>{groups.slice(VISIBLE).map(row)}</ul>
-            </details>
+            </Fold>
           )}
         </div>
       )}
@@ -163,7 +162,7 @@ export function SharingPanel({
         </Sum>
       </dl>
       {children}
-    </SectionCard>
+    </Section>
   );
 }
 

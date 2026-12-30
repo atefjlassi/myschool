@@ -1,5 +1,6 @@
 'use client';
 
+import { Fold } from '@/components/Fold';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useMemo, useState } from 'react';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -228,20 +229,18 @@ export function ClassPlanner({
         })}
       </ul>
 
-      <p className="text-sm font-medium" data-testid="plan-total">
+      <p className="border-t pt-4 text-base font-medium" data-testid="plan-total">
         {t('classes.total', { count: rows.length })}
         {places > 0 && ` · ${t('classes.totalPlaces', { count: places })}`}
       </p>
 
-      <details
-        className="rounded-lg border px-4"
+      <Fold
+        title={t('classes.changeNames')}
         open={naming}
-        onToggle={(e) => setNaming(e.currentTarget.open)}
+        onOpenChange={setNaming}
+        triggerTestId="plan-naming"
       >
-        <summary className="cursor-pointer py-3 text-sm font-medium" data-testid="plan-naming">
-          {t('classes.changeNames')}
-        </summary>
-        <div className="flex flex-col gap-4 pb-4">
+        <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">{t('classes.changeNamesHint')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <FieldSelect
@@ -278,7 +277,7 @@ export function ClassPlanner({
             )}
           </div>
         </div>
-      </details>
+      </Fold>
 
       <WizardNav
         mode="wizard"
