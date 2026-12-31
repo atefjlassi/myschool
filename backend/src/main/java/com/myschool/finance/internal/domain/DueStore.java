@@ -32,7 +32,7 @@ public class DueStore {
      * What one student owes here, in every school year.
      *
      * @param lateSince the oldest late due date; null = nothing late
-     * @param lateOfEarlierYears part of {@code late}
+     * @param lateOfEarlierYears part of {@code late}, opening balances included (F-110 AC-9)
      */
     public record StudentDue(
             UUID studentId,
@@ -45,13 +45,13 @@ public class DueStore {
     public record YearSums(
             BigDecimal charged, BigDecimal paid, BigDecimal covered, BigDecimal late, BigDecimal toCome) {}
 
-    /** The active installments here with what they received. */
+    /** The active installments here, of any origin, with what they received. */
     private static final String ROWS = "WITH received AS (SELECT a.installment_id,"
             + " sum(a.amount) AS total, sum(a.amount) FILTER (WHERE m.status = 'RECEIVED') AS covered"
             + " FROM payment_allocation a JOIN payment_means m ON m.tenant_id = a.tenant_id"
             + " AND m.id = a.payment_means_id WHERE a.tenant_id = :tenantId AND a.establishment_id = :establishmentId"
             + " AND a.released_at IS NULL GROUP BY a.installment_id),"
-            + " due AS (SELECT i.student_id, i.academic_year_id, i.due_date, i.amount,"
+            + " due AS (SELECT i.student_id, i.academic_year_id, i.origin, i.due_date, i.amount,"
             + " COALESCE(r.covered, 0) AS covered, i.amount - COALESCE(r.total, 0) AS rest"
             + " FROM installment i LEFT JOIN received r ON r.installment_id = i.id"
             + " WHERE i.tenant_id = :tenantId AND i.establishment_id = :establishmentId AND i.status = 'ACTIVE')";
@@ -65,8 +65,8 @@ public class DueStore {
                 .sql(ROWS + " SELECT student_id,"
                         + " COALESCE(sum(rest) FILTER (WHERE due_date < :today), 0) AS late,"
                         + " min(due_date) FILTER (WHERE due_date < :today) AS late_since,"
-                        + " COALESCE(sum(rest) FILTER (WHERE due_date < :today AND academic_year_id = ANY (:earlier)), 0)"
-                        + " AS late_earlier,"
+                        + " COALESCE(sum(rest) FILTER (WHERE due_date < :today"
+                        + " AND (origin = 'OPENING' OR academic_year_id = ANY (:earlier))), 0) AS late_earlier,"
                         + " COALESCE(sum(rest) FILTER (WHERE due_date >= :today), 0) AS to_come"
                         + " FROM due WHERE rest > 0 GROUP BY student_id")
                 .params(params(establishmentId))
@@ -81,7 +81,7 @@ public class DueStore {
                 .list();
     }
 
-    /** One school year, for everybody. */
+    /** One school year, for everybody: what the plan charged, without opening balances (F-110 AC-9). */
     public YearSums year(UUID establishmentId, UUID academicYearId, LocalDate today) {
         return jdbcClient
                 .sql(ROWS
@@ -89,7 +89,7 @@ public class DueStore {
                         + " COALESCE(sum(covered), 0) AS covered,"
                         + " COALESCE(sum(rest) FILTER (WHERE due_date < :today), 0) AS late,"
                         + " COALESCE(sum(rest) FILTER (WHERE due_date >= :today), 0) AS to_come"
-                        + " FROM due WHERE academic_year_id = :yearId")
+                        + " FROM due WHERE academic_year_id = :yearId AND origin = 'PLAN'")
                 .params(params(establishmentId))
                 .param("today", today)
                 .param("yearId", academicYearId)
@@ -112,7 +112,7 @@ public class DueStore {
                 .single()[0]);
     }
 
-    /** Something was charged here (AC-35). */
+    /** Something was charged here (AC-35), of any origin. */
     public boolean anyCharge(UUID establishmentId) {
         return Boolean.TRUE.equals(jdbcClient
                 .sql("SELECT EXISTS (SELECT 1 FROM installment WHERE tenant_id = :tenantId"
@@ -127,7 +127,7 @@ public class DueStore {
         return Boolean.TRUE.equals(jdbcClient
                 .sql("SELECT EXISTS (SELECT 1 FROM installment WHERE tenant_id = :tenantId"
                         + " AND establishment_id = :establishmentId AND academic_year_id = :yearId"
-                        + " AND status = 'ACTIVE')")
+                        + " AND origin = 'PLAN' AND status = 'ACTIVE')")
                 .params(params(establishmentId))
                 .param("yearId", academicYearId)
                 .query(Boolean.class)
@@ -136,7 +136,7 @@ public class DueStore {
 
     /**
      * AC-7: students with an installment that is late now and that a cheque paid until it was rejected. A cheque put back
-     * since, or of a cancelled payment, does not count.
+     * since, or of a cancelled payment, does not count. Of any origin: a cheque can pay an opening balance.
      */
     public Set<UUID> lateByRejection(UUID establishmentId, LocalDate today) {
         return new HashSet<>(jdbcClient
@@ -161,7 +161,7 @@ public class DueStore {
         return new HashSet<>(jdbcClient
                 .sql("SELECT DISTINCT student_id FROM installment WHERE tenant_id = :tenantId"
                         + " AND establishment_id = :establishmentId AND academic_year_id = :yearId"
-                        + " AND status = 'ACTIVE'")
+                        + " AND origin = 'PLAN' AND status = 'ACTIVE'")
                 .params(params(establishmentId))
                 .param("yearId", academicYearId)
                 .query(UUID.class)

@@ -420,7 +420,7 @@ public class PaymentService {
         return transactions.readOnly(() -> {
             plans.requireEstablishment(establishmentId);
             return views.payment(paymentRepository
-                    .findByIdAndEstablishmentId(paymentId, establishmentId)
+                    .findReceived(paymentId, establishmentId)
                     .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.PAYMENT_NOT_FOUND)));
         });
     }

@@ -3,6 +3,8 @@ package com.myschool.finance.internal.domain;
 import com.myschool.shared.tenant.TenantAwareEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -26,6 +28,19 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Payment extends TenantAwareEntity {
+
+    /** Where the money comes from (F-110, ADR-0030). */
+    public enum Origin {
+        /** Received by the school in MySchool, with a receipt. */
+        RECEIVED,
+        /** Paid ahead before MySchool: no receipt, never in the list of payments nor in the cash desk. */
+        OPENING
+    }
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "origin", nullable = false, updatable = false, length = 10)
+    private Origin origin = Origin.RECEIVED;
 
     @Column(name = "establishment_id", nullable = false, updatable = false)
     private UUID establishmentId;

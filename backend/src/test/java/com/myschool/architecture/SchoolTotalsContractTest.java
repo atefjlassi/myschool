@@ -66,6 +66,10 @@ class SchoolTotalsContractTest {
         "listLateFamilies, content[]",
         "listCheques, content[]",
         "getMoneyOverview, nothing",
+        "listOpeningBalances, students[]",
+        "listOpeningBalanceChanges, content[]",
+        "previewOpeningBalanceFile, rows[]",
+        "saveOpeningBalances, nothing",
     })
     void answer_amounts_areInsideOneLine(String operationId, String lines) {
         List<String> amounts = new ArrayList<>();

@@ -173,6 +173,12 @@ class EstablishmentScopeSecurityIT {
             Map.entry("depositCheques", Map.of("cheques", List.of(CHEQUE), "date", "2026-10-01")),
             Map.entry("clearCheques", Map.of("cheques", List.of(CHEQUE), "date", "2026-10-01")),
             Map.entry("undoChequeDeposits", Map.of("cheques", List.of(CHEQUE))),
+            // F-110
+            Map.entry("createOpeningBalanceFile", Map.of("language", "FR")),
+            Map.entry(
+                    "saveOpeningBalances",
+                    Map.of("source", "MANUAL", "rows", List.of(Map.of("studentId", UUID.randomUUID())))),
+            Map.entry("previewOpeningBalances", Map.of("rows", List.of(Map.of("studentId", UUID.randomUUID())))),
             // F-111
             Map.entry("addTeacherClasses", Map.of("schoolClassIds", List.of(UUID.randomUUID()))),
             // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
@@ -200,10 +206,10 @@ class EstablishmentScopeSecurityIT {
     }
 
     // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7, the 2 of F-103, the 4 of
-    // F-109, the 21 of F-104, the 19 of F-105, the 12 of F-106 and the 4 of F-111
+    // F-109, the 21 of F-104, the 19 of F-105, the 12 of F-106, the 4 of F-111 and the 6 of F-110
     @Test
     void contract_flaggedOperations_all() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(82);
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(88);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",
@@ -290,7 +296,7 @@ class EstablishmentScopeSecurityIT {
     private MvcTestResult call(Operation operation, String path, TestUser user, UUID tenant) {
         String uri = operation.method().equals("delete") ? path + "?version=0" : path;
         uri += QUERIES.getOrDefault(operation.operationId(), "");
-        if (operation.operationId().equals("previewStudentImport")) {
+        if (List.of("previewStudentImport", "previewOpeningBalanceFile").contains(operation.operationId())) {
             return mvc.post()
                     .uri(uri)
                     .multipart()

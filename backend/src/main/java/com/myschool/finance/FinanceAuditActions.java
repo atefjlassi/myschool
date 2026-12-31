@@ -52,5 +52,15 @@ public final class FinanceAuditActions {
     public static final String CHEQUE_DEPOSITED = "cheque.deposited";
     public static final String CHEQUE_DEPOSIT_REMOVED = "cheque.depositRemoved";
 
+    /** F-110, target {@code STUDENT}, context = the family: shown in the Historique. */
+    public static final String OPENING_BALANCE_SAVED = "openingBalance.saved";
+
+    public static final String OPENING_BALANCE_REMOVED = "openingBalance.removed";
+
+    /** Target = the establishment: the file holds the names of its students. */
+    public static final String OPENING_BALANCE_FILE_CREATED = "openingBalance.fileCreated";
+
+    public static final String TARGET_ESTABLISHMENT = "ESTABLISHMENT";
+
     private FinanceAuditActions() {}
 }

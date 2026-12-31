@@ -76,7 +76,7 @@ public class ReceiptPrintService {
                             .lockByPaymentId(paymentId)
                             .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.PAYMENT_NOT_FOUND));
                     Payment payment = paymentRepository
-                            .findByIdAndEstablishmentId(paymentId, establishmentId)
+                            .findReceived(paymentId, establishmentId)
                             .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.PAYMENT_NOT_FOUND));
                     Printed printed = print(payment, receipt, arabic);
                     auditLog.record(entry);

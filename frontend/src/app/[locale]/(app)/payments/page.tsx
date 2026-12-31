@@ -1,6 +1,7 @@
 import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
 import { PageTitle } from '@/components/PageTitle';
 import {
+  cancelRefund,
   cancelPayment,
   clearCheques,
   clearMeans,
@@ -191,7 +192,13 @@ export default async function PaymentsPage({
         <PaymentsList key={key} kind="payments" data={page.payments} {...list} />
       )}
       {tab === 'reversals' && (
-        <PaymentsList key={key} kind="reversals" data={page.reversals} {...list} />
+        <PaymentsList
+          key={key}
+          kind="reversals"
+          data={page.reversals}
+          cancelling={lead && !suspended ? { tenantId, action: cancelRefund } : undefined}
+          {...list}
+        />
       )}
       {tab === 'desk' && (
         <CashDeskView establishmentId={establishment.id} desk={page.desk} day={day} today={today} />

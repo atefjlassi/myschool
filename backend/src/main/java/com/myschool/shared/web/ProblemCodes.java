@@ -210,6 +210,9 @@ public final class ProblemCodes {
 
     // F-109 import: field codes of `file`, then conflicts
     public static final String IMPORT_NOT_XLSX = "import.notXlsx";
+    // F-110: with the codes of the import, on the field "file"
+    public static final String OPENING_BALANCE_NOT_THE_FILE = "openingBalance.notTheFile";
+    public static final String OPENING_BALANCE_OTHER_START = "openingBalance.otherStart";
     public static final String IMPORT_EMPTY = "import.empty";
     public static final String IMPORT_NO_NAME_COLUMN = "import.noNameColumn";
     public static final String IMPORT_TOO_MANY_ROWS = "import.tooManyRows";

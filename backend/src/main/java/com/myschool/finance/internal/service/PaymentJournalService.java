@@ -115,7 +115,8 @@ public class PaymentJournalService {
                                 Payment payment = byId.get(item.paymentId());
                                 PaymentReversal view = item.refundId() == null
                                         ? cancelled(payment, numbers.get(payment.getId()), people)
-                                        : refunded(refundsById.get(item.refundId()), people);
+                                        : refunded(refundsById.get(item.refundId()), people)
+                                                .fromOpeningBalance(payment.getOrigin() == Payment.Origin.OPENING);
                                 return view.paymentId(payment.getId()).family(families.get(payment.getFamilyId()));
                             })
                             .toList())
@@ -141,6 +142,7 @@ public class PaymentJournalService {
         return new PaymentReversal()
                 .type(PaymentReversalType.REFUND)
                 .refundId(refund.getId())
+                .refundVersion(refund.getVersion())
                 .at(PaymentViews.offset(refund.getRecordedAt()))
                 .by(people.apply(refund.getCreatedBy()))
                 .method(RefundMethod.fromValue(refund.getMethod().name()))
@@ -205,7 +207,7 @@ public class PaymentJournalService {
                                                     : PaymentViews.offset(payment.getCancelledAt())))
                             .toList())
                     .movements(movements.stream()
-                            .map(item -> movement(item, families, people))
+                            .map(item -> movement(item, families, people).fromOpeningBalance(item.fromOpening()))
                             .toList());
         });
     }

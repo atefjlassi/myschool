@@ -1,6 +1,7 @@
 import type { AccountInstallment, InstallmentLabel } from '@/features/payments/types';
 import { compareAmounts, isZero, subtractAmounts, sumAmounts } from '@/lib/money';
-import { addMonths, groupByMonth, monthOf, sumMoney } from './student';
+import { BEFORE } from './plan';
+import { addMonths, byMonth, groupByMonth, monthOf, sumMoney } from './student';
 import type { Installment } from './types';
 
 /** One month of a school year, as a box of `YearStrip`. */
@@ -24,11 +25,12 @@ export const yearStrip = (installments: readonly Installment[], today: string): 
     return { month, label, total, left, filled: share(received, total) };
   });
 
-/** Every month from the first to the last, so that the children of a family line up. */
+/** Every month from the first to the last, so that the children of a family line up; `before` first. */
 export function stripMonths(strips: ReadonlyArray<readonly StripMonth[]>): string[] {
-  const used = strips.flatMap((s) => s.map((m) => m.month)).sort();
+  const all = strips.flatMap((s) => s.map((m) => m.month));
+  const used = all.filter((m) => m !== BEFORE).sort();
   const last = used.at(-1);
-  const months: string[] = [];
+  const months: string[] = all.includes(BEFORE) ? [BEFORE] : [];
   for (let m = used[0]; last && m <= last; m = addMonths(m, 1)) months.push(m);
   return months;
 }
@@ -70,7 +72,7 @@ export function openStrips(
     [...byChild].map(([child, months]) => [
       child,
       [...months]
-        .sort(([a], [b]) => a.localeCompare(b))
+        .sort(([a], [b]) => byMonth(a, b))
         .map(([month, items]) => {
           const total = sumAmounts(items.map((i) => i.left));
           const given = sumAmounts(items.map((i) => applied.get(i.id) ?? '0.000'));

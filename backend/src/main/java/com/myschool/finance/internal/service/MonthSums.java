@@ -1,6 +1,7 @@
 package com.myschool.finance.internal.service;
 
 import com.myschool.finance.internal.domain.AllocationStore.Received;
+import com.myschool.finance.internal.domain.OpeningBalances;
 import com.myschool.finance.internal.service.AccountRow.Label;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,13 +20,20 @@ record MonthSums(
         BigDecimal left,
         @Nullable Label label) {
 
+    /** The column "Avant": late amounts of earlier school years, and opening balances. */
+    static final String BEFORE = "before";
+
     private static final Pattern MONTH = Pattern.compile("\\d{4}-\\d{2}");
 
     /**
-     * The month of an installment: that of its period, or of its due date for a fee paid once or per term. The frontend
+     * The month of an installment: that of its period, or of its due date for a fee paid once or per term; an opening
+     * balance is {@link #BEFORE} (F-110). The frontend
      * has the same rule ({@code monthOf}); both are tested with {@code docs/testing/fee-months.json}.
      */
     static String monthOf(String periodKey, LocalDate dueDate) {
+        if (OpeningBalances.PERIOD.equals(periodKey)) {
+            return BEFORE;
+        }
         return MONTH.matcher(periodKey).matches() ? periodKey : FeePlanViews.month(dueDate);
     }
 

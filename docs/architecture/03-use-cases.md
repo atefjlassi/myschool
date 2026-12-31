@@ -101,6 +101,29 @@ flowchart LR
 
 The totals are separate operations for the OWNER: the answers to the others do not hold them.
 
+## Opening balances (F-110)
+
+```mermaid
+flowchart LR
+    owner(["👤 Owner"])
+    director(["👤 Director"])
+    others(["👤 Accountant, secretary"])
+
+    subgraph opening["Start in the middle of the year"]
+        o1(["Choose since when<br/>MySchool charges"])
+        o2(["Enter what each student still owed<br/>or had paid ahead, by hand"])
+        o3(["The same with an Excel file:<br/>download, fill in, check, save"])
+        o4(["Change or remove a balance,<br/>see who did it"])
+        o5(["See the amounts on the student,<br/>the family and the late families"])
+    end
+
+    owner --- o1 & o2 & o3 & o4 & o5
+    director --- o1 & o2 & o3 & o4 & o5
+    others --- o5
+```
+
+Those who receive money cannot enter it: money paid ahead makes a month paid without a receipt.
+
 ## Staff accounts (F-107)
 
 ```mermaid

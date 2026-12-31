@@ -333,6 +333,35 @@ describe('tab Frais (AC-16)', () => {
   });
 });
 
+describe('opening balance of a student (F-110 AC-6)', () => {
+  const plain = (el: HTMLElement) =>
+    (el.textContent ?? '').replace(/[\u2066-\u2069]/g, '').replace(/[\u00a0\u202f]/g, ' ');
+
+  it('a debt from before is late and left to pay, beside the amounts of the year', () => {
+    const { unmount } = show(data({ left: '1158.000' }));
+    const before = plain(screen.getByTestId('fees-balance'));
+    expect(screen.queryByTestId('opening-balance')).toBeNull();
+    unmount();
+    show(
+      data({
+        left: '1158.000',
+        openingBalance: {
+          kind: 'OWED',
+          amount: '560.000',
+          left: '560.000',
+          dueDate: '2026-08-31',
+          label: 'LATE',
+          recordedAt: '2026-09-01T09:00:00Z',
+          recordedBy: { userId: 'u9', displayName: 'Salma B.' },
+        },
+      }),
+    );
+    expect(before).toContain('1 158,000');
+    expect(plain(screen.getByTestId('fees-balance'))).toContain('1 718,000');
+    expect(screen.getByTestId('opening-balance')).toHaveAttribute('data-kind', 'OWED');
+  });
+});
+
 describe('fee dialogs', () => {
   it('ends a subscription at the chosen month, once the effect is known', async () => {
     const user = userEvent.setup();

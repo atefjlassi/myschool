@@ -221,6 +221,9 @@ class RlsCoverageIT {
             if (table.equals("payment_allocation")) {
                 continue; // written in batches by AllocationStore, which filters tenant_id itself (ADR-0019)
             }
+            if (table.startsWith("opening_balance")) {
+                continue; // written in batches by OpeningBalanceStore, which filters tenant_id itself (ADR-0030)
+            }
             assertThat(entitiesByTable).as("entity for " + table).containsKey(table);
             assertThat(TenantAwareEntity.class).as(table).isAssignableFrom(entitiesByTable.get(table));
         }

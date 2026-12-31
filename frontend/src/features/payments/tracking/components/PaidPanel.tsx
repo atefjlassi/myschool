@@ -6,7 +6,7 @@ import { type ReactNode } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Amount } from '@/features/fees/components/bits';
 import { monthName } from '@/features/fees/plan';
-import { monthOf } from '@/features/fees/student';
+import { byMonth, monthOf } from '@/features/fees/student';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
 import { Link } from '@/i18n/navigation';
 import { sumAmounts } from '@/lib/money';
@@ -72,11 +72,12 @@ export function Covers({
       {groups.size === 0 && <p className="text-muted-foreground">{t('window.nothingHere')}</p>}
       <ul>
         {[...groups]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([key, items]) => (
+          .map(([key, items]) => [...key.split('/'), items] as [string, string, PaymentLine[]])
+          .sort(([a], [b]) => byMonth(a, b))
+          .map(([month, student, items]) => (
             <LineItem
-              key={key}
-              label={[monthName(key.slice(0, 7), locale, withYear), named(key.slice(8))]
+              key={`${month}/${student}`}
+              label={[monthName(month, locale, withYear), named(student)]
                 .filter(Boolean)
                 .join(' · ')}
               amount={sumAmounts(items.map((l) => l.amount))}

@@ -93,6 +93,9 @@ public class FeePlanActivationService {
                     .total(FeePlanViews.money(toPay.add(discounts)))
                     .discounts(FeePlanViews.money(discounts))
                     .toPay(FeePlanViews.money(toPay))
+                    .alreadyLate(FeePlanViews.money(InstallmentPlanner.sum(created.stream()
+                            .filter(row -> !row.dueDate().isAfter(views.today()))
+                            .toList())))
                     .canActivate(missing.nothing())
                     .missingPrices(Stream.concat(
                                     missing.levels().entrySet().stream()

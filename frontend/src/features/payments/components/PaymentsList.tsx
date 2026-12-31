@@ -46,6 +46,8 @@ import {
   useFamilyText,
   useStaffName,
 } from './bits';
+import type { cancelRefund } from '../actions';
+import { CancelRefundDialog } from './CreditDialogs';
 import { DayField } from './DayField';
 
 type Props = {
@@ -54,7 +56,12 @@ type Props = {
   canRecord: boolean;
 } & (
   | { kind: 'payments'; data: PaymentPage | null }
-  | { kind: 'reversals'; data: PaymentReversalPage | null }
+  | {
+      kind: 'reversals';
+      data: PaymentReversalPage | null;
+      /** For OWNER and DIRECTOR: a refund whose payment cannot be opened is cancelled here (F-110). */
+      cancelling?: { tenantId: string; action: typeof cancelRefund };
+    }
 );
 
 /**
@@ -270,6 +277,7 @@ export function PaymentsList(props: Props) {
               <Reversals
                 establishmentId={establishmentId}
                 items={shown.content as PaymentReversal[]}
+                cancelling={props.kind === 'reversals' ? props.cancelling : undefined}
               />
             )}
             {searching ? (
@@ -412,74 +420,114 @@ function Payments({
 function Reversals({
   establishmentId,
   items,
+  cancelling,
 }: {
   establishmentId: string;
   items: PaymentReversal[];
+  cancelling?: { tenantId: string; action: typeof cancelRefund };
 }) {
   const t = useTranslations('payments');
   const familyText = useFamilyText();
+  const to = useTranslations('openingBalances.where');
   const staffName = useStaffName();
+  const router = useRouter();
+  const [opened, setOpened] = useState<PaymentReversal | null>(null);
   return (
-    <ul className="divide-y" data-testid="reversals">
-      {items.map((r) => {
-        const refund = r.type === 'REFUND';
-        return (
-          <li
-            key={r.refundId ?? r.paymentId}
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4 first:pt-0"
-            data-testid="reversal"
-          >
-            <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-              <span className="flex flex-wrap items-center gap-2">
-                <Badge variant={refund ? 'warning' : 'destructive'}>
-                  {refund ? t('list.refund') : t('list.cancelled')}
-                </Badge>
-                {r.refundCancelled && (
-                  <Badge variant="secondary">{t('list.refundCancelled')}</Badge>
-                )}
-                <strong className="font-medium">{familyText(r.family)}</strong>
-              </span>
-              <span className="meta-line">
-                {[
-                  dayText(todayInTunis(new Date(r.at))),
-                  t('list.by', { name: staffName(r.by) }),
-                  refund && r.method && t(`method.${r.method}`),
-                  t('list.reason', { reason: isolate(r.reason) }),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-              {!refund && r.recordedBy && (
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="meta-line">
-                    {t('list.recordedBy', { name: staffName(r.recordedBy) })}
-                  </span>
-                  {r.samePerson && (
-                    <Badge
-                      variant="warning"
-                      className="h-auto text-start whitespace-normal"
-                      data-testid="same-person"
-                    >
-                      {t('list.samePerson')}
-                    </Badge>
-                  )}
-                </span>
-              )}
-            </div>
-            <strong className="font-medium">
-              <Amount value={r.amount} />
-            </strong>
-            <Link
-              href={paymentHref({ establishmentId, paymentId: r.paymentId })}
-              prefetch={false}
-              aria-label={t('list.viewNamed', { name: familyText(r.family) })}
-              className={buttonVariants({ variant: 'link' })}
+    <>
+      <ul className="divide-y" data-testid="reversals">
+        {items.map((r) => {
+          const refund = r.type === 'REFUND';
+          return (
+            <li
+              key={r.refundId ?? r.paymentId}
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4 first:pt-0"
+              data-testid="reversal"
             >
-              {t('list.view')}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+              <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge variant={refund ? 'warning' : 'destructive'}>
+                    {refund ? t('list.refund') : t('list.cancelled')}
+                  </Badge>
+                  {r.refundCancelled && (
+                    <Badge variant="secondary">{t('list.refundCancelled')}</Badge>
+                  )}
+                  <strong className="font-medium">{familyText(r.family)}</strong>
+                </span>
+                <span className="meta-line">
+                  {[
+                    dayText(todayInTunis(new Date(r.at))),
+                    t('list.by', { name: staffName(r.by) }),
+                    refund && r.method && t(`method.${r.method}`),
+                    t('list.reason', { reason: isolate(r.reason) }),
+                    r.fromOpeningBalance && to('paidBefore'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                {!refund && r.recordedBy && (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="meta-line">
+                      {t('list.recordedBy', { name: staffName(r.recordedBy) })}
+                    </span>
+                    {r.samePerson && (
+                      <Badge
+                        variant="warning"
+                        className="h-auto text-start whitespace-normal"
+                        data-testid="same-person"
+                      >
+                        {t('list.samePerson')}
+                      </Badge>
+                    )}
+                  </span>
+                )}
+              </div>
+              <strong className="font-medium">
+                <Amount value={r.amount} />
+              </strong>
+              {!r.fromOpeningBalance ? (
+                <Link
+                  href={paymentHref({ establishmentId, paymentId: r.paymentId })}
+                  prefetch={false}
+                  aria-label={t('list.viewNamed', { name: familyText(r.family) })}
+                  className={buttonVariants({ variant: 'link' })}
+                >
+                  {t('list.view')}
+                </Link>
+              ) : (
+                cancelling &&
+                !r.refundCancelled && (
+                  <Button
+                    variant="link"
+                    onClick={() => setOpened(r)}
+                    data-testid="reversal-cancel-refund"
+                  >
+                    {to('cancelRefund')}
+                  </Button>
+                )
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {cancelling && opened?.refundId && (
+        <CancelRefundDialog
+          tenantId={cancelling.tenantId}
+          establishmentId={establishmentId}
+          refund={{
+            id: opened.refundId,
+            version: opened.refundVersion ?? 0,
+            amount: opened.amount,
+            refundDate: todayInTunis(new Date(opened.at)),
+          }}
+          students={opened.family.students}
+          action={cancelling.action}
+          onClose={() => setOpened(null)}
+          onDone={() => {
+            setOpened(null);
+            router.refresh();
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { EnrollmentText } from '@/features/enrollment/components/bits';
 import { LevelDisc } from '@/features/enrollment/components/LevelDisc';
+import { OpeningBalanceNote } from '@/features/opening-balances/components/OpeningBalanceNote';
 import { amountText } from '@/features/payments/format';
 import { MatriculeText, PersonName, StatusBadge } from '@/features/students/components/bits';
 import { displayName, establishmentName, initials } from '@/features/students/names';
@@ -97,6 +98,7 @@ export function FamilyChildFees({
           )}
         </div>
       </div>
+      {c.inScope && c.openingBalance && <OpeningBalanceNote balance={c.openingBalance} />}
       {strip && strip.length > 0 && (
         <YearStrip months={months} strip={strip} today={today} name={name} />
       )}

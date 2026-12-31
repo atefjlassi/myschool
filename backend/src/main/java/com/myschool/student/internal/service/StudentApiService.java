@@ -23,6 +23,7 @@ import com.myschool.student.internal.domain.EnrollmentRepository;
 import com.myschool.student.internal.domain.FamilyRepository;
 import com.myschool.student.internal.domain.Guardian;
 import com.myschool.student.internal.domain.GuardianRepository;
+import com.myschool.student.internal.domain.NameNormalizer;
 import com.myschool.student.internal.domain.Student;
 import com.myschool.student.internal.domain.StudentRepository;
 import jakarta.persistence.EntityManager;
@@ -84,6 +85,12 @@ class StudentApiService implements StudentApi {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean lockStudentForUpdate(UUID studentId) {
         return entityManager.find(Student.class, studentId, LockModeType.PESSIMISTIC_WRITE) != null;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockStudentsForUpdate(Collection<UUID> studentIds) {
+        studentRepository.lockAllByIdIn(studentIds);
     }
 
     @Override
@@ -223,6 +230,11 @@ class StudentApiService implements StudentApi {
                 ? Map.of()
                 : placementRepository.countActiveInClasses(schoolClassIds).stream()
                         .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+    }
+
+    @Override
+    public String foldName(String name) {
+        return NameNormalizer.fold(name);
     }
 
     @Override

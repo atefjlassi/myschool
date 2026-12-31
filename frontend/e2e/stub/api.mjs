@@ -7,6 +7,7 @@ import { ISSUER, publicKey } from './oidc.mjs';
 import { handleEnrollments } from './enrollments.mjs';
 import { handleFeePlans } from './fee-plans.mjs';
 import { handlePayments } from './payments.mjs';
+import { handleOpeningBalances } from './opening-balances.mjs';
 import { handleTracking } from './payment-tracking.mjs';
 import { handleSetup } from './setup.mjs';
 import { acceptStaffInvitation, handleStaff } from './staff.mjs';
@@ -763,6 +764,7 @@ export async function handleApi(req, res, url) {
   if (await handleFeePlans(req, res, url, auth)) return true;
   if (await handleStudentFees(req, res, url, auth)) return true;
   if (await handleTracking(req, res, url, auth)) return true;
+  if (await handleOpeningBalances(req, res, url, auth)) return true;
   if (await handlePayments(req, res, url, auth)) return true;
   if (await handleStudentImports(req, res, url, auth)) return true;
   if (await handleSetup(req, res, url, auth)) return true;

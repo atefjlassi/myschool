@@ -1,3 +1,4 @@
+import { BEFORE } from '@/features/fees/plan';
 import { monthOf } from '@/features/fees/student';
 import { compareAmounts, editableAmount, isZero, subtractAmounts, sumAmounts } from '@/lib/money';
 import type {
@@ -11,8 +12,8 @@ import type {
 
 /** Pure model of the payment table (F-106). Amounts stay text: no float, ever. */
 
-/** The column "Avant": late amounts of earlier school years (AC-57). */
-export const BEFORE = 'before';
+/** The column "Avant": late amounts of earlier school years (AC-57), and opening balances (F-110). */
+export { BEFORE };
 
 export const cellOf = (row: GridStudent, month: string): GridCell | undefined =>
   row.cells.find((c) => c.month === month);

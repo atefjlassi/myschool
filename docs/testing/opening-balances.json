@@ -1,0 +1,20 @@
+{
+  "description": "Balance of one line of the Excel file of the opening balances (F-110 AC-26). Read by OpeningCalculationTest (backend) and calculation.test.ts (frontend): both sides must give the same balance. A month is an amount received, null (nothing received) or \"-\" (not for this student). Kind null = up to date.",
+  "cases": [
+    { "name": "two months not paid", "monthly": "280.000", "months": ["280.000", "280.000", null, null], "otherOwed": null, "paidAhead": null, "kind": "OWED", "amount": "560.000" },
+    { "name": "everything paid", "monthly": "280.000", "months": ["280.000", "280.000", "280.000", "280.000"], "otherOwed": null, "paidAhead": null, "kind": null, "amount": null },
+    { "name": "paid ahead", "monthly": "280.000", "months": ["280.000", "280.000", "280.000", "280.000"], "otherOwed": null, "paidAhead": "840.000", "kind": "PAID_AHEAD", "amount": "840.000" },
+    { "name": "nothing paid", "monthly": "280.000", "months": [null, null, null, null], "otherOwed": null, "paidAhead": null, "kind": "OWED", "amount": "1120.000" },
+    { "name": "arrived in October: a dash does not count", "monthly": "280.000", "months": ["-", "280.000", "0.000", "0.000"], "otherOwed": null, "paidAhead": null, "kind": "OWED", "amount": "560.000" },
+    { "name": "only dashes", "monthly": "280.000", "months": ["-", "-", "-", "-"], "otherOwed": null, "paidAhead": null, "kind": null, "amount": null },
+    { "name": "registration fee not paid", "monthly": "280.000", "months": ["280.000", "280.000", "280.000", "280.000"], "otherOwed": "150.000", "paidAhead": null, "kind": "OWED", "amount": "150.000" },
+    { "name": "other owed less than paid ahead", "monthly": "280.000", "months": ["280.000", "280.000", "280.000", "280.000"], "otherOwed": "150.000", "paidAhead": "280.000", "kind": "PAID_AHEAD", "amount": "130.000" },
+    { "name": "paid in one time in September", "monthly": "280.000", "months": ["1120.000", null, null, null], "otherOwed": null, "paidAhead": null, "kind": null, "amount": null },
+    { "name": "too much received in the months", "monthly": "280.000", "months": ["1400.000", null, null, null], "otherOwed": null, "paidAhead": null, "kind": "PAID_AHEAD", "amount": "280.000" },
+    { "name": "millimes", "monthly": "93.333", "months": ["93.333", "93.334", null], "otherOwed": "0.001", "paidAhead": null, "kind": "OWED", "amount": "93.333" },
+    { "name": "one millime owed", "monthly": "280.000", "months": ["279.999"], "otherOwed": null, "paidAhead": null, "kind": "OWED", "amount": "0.001" },
+    { "name": "no month before the first one billed", "monthly": "280.000", "months": [], "otherOwed": "75.500", "paidAhead": null, "kind": "OWED", "amount": "75.500" },
+    { "name": "free place", "monthly": "0.000", "months": [null, null], "otherOwed": null, "paidAhead": null, "kind": null, "amount": null },
+    { "name": "large amounts", "monthly": "99999999.999", "months": ["99999999.999", null], "otherOwed": "0.001", "paidAhead": null, "kind": "OWED", "amount": "100000000.000" }
+  ]
+}

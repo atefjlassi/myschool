@@ -511,6 +511,22 @@ describe('the window of a box (F-106 AC-49 to AC-54)', () => {
     return actions;
   }
 
+  it('F-110 AC-11: money paid before MySchool has no receipt, nothing to print or cancel', async () => {
+    const answer = monthAnswer([], '0.000');
+    answer.box.openingPayment = {
+      amountHere: '280.000',
+      recordedAt: '2026-12-31T09:00:00Z',
+      recordedBy: { userId: 'u9', displayName: 'Salma B.' },
+    };
+    await open(answer);
+    const paid = plain(screen.getByTestId('window-paid-before'));
+    expect(paid).toContain('Payé avant MySchool');
+    expect(paid).toContain('Saisi par Salma B. le 31/12/2026');
+    expect(paid).toContain('280,000');
+    expect(screen.queryByTestId('window-print')).toBeNull();
+    expect(screen.queryByTestId('window-unpaid')).toBeNull();
+  });
+
   it('AC-49: a part by cheque, with its bank, number and date', async () => {
     const actions = await open(monthAnswer([], '280.000'));
     await userEvent.click(screen.getByTestId('window-CHEQUE'));

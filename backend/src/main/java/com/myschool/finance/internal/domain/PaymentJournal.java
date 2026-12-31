@@ -30,11 +30,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.MANDATORY)
 public class PaymentJournal {
 
-    /** The oldest payment a refund {@code r} took from. */
+    /**
+     * The oldest payment a refund {@code r} took from. One of {@code origin = 'OPENING'} (F-110) only when there is no
+     * other: it cannot be opened.
+     */
     private static final String REFUNDED_PAYMENT = "(SELECT p.id FROM refund_line l JOIN payment_means m"
             + " ON m.tenant_id = l.tenant_id AND m.id = l.payment_means_id JOIN payment p ON p.tenant_id = m.tenant_id"
             + " AND p.id = m.payment_id WHERE l.tenant_id = r.tenant_id AND l.refund_id = r.id"
-            + " ORDER BY p.recorded_at, p.id LIMIT 1)";
+            + " ORDER BY p.origin = 'OPENING', p.recorded_at, p.id LIMIT 1)";
 
     /** @param refundId null = the payment was cancelled */
     public record Reversal(UUID paymentId, @Nullable UUID refundId) {}
@@ -65,6 +68,7 @@ public class PaymentJournal {
      * @param cash the part of it in cash
      * @param method of a refund
      * @param paymentRecordedAt of a cancelled payment
+     * @param fromOpening a refund of money paid before MySchool only (F-110): its payment cannot be opened
      */
     public record Movement(
             MovementType type,
@@ -75,7 +79,8 @@ public class PaymentJournal {
             BigDecimal amount,
             BigDecimal cash,
             @Nullable Method method,
-            @Nullable Instant paymentRecordedAt) {}
+            @Nullable Instant paymentRecordedAt,
+            boolean fromOpening) {}
 
     private final JdbcClient jdbcClient;
     private final TenantContext tenantContext;
@@ -87,6 +92,7 @@ public class PaymentJournal {
         Map<String, Object> params = params(establishmentId);
         String payments = "SELECT p.id AS payment_id, NULL::uuid AS refund_id, p.cancelled_at AS at FROM payment p"
                 + " WHERE p.tenant_id = :tenantId AND p.establishment_id = :establishmentId AND p.cancelled_at IS NOT NULL"
+                + " AND p.origin = 'RECEIVED'"
                 + conditions(filter, "p.cancelled_on", "p.cancelled_by", "p.family_id", params);
         String refunds = "SELECT " + REFUNDED_PAYMENT + ", r.id, r.recorded_at FROM refund r"
                 + " WHERE r.tenant_id = :tenantId AND r.establishment_id = :establishmentId"
@@ -144,7 +150,7 @@ public class PaymentJournal {
     public Set<UUID> reversalPeople(UUID establishmentId) {
         return new HashSet<>(jdbcClient
                 .sql("SELECT cancelled_by FROM payment WHERE tenant_id = :tenantId"
-                        + " AND establishment_id = :establishmentId AND cancelled_at IS NOT NULL"
+                        + " AND establishment_id = :establishmentId AND cancelled_at IS NOT NULL AND origin = 'RECEIVED'"
                         + " UNION SELECT created_by FROM refund WHERE tenant_id = :tenantId"
                         + " AND establishment_id = :establishmentId AND created_by IS NOT NULL")
                 .params(params(establishmentId))
@@ -161,6 +167,7 @@ public class PaymentJournal {
      */
     public List<UUID> recorded(UUID establishmentId, LocalDate day, @Nullable UUID recordedBy) {
         return jdbcClient
+                // origin: see recordedOn
                 .sql("SELECT p.id FROM payment p" + recordedOn(recordedBy) + " ORDER BY p.recorded_at DESC, p.id DESC")
                 .params(day(establishmentId, day, recordedBy))
                 .query(UUID.class)
@@ -169,6 +176,7 @@ public class PaymentJournal {
 
     public List<Received> received(UUID establishmentId, LocalDate day, @Nullable UUID recordedBy) {
         return jdbcClient
+                // origin: see recordedOn
                 .sql("SELECT p.recorded_by, m.method, sum(m.amount) AS amount FROM payment p JOIN payment_means m"
                         + " ON m.tenant_id = p.tenant_id AND m.payment_id = p.id" + recordedOn(recordedBy)
                         + " GROUP BY p.recorded_by, m.method")
@@ -180,8 +188,10 @@ public class PaymentJournal {
                 .list();
     }
 
+    /** Of {@code payment p}: received in MySchool. */
     private static String recordedOn(@Nullable UUID recordedBy) {
         return " WHERE p.tenant_id = :tenantId AND p.establishment_id = :establishmentId AND p.recorded_on = :day"
+                + " AND p.origin = 'RECEIVED'"
                 + (recordedBy == null ? "" : " AND p.recorded_by = :recordedBy");
     }
 
@@ -194,9 +204,11 @@ public class PaymentJournal {
         String sql = "SELECT 'PAYMENT_CANCELLED' AS type, p.cancelled_at AS at, p.cancelled_by AS user_id,"
                 + " p.id AS payment_id, p.family_id, p.total AS amount, COALESCE((SELECT sum(m.amount)"
                 + " FROM payment_means m WHERE m.tenant_id = p.tenant_id AND m.payment_id = p.id"
-                + " AND m.method = 'CASH'), 0) AS cash, NULL AS method, p.recorded_at AS payment_recorded_at"
+                + " AND m.method = 'CASH'), 0) AS cash, NULL AS method, p.recorded_at AS payment_recorded_at,"
+                + " false AS from_opening"
                 + " FROM payment p WHERE p.tenant_id = :tenantId AND p.establishment_id = :establishmentId"
-                + " AND p.cancelled_on = :day" + (recordedBy == null ? "" : " AND p.recorded_by = :recordedBy");
+                + " AND p.origin = 'RECEIVED' AND p.cancelled_on = :day"
+                + (recordedBy == null ? "" : " AND p.recorded_by = :recordedBy");
         if (recordedBy == null) {
             sql += " UNION ALL SELECT 'REFUND', r.recorded_at, r.created_by" + refund("r.recorded_on")
                     + " UNION ALL SELECT 'REFUND_CANCELLED', r.cancelled_at, r.cancelled_by" + refund("r.cancelled_on");
@@ -216,7 +228,8 @@ public class PaymentJournal {
                             rs.getBigDecimal("amount"),
                             rs.getBigDecimal("cash"),
                             method == null ? null : Method.valueOf(method),
-                            recordedAt == null ? null : recordedAt.toInstant());
+                            recordedAt == null ? null : recordedAt.toInstant(),
+                            rs.getBoolean("from_opening"));
                 })
                 .list();
     }
@@ -224,7 +237,10 @@ public class PaymentJournal {
     private static String refund(String day) {
         return ", " + REFUNDED_PAYMENT
                 + ", r.family_id, r.amount, CASE WHEN r.method = 'CASH' THEN r.amount ELSE 0 END,"
-                + " r.method, NULL::timestamptz FROM refund r WHERE r.tenant_id = :tenantId"
+                + " r.method, NULL::timestamptz, NOT EXISTS (SELECT 1 FROM refund_line l JOIN payment_means m"
+                + " ON m.tenant_id = l.tenant_id AND m.id = l.payment_means_id JOIN payment p"
+                + " ON p.tenant_id = m.tenant_id AND p.id = m.payment_id WHERE l.tenant_id = r.tenant_id"
+                + " AND l.refund_id = r.id AND p.origin = 'RECEIVED') FROM refund r WHERE r.tenant_id = :tenantId"
                 + " AND r.establishment_id = :establishmentId AND " + day + " = :day";
     }
 

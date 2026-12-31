@@ -246,6 +246,9 @@ export const state = {
   lastArchive: null,
   /** F-109: saved imports (student-imports.mjs) */
   imports: [],
+  /** F-110: `establishment/student` → balance, and every change (opening-balances.mjs) */
+  openings: new Map(),
+  openingChanges: [],
   /** F-107: history of the staff accesses, oldest first (staff.mjs) */
   staffEvents: [],
   /** F-111: open links between a teacher and a class (teaching.mjs) */
@@ -268,6 +271,8 @@ export function reset() {
   state.students = seedStudents();
   state.enrollments = seedEnrollments(state.setup);
   state.imports = [];
+  state.openings = new Map();
+  state.openingChanges = [];
   state.staffEvents = [];
   // F-111: teacher.a has two classes, like the local seed.
   state.teacherClasses = [...state.setup.classes.values()]

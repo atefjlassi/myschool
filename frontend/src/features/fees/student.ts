@@ -1,5 +1,6 @@
 import type { InstallmentLabel } from '@/features/payments/types';
 import { isZero, subtractAmounts, sumAmounts } from '@/lib/money';
+import { BEFORE } from './plan';
 import type {
   FamilyFeeChild,
   FamilyFees,
@@ -18,9 +19,23 @@ export function addMonths(month: string, n: number): string {
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
 }
 
-/** Where an installment is shown: its own month, or the month it is due (term, once). */
+/** Period of a debt from before the first month billed (F-110). */
+export const OPENING = 'OPENING';
+
+/**
+ * Where an installment is shown: its own month, the month it is due (term, once), or `before` for an opening
+ * balance. Same rule as `MonthSums.monthOf` of the backend: `docs/testing/fee-months.json`.
+ */
 export const monthOf = (i: Pick<Installment, 'periodKey' | 'dueDate'>) =>
-  /^\d{4}-\d{2}$/.test(i.periodKey) ? i.periodKey : i.dueDate.slice(0, 7);
+  i.periodKey === OPENING
+    ? BEFORE
+    : /^\d{4}-\d{2}$/.test(i.periodKey)
+      ? i.periodKey
+      : i.dueDate.slice(0, 7);
+
+/** Months in order, `before` first. */
+export const byMonth = (a: string, b: string) =>
+  a === b ? 0 : a === BEFORE ? -1 : b === BEFORE ? 1 : a.localeCompare(b);
 
 /** The fees of a family come without the class of the children: it is on the family itself. */
 export function withEnrollments(

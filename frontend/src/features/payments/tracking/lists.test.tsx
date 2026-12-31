@@ -119,7 +119,7 @@ describe('"Impayés" (F-106 AC-1 to AC-16)', () => {
       ]),
     });
     const line = plain(table().getByTestId('late-family'));
-    expect(line).toContain('dont 90,000 d’une année passée');
+    expect(line).toContain('dont 90,000 d’avant (année passée ou solde d’ouverture)');
     expect(line).toContain('Avoir 50,000');
     expect(line).toContain('Chèque rejeté');
     // The credit is not taken off.

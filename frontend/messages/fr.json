@@ -428,7 +428,15 @@
         "exceedsInstallment": "Plus que le reste de cette échéance.",
         "dateNotAllowed": "Cette date n’est pas permise.",
         "otherEstablishment": "Cette échéance est dans un autre établissement.",
-        "sharingMismatch": "La répartition dépasse le montant reçu."
+        "sharingMismatch": "La répartition dépasse le montant reçu.",
+        "refunded": "Cet argent a été remboursé en partie. Annulez d’abord le remboursement, dans Paiements, « Annulés et remboursements »."
+      },
+      "openingBalance": {
+        "notTheFile": "Ce n’est pas le fichier de MySchool, ou il lui manque une colonne. Téléchargez-le encore, puis remplissez-le.",
+        "otherStart": "Ce fichier a été préparé pour un autre premier mois."
+      },
+      "resource": {
+        "conflict": "Ce solde vient de changer. Vérifiez, puis enregistrez encore."
       }
     }
   },
@@ -1290,6 +1298,10 @@
       },
       "receipt": {
         "opened": "A ouvert un reçu"
+      },
+      "openingBalance": {
+        "saved": "A enregistré un solde d’ouverture",
+        "removed": "A supprimé un solde d’ouverture"
       }
     },
     "mat": {
@@ -1778,8 +1790,33 @@
       "doneTitle": "La grille est active",
       "done": "{n, plural, =0 {Aucun élève n’est inscrit pour le moment.} one {# élève a maintenant ses échéances.} other {# élèves ont maintenant leurs échéances.}}",
       "seeStudents": "Voir les élèves",
-      "seePlan": "Retour aux tarifs"
-    }
+      "seePlan": "Retour aux tarifs",
+      "since": {
+        "title": "Depuis quand MySchool doit-il facturer ?",
+        "once": "Ce choix ne peut plus changer après l’activation.",
+        "now": "À partir de",
+        "nowMonth": "Premier mois facturé",
+        "nowHelp": "L’école commence avec MySchool en cours d’année. Rien n’est demandé pour les mois d’avant.",
+        "year": "Depuis {month}",
+        "yearHelp": "Toute l’année est facturée. Les mois déjà passés seront en retard, jusqu’à ce que vous enregistriez leurs paiements.",
+        "missing": "Choisissez une réponse pour activer.",
+        "wait": "Le total dépend de votre réponse.",
+        "saving": "Calcul…"
+      },
+      "alreadyLate": "En retard dès le lendemain",
+      "before": {
+        "title": "Et avant {month} ?",
+        "body": "Des familles vous devaient peut-être encore de l’argent, ou ont payé d’avance. Si vous ne saisissez rien, MySchool ne le saura pas.",
+        "later": "Vous pourrez le faire plus tard, depuis « Tarifs ».",
+        "nothing": "Ne rien saisir",
+        "nothingHelp": "Tout le monde est à jour, ou vous ne voulez pas reprendre le passé.",
+        "hand": "Saisir à la main",
+        "handHelp": "Quelques élèves doivent encore de l’argent, ou ont payé d’avance.",
+        "file": "Fichier Excel",
+        "fileHelp": "Beaucoup d’élèves sont concernés. Vous écrivez ce qui a été reçu chaque mois."
+      }
+    },
+    "openingBalances": "Soldes d’ouverture"
   },
   "fees": {
     "cancel": "Annuler",
@@ -2509,7 +2546,7 @@
       "region": "Paiements par mois",
       "months": "Mois",
       "before": "Avant",
-      "beforeYear": "Avant {year}",
+      "beforeYear": "Dettes d’avant",
       "withoutClass": "Sans classe",
       "pupils": "{n, plural, one {# élève} other {# élèves}}",
       "settled": "{a} / {n} réglés en {month}",
@@ -2653,7 +2690,7 @@
       "toCome": "À venir",
       "guardian": "Tuteur principal",
       "nDays": "{n, plural, one {# jour} other {# jours}}",
-      "earlier": "dont {amount} d’une année passée",
+      "earlier": "dont {amount} d’avant (année passée ou solde d’ouverture)",
       "credit": "Avoir {amount}",
       "call": "Appeler",
       "callNamed": "Appeler {name} : {phone}",
@@ -2769,7 +2806,7 @@
       "covered": "Couvert par chèque ou traite",
       "lateYear": "En retard",
       "toCome": "À venir",
-      "earlier": "Années passées, encore en retard : {amount}",
+      "earlier": "Dettes d’avant (années passées et soldes d’ouverture), encore en retard : {amount}",
       "planOff": "Les tarifs ne sont pas activés : MySchool ne sait pas encore ce que les familles doivent.",
       "failed": "Les paiements n’ont pas pu être chargés. Rechargez la page."
     }
@@ -3013,6 +3050,229 @@
       "text": "{n, plural, one {Sa classe est aussi retirée : <list></list>.} other {Ses # classes sont aussi retirées : <list></list>.}}",
       "unknown": "Ses classes dans cette école sont aussi retirées.",
       "again": "Si vous redonnez l'accès plus tard, il faudra choisir ses classes de nouveau."
+    }
+  },
+  "openingBalances": {
+    "title": "Soldes d’ouverture",
+    "plans": "Tarifs",
+    "link": "Soldes d’ouverture",
+    "restricted": "Page réservée au promoteur et au directeur",
+    "closed": {
+      "title": "Activez d’abord les tarifs",
+      "body": "Sans les prix, MySchool ne sait pas à partir de quel mois les familles paient, ni quels mois sont déjà payés.",
+      "open": "Ouvrir les tarifs"
+    },
+    "help": "Ce que chaque élève devait encore, ou avait déjà payé d’avance, quand l’école a commencé avec MySchool.",
+    "empty": "Élève à jour : laissez les deux cases vides.",
+    "school": "Établissement",
+    "year": "Année scolaire",
+    "start": "Facturé à partir de",
+    "useFile": "Utiliser un fichier Excel",
+    "cheques": {
+      "title": "Chèques encore dans le tiroir",
+      "body": "Ne les comptez pas ici. Enregistrez d’abord les soldes, puis chaque chèque avec « Nouveau paiement »."
+    },
+    "class": "Classe",
+    "noClass": "Sans classe",
+    "classOption": "{name} · {n, plural, =0 {aucun solde} one {# solde} other {# soldes}}",
+    "count": "{n, plural, =0 {Aucun élève} one {# élève} other {# élèves}}, {saved, plural, =0 {aucun solde enregistré} one {# solde enregistré} other {# soldes enregistrés}}",
+    "nobody": "Aucun élève n’est inscrit pour cette année.",
+    "emptyClass": "Aucun élève dans cette classe.",
+    "student": "Élève",
+    "owed": "Reste dû",
+    "owedFor": "avant {month}",
+    "ahead": "Payé d’avance",
+    "aheadFor": "pour {month} et après",
+    "gives": "Ce que cela donne",
+    "recorded": "Enregistré le {date} par {name}",
+    "effect": {
+      "late": "En retard",
+      "paid": "Payé",
+      "first": "{amount} à payer en premier",
+      "none": "Rien à saisir",
+      "removed": "Le solde sera supprimé.",
+      "loading": "Calcul…",
+      "range": "{from} à {to}",
+      "part": "une partie de {month} ({amount})",
+      "credit": "{amount} en avoir"
+    },
+    "error": {
+      "both": "Une seule case par élève : tapez la différence.",
+      "amount": "Un montant, par exemple 280 ou 280,500.",
+      "refunded": "Cet argent a été remboursé en partie. Annulez d’abord le remboursement, dans Paiements, « Annulés et remboursements ».",
+      "changed": "Ce solde vient de changer. Vérifiez, puis enregistrez encore."
+    },
+    "changes": "{n, plural, =0 {Aucune modification} one {# modification non enregistrée} other {# modifications non enregistrées}}",
+    "toFix": "{n, plural, one {# élève à corriger.} other {# élèves à corriger.}} Rien n’est enregistré.",
+    "nothing": "Rien à enregistrer : aucun montant n’a changé.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "{n, plural, one {# solde enregistré.} other {# soldes enregistrés.}}",
+    "kind": {
+      "OWED": "Reste dû",
+      "PAID_AHEAD": "Payé d’avance",
+      "NONE": "À jour"
+    },
+    "history": {
+      "open": "Historique",
+      "title": "Historique",
+      "close": "Fermer",
+      "loading": "Chargement…",
+      "failed": "L’historique n’a pas pu être chargé. Réessayez.",
+      "empty": "Aucun solde n’a été saisi pour cette classe.",
+      "value": "{kind} {amount}",
+      "nothing": "aucun solde",
+      "changed": "{before} → {after}",
+      "excel": "fichier Excel",
+      "recent": "Les {n} changements les plus récents."
+    },
+    "file": {
+      "crumb": "Fichier Excel",
+      "title": {
+        "file": "Soldes avec un fichier Excel",
+        "check": "Vérifier avant d’enregistrer",
+        "saved": "Soldes enregistrés"
+      },
+      "steps": "Étapes",
+      "step": {
+        "file": "Fichier",
+        "check": "Vérification",
+        "saved": "Enregistré"
+      },
+      "download": {
+        "title": "1. Télécharger le fichier",
+        "body": "Les élèves et leur prix par mois sont déjà dedans. L’école écrit l’argent reçu, de {from} à {to}.",
+        "noMonth": "Les élèves sont déjà dedans. L’école écrit ce qui reste dû de l’année passée, ou ce qui est payé d’avance.",
+        "who": "Élèves",
+        "all": "Toute l’école",
+        "do": "Télécharger",
+        "pending": "Préparation…",
+        "services": "Avant : inscrivez les élèves à la cantine et au transport, sinon leur prix par mois est trop bas.",
+        "cheques": "Un chèque encore dans le tiroir n’est pas de l’argent reçu : laissez le mois vide.",
+        "privacy": "Le fichier contient des noms d’enfants : ne l’envoyez qu’aux personnes de l’école."
+      },
+      "send": {
+        "title": "2. Envoyer le fichier rempli",
+        "drop": "Déposez le fichier rempli ici",
+        "help": "Fichier .xlsx, 5 Mo et 3 000 lignes au plus",
+        "pick": "Choisir un fichier",
+        "other": "Choisir un autre fichier",
+        "nothingSaved": "Rien n’est enregistré avant votre vérification.",
+        "go": "Continuer",
+        "pending": "Lecture…"
+      },
+      "error": {
+        "missing": "Choisissez d’abord le fichier rempli.",
+        "notXlsx": "Ce fichier n’est pas un fichier Excel .xlsx.",
+        "empty": "Ce fichier n’a aucun élève.",
+        "tooManyRows": "Ce fichier a plus de 3 000 lignes. Envoyez une classe à la fois.",
+        "tooLarge": "Ce fichier dépasse 5 Mo.",
+        "notTheFile": "Ce n’est pas le fichier de MySchool, ou il lui manque une colonne. Téléchargez-le encore, puis remplissez-le.",
+        "otherStart": "Ce fichier a été préparé pour un autre premier mois. Votre facturation commence en {month} : téléchargez un nouveau fichier.",
+        "failed": "Le fichier n’a pas pu être traité. Réessayez.",
+        "expired": "Session expirée, reconnectez-vous."
+      }
+    },
+    "check": {
+      "nothingSaved": "· {n, plural, one {# élève} other {# élèves}}. Rien n’est encore enregistré.",
+      "open": "À décider",
+      "totals": "Reste dû : {owed} · Payé d’avance : {ahead}",
+      "group": {
+        "fix": "À corriger ({n})",
+        "empty": "Rien de rempli ({n})",
+        "existing": "Déjà un solde ({n})",
+        "ready": "Prêts ({n})",
+        "leftOut": "Laissés de côté ({n})"
+      },
+      "help": {
+        "fix": "Corrigez ici, ou laissez la ligne de côté.",
+        "empty": "Une ligne vide peut être une famille à jour, ou une famille qui n’a rien payé.",
+        "existing": "Le solde enregistré reste, sauf si vous cochez.",
+        "ready": "Ces lignes sont comprises.",
+        "leftOut": "Ces lignes ne seront pas enregistrées."
+      },
+      "line": "Ligne {n}",
+      "what": {
+        "UNKNOWN_STUDENT": "matricule",
+        "STUDENT_TWICE": "deux fois dans le fichier",
+        "OTHER_NAME": "nom",
+        "AMOUNT": "montant",
+        "ANSWER": "réponse"
+      },
+      "todo": "{name} : {what}",
+      "todoTitle": "{n, plural, one {# chose à faire avant d’enregistrer} other {# choses à faire avant d’enregistrer}}",
+      "todoMore": "et {n} de plus",
+      "problem": {
+        "UNKNOWN_STUDENT": "Ce matricule n’existe pas dans cette école.",
+        "STUDENT_TWICE": "Cet élève est deux fois dans le fichier. Laissez une des deux lignes de côté.",
+        "OTHER_NAME": "Le fichier dit {written}. Ce matricule est celui de {known}.",
+        "AMOUNT": "Un montant n’est pas lisible."
+      },
+      "cell": {
+        "month": "Reçu en {month}",
+        "monthly": "À payer par mois ({month})",
+        "otherOwed": "Autre reste dû (avant {month})",
+        "paidAhead": "Payé d’avance (pour {month} et après)"
+      },
+      "sameStudent": "C’est bien cet élève",
+      "isLeftOut": "Ligne laissée de côté.",
+      "leaveOut": "Laisser de côté",
+      "leaveOutNamed": "Laisser {name} de côté",
+      "takeBack": "Reprendre",
+      "takeBackNamed": "Reprendre {name}",
+      "answerFor": "Réponse pour {name}",
+      "answer": {
+        "UP_TO_DATE": "À jour",
+        "NOTHING_PAID": "Rien payé"
+      },
+      "allUpToDate": "Tous à jour",
+      "before": "Déjà enregistré :",
+      "inFile": "Dans le fichier :",
+      "nothingWritten": "rien n’est rempli",
+      "replace": "Remplacer par le fichier",
+      "months": "{n} × {amount}",
+      "plusOther": "+ {amount} d’autre reste dû",
+      "lessReceived": "− {amount} reçus",
+      "lessAhead": "− {amount} d’avance",
+      "search": "Nom ou matricule",
+      "notFound": "Aucun élève trouvé.",
+      "more": "Voir {n} de plus",
+      "formula": "Calcul : le prix par mois × les mois avant {month}, plus l’autre reste dû, moins l’argent reçu. Exemple de prix : {example}.",
+      "left": "{n, plural, one {Il reste # ligne à corriger ou à répondre.} other {Il reste # lignes à corriger ou à répondre.}}",
+      "canSave": "{n, plural, =0 {Aucun solde à enregistrer} one {# solde à enregistrer} other {# soldes à enregistrer}}",
+      "otherFile": "Autre fichier",
+      "changed": "Ces soldes ont changé depuis l’envoi du fichier. Envoyez-le encore. Rien n’est enregistré.",
+      "refunded": "Une partie de cet argent a été remboursée. Annulez d’abord le remboursement. Rien n’est enregistré."
+    },
+    "done": {
+      "title": "{n, plural, =0 {Aucun solde à enregistrer.} one {# solde est enregistré.} other {# soldes sont enregistrés.}}",
+      "body": "Les familles en retard sont maintenant dans « Impayés ».",
+      "left": "Laissés de côté ({n})",
+      "why": {
+        "KEPT": "Le solde déjà enregistré est gardé : {kind} {amount}.",
+        "LEFT": "Vous avez laissé cette ligne de côté.",
+        "UNKNOWN_STUDENT": "Ce matricule n’existe pas dans cette école.",
+        "STUDENT_TWICE": "Cet élève était deux fois dans le fichier.",
+        "OTHER_NAME": "Le nom n’était pas celui de ce matricule.",
+        "AMOUNT": "Un montant n’était pas lisible."
+      },
+      "byHand": "Saisir à la main",
+      "find": "Chercher l’élève",
+      "next": "Ensuite",
+      "cheques": "Enregistrez les chèques encore dans le tiroir, un par un. Chacun couvre les mois les plus anciens de la famille.",
+      "payments": "Ouvrir les paiements"
+    },
+    "where": {
+      "name": "Solde d’ouverture",
+      "before": "Avant",
+      "paidBefore": "Payé avant MySchool",
+      "noReceipt": "Sans reçu. Saisi par {name} le {date}.",
+      "notInDesk": "Cet argent n’est pas dans la caisse du jour.",
+      "recorded": "Saisi par {name} le {date}",
+      "due": "À payer depuis le {date}",
+      "edit": "Modifier le solde",
+      "cancelRefund": "Annuler le remboursement"
     }
   }
 }

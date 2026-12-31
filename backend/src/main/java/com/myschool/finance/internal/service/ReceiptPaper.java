@@ -1,5 +1,6 @@
 package com.myschool.finance.internal.service;
 
+import com.myschool.finance.internal.domain.OpeningBalances;
 import com.myschool.finance.internal.domain.PaymentMeans.Method;
 import com.myschool.finance.internal.domain.PaymentMeans.Status;
 import com.myschool.finance.internal.service.ReceiptContent.Child;
@@ -281,9 +282,10 @@ record ReceiptPaper(
             for (Child child : content.children()) {
                 rows.add(new Row(text(names.child(child) + " · " + child.matricule()), null, true, false, true));
                 for (FeeLine line : child.lines()) {
+                    // an opening balance is from before the first month billed: it has no period (F-110)
+                    boolean opening = line.firstPeriod().equals(OpeningBalances.PERIOD);
                     String label = names.fee(line)
-                            + pick(", ", "، ")
-                            + period(line, content.yearLabel())
+                            + (opening ? "" : pick(", ", "، ") + period(line, content.yearLabel()))
                             + (line.periods() > 1 ? " (" + line.periods() + " × " + money(line.amount()) + ")" : "")
                             + (line.installmentAmount() == null
                                     ? ""

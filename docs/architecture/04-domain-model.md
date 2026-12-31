@@ -239,14 +239,14 @@ classDiagram
     Student "1" *-- "0..*" StudentFeeFile : one per school year (F-104)
     StudentFeeFile "0..*" --> "1" FeePlan
     Student "1" *-- "0..*" Installment : fee x period, never twice
-    Installment "0..*" --> "1" Fee
+    Installment "0..*" --> "0..1" Fee : none for an opening balance
     Installment "1" *-- "0..*" InstallmentCorrection : amount typed by hand
     Student "1" *-- "0..*" Subscription : from a month to a month
     Subscription "0..*" --> "1" SchoolService
     StudentFeeFile "1" *-- "0..*" StudentDiscount : sibling, staff, individual
     Family "1" *-- "0..*" StaffFamily : staff mark
     Student "1" *-- "0..*" FeeReview : to verify
-    Installment "0..*" --> "1" OfferedLevel : the level that was priced
+    Installment "0..*" --> "0..1" OfferedLevel : the level that was priced
     Family "1" -- "0..*" Payment : pays (F-105)
     Payment "0..*" --> "1" Establishment : received by
     Payment "1" *-- "1..20" PaymentMeans : cash, cheque, traite, transfer
@@ -258,7 +258,11 @@ classDiagram
     Family "1" -- "0..*" Refund
     Refund "1" *-- "1..*" RefundLine
     RefundLine "0..*" --> "1" PaymentMeans : taken from
-    Payment "1" *-- "1" Receipt : frozen copy, number without gap
+    Payment "1" *-- "0..1" Receipt : frozen copy, none for money paid before MySchool
+    Student "1" -- "0..*" OpeningBalance : one per establishment (F-110)
+    OpeningBalance "1" --> "0..1" Installment : still owed
+    OpeningBalance "1" --> "0..1" Payment : paid ahead
+    OpeningBalance "1" *-- "1..*" OpeningBalanceChange : who, when, before and after
     AcademicYear "1" *-- "0..1" ReceiptCounter : last number
 ```
 
@@ -279,6 +283,9 @@ classDiagram
 | `FeeRhythm` | `ONCE`, `TERM`, `MONTH` |
 | `FeeReview.Type` | `SIBLING_LEFT`, `FAMILY_CHANGED`, `STAFF_MARK_ADDED`, `STAFF_MARK_REMOVED`, `DUE_AFTER_DEPARTURE`, `DUE_AFTER_SUBSCRIPTION_END`, `DUE_AFTER_LEVEL_CHANGE`, `PAID_AFTER_DEPARTURE`, `PAID_AFTER_SUBSCRIPTION_END`, `PAID_AFTER_LEVEL_CHANGE` |
 | `FeeReview.Status` | `OPEN`, `KEPT`, `ENDED` |
+| `Installment.origin` | `PLAN`, `OPENING` |
+| `Payment.Origin` | `RECEIVED`, `OPENING` |
+| `OpeningBalances.Kind` | `OWED`, `PAID_AHEAD` |
 | `PaymentMeans.Method` | `CASH`, `CHEQUE`, `BILL_OF_EXCHANGE`, `TRANSFER` |
 | `PaymentMeans.Status` | `RECEIVED`, `CLEARED`, `REJECTED`, `RETURNED`; cheques and traites only (see diagram 6) |
 | `PaymentMeans.RejectionReason` | `NOT_ENOUGH_MONEY`, `ACCOUNT_CLOSED`, `PAYMENT_STOPPED`, `FORM_OR_SIGNATURE`, `OVER_LIMIT`, `OTHER` |
@@ -298,5 +305,6 @@ classDiagram
 - An offered level or class that is referenced cannot be deleted: deactivate it instead (F-101 AC-8).
 - Fees (F-104, ADR-0017): an installment copies its price, discount and due date; a change rewrites only the periods it names, never a paid one unless OWNER or DIRECTOR releases it (F-105). It keeps the establishment where it was charged when the student moves.
 - Payments (F-105, ADR-0019): an allocation never changes its amount, it is released. The live allocations of an installment never exceed its amount, and those of a means, with its refunds, never exceed the means; triggers check both at commit. Credit is calculated, never stored. A payment is never edited or deleted. The receipt is a frozen copy, numbered without gap per establishment and school year.
+- Opening balances (F-110, ADR-0030): a debt from before is an `Installment` and money paid ahead is a `Payment`, both with `origin = OPENING`. The first has no fee; the second has no receipt and is never in the list of payments nor in the cash desk. Every query says which origin it reads. The amount is read from the installment or the payment, never copied.
 - Payment table (F-106, ADR-0027): a click is a real cash payment (`Payment.oneClick`), so nothing says "paid" twice. "Remis à la banque" is a date on the means (`depositedOn`), not a status; `PaymentMeansDeposit` keeps who set it and who removed it. Late amounts, groups of cheques and totals are calculated at each read, never stored.
 - Students and families (F-102): a guardian phone is unique per organization; a family has 1–4 guardians with exactly one primary, who has a phone (deferred trigger); a matricule is unique per organization and never reissued (`used_matricule`); archive is the normal end of a file, delete only when nothing references the record. Students are establishment-scoped, families organization-wide (visible through their children, ADR-0014 §1b).

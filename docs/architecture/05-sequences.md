@@ -237,3 +237,34 @@ sequenceDiagram
     A->>DB: close the open links of this school, one audit event per class
     I-->>O: 200 (if closing a link fails, the access is not stopped either)
 ```
+
+## 5.8 Opening balances with an Excel file
+F-110, ADR-0030. The file and its lines are never stored: the browser keeps them until they are saved.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor D as Owner or director
+    participant N as Next.js (BFF)
+    participant A as Spring API (finance)
+    participant DB as PostgreSQL
+
+    D->>N: Télécharger
+    N->>A: POST …/opening-balance-files
+    A->>DB: running students, price of the first month billed, audit
+    A-->>D: .xlsx with names and prices
+    D->>N: the file filled in
+    N->>A: POST …/opening-balance-file-previews
+    A->>DB: students and present balances (read only)
+    A-->>N: each line with its calculation and its problems
+    D->>N: corrects, answers for the empty lines, Enregistrer
+    N->>A: PUT …/opening-balances (chosen lines)
+    A->>DB: lock money of the families, students, plan (shared), installments, means; read again
+    alt a balance changed, or its money was refunded
+        A-->>N: 409 with rows[i], nothing saved
+    else
+        A->>DB: debts as installments, money paid ahead as payments without receipt
+        A->>DB: allocations on the oldest months, history, one audit event per student
+        A-->>N: 200 numbers of students
+    end
+```

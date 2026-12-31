@@ -1,6 +1,6 @@
 import { getLocale, setRequestLocale } from 'next-intl/server';
 import { redirect } from '@/i18n/navigation';
-import { activatePlan } from '@/features/fees/actions';
+import { activatePlan, updateDates } from '@/features/fees/actions';
 import {
   ActivationDone,
   ActivationRestricted,
@@ -9,6 +9,7 @@ import {
 import { getActivationPreview, loadFeePlanPage, servicesFor } from '@/features/fees/data';
 import { monthsOf, planHref } from '@/features/fees/plan';
 import { establishmentName } from '@/features/students/names';
+import { todayInTunis } from '@/lib/dates';
 
 /** Check and activate the fee plan of a school year (F-104 AC-6, AC-7, AC-13). */
 export default async function ActivateFeePlanPage({
@@ -31,7 +32,13 @@ export default async function ActivateFeePlanPage({
   const preview = plan.status === 'DRAFT' ? await getActivationPreview(access.session, ref) : null;
   if (!preview) {
     const done = typeof search.done === 'string' && /^\d{1,5}$/.test(search.done);
-    return <ActivationDone planRef={ref} students={done ? Number(search.done) : null} />;
+    return (
+      <ActivationDone
+        planRef={ref}
+        students={done ? Number(search.done) : null}
+        start={plan.billingStartMonth > monthsOf(year)[0] ? plan.billingStartMonth : null}
+      />
+    );
   }
   return (
     <ActivationView
@@ -41,6 +48,7 @@ export default async function ActivateFeePlanPage({
       levels={levels}
       services={await servicesFor(access.session, ref.establishmentId, true)}
       months={monthsOf(year)}
+      today={todayInTunis()}
       subtitle={
         <>
           <span>{establishmentName(establishment, uiLocale)}</span>
@@ -48,6 +56,7 @@ export default async function ActivateFeePlanPage({
         </>
       }
       action={activatePlan}
+      updateDates={updateDates}
     />
   );
 }
