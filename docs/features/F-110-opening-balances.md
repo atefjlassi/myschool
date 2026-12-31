@@ -176,6 +176,14 @@ Tenant-owned, RLS, composite tenant keys, audit columns, module `finance`, `NUME
 | **Activation of the prices** (changes) | The warning of AC-14 | no past month |
 | **Existing pages** (small change) | The name "Solde d'ouverture" and the mark "Payé avant MySchool" | — |
 
+Rules added by the design review (user, 2026-12-31):
+- The save bar stays visible on the class page and on the Excel check. "Enregistrer" is never disabled because something is missing: a click shows what to fix, with links to the rows.
+- Leaving the page or changing class with unsaved amounts asks first.
+- An error is written on the row of the student. The typed values stay.
+- After an Excel save, the students left out are listed by name, each with an action.
+- When past months would be late (AC-14), "Changer le mois" is the main button and "Activer quand même" the second one.
+- The list of classes shows the number of balances of each class. The message on "Tarifs" disappears after the first balance.
+
 ## Out of scope
 - Showing the old months in MySchool. The school's own Excel file, with its own columns (decision 5).
 - Old payments one by one, old receipts, a statement of the old year.
