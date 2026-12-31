@@ -1170,7 +1170,76 @@ Start with an active fee plan, a class with some students, and at least one mont
 
 ---
 
+## F-110 — Opening balances
+
+**Before:** `owner.a@`, a school year with students in classes and prices still in "Brouillon". When the prices are already active, start at MT-F110-02. Use invented amounts only.
+
+### MT-F110-01 — The two questions
+**Covers:** AC-5, AC-14, AC-33 · **As:** `owner.a@`; prices filled in, not active; at least one month of the year has passed
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open `/fr/fee-plan/opening-balances` | "Activez d'abord les tarifs", with a button to the prices |
+| 2 | "Tarifs" → "Vérifier et activer" | "Depuis quand MySchool doit-il facturer ?", no answer chosen, no figures |
+| 3 | "Activer la grille" at once | "Choisissez une réponse pour activer." Nothing is activated |
+| 4 | Choose "Depuis septembre" | The figures come; "En retard dès le lendemain" is above zero |
+| 5 | Choose "À partir de", then January | The figures change; "En retard dès le lendemain" is 0,000 |
+| 6 | "Activer la grille" | "La grille est active", then "Et avant janvier ?" with three choices |
+| 7 | "Ne rien saisir" | "Tarifs", with the button "Soldes d'ouverture" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F110-02 — By hand: a debt and money paid ahead
+**Covers:** AC-1 to AC-3, AC-6 to AC-11, AC-13 · **As:** `owner.a@`; active prices
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Tarifs" → "Soldes d'ouverture", choose a class | One line per student, two empty fields, the first month billed in the titles |
+| 2 | First student: "Reste dû" 560 | "En retard, 560,000 DT à payer en premier" |
+| 3 | Second student: "Payé d'avance" three times the price of a month | "Payé" with the names of three months |
+| 4 | Third student: type in both fields, "Enregistrer" | "Une seule case par élève" on the line. Nothing is saved, the amounts stay |
+| 5 | Empty the third line, "Enregistrer" | "2 soldes enregistrés." |
+| 6 | "Paiements → Impayés" | The family of the first student, late 560,000 |
+| 7 | "Caisse du jour", then "Paiements" | Nothing from the opening balances |
+| 8 | "Suivi par classe": the second student, click on a paid month | "Payé avant MySchool", without a receipt, with who typed it |
+| 9 | "Nouveau paiement" for the first family, 560,000 in cash | The opening balance is proposed first. The receipt has the line "Solde d'ouverture" and no month |
+| 10 | "Soldes d'ouverture": first student 500, "Enregistrer", then "Historique" | 60,000 DT becomes credit; the history shows 560,000 → 500,000 |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F110-03 — With the Excel file
+**Covers:** AC-23 to AC-31 · **As:** `owner.a@`; active prices from January
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Soldes d'ouverture" → "Utiliser un fichier Excel" → "Télécharger" | A file with the students, their price, one column per month before January |
+| 2 | In Excel: first student all months paid; second one two months empty; third one a dash in September; fourth one `28O` in a month; fifth one nothing. Save | The help line explains the cheques and the dash |
+| 3 | Send the file | "À corriger" has the fourth student, "Rien de rempli" the fifth. Each line shows its calculation |
+| 4 | "Enregistrer" at once | A list of what is missing, with links. Nothing is saved |
+| 5 | Correct 280, answer "Rien payé", "Enregistrer" | "… soldes sont enregistrés" with the numbers by result |
+| 6 | Send the same file again | The same lines change nothing |
+| 7 | Change an amount in Excel and send it | "Déjà un solde": old and new; it changes only when ticked |
+| 8 | Send any other `.xlsx` | "Ce n'est pas le fichier de MySchool" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F110-04 — Refund, Arabic, phone
+**Covers:** AC-12, AC-13, AC-21 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Payé d'avance" higher than the rest of the year | The line says how much is credit |
+| 2 | Page of the family → refund a part of the credit; then change the balance | Refused: "Annulez d'abord le remboursement" |
+| 3 | "Paiements → Annulés et remboursements" → "Annuler le remboursement", then change the balance | Saved |
+| 4 | The page and the Excel file in Arabic, on a phone | Right to left, no sideways scroll, "حفظ" always in sight |
+
+**Result:** ☐ pass ☐ fail —
+
+---
+
 ## Not testable by hand yet
+- **F-110 two people on the same student (AC-4), 1,500 students (AC-32), another organization (AC-19), roles of one school (AC-18):** covered by `OpeningBalanceIT`, `OpeningBalanceLoadIT`, `OpeningBalanceFileIT` and `EstablishmentScopeSecurityIT`.
+- **F-110 Arabic texts of the screens and of the Excel file:** proofreading by a native speaker.
 - **F-111 AC-7 (year that has ended), AC-8 (two people at the same moment), AC-19 (audit), AC-20 (another organization):** covered by `TeacherClassIT` and `MyClassesIT`.
 - **F-111 Arabic texts of the screens:** proofreading by a native speaker.
 - **F-107 AC-11 for a director who does not see the other invitation, AC-15 (100 e-mails per hour since F-111), AC-28 (two people at the same moment), AC-34 (another organization):** covered by `StaffInvitationIT`, `StaffAccessIT` and `StaffListIT`.

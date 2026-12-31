@@ -1138,6 +1138,49 @@ describe('Paiements (screen 1)', () => {
   });
 });
 
+describe('refund of money paid before MySchool (F-110)', () => {
+  const REFUNDED = {
+    type: 'REFUND' as const,
+    paymentId: PAYMENT,
+    refundId: 'r1',
+    refundVersion: 3,
+    fromOpeningBalance: true,
+    at: '2026-12-23T08:20:00Z',
+    family: account().family,
+    by: DIRECTOR,
+    method: 'CASH' as const,
+    amount: '20.000',
+    reason: 'Trop versé',
+  };
+  const show = (cancelling?: { tenantId: string; action: () => Promise<{ ok: true }> }) =>
+    renderWithIntl(
+      <PaymentsList
+        kind="reversals"
+        establishmentId={E1}
+        filters={{ page: 0 }}
+        canRecord={false}
+        cancelling={cancelling as never}
+        data={{
+          content: [REFUNDED],
+          page: { number: 0, size: 25, totalElements: 1, totalPages: 1 },
+          people: [DIRECTOR],
+        }}
+      />,
+    );
+
+  it('has no payment to open: it is cancelled from the list, by OWNER and DIRECTOR', () => {
+    const { unmount } = show();
+    const line = screen.getByTestId('reversal');
+    expect(plain(line)).toContain('Payé avant MySchool');
+    expect(within(line).queryByRole('link')).toBeNull();
+    expect(screen.queryByTestId('reversal-cancel-refund')).toBeNull();
+    unmount();
+    show({ tenantId: 't1', action: async () => ({ ok: true }) });
+    fireEvent.click(screen.getByTestId('reversal-cancel-refund'));
+    expect(screen.getByTestId('cancel-refund')).toHaveTextContent('20,000');
+  });
+});
+
 describe('Caisse du jour (screen 7)', () => {
   const show = (data = desk(), day = TODAY, locale: 'fr' | 'ar' = 'fr') =>
     renderWithIntl(

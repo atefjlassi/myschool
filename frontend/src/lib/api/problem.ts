@@ -183,6 +183,11 @@ export const FIELD_CODES = [
   'import.noNameColumn',
   'import.tooManyRows',
   'import.tooLarge',
+  // F-110: the file, then the rows refused in a 409
+  'openingBalance.notTheFile',
+  'openingBalance.otherStart',
+  'resource.conflict',
+  'payment.refunded',
   'student.possibleDuplicate',
   'family.notFound',
   // F-104

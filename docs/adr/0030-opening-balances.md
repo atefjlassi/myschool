@@ -1,6 +1,6 @@
 # ADR-0030: An opening balance is an installment or a payment that says where it comes from
 
-**Status:** proposed · 2026-12-31 · F-110 (Gate 2); builds on ADR-0016 (Excel), ADR-0017 (stored installments), ADR-0019 (payments, receipts), ADR-0027 (sums are read); amends ADR-0017 point 1 and ADR-0019 point 5; detail in `docs/features/F-110-opening-balances.md`, section "Design"
+**Status:** accepted · 2026-12-31 (approved by the user) · F-110 (Gate 2); builds on ADR-0016 (Excel), ADR-0017 (stored installments), ADR-0019 (payments, receipts), ADR-0027 (sums are read); amends ADR-0017 point 1 and ADR-0019 point 5; detail in `docs/features/F-110-opening-balances.md`, section "Design"
 
 ## Context
 - A school starts in the middle of a year. A student may owe money from before the first month billed, or may have paid months that are still to come.

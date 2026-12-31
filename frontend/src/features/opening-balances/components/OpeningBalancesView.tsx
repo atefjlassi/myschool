@@ -200,6 +200,7 @@ export function OpeningBalancesView({
         </div>
         <Link
           href={openingFileHref(establishmentId)}
+          prefetch={false}
           className={buttonVariants({ variant: 'outline', className: 'max-sm:w-full' })}
           data-testid="opening-file-link"
         >

@@ -2,6 +2,7 @@
 // `fee-adjustments`, `fee-reviews`). Installments are not stored: they are calculated from the plan,
 // the enrollment, the subscriptions, the discounts and the corrections, so an effect is the
 // difference between two calculations. Whole millimes. The backend tests check the real rules.
+import { openingOf } from './opening-balances.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { state, tunisDate } from './data.mjs';
 import { event } from './enrollments.mjs';
@@ -445,6 +446,7 @@ function feesView(e, can) {
     installments: rows.map((r) => installmentView(r, can.manage)),
     subscriptions: facts(e).subscriptions.map((s) => subscriptionView(s, can)),
     discounts: discountsOf(e),
+    openingBalance: openingOf(e.establishmentId, e.studentId),
     canManage: can.manage,
   };
 }

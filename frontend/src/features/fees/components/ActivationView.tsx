@@ -92,6 +92,7 @@ export function ActivationDone({
                 <li key={key} className="flex">
                   <Link
                     href={href}
+                    prefetch={false}
                     className="flex flex-1 flex-col gap-2 rounded-xl border bg-card p-4 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
                     data-testid={`before-${key}`}
                   >

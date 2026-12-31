@@ -133,6 +133,7 @@ export function FeePlanView({
             {plan.status === 'ACTIVE' && (
               <Link
                 href={openingBalancesHref(planRef.establishmentId)}
+                prefetch={false}
                 className={buttonVariants({ variant: 'outline' })}
                 data-testid="fee-plan-opening"
               >

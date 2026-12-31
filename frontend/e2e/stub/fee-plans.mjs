@@ -347,6 +347,14 @@ export async function handleFeePlans(req, res, url, auth) {
       total: money(total),
       discounts: '0.000',
       toPay: money(total),
+      alreadyLate: money(
+        total -
+          totals(
+            plan,
+            year,
+            [plan.billingStartMonth, tunisDate(0).slice(0, 7)].sort().at(-1),
+          ).reduce((a, b) => a + b, 0),
+      ),
       canActivate: missingPrices.length === 0,
       missingPrices,
       lateStudents: students(year)

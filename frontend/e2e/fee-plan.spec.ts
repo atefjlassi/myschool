@@ -28,6 +28,12 @@ async function price(page: Page, kind: string, amount: string) {
   await expect(page.getByTestId('fee-dialog')).toHaveCount(0);
 }
 
+/** Months of the year have passed (F-110 AC-14): the whole year is charged. */
+async function sinceSeptember(page: Page) {
+  await expect(page.getByTestId('since-YEAR')).toBeEnabled();
+  await page.getByTestId('since-YEAR').click();
+}
+
 test('AC-1..AC-7: from nothing to an active plan', async ({ page }) => {
   await login(page, DIRECTOR_E1, '/fr/fee-plan');
   await start(page);
@@ -44,6 +50,7 @@ test('AC-1..AC-7: from nothing to an active plan', async ({ page }) => {
   await expect(row(page, 'TUITION').getByTestId('fee-price').first()).toHaveText('280,500');
   await page.getByTestId('fee-plan-review').click();
   await expect(page.getByTestId('activate-complete')).toBeVisible();
+  await sinceSeptember(page);
   await expect(page.getByTestId('activate-students')).toHaveText('8');
   // 8 × (150 + 10 × 280.5)
   expect(digits(await page.getByTestId('activate-toPay').textContent())).toBe('23640,000');
@@ -61,6 +68,7 @@ async function activePlan(page: Page) {
   await start(page);
   await price(page, 'TUITION', '280');
   await page.getByTestId('fee-plan-review').click();
+  await sinceSeptember(page);
   await expect(page.getByTestId('activate-save')).toBeEnabled();
   await page.getByTestId('activate-save').click();
   await expect(page.getByTestId('activate-done')).toBeVisible();
@@ -156,6 +164,7 @@ test('AC-13: students enrolled late, chosen one by one', async ({ page }) => {
   await start(page);
   await price(page, 'TUITION', '280');
   await page.getByTestId('fee-plan-review').click();
+  await sinceSeptember(page);
   await expect(page.getByTestId('late-student')).toHaveCount(1);
   await expect(page.getByTestId('late-month')).toHaveCount(0);
   await page.getByTestId('late-EACH').check();
@@ -177,6 +186,8 @@ test('AC-41: SECRETARY and ACCOUNTANT read the prices only', async ({ page }) =>
   await page.context().clearCookies();
 
   await activePlan(page);
+  // The menu still loads its pages ahead: without a session, each one would start another login.
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await login(page, ACCOUNTANT_E1, '/fr/fee-plan');
   await expect(row(page, 'TUITION').getByTestId('fee-price').first()).toHaveText('280,000');

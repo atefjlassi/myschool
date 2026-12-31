@@ -428,7 +428,15 @@
         "exceedsInstallment": "Plus que le reste de cette échéance.",
         "dateNotAllowed": "Cette date n’est pas permise.",
         "otherEstablishment": "Cette échéance est dans un autre établissement.",
-        "sharingMismatch": "La répartition dépasse le montant reçu."
+        "sharingMismatch": "La répartition dépasse le montant reçu.",
+        "refunded": "Cet argent a été remboursé en partie. Annulez d’abord le remboursement, dans Paiements, « Annulés et remboursements »."
+      },
+      "openingBalance": {
+        "notTheFile": "Ce n’est pas le fichier de MySchool, ou il lui manque une colonne. Téléchargez-le encore, puis remplissez-le.",
+        "otherStart": "Ce fichier a été préparé pour un autre premier mois."
+      },
+      "resource": {
+        "conflict": "Ce solde vient de changer. Vérifiez, puis enregistrez encore."
       }
     }
   },

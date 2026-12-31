@@ -78,6 +78,9 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | PaymentGrid | Suivi par classe | متابعة حسب القسم | Table of a class: students × months, with the state of each month (F-106) — AR wording **[VERIFY]** |
 | Unpaid list | Impayés | المبالغ المتأخرة | Families with a late amount in one establishment (F-106) — AR wording **[VERIFY]** |
 | Cheque deposit | Remise à la banque | إيداع في البنك | Date a cheque or traite was taken to the bank, `depositedOn`; the status stays `RECEIVED`. Before it: À déposer / للإيداع (F-106) — AR wording **[VERIFY]** |
+| Opening balance | Solde d'ouverture | الرصيد الافتتاحي | What one student still owed, or had paid ahead, when billing started in MySchool (F-110) — AR wording **[VERIFY]** |
+| Still owed | Reste dû | باقٍ للدفع | Opening balance: debt from before the first month billed (F-110) — AR wording **[VERIFY]** |
+| Paid ahead | Payé d'avance | مدفوع مسبقا | Opening balance: money received before MySchool for months billed in MySchool, without a receipt (F-110) — AR wording **[VERIFY]** |
 | Credit | Avoir | رصيد دائن | Money of a family in one establishment, not yet used for an installment (F-105) — AR wording **[VERIFY]** |
 | Refund | Remboursement | استرجاع مبلغ | Credit given back to the family (F-105) — AR wording **[VERIFY]** |
 | Payer | Payeur | الدافع | The guardian named on the payment and the receipt; the primary guardian by default (F-105) — AR wording **[VERIFY]** |

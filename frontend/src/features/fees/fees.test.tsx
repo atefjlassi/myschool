@@ -12,7 +12,10 @@ import type { ActivationPreview, Fee, FeePlan, PlanLevel } from './types';
 const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => nav,
-  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
+  Link: ({ prefetch, ...props }: React.ComponentProps<'a'> & { prefetch?: boolean }) => {
+    void prefetch;
+    return <a {...props} />;
+  },
 }));
 
 const YEAR = { startDate: '2026-09-15', endDate: '2027-06-30' };

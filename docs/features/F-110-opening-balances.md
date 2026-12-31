@@ -1,7 +1,7 @@
 # F-110 — Opening balances for mid-year onboarding
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/95EMYxGJoiaW3eHxRRckU3), approved (Gate 1b, 2026-12-31) · technical design proposed, waiting for approval (Gate 2)
+- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/95EMYxGJoiaW3eHxRRckU3), approved (Gate 1b, 2026-12-31) · technical design approved (Gate 2, 2026-12-31) · built, see "As built"
 - **Modules:** `finance`; `student` (names and classes, read only); `shared` (Excel)
 - **Roles:** OWNER, DIRECTOR (write); SECRETARY, ACCOUNTANT (see the result on the existing pages); TEACHER, PARENT, STUDENT none
 - **Builds on:** F-103 (classes), F-104 (prices, first month billed), F-105 (payments, credit), F-106 (payment table, "Impayés"), F-109 (reading of Excel files)
@@ -185,9 +185,9 @@ Rules added by the design review (user, 2026-12-31):
 - Entering the past is a choice, never an obligation: the two questions of AC-14 and AC-33 replace a warning and a message on "Tarifs".
 - The list of classes shows the number of balances of each class.
 
-## Design (Gate 2, proposed 2026-12-31)
+## Design (Gate 2, approved 2026-12-31)
 
-Decision record: [ADR-0030](../adr/0030-opening-balances.md). Contract: `docs/api/openapi.yaml`, tag `opening-balances`; the 6 new operations are marked `x-planned` until they are built.
+Decision record: [ADR-0030](../adr/0030-opening-balances.md). Contract: `docs/api/openapi.yaml`, tag `opening-balances`; the two operations of the Excel file have the tag `opening-balance-files`.
 
 ### Tables (one new migration, module `finance`)
 | Table | Change | Rules in the database |
@@ -306,6 +306,16 @@ Beyond them: the 1 000 random sequences of F-105 and the 500 of F-106 also creat
 | B | Screens by hand, the two questions, student page, family page, table |
 | C | Excel file: write, read, calculate |
 | D | Excel screens, manual scenarios, diagrams (`docs/architecture` 03, 04, 05), full checks |
+
+### As built: differences with the design and the screens
+- **Late from the day after the activation.** F-104 gives every amount a due date that is never before the day it is created. With "Depuis septembre", the months that passed are due on the day of the activation, so they are late from the next day. The figure of the activation page is named "En retard dès le lendemain", not "Déjà en retard à l'activation".
+- **Refund of money paid ahead.** Its payment cannot be opened, so the refund is cancelled from "Annulés et remboursements" (OWNER, DIRECTOR). Two optional fields were added: `refundVersion` in `PaymentReversal`, and `fromOpeningBalance` in `CashDeskMovement`.
+- **Wrong name (AC-28).** The user can also say "C'est bien cet élève", for a name written in another way.
+- **An empty line of a student who already has a balance** is shown with "Déjà un solde": the saved balance stays.
+- **A cell with an error of Excel** (`#REF!`) is an amount to correct, never an empty month.
+- **Cancelling an enrollment made by mistake** also deletes a removed balance and its history. The audit events stay.
+- **Page of the student:** the opening balance is one line above the months, not a box of the year.
+- **Random sequences:** opening balances are in the 500 actions of F-106. The 1 000 sequences of F-105 test the planner of the payments, which did not change.
 
 ### Gaps found, and what is proposed
 1. **Late at once (AC-7).** A school that activates on 20 December for January would have a debt due on 31 December, so not late yet. **Proposal:** the due date is never later than the day before the entry.
