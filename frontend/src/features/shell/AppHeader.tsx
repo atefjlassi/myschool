@@ -32,7 +32,7 @@ export function AppHeader({
 }: {
   me: CurrentUser;
   activeTenantId: string | null;
-  /** Empty in the setup wizard: no menu button. */
+  /** Without a second page to go to, there is no menu button (setup wizard, teachers: F-111). */
   navItems: NavItem[];
   /** Before the organization name: the button of the desktop menu. */
   leading?: ReactNode;
@@ -48,7 +48,7 @@ export function AppHeader({
         className,
       )}
     >
-      {navItems.length > 0 && <MobileNav items={navItems} />}
+      {navItems.length > 1 && <MobileNav items={navItems} />}
       {leading}
       <span
         data-testid="header-organization"

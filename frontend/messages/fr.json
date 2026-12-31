@@ -45,6 +45,7 @@
     "students": "Élèves",
     "payments": "Paiements",
     "classes": "Classes",
+    "myClasses": "Mes classes",
     "feePlan": "Tarifs",
     "settings": "Paramètres",
     "settingsOrganization": "Organisation",
@@ -314,6 +315,9 @@
         "accessStopped": "L'accès de cette personne est déjà arrêté.",
         "ownAccess": "Vous ne pouvez pas changer votre propre accès.",
         "accountUnavailable": "Ce compte ne peut plus être utilisé. Invitez une autre adresse e-mail."
+      },
+      "teacher": {
+        "noAccess": "Cette personne n'enseigne plus dans cette école. Rechargez la page."
       }
     },
     "fields": {
@@ -1383,7 +1387,8 @@
       "age": "Âge",
       "gender": "Sexe",
       "matricule": "Matricule",
-      "guardian": "Tuteur principal"
+      "guardian": "Tuteur principal",
+      "teachers": "Enseignants"
     },
     "add": {
       "action": "Ajouter des élèves",
@@ -2830,7 +2835,8 @@
       "roleHelp": {
         "DIRECTOR": "Tout dans son école : élèves, classes, tarifs, paiements et leur annulation, personnel.",
         "SECRETARY": "Inscrit les élèves et encaisse. Ne peut pas annuler un paiement.",
-        "ACCOUNTANT": "Encaisse et suit les chèques. Lit les élèves, sans les modifier."
+        "ACCOUNTANT": "Encaisse et suit les chèques. Lit les élèves, sans les modifier.",
+        "TEACHER": "Voit seulement les élèves de ses classes : nom, matricule, fille ou garçon. Vous choisirez ses classes après son acceptation."
       },
       "school": "École",
       "chooseSchool": "Choisir une école",
@@ -2844,14 +2850,16 @@
       "roleWord": {
         "DIRECTOR": "directeur",
         "SECRETARY": "secrétaire",
-        "ACCOUNTANT": "comptable"
+        "ACCOUNTANT": "comptable",
+        "TEACHER": "enseignant"
       },
       "alreadyMemberAt": "Cette personne est déjà {role} à {school}. Aucune invitation n'a été envoyée.",
       "alreadyMember": "Cette personne est déjà {role}. Aucune invitation n'a été envoyée.",
       "alreadyPending": "Une invitation attend déjà une réponse pour cette adresse et ce rôle. Vous pouvez l'envoyer à nouveau depuis la liste.",
       "alreadyPendingDirector": "Une invitation attend déjà une réponse pour cette adresse et ce rôle. Si vous ne la voyez pas dans la liste, demandez au promoteur.",
       "ownEmail": "C'est votre propre adresse. Vous ne pouvez pas changer votre accès.",
-      "tooMany": "Trop d'invitations en une heure. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}."
+      "tooMany": "Trop d'invitations en une heure. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+      "otherOrganization": "Si cette personne utilise déjà MySchool dans une autre organisation, elle doit donner une deuxième adresse e-mail."
     },
     "link": {
       "sentTitle": "Invitation envoyée",
@@ -2943,6 +2951,68 @@
       "title": "Votre accès est arrêté",
       "text": "Si c'est une erreur, contactez la direction de l'école.",
       "logout": "Se déconnecter"
+    }
+  },
+  "teaching": {
+    "mine": {
+      "title": "Mes classes",
+      "empty": "Aucune classe pour le moment.",
+      "emptyHelp": "Votre école doit vous indiquer vos classes.",
+      "loadError": "Vos classes n'ont pas pu être chargées. Vérifiez votre connexion."
+    },
+    "pupilCount": "{n, plural, =0 {Aucun élève} one {# élève} other {# élèves}}",
+    "class": {
+      "one": "Une de mes classes",
+      "pupils": "{n, plural, one {élève} other {élèves}}",
+      "girls": "{n, plural, one {fille} other {filles}}",
+      "boys": "{n, plural, one {garçon} other {garçons}}",
+      "unknown": "{n, plural, one {non renseigné} other {non renseignés}}",
+      "genderMissing": "Fille ou garçon : non renseigné",
+      "empty": "Aucun élève dans cette classe.",
+      "emptyHelp": "Les élèves apparaîtront ici dès que l'école les aura inscrits.",
+      "loadError": "La liste des élèves n'a pas pu être chargée. Vérifiez votre connexion."
+    },
+    "teachers": {
+      "none": "Aucun",
+      "noName": "Nom non renseigné",
+      "separator": ", "
+    },
+    "manage": {
+      "title": "Classes",
+      "year": "Année scolaire <ltr>{year}</ltr>",
+      "add": "Ajouter des classes",
+      "addAt": "Ajouter des classes, {school}",
+      "since": "depuis le <ltr>{date}</ltr>",
+      "remove": "Retirer",
+      "removeOne": "Retirer {name}",
+      "empty": "Aucune classe cette année.",
+      "emptyHelp": "Cette personne ne voit aucun élève de cette école.",
+      "noYear": "Cette école n'a pas encore d'année scolaire.",
+      "yearEnded": "L'année scolaire est terminée : les classes ne changent plus.",
+      "loadError": "Les classes n'ont pas pu être chargées. Vérifiez votre connexion.",
+      "removeTitle": "Retirer la classe <ltr>{className}</ltr> à <b>{name}</b> ?",
+      "removeText": "<b>{name}</b> ne verra plus les élèves de la <ltr>{className}</ltr>.",
+      "left": "{n, plural, =0 {Il ne lui reste aucune classe (<b>{school}</b>).} one {Il lui reste une classe (<b>{school}</b>) : <list></list>.} other {Il lui reste # classes (<b>{school}</b>) : <list></list>.}}",
+      "separator": ", ",
+      "done": {
+        "added": "{n, plural, one {La classe est ajoutée.} other {Les # classes sont ajoutées.}}",
+        "removed": "La classe {name} est retirée."
+      }
+    },
+    "choose": {
+      "title": "Classes de <b>{name}</b>",
+      "separator": ", ",
+      "atOnce": "L'enseignant voit les élèves de ces classes tout de suite.",
+      "had": "Les classes en gris sont déjà données.",
+      "missing": "Choisissez au moins une classe.",
+      "noClass": "Cette école n'a pas encore de classe cette année.",
+      "submit": "{n, plural, =0 {Ajouter} one {Ajouter # classe} other {Ajouter # classes}}"
+    },
+    "gone": {
+      "loading": "Recherche de ses classes…",
+      "text": "{n, plural, one {Sa classe est aussi retirée : <list></list>.} other {Ses # classes sont aussi retirées : <list></list>.}}",
+      "unknown": "Ses classes dans cette école sont aussi retirées.",
+      "again": "Si vous redonnez l'accès plus tard, il faudra choisir ses classes de nouveau."
     }
   }
 }

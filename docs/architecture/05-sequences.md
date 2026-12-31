@@ -208,3 +208,32 @@ sequenceDiagram
         A->>DB: cancel as in F-105, reason « Erreur de saisie », audit
     end
 ```
+
+## 5.7 A teacher opens a class, and an access that stops
+F-111, ADR-0029. The two conditions are read again at each request, so nothing waits for the end of a session.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor T as Teacher
+    actor O as Owner
+    participant A as Spring API (teaching)
+    participant I as identity
+    participant DB as PostgreSQL
+
+    T->>A: GET /my-classes/{schoolClassId}
+    A->>I: schools where this person has an active TEACHER access
+    A->>DB: open link to this class, active, in the current year of one of these schools
+    alt one is missing
+        A-->>T: 404 class.notFound, the same answer for any class
+    else
+        A->>DB: audit teacherClass.viewed (ids only), then the pupils of today
+        A-->>T: names, matricule, girl or boy
+    end
+
+    O->>I: POST …/staff-members/{userId}/stop
+    I->>DB: lock the person, membership REVOKED
+    I->>A: StaffAccessEnded, in the same transaction
+    A->>DB: close the open links of this school, one audit event per class
+    I-->>O: 200 (if closing a link fails, the access is not stopped either)
+```

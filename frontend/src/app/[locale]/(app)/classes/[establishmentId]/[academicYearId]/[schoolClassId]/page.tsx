@@ -14,6 +14,7 @@ import { WRITE_ROLES } from '@/features/students/access';
 import { isUuid, listClassStudents, requireStudentsAccess } from '@/features/students/data';
 import { establishmentName } from '@/features/students/names';
 import type { StudentPage } from '@/features/students/types';
+import { loadClassTeachers } from '@/features/teaching/data';
 
 /** One class (F-103 AC-15). Unknown, deactivated or out-of-scope classes give the 404 page. */
 export default async function ClassPage({
@@ -46,6 +47,11 @@ export default async function ClassPage({
   } catch (e) {
     unstable_rethrow(e);
   }
+  const teachers = await loadClassTeachers(access.session, {
+    establishmentId,
+    academicYearId,
+    schoolClassId,
+  });
   const canWrite =
     overview.open && !access.suspended && establishment.roles.some((r) => WRITE_ROLES.includes(r));
   const ref = { tenantId: access.tenantId, establishmentId, academicYearId };
@@ -59,6 +65,7 @@ export default async function ClassPage({
       href={classHref(establishmentId, academicYearId, schoolClassId)}
       q={q}
       data={data}
+      teachers={teachers}
       add={
         canWrite && (
           <PlaceStudentsButton

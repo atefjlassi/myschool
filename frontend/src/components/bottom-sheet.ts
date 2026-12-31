@@ -12,3 +12,14 @@ export const SHEET_CONTENT = [
 ].join(' ');
 
 export const SHEET_FOOTER = 'max-md:flex-col-reverse! max-md:*:w-full max-md:*:min-h-11';
+
+/**
+ * Dialog that may be taller than the screen: the title and the buttons stay in sight, the middle scrolls (F-111).
+ * After `SHEET_CONTENT` / `SHEET_FOOTER`, on `DialogContent`, `DialogHeader`, the form, its middle and `DialogFooter`.
+ */
+export const TALL_CONTENT =
+  'flex max-h-[95dvh] flex-col gap-0 overflow-hidden p-0 max-md:overflow-hidden sm:max-w-lg';
+export const TALL_HEADER = 'shrink-0 border-b p-4 pe-14';
+export const TALL_FORM = 'flex min-h-0 flex-1 flex-col';
+export const TALL_BODY = 'relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4';
+export const TALL_FOOTER = 'm-0 shrink-0';

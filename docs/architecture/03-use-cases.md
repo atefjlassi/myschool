@@ -123,7 +123,32 @@ flowchart LR
     invitee --- s6
 ```
 
-The owner gives directors, secretaries and accountants, for any school. A director gives secretaries and accountants of their own schools only. Nobody changes their own access, and owners are managed from the platform console (ADR-0028).
+The owner gives directors, secretaries, accountants and teachers, for any school. A director gives secretaries, accountants and teachers of their own schools only. A teacher's access is always for one school (F-111). Nobody changes their own access, and owners are managed from the platform console (ADR-0028).
+
+## Teachers and their classes (F-111)
+
+```mermaid
+flowchart LR
+    owner(["👤 Owner"])
+    director(["👤 Director"])
+    office(["👤 Secretary, accountant"])
+    teacher(["👤 Teacher"])
+
+    subgraph classes["Classes of the current school year"]
+        c1(["Invite a teacher for one school"])
+        c2(["Add or remove a class of a teacher"])
+        c3(["See who teaches a class"])
+        c4(["See one's own classes"])
+        c5(["See the pupils of one's class:<br/>names, matricule, girl or boy"])
+    end
+
+    owner --- c1 & c2 & c3
+    director --- c1 & c2 & c3
+    office --- c3
+    teacher --- c4 & c5
+```
+
+A teacher sees a pupil only with an active access in the school **and** the class today. Each opening of a class is written in the audit log.
 
 **Notes**
 - Owner and director share steps 3–6 of the wizard; a director only for **their own** establishment(s) (ADR-0014). Only the owner creates establishments and edits the organization profile (`legalNameFr`, plan, status and slug stay platform-only).

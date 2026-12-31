@@ -7,6 +7,8 @@ const deps = vi.hoisted(() => ({
   fetchSetupProgress: vi.fn(),
   getHomeData: vi.fn(async () => ({})),
   loadHomeMoney: vi.fn(async () => []),
+  loadMyClasses: vi.fn(async () => null),
+  myClasses: vi.fn(() => null),
   boardCookie: undefined as string | undefined,
   dashboard: vi.fn<(props: { setup: unknown; today: string; boardWrites: boolean }) => null>(
     () => null,
@@ -21,6 +23,9 @@ vi.mock('@/features/setup/data', () => ({ fetchSetupProgress: deps.fetchSetupPro
 vi.mock('@/lib/auth/get-session', () => ({ requireSession: deps.requireSession }));
 vi.mock('@/features/home/data', () => ({ getHomeData: deps.getHomeData }));
 vi.mock('@/features/payments/tracking/data', () => ({ loadHomeMoney: deps.loadHomeMoney }));
+vi.mock('@/features/teaching/data', () => ({ loadMyClasses: deps.loadMyClasses }));
+vi.mock('@/features/teaching/components/MyClassesView', () => ({ MyClassesView: deps.myClasses }));
+vi.mock('@/features/home/HomeBoard', () => ({ HomeBoard: () => null }));
 vi.mock('@/features/home/HomeDashboard', () => ({ HomeDashboard: deps.dashboard }));
 vi.mock('@/features/setup/ResumeSetupCard', () => ({ ResumeSetupCard: () => null }));
 vi.mock('@/features/students/data', () => ({
@@ -99,7 +104,7 @@ describe('home page (F-101 AC-1a, F-102 AC-37)', () => {
     const { default: HomePage } = await import('./page');
     deps.getHomeData.mockClear();
     const activeTenant = { id: 'o1' };
-    deps.getMe.mockResolvedValue({ ...me(['TEACHER', 'PARENT']), activeTenant });
+    deps.getMe.mockResolvedValue({ ...me(['PARENT']), activeTenant });
     await HomePage(props());
     deps.getMe.mockResolvedValue(me(['SECRETARY'])); // no active organization
     await HomePage(props());
@@ -107,6 +112,21 @@ describe('home page (F-101 AC-1a, F-102 AC-37)', () => {
     deps.getMe.mockResolvedValue({ ...me(['ACCOUNTANT']), activeTenant });
     await HomePage(props('ar'));
     expect(deps.getHomeData).toHaveBeenCalledWith({}, 'ar');
+  });
+
+  it('F-111 AC-11: "Mes classes" is the home page of a teacher without an office role', async () => {
+    const { default: HomePage } = await import('./page');
+    const activeTenant = { id: 'o1' };
+    deps.getHomeData.mockClear();
+    deps.getMe.mockResolvedValue({ ...me(['TEACHER']), activeTenant });
+    renderToStaticMarkup(await HomePage(props()));
+    expect(deps.myClasses).toHaveBeenCalledTimes(1);
+    expect(deps.getHomeData).not.toHaveBeenCalled();
+    deps.loadMyClasses.mockClear();
+    deps.getMe.mockResolvedValue({ ...me(['TEACHER', 'SECRETARY']), activeTenant });
+    renderToStaticMarkup(await HomePage(props()));
+    expect(deps.loadMyClasses).not.toHaveBeenCalled();
+    expect(deps.dashboard).toHaveBeenCalled();
   });
 
   it('a backend error never blocks the home page', async () => {

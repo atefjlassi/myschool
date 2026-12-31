@@ -112,7 +112,7 @@ test.describe('375 px (AC-21)', () => {
   test.use({ viewport: { width: 375, height: 740 } });
 
   test('sidebar collapses into a sheet opening from the start side (RTL)', async ({ page }) => {
-    await login(page, 'teacher.a@myschool.local', '/ar');
+    await login(page, 'secretary.a@stub.local', '/ar');
 
     await expect(page.getByTestId('app-sidebar')).toBeHidden();
     const trigger = page.getByTestId('mobile-nav-trigger');
@@ -127,7 +127,7 @@ test.describe('375 px (AC-21)', () => {
     const sheet = page.getByTestId('mobile-nav');
     await expect(sheet).toBeVisible();
     await expect(sheet.getByTestId('nav-home')).toBeVisible();
-    await expect(sheet.getByTestId('nav-students')).toHaveCount(0); // teacher
+    await expect(sheet.getByTestId('nav-settings')).toHaveCount(0); // secretary
     // RTL: inline start is the right edge.
     await expect
       .poll(async () => {

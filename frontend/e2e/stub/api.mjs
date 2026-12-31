@@ -13,6 +13,7 @@ import { acceptStaffInvitation, handleStaff } from './staff.mjs';
 import { handleStudentFees } from './student-fees.mjs';
 import { handleStudentImports } from './student-imports.mjs';
 import { handleStudents, myEstablishments } from './students.mjs';
+import { handleTeaching } from './teaching.mjs';
 
 const APP_URL = process.env.STUB_APP_URL ?? 'http://localhost:3100';
 const DAY = 86_400_000;
@@ -757,6 +758,7 @@ export async function handleApi(req, res, url) {
 
   // F-101: organization profile, catalog, establishments, academic structure, setup progress.
   if (await handleStaff(req, res, url, auth)) return true;
+  if (await handleTeaching(req, res, url, auth)) return true;
   if (await handleEnrollments(req, res, url, auth)) return true;
   if (await handleFeePlans(req, res, url, auth)) return true;
   if (await handleStudentFees(req, res, url, auth)) return true;

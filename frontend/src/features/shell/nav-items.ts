@@ -6,7 +6,7 @@ export type MembershipRole = components['schemas']['MembershipRole'];
 export const PLATFORM_CONSOLE_PATH = '/fr/platform/organizations';
 
 export type NavKey =
-  'home' | 'students' | 'payments' | 'classes' | 'services' | 'feePlan' | 'settings';
+  'home' | 'students' | 'payments' | 'classes' | 'myClasses' | 'services' | 'feePlan' | 'settings';
 /** Sections with their own colour and icon: the menu, and Familles inside Élèves (IMP-007). */
 export type SectionKey = NavKey | 'families';
 export type NavChildKey =
@@ -49,6 +49,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'payments', href: '/payments', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   // F-103: every reader of students sees the classes.
   { key: 'classes', href: '/classes', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
+  // F-111: the classes of the user, not of the school.
+  { key: 'myClasses', href: '/my-classes', roles: ['TEACHER'] },
   // F-104: the subscribers of the canteen, the transport…
   { key: 'services', href: '/services', roles: ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] },
   // F-104: read by the four roles, changed by OWNER and DIRECTOR.
@@ -88,7 +90,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
 ];
 
+const OFFICE_ROLES: readonly MembershipRole[] = ['OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT'];
+
+/** A teacher without an office role: "Mes classes" is their home page (F-111 AC-11). */
+export const onlyTeaches = (roles: readonly MembershipRole[]) =>
+  roles.includes('TEACHER') && !roles.some((role) => OFFICE_ROLES.includes(role));
+
 export function navItemsFor(roles: readonly MembershipRole[]): NavItem[] {
+  if (onlyTeaches(roles)) {
+    return [{ key: 'myClasses', href: '/', also: ['/my-classes'], roles: ['TEACHER'] }];
+  }
   const allowed = (entry: { roles: readonly MembershipRole[] | 'all' }) =>
     entry.roles === 'all' || entry.roles.some((role) => roles.includes(role));
   return NAV_ITEMS.filter(allowed).map(({ children, ...item }) => {

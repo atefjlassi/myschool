@@ -58,7 +58,7 @@ const levelOf = (id) => state.setup.offeredLevels.get(id);
 const classOf = (id) => (id ? state.setup.classes.get(id) : undefined);
 const of = (studentId) => [...E().values()].filter((e) => e.studentId === studentId);
 
-function currentYearOf(establishmentId) {
+export function currentYearOf(establishmentId) {
   const years = [...state.setup.years.values()]
     .filter((y) => y.establishmentId === establishmentId)
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -136,6 +136,8 @@ function studentsIn(match) {
     .filter((s) => s?.status === 'ACTIVE');
 }
 const inClass = (classId) => studentsIn((p) => p.classId === classId);
+/** F-111: the pupils of a class, active and enrolled now. */
+export const classStudents = inClass;
 export const classStudentCount = (classId) => inClass(classId).length;
 export const levelStudentCount = (levelId) => studentsIn((p) => p.levelId === levelId).length;
 

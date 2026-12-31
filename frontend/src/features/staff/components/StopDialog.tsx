@@ -13,6 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import type { teacherClassNames } from '@/features/teaching/actions';
+import { ClassesGone } from '@/features/teaching/components/ClassesGone';
 import type { cancelInvitation, removeAccess, stopStaff } from '../actions';
 import type { StaffAccess, StaffInvitation, StaffMember } from '../types';
 import { useStaffAction } from '../use-staff-action';
@@ -20,7 +22,7 @@ import { AccessLine, AccessLines, Email, nameTag, shownName, usePlaceName } from
 import { StaffFailure } from './StaffFailure';
 
 /** A question before something that takes a right away. The focus starts on the question, not on the red button. */
-function Confirm({
+export function Confirm({
   title,
   confirm,
   pending,
@@ -81,6 +83,7 @@ export function StopDialog({
   member,
   showPlaces,
   stop,
+  classesOf,
   onDone,
   onClose,
 }: {
@@ -88,6 +91,7 @@ export function StopDialog({
   member: StaffMember;
   showPlaces: boolean;
   stop: typeof stopStaff;
+  classesOf: typeof teacherClassNames;
   onDone: () => void;
   onClose: () => void;
 }) {
@@ -108,6 +112,12 @@ export function StopDialog({
       testId="stop-dialog"
     >
       <StopText member={member} showPlaces={showPlaces} />
+      <ClassesGone
+        tenantId={tenantId}
+        userId={member.userId}
+        accesses={member.accesses.filter((a) => a.manageable)}
+        load={classesOf}
+      />
       <StaffFailure failure={failure} />
     </Confirm>
   );
@@ -157,6 +167,7 @@ export function RemoveDialog({
   access,
   showPlaces,
   remove,
+  classesOf,
   onDone,
   onClose,
 }: {
@@ -165,6 +176,7 @@ export function RemoveDialog({
   access: StaffAccess;
   showPlaces: boolean;
   remove: typeof removeAccess;
+  classesOf: typeof teacherClassNames;
   onDone: () => void;
   onClose: () => void;
 }) {
@@ -195,6 +207,12 @@ export function RemoveDialog({
         </dd>
       </dl>
       {left.length === 0 && <StopText member={member} showPlaces={showPlaces} />}
+      <ClassesGone
+        tenantId={tenantId}
+        userId={member.userId}
+        accesses={[access]}
+        load={classesOf}
+      />
       {left.length > 0 && access.role === 'DIRECTOR' && member.pendingInvitations > 0 && (
         <Notice tone="warning" testId="remove-invitations">
           <span>

@@ -48,6 +48,6 @@ test('F-006 AC-10/AC-12: a staff account (teacher.a) has one organization and no
 }) => {
   await login(page, 'teacher.a@myschool.local');
   await expect(page.getByTestId('header-organization')).toHaveText('École Les Oliviers');
-  await expect(page.getByTestId('home-roles')).toHaveText('Enseignant');
+  await expect(page.getByTestId('user-menu')).toContainText('Enseignant');
   await expect(page.getByTestId('tenant-switcher')).toHaveCount(0);
 });

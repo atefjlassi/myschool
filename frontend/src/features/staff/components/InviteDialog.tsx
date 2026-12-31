@@ -3,7 +3,15 @@
 import { CheckIcon, CopyIcon, MailIcon, PlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useRef, useState } from 'react';
-import { SHEET_CONTENT, SHEET_FOOTER } from '@/components/bottom-sheet';
+import {
+  SHEET_CONTENT,
+  SHEET_FOOTER,
+  TALL_BODY,
+  TALL_CONTENT,
+  TALL_FOOTER,
+  TALL_FORM,
+  TALL_HEADER,
+} from '@/components/bottom-sheet';
 import { ChoiceLabel } from '@/components/ChoiceLabel';
 import { FieldErrorText, FieldText } from '@/components/FieldText';
 import { Flag } from '@/components/Flag';
@@ -103,78 +111,90 @@ function InviteForm({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         closeLabel={t('close')}
-        className={`${SHEET_CONTENT} max-h-[95dvh] overflow-y-auto sm:max-w-lg`}
+        className={`${SHEET_CONTENT} ${TALL_CONTENT}`}
         data-testid="invite-dialog"
       >
-        <DialogHeader>
+        <DialogHeader className={TALL_HEADER}>
           <DialogTitle className="text-lg font-semibold">{t('invite.title')}</DialogTitle>
         </DialogHeader>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-          <div>
-            <FieldText
-              id="staff-email"
-              label={t('invite.email')}
-              type="email"
-              dir="ltr"
-              autoComplete="off"
-              placeholder="nom@exemple.tn"
-              maxLength={320}
-              value={email}
-              onValueChange={(value) => {
-                setEmail(value);
+        <form noValidate onSubmit={submit} className={TALL_FORM}>
+          <div className={TALL_BODY}>
+            <div>
+              <FieldText
+                id="staff-email"
+                label={t('invite.email')}
+                type="email"
+                dir="ltr"
+                autoComplete="off"
+                placeholder="nom@exemple.tn"
+                maxLength={320}
+                value={email}
+                onValueChange={(value) => {
+                  setEmail(value);
+                  changed();
+                }}
+                error={about ? undefined : failure?.fieldErrors?.email}
+                aria-invalid={about || failure?.fieldErrors?.email ? true : undefined}
+                aria-describedby={
+                  about || failure?.fieldErrors?.email ? 'staff-email-error' : undefined
+                }
+              />
+              {about && (
+                <div className="mt-2">
+                  <FieldErrorText
+                    id="staff-email-error"
+                    code={about}
+                    message={emailMessage}
+                    testId="staff-email-error"
+                  />
+                </div>
+              )}
+            </div>
+            <AccessFields
+              scope={scope}
+              role={role}
+              place={place}
+              onRoleChange={(value) => {
+                setAccess((a) => ({ ...a, role: value }));
                 changed();
               }}
-              error={about ? undefined : failure?.fieldErrors?.email}
-              aria-invalid={about || failure?.fieldErrors?.email ? true : undefined}
-              aria-describedby={
-                about || failure?.fieldErrors?.email ? 'staff-email-error' : undefined
-              }
+              onPlaceChange={(value) => {
+                setAccess((a) => ({ ...a, place: value }));
+                changed();
+              }}
+              errors={failure?.fieldErrors}
             />
-            {about && (
-              <div className="mt-2">
-                <FieldErrorText
-                  id="staff-email-error"
-                  code={about}
-                  message={emailMessage}
-                  testId="staff-email-error"
-                />
-              </div>
+            {/* F-111 AC-4: always the same text, whatever the e-mail is (ADR-0013). */}
+            {role === 'TEACHER' && (
+              <Notice tone="info" testId="invite-other-organization">
+                {t('invite.otherOrganization')}
+              </Notice>
             )}
+            <FieldSet>
+              <FieldLegend variant="label">{t('invite.language')}</FieldLegend>
+              <RadioGroup
+                name="language"
+                value={language}
+                onValueChange={(value) => setLanguage(String(value))}
+                aria-label={t('invite.language')}
+                className="grid-cols-2"
+              >
+                {(['fr', 'ar'] as const).map((l) => (
+                  <ChoiceLabel
+                    key={l}
+                    className="justify-center"
+                    data-testid={`staff-language-${l}`}
+                  >
+                    <RadioGroupItem value={l} />
+                    <Flag locale={l} />
+                    <span lang={l}>{tLanguages(l)}</span>
+                  </ChoiceLabel>
+                ))}
+              </RadioGroup>
+            </FieldSet>
+            <StaffFailure failure={about ? null : failure} />
           </div>
-          <AccessFields
-            scope={scope}
-            role={role}
-            place={place}
-            onRoleChange={(value) => {
-              setAccess((a) => ({ ...a, role: value }));
-              changed();
-            }}
-            onPlaceChange={(value) => {
-              setAccess((a) => ({ ...a, place: value }));
-              changed();
-            }}
-            errors={failure?.fieldErrors}
-          />
-          <FieldSet>
-            <FieldLegend variant="label">{t('invite.language')}</FieldLegend>
-            <RadioGroup
-              name="language"
-              value={language}
-              onValueChange={(value) => setLanguage(String(value))}
-              aria-label={t('invite.language')}
-              className="grid-cols-2"
-            >
-              {(['fr', 'ar'] as const).map((l) => (
-                <ChoiceLabel key={l} className="justify-center" data-testid={`staff-language-${l}`}>
-                  <RadioGroupItem value={l} />
-                  <Flag locale={l} />
-                  <span lang={l}>{tLanguages(l)}</span>
-                </ChoiceLabel>
-              ))}
-            </RadioGroup>
-          </FieldSet>
-          <StaffFailure failure={about ? null : failure} />
-          <DialogFooter className={SHEET_FOOTER}>
+          <DialogFooter className={`${SHEET_FOOTER} ${TALL_FOOTER}`}>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('close')}
             </Button>

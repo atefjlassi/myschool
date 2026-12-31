@@ -45,6 +45,8 @@ export const KNOWN_CODES = [
   'staff.accessStopped',
   'staff.ownAccess',
   'staff.accountUnavailable',
+  // F-111 teachers
+  'teacher.noAccess',
   // F-101 establishments & academic structure (design §7)
   'establishment.notFound',
   'academicYear.notFound',

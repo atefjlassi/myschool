@@ -4,6 +4,15 @@ import { useState, useTransition } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import type { ActionFailure, ActionResult } from './types';
 
+/** The page shows something that is no longer true. */
+const OUTDATED = [
+  'resource.conflict',
+  'staff.accessStopped',
+  'teacher.noAccess',
+  'class.notFound',
+  'academicYear.closed',
+];
+
 /** Runs a staff action: pending state, failure, then `onSuccess` and fresh data. */
 export function useStaffAction() {
   const router = useRouter();
@@ -21,9 +30,7 @@ export function useStaffAction() {
       }
       setFailure(result);
       // Somebody else was first: show what is true now.
-      if (result.code === 'resource.conflict' || result.code === 'staff.accessStopped') {
-        router.refresh();
-      }
+      if (result.code && OUTDATED.includes(result.code)) router.refresh();
     });
   }
 

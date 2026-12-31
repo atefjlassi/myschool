@@ -55,7 +55,7 @@ describe('AppHeader (AC-21)', () => {
     renderHeader(
       'ar',
       meFixture({
-        roles: ['TEACHER'],
+        roles: ['SECRETARY'],
         organizations: [ORG_B_SUMMARY, ORG_A_SUMMARY],
         user: { ...meFixture().user, displayName: 'Karim Haddad' },
       }),
@@ -69,8 +69,13 @@ describe('AppHeader (AC-21)', () => {
 
     await user.click(screen.getByTestId('user-menu'));
     const menu = await screen.findByRole('menu');
-    expect(within(menu).getByTestId('user-menu-roles')).toHaveTextContent('المدرّس');
+    expect(within(menu).getByTestId('user-menu-roles')).toHaveTextContent('الكاتب');
     expect(within(menu).getByTestId('logout')).toHaveTextContent('تسجيل الخروج');
+  });
+
+  it('a teacher has one page: no menu button (F-111)', () => {
+    renderHeader('fr', meFixture({ roles: ['TEACHER'] }));
+    expect(screen.queryByTestId('mobile-nav-trigger')).not.toBeInTheDocument();
   });
 
   it('falls back to the French name in ar when the Arabic name is missing, and handles no tenant', () => {

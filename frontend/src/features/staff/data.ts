@@ -51,12 +51,19 @@ export async function listStaffHistory(
 export async function requireStaffAccess(locale: string) {
   const { session, tenantId, isOwner } = await requireSetupAccess();
   const [me, staff] = await Promise.all([getMe(), getStaff(session)]);
+  const schools = me.establishments
+    .filter((e) => e.roles.includes(isOwner ? 'OWNER' : 'DIRECTOR'))
+    .map((e) => ({ id: e.id, label: (locale === 'ar' && e.nameAr) || e.nameFr }));
   const scope: StaffScope = {
     isOwner,
-    roles: isOwner ? ['DIRECTOR', 'SECRETARY', 'ACCOUNTANT'] : ['SECRETARY', 'ACCOUNTANT'],
-    schools: me.establishments
-      .filter((e) => e.roles.includes(isOwner ? 'OWNER' : 'DIRECTOR'))
-      .map((e) => ({ id: e.id, label: (locale === 'ar' && e.nameAr) || e.nameFr })),
+    roles: [
+      ...(isOwner ? (['DIRECTOR'] as const) : []),
+      'SECRETARY',
+      'ACCOUNTANT',
+      // F-111 AC-2: a teacher is always in one school, so not before there is one.
+      ...(schools.length > 0 ? (['TEACHER'] as const) : []),
+    ],
+    schools,
     allSchools: staff.mayGiveAllSchools,
     severalSchools: staff.severalSchools,
     readOnly: me.activeTenant?.status === 'SUSPENDED',

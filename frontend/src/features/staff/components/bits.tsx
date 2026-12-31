@@ -21,6 +21,7 @@ const ROLE_HUES: Partial<Record<MembershipRole, number>> = {
   DIRECTOR: 300,
   SECRETARY: 240,
   ACCOUNTANT: 165,
+  TEACHER: 92,
 };
 
 export function RoleBadge({ role }: { role: MembershipRole }) {

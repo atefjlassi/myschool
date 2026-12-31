@@ -102,7 +102,7 @@ export const USERS = [
     locale: 'ar',
     activeTenantId: ORG_A,
     platformAdmin: false,
-    memberships: [{ tenantId: ORG_A, role: 'TEACHER' }],
+    memberships: [{ tenantId: ORG_A, role: 'TEACHER', establishmentId: EST_A1 }],
   },
   {
     id: '0193b1c2-7a00-7000-8000-000000000105',
@@ -248,6 +248,8 @@ export const state = {
   imports: [],
   /** F-107: history of the staff accesses, oldest first (staff.mjs) */
   staffEvents: [],
+  /** F-111: open links between a teacher and a class (teaching.mjs) */
+  teacherClasses: [],
 };
 
 export function reset() {
@@ -267,6 +269,15 @@ export function reset() {
   state.enrollments = seedEnrollments(state.setup);
   state.imports = [];
   state.staffEvents = [];
+  // F-111: teacher.a has two classes, like the local seed.
+  state.teacherClasses = [...state.setup.classes.values()]
+    .filter((c) => ['5B1', '7B1'].includes(c.name))
+    .map((c) => ({
+      userId: '0193b1c2-7a00-7000-8000-000000000104',
+      establishmentId: EST_A1,
+      classId: c.id,
+      since: '2026-09-15',
+    }));
   state.feePlans = new Map();
   state.lastActivation = null;
   state.studentFees = seedFees();
