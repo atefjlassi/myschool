@@ -167,9 +167,14 @@ public class AllocationStore {
                 rs -> {});
     }
 
-    /** The same for several families, in the order given: by id. */
+    /** The same for many families in one statement, in the order given: by id. */
     public void lockMoneyOfFamilies(UUID establishmentId, Collection<UUID> sortedFamilyIds) {
-        sortedFamilyIds.forEach(familyId -> lockMoneyOfFamily(establishmentId, familyId));
+        jdbc.query(
+                "SELECT pg_advisory_xact_lock(hashtextextended('family-money:' || :key || family.id, 0))"
+                        + " FROM unnest(:ids::uuid[]) WITH ORDINALITY AS family (id, n) ORDER BY family.n",
+                new MapSqlParameterSource("key", tenantContext.requireTenant() + ":" + establishmentId + ":")
+                        .addValue("ids", array(sortedFamilyIds)),
+                rs -> {});
     }
 
     /** By id, after the installments. */

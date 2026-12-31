@@ -467,7 +467,7 @@ public class OpeningBalanceService {
         List<UUID> ids = toChange.stream().map(Asked::studentId).toList();
         Set<UUID> families = families(children(ids).values(), seen.values());
         allocations.lockMoneyOfFamilies(establishmentId, families);
-        ids.stream().sorted().forEach(studentApi::lockStudentForUpdate);
+        studentApi.lockStudentsForUpdate(ids);
 
         Map<UUID, FamilyChild> children = children(ids);
         Map<UUID, Balance> before = store.of(establishmentId, ids);

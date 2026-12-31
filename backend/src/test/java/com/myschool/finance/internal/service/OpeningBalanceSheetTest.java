@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import com.myschool.finance.internal.domain.OpeningBalances.Kind;
 import com.myschool.finance.internal.service.OpeningBalanceSheet.Cell;
 import com.myschool.finance.internal.service.OpeningBalanceSheet.Line;
-import com.myschool.finance.internal.service.OpeningBalanceSheet.RefusedSheetException;
 import com.myschool.finance.internal.service.OpeningBalanceSheet.Refusal;
+import com.myschool.finance.internal.service.OpeningBalanceSheet.RefusedSheetException;
 import com.myschool.finance.internal.service.OpeningBalanceSheet.Student;
 import com.myschool.shared.excel.SheetReader;
 import com.myschool.shared.excel.SheetRow;
@@ -130,7 +130,9 @@ class OpeningBalanceSheetTest {
         // the same months of another year
         assertRefused(
                 rows(OpeningBalanceSheet.write(
-                        List.of(), MONTHS.stream().map(month -> month.minusYears(1)).toList(), false)),
+                        List.of(),
+                        MONTHS.stream().map(month -> month.minusYears(1)).toList(),
+                        false)),
                 Refusal.OTHER_START);
         // a column was deleted
         Map<Integer, String> cut = new HashMap<>(titles().cells());

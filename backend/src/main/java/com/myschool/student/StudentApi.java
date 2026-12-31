@@ -25,6 +25,9 @@ public interface StudentApi {
      */
     boolean lockStudentForUpdate(UUID studentId);
 
+    /** The same for many students at once, in the order of their ids (F-110). A student who does not exist is left out. */
+    void lockStudentsForUpdate(Collection<UUID> studentIds);
+
     /** Students with an enrollment in the year, ended ones included (F-104). */
     List<EnrolledStudent> enrolledInYear(UUID academicYearId);
 
@@ -98,6 +101,11 @@ public interface StudentApi {
 
     /** Their number; a class without any is missing (F-111). */
     Map<UUID, Long> pupilCounts(Collection<UUID> schoolClassIds);
+
+    /**
+     * A name as it is compared: without accents or marks, in lower case, in both scripts (F-102 design 4.4). Never shown.
+     */
+    String foldName(String name);
 
     /** E.164 form of a raw phone (same rules as the API, design 4.1), empty when invalid. */
     Optional<String> normalizePhone(String raw);

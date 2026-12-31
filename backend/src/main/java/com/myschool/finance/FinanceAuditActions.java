@@ -57,5 +57,10 @@ public final class FinanceAuditActions {
 
     public static final String OPENING_BALANCE_REMOVED = "openingBalance.removed";
 
+    /** Target = the establishment: the file holds the names of its students. */
+    public static final String OPENING_BALANCE_FILE_CREATED = "openingBalance.fileCreated";
+
+    public static final String TARGET_ESTABLISHMENT = "ESTABLISHMENT";
+
     private FinanceAuditActions() {}
 }

@@ -377,6 +377,8 @@ class OpeningBalanceIT {
         JsonNode reversal =
                 school.get(BASE + "/payment-reversals", OWNER_A).get("content").get(0);
         assertThat(reversal.get("fromOpeningBalance").asBoolean()).isTrue();
+        assertThat(reversal.get("refundVersion").asLong())
+                .isEqualTo(refund.get("version").asLong());
         assertProblem(
                 school.api.get(
                         PaymentSchool.payments(ESTABLISHMENT_A1) + "/"

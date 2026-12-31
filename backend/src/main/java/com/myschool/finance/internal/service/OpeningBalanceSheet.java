@@ -268,7 +268,8 @@ final class OpeningBalanceSheet {
 
     /** With its year: a file made for another start is recognized. */
     private static String title(YearMonth month, boolean arabic) {
-        return (arabic ? "المقبوض في " + MONTHS_AR.get(month.getMonthValue() - 1)
+        return (arabic
+                        ? "المقبوض في " + MONTHS_AR.get(month.getMonthValue() - 1)
                         : "Reçu en " + MONTHS_FR.get(month.getMonthValue() - 1))
                 + " " + month.getYear();
     }
@@ -344,7 +345,9 @@ final class OpeningBalanceSheet {
         }
 
         private static String key(String title) {
-            return SPACES.matcher(title.strip().replace('’', '\'')).replaceAll(" ").toLowerCase(Locale.ROOT);
+            return SPACES.matcher(title.strip().replace('’', '\''))
+                    .replaceAll(" ")
+                    .toLowerCase(Locale.ROOT);
         }
 
         void check(List<YearMonth> expected) {

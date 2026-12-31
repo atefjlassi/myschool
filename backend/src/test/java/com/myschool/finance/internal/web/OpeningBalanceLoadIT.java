@@ -51,17 +51,23 @@ class OpeningBalanceLoadIT {
         copy(opening);
         String base = ApiCalls.establishment(ESTABLISHMENT_A1);
 
-        byte[] file = timed("file", Duration.ofSeconds(10), () -> school.api
-                .post(base + "/opening-balance-files", Map.of("language", "FR"), OWNER_A, ORG_A)
-                .getResponse()
-                .getContentAsByteArray());
+        byte[] file = timed(
+                "file",
+                Duration.ofSeconds(10),
+                () -> school.api
+                        .post(base + "/opening-balance-files", Map.of("language", "FR"), OWNER_A, ORG_A)
+                        .getResponse()
+                        .getContentAsByteArray());
         byte[] filled = fill(file);
-        JsonNode preview = timed("calculation", Duration.ofSeconds(10), () -> ok(mvc.post()
-                .uri(base + "/opening-balance-file-previews")
-                .multipart()
-                .file(new MockMultipartFile("file", "x.xlsx", "application/octet-stream", filled))
-                .header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_A, ORG_A))
-                .exchange()));
+        JsonNode preview = timed(
+                "calculation",
+                Duration.ofSeconds(10),
+                () -> ok(mvc.post()
+                        .uri(base + "/opening-balance-file-previews")
+                        .multipart()
+                        .file(new MockMultipartFile("file", "x.xlsx", "application/octet-stream", filled))
+                        .header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_A, ORG_A))
+                        .exchange()));
         List<Map<String, Object>> rows = elements(preview.get("rows")).stream()
                 .map(row -> OpeningSchool.row(
                         UUID.fromString(row.get("student").get("id").asString()),
@@ -79,8 +85,10 @@ class OpeningBalanceLoadIT {
 
         assertThat(saved.get("owed").asInt() + saved.get("paidAhead").asInt()).isEqualTo(STUDENTS + 3);
         assertThat(saved.get("paidAhead").asInt()).isGreaterThan(STUDENTS / 3);
-        timed("page of a class", Duration.ofSeconds(5), () -> school.get(
-                base + "/opening-balances?schoolClassId=" + opening.schoolClass, OWNER_A));
+        timed(
+                "page of a class",
+                Duration.ofSeconds(5),
+                () -> school.get(base + "/opening-balances?schoolClassId=" + opening.schoolClass, OWNER_A));
     }
 
     /** One in two paid 840.000 ahead; the others owe two months. */

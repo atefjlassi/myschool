@@ -38,6 +38,9 @@ public final class SheetReader {
     static final int MAX_ZIP_ENTRIES = 1_000;
     static final int MAX_COLUMNS = 100;
 
+    /** What {@link #readWithErrors} gives for an error of Excel. */
+    public static final String ERROR = "#ERR";
+
     /** What a number format holds besides its codes: {@code "text"}, {@code [colour]}, {@code \-}. */
     private static final Pattern FORMAT_TEXT = Pattern.compile("\"[^\"]*\"|\\[[^\\]]*]|\\\\.");
 
@@ -45,7 +48,17 @@ public final class SheetReader {
 
     private SheetReader() {}
 
+    /** A cell with an error of Excel ({@code #REF!}) is empty. */
     public static List<SheetRow> read(byte[] file, int maxRows) {
+        return read(file, maxRows, false);
+    }
+
+    /** A cell with an error of Excel is given as {@link #ERROR}: for amounts, where empty would mean something else. */
+    public static List<SheetRow> readWithErrors(byte[] file, int maxRows) {
+        return read(file, maxRows, true);
+    }
+
+    private static List<SheetRow> read(byte[] file, int maxRows, boolean errors) {
         if (file.length > MAX_FILE_BYTES) {
             throw new UnreadableSheetException(Reason.TOO_LARGE);
         }
@@ -62,7 +75,7 @@ public final class SheetReader {
             List<SheetRow> rows = new ArrayList<>();
             try (Stream<Row> stream = sheet.openStream()) {
                 for (Row row : (Iterable<Row>) stream::iterator) {
-                    Map<Integer, String> cells = cells(row);
+                    Map<Integer, String> cells = cells(row, errors);
                     if (cells.isEmpty()) {
                         continue;
                     }
@@ -81,18 +94,23 @@ public final class SheetReader {
         }
     }
 
-    private static Map<Integer, String> cells(Row row) {
+    private static Map<Integer, String> cells(Row row, boolean errors) {
         Map<Integer, String> cells = new LinkedHashMap<>();
         for (Cell cell : row) {
             if (cell == null || cell.getColumnIndex() >= MAX_COLUMNS) {
                 continue;
             }
-            String text = text(cell);
+            String text = errors && isError(cell) ? ERROR : text(cell);
             if (text != null && !text.isBlank()) {
                 cells.put(cell.getColumnIndex(), text.strip());
             }
         }
         return cells;
+    }
+
+    private static boolean isError(Cell cell) {
+        String raw = cell.getType() == CellType.FORMULA ? cell.getRawValue() : null;
+        return cell.getType() == CellType.ERROR || raw != null && raw.startsWith("#");
     }
 
     private static @Nullable String text(Cell cell) {

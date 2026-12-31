@@ -98,10 +98,11 @@ public class OpeningBalanceFileService {
                             classes.stream().collect(Collectors.toMap(ClassRef::id, ClassRef::name));
                     List<UUID> order = classes.stream().map(ClassRef::id).toList();
                     Collator byName = Collator.getInstance(arabic ? Locale.forLanguageTag("ar") : Locale.FRENCH);
-                    List<EnrolledStudent> students = studentApi.enrolledInYear(start.year().id()).stream()
+                    List<EnrolledStudent> students = studentApi
+                            .enrolledInYear(start.year().id())
+                            .stream()
                             .filter(student -> student.endedOn() == null)
-                            .filter(student ->
-                                    schoolClassId == null || schoolClassId.equals(student.schoolClassId()))
+                            .filter(student -> schoolClassId == null || schoolClassId.equals(student.schoolClassId()))
                             .sorted(Comparator.comparing((EnrolledStudent student) -> student.schoolClassId() == null
                                             ? Integer.MAX_VALUE
                                             : order.indexOf(student.schoolClassId()))

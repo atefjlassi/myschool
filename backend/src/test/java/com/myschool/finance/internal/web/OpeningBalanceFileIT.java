@@ -101,14 +101,17 @@ class OpeningBalanceFileIT {
                         "003|Ben Salah Omar|1B1|280",
                         "002|Ben Salah Yassine|1B1|370",
                         "004|Ben Salah Ines|200");
-        assertThat(school.count("SELECT count(*) FROM audit_event WHERE action = 'openingBalance.fileCreated'"
-                        + " AND target_id = ? AND outcome = 'ok'", ESTABLISHMENT_A1))
+        assertThat(school.count(
+                        "SELECT count(*) FROM audit_event WHERE action = 'openingBalance.fileCreated'"
+                                + " AND target_id = ? AND outcome = 'ok'",
+                        ESTABLISHMENT_A1))
                 .isEqualTo(1);
 
         List<SheetRow> arabic = SheetReader.read(
                 download("AR", opening.schoolClass, OWNER_A).getResponse().getContentAsByteArray(), 100);
         assertThat(arabic).hasSize(5);
-        assertThat(arabic.get(2).cell(1)).isEqualTo("بن صالح مريم");
+        assertThat(arabic.subList(2, 5).stream().map(row -> row.cell(1)))
+                .containsExactly("بن صالح عمر", "بن صالح مريم", "بن صالح ياسين");
         assertProblem(download("FR", UUID.randomUUID(), OWNER_A), HttpStatus.NOT_FOUND, "class.notFound");
     }
 
@@ -136,8 +139,7 @@ class OpeningBalanceFileIT {
                         row.get("kind").asString(),
                         row.get("amount").asString()))
                 .toList();
-        JsonNode saved = ok(school.api.put(
-                OpeningSchool.URI, Map.of("source", "EXCEL", "rows", rows), OWNER_A, ORG_A));
+        JsonNode saved = ok(school.api.put(OpeningSchool.URI, Map.of("source", "EXCEL", "rows", rows), OWNER_A, ORG_A));
         assertThat(saved.get("owed").asInt()).isEqualTo(1);
         assertThat(saved.get("paidAhead").asInt()).isEqualTo(1);
         assertThat(school.get(OpeningSchool.CHANGES, OWNER_A)
@@ -150,8 +152,7 @@ class OpeningBalanceFileIT {
         JsonNode again = ok(upload(file, OWNER_A)).get("rows").get(0);
         assertThat(again.get("current").get("amount").asString()).isEqualTo("560.000");
         assertThat(again.get("version").asLong()).isZero();
-        assertThat(ok(school.api.put(
-                                OpeningSchool.URI, Map.of("source", "EXCEL", "rows", rows), OWNER_A, ORG_A))
+        assertThat(ok(school.api.put(OpeningSchool.URI, Map.of("source", "EXCEL", "rows", rows), OWNER_A, ORG_A))
                         .get("unchanged")
                         .asInt())
                 .isEqualTo(2);
@@ -180,7 +181,8 @@ class OpeningBalanceFileIT {
                         "6 [STUDENT_TWICE] null null",
                         "7 [STUDENT_TWICE, AMOUNT] null null");
         assertThat(rows.get(0).get("student").isNull()).isTrue();
-        assertThat(rows.get(2).get("months").get(0).get("unreadable").asString()).isEqualTo("28O");
+        assertThat(rows.get(2).get("months").get(0).get("unreadable").asString())
+                .isEqualTo("28O");
         assertThat(rows.get(2).get("months").get(0).get("received").isNull()).isTrue();
         assertThat(rows.get(2).get("current").get("amount").asString()).isEqualTo("10.000");
         assertThat(rows.get(3).get("empty").asBoolean()).isTrue();

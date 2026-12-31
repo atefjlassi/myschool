@@ -142,6 +142,7 @@ public class PaymentJournalService {
         return new PaymentReversal()
                 .type(PaymentReversalType.REFUND)
                 .refundId(refund.getId())
+                .refundVersion(refund.getVersion())
                 .at(PaymentViews.offset(refund.getRecordedAt()))
                 .by(people.apply(refund.getCreatedBy()))
                 .method(RefundMethod.fromValue(refund.getMethod().name()))

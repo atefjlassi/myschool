@@ -139,12 +139,11 @@
             <artifactId>fastexcel-reader</artifactId>
             <version>${fastexcel.version}</version>
         </dependency>
-        <!-- Writes the generated workbooks of the import tests -->
+        <!-- Writes .xlsx files: opening balances (ADR-0030), and the workbooks of the tests -->
         <dependency>
             <groupId>org.dhatim</groupId>
             <artifactId>fastexcel</artifactId>
             <version>${fastexcel.version}</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>

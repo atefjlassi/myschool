@@ -138,8 +138,9 @@ tags:
       action before confirming (F-105).
   - name: opening-balances
     description: |
-      What students still owed, or had paid ahead, before the first month billed (F-110): by hand or with an
-      Excel file.
+      What students still owed, or had paid ahead, before the first month billed (F-110).
+  - name: opening-balance-files
+    description: The same with an Excel file made by MySchool and filled in by the school (F-110).
   - name: payment-grid
     description: |
       Payment table by class, with one-click payment (F-106).
@@ -4878,7 +4879,6 @@ paths:
       tags: [opening-balances]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
-      x-planned: true
       parameters:
         - $ref: '#/components/parameters/SchoolClassFilter'
         - $ref: '#/components/parameters/WithoutClassFilter'
@@ -4909,7 +4909,6 @@ paths:
       tags: [opening-balances]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:
@@ -4944,7 +4943,6 @@ paths:
       tags: [opening-balances]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:
@@ -4981,7 +4979,6 @@ paths:
       tags: [opening-balances]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
-      x-planned: true
       parameters:
         - $ref: '#/components/parameters/SchoolClassFilter'
         - $ref: '#/components/parameters/WithoutClassFilter'
@@ -5013,10 +5010,9 @@ paths:
         A `POST` because it writes an audit event (`openingBalance.fileCreated`): the file holds names of
         minors. One line per student with a running enrollment, by class, then by name. Never stored, never
         cached (`Cache-Control: no-store`).
-      tags: [opening-balances]
+      tags: [opening-balance-files]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:
@@ -5059,10 +5055,9 @@ paths:
         `import.notXlsx`, `import.empty`, `import.tooManyRows` (3000), `import.tooLarge` (5 MB, 50 MB
         unzipped), `openingBalance.notTheFile` (columns missing), `openingBalance.otherStart` (made for another
         first month billed).
-      tags: [opening-balances]
+      tags: [opening-balance-files]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
-      x-planned: true
       requestBody:
         required: true
         content:
@@ -10136,7 +10131,9 @@ components:
         toPay:
           $ref: '#/components/schemas/TotalMoney'
         alreadyLate:
-          description: Part of `toPay` whose due date has passed today (F-110 AC-14).
+          description: |
+            Part of `toPay` that is due on the day of the activation (F-110 AC-14): the months that have passed. A
+            due date is never before that day (F-104 rule 3), so it is late from the next day.
           allOf:
             - $ref: '#/components/schemas/TotalMoney'
         canActivate:
@@ -12022,6 +12019,11 @@ components:
         samePerson:
           type: boolean
           description: Recorded and cancelled by the same person (AC-40).
+        refundVersion:
+          type: integer
+          format: int64
+          nullable: true
+          description: Of a refund, to cancel it from the list when its payment cannot be opened (F-110).
         fromOpeningBalance:
           type: boolean
           description: A refund that took only money paid before MySchool (F-110). `paymentId` cannot be opened then.
@@ -12151,6 +12153,9 @@ components:
           description: Negative for a cancelled payment and a refund.
           allOf:
             - $ref: '#/components/schemas/SignedMoney'
+        fromOpeningBalance:
+          type: boolean
+          description: A refund that took only money paid before MySchool (F-110). `paymentId` cannot be opened then.
 
     CashDesk:
       type: object
@@ -12588,9 +12593,22 @@ components:
           nullable: true
           maxLength: 50
           description: What the cell holds when it is not an amount.
+    OpeningBalanceFileColumn:
+      type: string
+      enum: [MONTHLY, OTHER_OWED, PAID_AHEAD]
+    OpeningBalanceFileCell:
+      type: object
+      required: [column, text]
+      properties:
+        column:
+          $ref: '#/components/schemas/OpeningBalanceFileColumn'
+        text:
+          type: string
+          maxLength: 50
+          description: What the cell holds. Empty when the price per month was erased.
     OpeningBalanceFileRow:
       type: object
-      required: [line, matricule, name, problems, empty, months]
+      required: [line, matricule, name, problems, empty, months, unreadable]
       properties:
         line:
           type: integer
@@ -12634,6 +12652,11 @@ components:
           nullable: true
           allOf:
             - $ref: '#/components/schemas/Money'
+        unreadable:
+          type: array
+          description: The cells of the other columns that are not an amount.
+          items:
+            $ref: '#/components/schemas/OpeningBalanceFileCell'
         kind:
           type: string
           nullable: true

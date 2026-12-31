@@ -28,13 +28,13 @@ final class OpeningCalculation {
 
     /** To pay per month × the months that count, plus the rest owed, less everything paid. */
     static Result of(
-            BigDecimal monthly,
-            List<Month> months,
-            @Nullable BigDecimal otherOwed,
-            @Nullable BigDecimal paidAhead) {
+            BigDecimal monthly, List<Month> months, @Nullable BigDecimal otherOwed, @Nullable BigDecimal paidAhead) {
         BigDecimal due = monthly.multiply(
                 BigDecimal.valueOf(months.stream().filter(Month::counts).count()));
-        BigDecimal received = months.stream().map(Month::received).map(OpeningCalculation::orZero).reduce(ZERO, BigDecimal::add);
+        BigDecimal received = months.stream()
+                .map(Month::received)
+                .map(OpeningCalculation::orZero)
+                .reduce(ZERO, BigDecimal::add);
         BigDecimal balance = due.add(orZero(otherOwed)).subtract(received).subtract(orZero(paidAhead));
         return switch (balance.signum()) {
             case 1 -> new Result(Kind.OWED, balance);
