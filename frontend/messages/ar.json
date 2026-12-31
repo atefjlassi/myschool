@@ -2992,7 +2992,7 @@
       "loadError": "تعذّر تحميل الأقسام. تثبّت من الاتصال بالإنترنت.",
       "removeTitle": "إزالة القسم <ltr>{className}</ltr> من <b>{name}</b>؟",
       "removeText": "لن يرى <b>{name}</b> تلاميذ القسم <ltr>{className}</ltr>.",
-      "left": "{n, plural, =0 {لم يبق له أي قسم (<b>{school}</b>).} one {بقي له قسم واحد (<b>{school}</b>): <list></list>.} two {بقي له قسمان (<b>{school}</b>): <list></list>.} few {بقي له # أقسام (<b>{school}</b>): <list></list>.} other {بقي له # قسما (<b>{school}</b>): <list></list>.}}",
+      "left": "{n, plural, =0 {لم يبق له أي قسم} one {بقي له قسم واحد} two {بقي له قسمان} few {بقي له # أقسام} other {بقي له # قسما}} (<b>{school}</b>){n, plural, =0 {} other {: <list></list>}}.",
       "separator": "، ",
       "done": {
         "added": "{n, plural, one {تمت إضافة القسم.} two {تمت إضافة القسمين.} other {تمت إضافة الأقسام.}}",

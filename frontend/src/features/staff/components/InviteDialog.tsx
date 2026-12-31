@@ -32,6 +32,7 @@ import { formatDay } from '@/lib/dates';
 import type { inviteStaff, resendInvitation } from '../actions';
 import { ALL_SCHOOLS } from '../place';
 import type { StaffIssued, StaffRole, StaffScope } from '../types';
+import { useFirstError } from '../use-first-error';
 import { useStaffAction } from '../use-staff-action';
 import { AccessFields, emptyAccess } from './AccessFields';
 import { Email } from './bits';
@@ -93,6 +94,7 @@ function InviteForm({
   const tLanguages = useTranslations('languages');
   const locale = useLocale();
   const { pending, failure, run, clear } = useStaffAction();
+  const form = useFirstError(failure);
   const [email, setEmail] = useState('');
   const [{ role, place }, setAccess] = useState(emptyAccess(scope));
   const [language, setLanguage] = useState(locale);
@@ -117,7 +119,7 @@ function InviteForm({
         <DialogHeader className={TALL_HEADER}>
           <DialogTitle className="text-lg font-semibold">{t('invite.title')}</DialogTitle>
         </DialogHeader>
-        <form noValidate onSubmit={submit} className={TALL_FORM}>
+        <form ref={form} noValidate onSubmit={submit} className={TALL_FORM}>
           <div className={TALL_BODY}>
             <div>
               <FieldText

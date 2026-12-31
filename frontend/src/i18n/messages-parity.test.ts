@@ -36,7 +36,9 @@ describe('messages (AC-24)', () => {
       expect(typeof value === 'string' && value.trim() !== '', `fr ${key}`).toBe(true);
       const arValue = arMap.get(key) as string;
       expect(arValue.trim() !== '', `ar ${key}`).toBe(true);
-      const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+      // `one {fille}` is a plural form of one word, not a placeholder.
+      const placeholders = (s: string) =>
+        (s.match(/(?<!\b(?:zero|one|two|few|many|other) |=\d+ )\{\w+\}/g) ?? []).sort();
       expect(placeholders(arValue), key).toEqual(placeholders(value as string));
     }
   });

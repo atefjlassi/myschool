@@ -219,10 +219,10 @@ In `docs/api/openapi.yaml`, tag `teachers`.
 |---|---|
 | AC-1 to AC-5 | unit table of `StaffAccessRules` with TEACHER (caller × place); `StaffInvitationIT`, `StaffListIT`; component test for the text of AC-4 |
 | AC-6 to AC-9 | `TeacherClassIT`: add, remove, another school, another year, no access, ended year, the same class added twice at the same moment |
-| AC-10 | `ClassTeachersIT`: what each of the four roles receives |
+| AC-10 | `TeacherClassIT`: what each of the four roles receives |
 | AC-12, AC-13, AC-15 | `MyClassesIT`; the JSON of a pupil has exactly the allowed fields |
 | AC-14 | contract test: `TEACHER` in two operations only; the present role tests stay; a secretary of school 1 who teaches in school 2 |
-| AC-17, AC-18 | `TeacherClassEndIT`: stop, change, deactivate a class and a level; stop during an addition; a failure of the listener cancels the stop |
+| AC-17, AC-18 | `TeacherClassIT`: stop, change, deactivate a class and a level; stop during an addition; a failure of the listener cancels the stop |
 | AC-19 to AC-21 | audit and log checks, isolation harness with the new table, suspended organization |
 | AC-11, AC-16, screens | component tests; stub browser tests at 360 px, FR and AR, accessibility |
 

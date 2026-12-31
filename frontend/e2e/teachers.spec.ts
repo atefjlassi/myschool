@@ -127,7 +127,7 @@ test('AC-6, AC-8: the owner adds two classes, then removes one', async ({ page }
   await openDialog(page, 'teacher-classes-add', 'choose-classes-dialog');
   const dialog = page.getByTestId('choose-classes-dialog');
   await dialog.getByTestId('choose-classes-submit').click();
-  await expect(dialog.getByTestId('choose-classes-error')).toBeVisible();
+  await expect(dialog.getByTestId('choose-classes-error')).toBeInViewport({ ratio: 1 });
   const choice = (name: string) =>
     dialog.getByTestId('choose-class').filter({ hasText: name }).getByRole('checkbox');
   await expect(choice('7B1')).toBeChecked();
@@ -184,6 +184,8 @@ test('AC-1, AC-2, AC-4: inviting a teacher, for one school, on a small laptop', 
   await dialog.getByTestId('invite-submit').click();
   // "Toutes les écoles" went away with the role: a school is asked.
   await expect(dialog.getByText('Choisissez une école.')).toBeVisible();
+  await expect(dialog.getByTestId('staff-place')).toBeFocused();
+  await expect(dialog.getByTestId('staff-place')).toBeInViewport({ ratio: 1 });
   await expect(dialog.getByRole('heading')).toBeInViewport({ ratio: 1 });
   await noViolations(page);
   await choose(dialog.getByTestId('staff-place'), EST_A2);

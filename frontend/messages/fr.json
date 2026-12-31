@@ -2992,7 +2992,7 @@
       "loadError": "Les classes n'ont pas pu être chargées. Vérifiez votre connexion.",
       "removeTitle": "Retirer la classe <ltr>{className}</ltr> à <b>{name}</b> ?",
       "removeText": "<b>{name}</b> ne verra plus les élèves de la <ltr>{className}</ltr>.",
-      "left": "{n, plural, =0 {Il ne lui reste aucune classe (<b>{school}</b>).} one {Il lui reste une classe (<b>{school}</b>) : <list></list>.} other {Il lui reste # classes (<b>{school}</b>) : <list></list>.}}",
+      "left": "{n, plural, =0 {Il ne lui reste aucune classe} one {Il lui reste une classe} other {Il lui reste # classes}} (<b>{school}</b>){n, plural, =0 {} other { : <list></list>}}.",
       "separator": ", ",
       "done": {
         "added": "{n, plural, one {La classe est ajoutée.} other {Les # classes sont ajoutées.}}",

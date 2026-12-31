@@ -189,10 +189,12 @@ function SchoolClasses({
                 data-testid="teacher-class"
               >
                 <LevelDisc level={c.level.shortCode}>{c.level.shortCode}</LevelDisc>
-                <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 max-sm:flex-col">
-                  <ClassName name={c.name} className="font-semibold break-words max-sm:text-base" />
-                  <span className="text-muted-foreground">{label(c.level, locale)}</span>
-                  <span className="text-muted-foreground sm:ms-auto">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <ClassName name={c.name} className="text-base font-semibold break-words" />
+                    <span className="text-muted-foreground">{label(c.level, locale)}</span>
+                  </span>
+                  <span className="text-muted-foreground">
                     {t.rich('since', { date: formatDay(c.since), ltr })}
                   </span>
                 </span>

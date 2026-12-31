@@ -134,25 +134,26 @@ export function ChooseClassesDialog({
                 </div>
               </FieldSet>
             ))}
-            {missing ? (
-              <p
-                id="choose-classes-error"
-                role="alert"
-                className="font-medium text-destructive"
-                data-testid="choose-classes-error"
-              >
-                {t('missing')}
-              </p>
-            ) : (
-              levels.length > 0 && (
-                <p className="text-muted-foreground">
-                  {had.size > 0 && `${t('had')} `}
-                  {t('atOnce')}
-                </p>
-              )
-            )}
             <StaffFailure failure={failure} />
           </div>
+          {/* Not in the part that scrolls: always in sight, above the buttons. */}
+          {missing ? (
+            <p
+              id="choose-classes-error"
+              role="alert"
+              className="shrink-0 border-t px-4 py-3 font-medium text-destructive"
+              data-testid="choose-classes-error"
+            >
+              {t('missing')}
+            </p>
+          ) : (
+            levels.length > 0 && (
+              <p className="shrink-0 border-t px-4 py-3 text-muted-foreground">
+                {had.size > 0 && `${t('had')} `}
+                {t('atOnce')}
+              </p>
+            )
+          )}
           <DialogFooter className={`${SHEET_FOOTER} ${TALL_FOOTER}`}>
             <Button type="button" variant="outline" onClick={onClose}>
               {tStaff('close')}

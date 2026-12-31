@@ -25,6 +25,7 @@ import { ClassesGone } from '@/features/teaching/components/ClassesGone';
 import type { addAccess, changeAccess } from '../actions';
 import { ALL_SCHOOLS } from '../place';
 import type { StaffAccess, StaffMember, StaffScope } from '../types';
+import { useFirstError } from '../use-first-error';
 import { useStaffAction } from '../use-staff-action';
 import { AccessFields, emptyAccess } from './AccessFields';
 import { AccessLines, nameTag, shownName } from './bits';
@@ -55,6 +56,7 @@ export function AccessDialog({
 }) {
   const t = useTranslations('staff');
   const { pending, failure, run } = useStaffAction();
+  const form = useFirstError(failure);
   const before = access && {
     role: access.role as string,
     place: access.establishment?.id ?? ALL_SCHOOLS,
@@ -89,7 +91,7 @@ export function AccessDialog({
             {t.rich(access ? 'access.changeTitle' : 'access.addTitle', { name, b: nameTag })}
           </DialogTitle>
         </DialogHeader>
-        <form noValidate onSubmit={submit} className={TALL_FORM}>
+        <form ref={form} noValidate onSubmit={submit} className={TALL_FORM}>
           <div className={TALL_BODY}>
             {shown.length > 0 && (
               <div
