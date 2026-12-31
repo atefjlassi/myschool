@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { ActionErrorMessage } from '@/features/platform/ActionErrorMessage';
+import { openingBalancesHref } from '@/features/opening-balances/links';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import { Link } from '@/i18n/navigation';
 import type {
@@ -129,6 +130,15 @@ export function FeePlanView({
               <PlusIcon data-icon="inline-start" />
               {t('addFee')}
             </Button>
+            {plan.status === 'ACTIVE' && (
+              <Link
+                href={openingBalancesHref(planRef.establishmentId)}
+                className={buttonVariants({ variant: 'outline' })}
+                data-testid="fee-plan-opening"
+              >
+                {t('openingBalances')}
+              </Link>
+            )}
             {plan.status === 'DRAFT' && (
               <Link
                 href={planHref(planRef, '/activate')}

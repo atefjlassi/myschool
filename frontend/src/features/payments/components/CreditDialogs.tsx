@@ -394,7 +394,7 @@ export function CancelRefundDialog({
 }: {
   tenantId: string;
   establishmentId: string;
-  refund: Refund;
+  refund: Pick<Refund, 'id' | 'version' | 'amount' | 'refundDate'>;
   students: readonly AccountStudent[];
   action: typeof cancelRefund;
   onClose: () => void;

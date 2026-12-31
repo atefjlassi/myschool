@@ -12,9 +12,11 @@ import { useHydrated } from '@/components/use-hydrated';
 import { useSetupAction } from '@/features/setup/use-setup-action';
 import { DoneStatus } from '@/features/students/components/bits';
 import { BalanceStats } from '@/features/payments/components/BalanceStats';
+import { OpeningBalanceNote } from '@/features/opening-balances/components/OpeningBalanceNote';
+import { openingBalancesHref } from '@/features/opening-balances/links';
 import { newPaymentHref } from '@/features/payments/links';
 import { Link } from '@/i18n/navigation';
-import { formatMoney, isZero } from '@/lib/money';
+import { formatMoney, isZero, sumAmounts } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { monthName, planHref } from '../plan';
 import { addMonths, chargedPrice, discountedFees, sumMoney } from '../student';
@@ -162,7 +164,11 @@ function Fees({
     type === 'SIBLING' && rank ? t('siblingRank', { n: rank }) : t(`type.${type}`);
 
   const credit = fees.familyCredit ?? '0.000';
-  const hasMoney = fees.installments.length > 0 || !isZero(credit);
+  const opening = fees.openingBalance ?? null;
+  // A debt from before is late like the others, and is not in the amounts of the year (F-110 AC-6).
+  const debt = opening?.kind === 'OWED' ? opening : null;
+  const late = debt?.dueDate && debt.dueDate < today ? debt.left : '0.000';
+  const hasMoney = fees.installments.length > 0 || !isZero(credit) || !!opening;
   const planLink = plan && planHref(feeRef);
   const actionLinks = (canPay || !former) && (
     <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:w-full">
@@ -236,7 +242,11 @@ function Fees({
             hasMoney ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <LateFigure late={money.late} left={money.left} testId="fees-late" />
+                  <LateFigure
+                    late={sumAmounts([money.late, late])}
+                    left={sumAmounts([money.left, debt?.left ?? '0.000'])}
+                    testId="fees-late"
+                  />
                   {actionLinks}
                 </div>
                 <BalanceStats
@@ -244,10 +254,18 @@ function Fees({
                   balance={{
                     paid: fees.paid ?? '0.000',
                     covered: fees.covered ?? '0.000',
-                    left: fees.left ?? fees.total,
+                    left: sumAmounts([fees.left ?? fees.total, debt?.left ?? '0.000']),
                     credit,
                   }}
                 />
+                {opening && (
+                  <OpeningBalanceNote
+                    balance={opening}
+                    editHref={
+                      canManage && canPay ? openingBalancesHref(fees.establishment.id) : undefined
+                    }
+                  />
+                )}
               </>
             ) : (
               actionLinks

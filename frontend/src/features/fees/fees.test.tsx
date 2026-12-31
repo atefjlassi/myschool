@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { choose } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
-import { ActivationView } from './components/ActivationView';
+import { ActivationDone, ActivationView } from './components/ActivationView';
 import { type FeePlanActions, FeePlanView } from './components/FeePlanView';
 import { changeMonths, levelPrice, monthName, monthsOf, parseRate, rulesAt } from './plan';
 import type { ActivationPreview, Fee, FeePlan, PlanLevel } from './types';
@@ -416,21 +416,87 @@ describe('ActivationView', () => {
     ...over,
   });
   const activate = vi.fn();
-  const render = (value: ActivationPreview, locale: 'fr' | 'ar' = 'fr') =>
-    renderWithIntl(
-      <ActivationView
-        planRef={REF}
-        plan={plan()}
-        preview={value}
-        levels={LEVELS}
-        services={[{ id: 's9', nameFr: 'Garderie' }]}
-        months={MONTHS}
-        subtitle="Collège · 2026-2027"
-        action={activate}
-      />,
+  const updateDates = vi.fn();
+  /** In September no month has passed: nothing is asked about the past. */
+  const view = (value: ActivationPreview, today: string, over: Partial<FeePlan> = {}) => (
+    <ActivationView
+      planRef={REF}
+      plan={plan(over)}
+      preview={value}
+      levels={LEVELS}
+      services={[{ id: 's9', nameFr: 'Garderie' }]}
+      months={MONTHS}
+      today={today}
+      subtitle="Collège · 2026-2027"
+      action={activate}
+      updateDates={updateDates}
+    />
+  );
+  const render = (value: ActivationPreview, locale: 'fr' | 'ar' = 'fr', today = '2026-09-20') =>
+    renderWithIntl(view(value, today), locale);
+  beforeEach(() => {
+    activate.mockResolvedValue({ ok: true, next: '/fee-plan/activate?done=184' });
+    updateDates.mockResolvedValue({ ok: true });
+  });
+
+  it('no month has passed: the question is not shown (F-110 AC-14)', () => {
+    render(preview());
+    expect(screen.queryByTestId('activate-since')).toBeNull();
+    expect(screen.getByTestId('activate-toPay')).toBeInTheDocument();
+  });
+
+  it('since when to charge: no answer in advance, and activation asks for one (F-110 AC-14)', async () => {
+    const user = userEvent.setup();
+    render(preview(), 'fr', '2027-01-04');
+    expect(screen.getByTestId('since-NOW')).not.toBeChecked();
+    expect(screen.getByTestId('since-YEAR')).not.toBeChecked();
+    expect(screen.queryByTestId('activate-toPay')).toBeNull();
+    await user.click(screen.getByTestId('activate-save'));
+    expect(screen.getByTestId('since-missing')).toHaveTextContent('Choisissez une réponse');
+    expect(activate).not.toHaveBeenCalled();
+
+    await user.click(screen.getByTestId('since-NOW'));
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
+    expect(updateDates).toHaveBeenCalledWith(REF, {
+      version: 4,
+      billingStartMonth: '2027-01',
+      dueDay: 5,
+    });
+    // Until the plan has this month, the figures are not those of the answer.
+    expect(screen.queryByTestId('activate-toPay')).toBeNull();
+  });
+
+  it('the whole year: the months that passed are late (F-110 AC-14)', async () => {
+    const user = userEvent.setup();
+    render(preview({ alreadyLate: '206080.000' }), 'fr', '2027-01-04');
+    await user.click(screen.getByTestId('since-YEAR'));
+    expect(updateDates).not.toHaveBeenCalled();
+    expect(plain(screen.getByTestId('activate-alreadyLate'))).toBe('206 080,000 DT');
+    await user.click(screen.getByTestId('activate-save'));
+    await waitFor(() => expect(activate).toHaveBeenCalled());
+  });
+
+  it.each(['fr', 'ar'] as const)('%s: once active, what about before (F-110 AC-33)', (locale) => {
+    const { unmount } = renderWithIntl(
+      <ActivationDone planRef={REF} students={42} start="2027-01" />,
       locale,
     );
-  beforeEach(() => activate.mockResolvedValue({ ok: true, next: '/fee-plan/activate?done=184' }));
+    expect(screen.getByTestId('before-hand')).toHaveAttribute(
+      'href',
+      '/fee-plan/opening-balances?establishment=e1',
+    );
+    expect(screen.getByTestId('before-file')).toHaveAttribute(
+      'href',
+      '/fee-plan/opening-balances/file?establishment=e1',
+    );
+    expect(screen.getByTestId('before-nothing')).toHaveAttribute(
+      'href',
+      '/fee-plan?establishment=e1&year=y1',
+    );
+    unmount();
+    renderWithIntl(<ActivationDone planRef={REF} students={42} />, locale);
+    expect(screen.queryByTestId('activate-before')).toBeNull();
+  });
 
   it('a missing price is named and stops the activation (AC-6)', () => {
     render(

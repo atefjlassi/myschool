@@ -38,7 +38,7 @@ import {
 } from '../../types';
 import { useMoneyAction } from '../../use-money-action';
 import { BEFORE, boxAmount, payableMonths, shareOut } from '../grid';
-import { Body, feeName, LineItem, type WindowResult } from './MonthWindow';
+import { Body, feeName, LineItem, PaidBefore, type WindowResult } from './MonthWindow';
 
 /** Months offered before "Voir les autres mois". */
 const FIRST = 8;
@@ -275,6 +275,7 @@ export function PayPanel({
           ))}
           <LineItem label={t('window.left')} amount={box.cell.left} strong />
         </ul>
+        {box.openingPayment && <PaidBefore payment={box.openingPayment} />}
         {withCredit && !isZero(balance.credit) && (
           <Notice
             tone="info"

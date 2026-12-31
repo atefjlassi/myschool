@@ -15,6 +15,7 @@ import {
 import { useBff } from '@/features/enrollment/use-bff';
 import { Amount } from '@/features/fees/components/bits';
 import { monthName } from '@/features/fees/plan';
+import { formatDay } from '@/lib/dates';
 import { isZero } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type {
@@ -30,8 +31,8 @@ import type {
   undoDeposits,
 } from '../../actions';
 import { dayText, ltr, personText } from '../../format';
-import type { AccountStudent, GridMonthAnswer, GridPayment } from '../../types';
-import { MeansStatusBadge, useMeansText } from '../../components/bits';
+import type { AccountStudent, GridMonth, GridMonthAnswer, GridPayment } from '../../types';
+import { MeansStatusBadge, useMeansText, useStaffName } from '../../components/bits';
 import { UseCreditDialog } from '../../components/CreditDialogs';
 import { BEFORE } from '../grid';
 import { CancelPanel } from './CancelPanel';
@@ -196,6 +197,7 @@ export function MonthWindow({
           </Button>
         }
       >
+        {data.box.openingPayment && <PaidBefore payment={data.box.openingPayment} />}
         <ul>
           {data.box.installments.map((i) => (
             <LineItem key={i.id} label={feeName(i, locale)} amount={i.amount} />
@@ -287,6 +289,26 @@ export function MonthWindow({
         {body}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Money paid before MySchool on this month (F-110 AC-11): no receipt, nothing to print or to cancel here. */
+export function PaidBefore({ payment }: { payment: NonNullable<GridMonth['openingPayment']> }) {
+  const to = useTranslations('openingBalances.where');
+  const staffName = useStaffName();
+  return (
+    <section className="flex flex-col gap-1" data-testid="window-paid-before">
+      <ul>
+        <LineItem label={<strong>{to('paidBefore')}</strong>} amount={payment.amountHere} />
+      </ul>
+      <p className="text-sm text-muted-foreground">
+        {to('noReceipt', {
+          name: staffName(payment.recordedBy),
+          date: ltr(formatDay(payment.recordedAt)),
+        })}{' '}
+        {to('notInDesk')}
+      </p>
+    </section>
   );
 }
 

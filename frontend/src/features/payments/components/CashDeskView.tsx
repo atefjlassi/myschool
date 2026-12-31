@@ -266,9 +266,13 @@ function Day({ establishmentId, desk }: { establishmentId: string; desk: CashDes
                   <div className="min-w-0">
                     <span className="block">
                       <strong className="font-medium">{t(`desk.type.${m.type}`)}</strong> ·{' '}
-                      <Link href={linkOf(m.paymentId)} prefetch={false} className={linkClass}>
-                        {familyText(m.family)}
-                      </Link>
+                      {m.fromOpeningBalance ? (
+                        familyText(m.family)
+                      ) : (
+                        <Link href={linkOf(m.paymentId)} prefetch={false} className={linkClass}>
+                          {familyText(m.family)}
+                        </Link>
+                      )}
                     </span>
                     <span className="block meta-line">
                       {[

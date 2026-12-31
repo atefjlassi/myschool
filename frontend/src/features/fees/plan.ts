@@ -19,8 +19,14 @@ export function monthsOf(year: { startDate: string; endDate: string }): string[]
   }
 }
 
+/** Not a month: what is from before the first month billed, or from earlier years ("Avant", F-106, F-110). */
+export const BEFORE = 'before';
+const BEFORE_NAME = { fr: 'avant', ar: 'سابقا' } as const;
+const beforeName = (locale: string) => (locale === 'ar' ? BEFORE_NAME.ar : BEFORE_NAME.fr);
+
 /** `2027-01` → "janvier 2027" / "جانفي 2027"; without the year: "janvier". */
 export function monthName(month: string, locale: string, withYear = true): string {
+  if (month === BEFORE) return beforeName(locale);
   return new Intl.DateTimeFormat(intlLocale(locale), {
     month: 'long',
     ...(withYear ? { year: 'numeric' as const } : {}),
@@ -31,6 +37,7 @@ export function monthName(month: string, locale: string, withYear = true): strin
 
 /** `2026-10` → "oct." / "أكتوبر", with the year when asked: "oct. 26". */
 export function shortMonthName(month: string, locale: string, withYear = false): string {
+  if (month === BEFORE) return beforeName(locale);
   return new Intl.DateTimeFormat(intlLocale(locale), {
     month: 'short',
     ...(withYear ? { year: '2-digit' as const } : {}),

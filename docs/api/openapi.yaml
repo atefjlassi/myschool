@@ -12354,7 +12354,7 @@ components:
           $ref: '#/components/schemas/MoneyPerson'
     OpeningBalanceClass:
       type: object
-      required: [balances]
+      required: [students, balances]
       properties:
         schoolClassId:
           type: string
