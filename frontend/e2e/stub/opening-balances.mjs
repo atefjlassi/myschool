@@ -149,7 +149,7 @@ export async function handleOpeningBalances(req, res, url, auth) {
     const ids = new Set(chosen.map((e) => e.studentId));
     const content = state.openingChanges
       .filter((c) => c.establishmentId === establishmentId && ids.has(c.student.id))
-      .map(({ establishmentId: _, ...c }) => c)
+      .map((c) => ({ ...c, establishmentId: undefined }))
       .reverse();
     return send(res, 200, {
       content,

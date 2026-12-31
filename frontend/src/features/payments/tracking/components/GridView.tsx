@@ -136,7 +136,7 @@ function GridOfPlace({
   const hydrated = useHydrated();
   const wide = useWide();
   const errorText = useErrorText(grid.earliestPaymentDate);
-  const what = useWhat(grid.academicYearLabel);
+  const what = useWhat();
 
   const [filters, chooseFilters] = useState<GridFilters>(NO_FILTERS);
   /**
@@ -194,9 +194,7 @@ function GridOfPlace({
   const { students } = clicks;
 
   function monthText(month: string) {
-    return month === BEFORE
-      ? t('grid.beforeYear', { year: `\u2066${grid.academicYearLabel}\u2069` })
-      : monthName(month, locale, false);
+    return month === BEFORE ? t('grid.beforeYear') : monthName(month, locale, false);
   }
   function failureText({ code, fieldErrors }: ActionFailure): string {
     if (fieldErrors?.paymentDate) return errorText('old');
@@ -438,7 +436,6 @@ function GridOfPlace({
                   groups={groups}
                   months={grid.months}
                   currentMonth={grid.currentMonth}
-                  yearLabel={grid.academicYearLabel}
                   hasBefore={hasBefore}
                   handlers={handlers}
                 />
@@ -452,7 +449,6 @@ function GridOfPlace({
                   currentMonth={grid.currentMonth}
                   month={shownMonth}
                   onMonth={setMonth}
-                  yearLabel={grid.academicYearLabel}
                   hasBefore={hasBefore}
                   handlers={handlers}
                 />

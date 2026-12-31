@@ -125,7 +125,7 @@ export function OpeningBalancesView({
   function type(id: string, value: Typed) {
     setSaved(null);
     setFailure(null);
-    setRefused(({ [id]: _, ...others }) => others);
+    setRefused((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
     setTyped((all) => ({ ...all, [id]: value }));
   }
 

@@ -35,15 +35,12 @@ const BOX: Record<Look, string> = {
 export type BoxPlace = { row: GridStudent; month: string };
 
 /** "octobre · Ben Salah Meriem", for the names of the buttons and the messages. */
-export function useWhat(yearLabel: string) {
+export function useWhat() {
   const t = useTranslations('tracking');
   const locale = useLocale();
   return ({ row, month }: BoxPlace) =>
     t('grid.what', {
-      month:
-        month === BEFORE
-          ? t('grid.beforeYear', { year: `\u2066${yearLabel}\u2069` })
-          : monthName(month, locale, false),
+      month: month === BEFORE ? t('grid.beforeYear') : monthName(month, locale, false),
       student: personText(row.student, locale),
     });
 }

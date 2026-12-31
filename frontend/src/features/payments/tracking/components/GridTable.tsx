@@ -91,7 +91,6 @@ export function GroupHead({ group, month }: { group: GridGroup; month: string })
 const Row = memo(function Row({
   row,
   months,
-  yearLabel,
   pendingMonths,
   disabled,
   onPay,
@@ -99,11 +98,10 @@ const Row = memo(function Row({
 }: {
   row: GridStudent;
   months: readonly string[];
-  yearLabel: string;
   /** Months being saved, joined: a text, so that `memo` can compare it. */
   pendingMonths: string;
 } & Pick<BoxHandlers, 'disabled' | 'onPay' | 'onOpen'>) {
-  const what = useWhat(yearLabel);
+  const what = useWhat();
   const saving = pendingMonths.split(' ');
   return (
     <tr className="group/row" data-testid="grid-row">
@@ -194,14 +192,12 @@ export function GridTable({
   groups,
   months,
   currentMonth,
-  yearLabel,
   hasBefore,
   handlers,
 }: {
   groups: GridGroup[];
   months: readonly string[];
   currentMonth: string;
-  yearLabel: string;
   hasBefore: boolean;
   handlers: BoxHandlers;
 }) {
@@ -258,7 +254,6 @@ export function GridTable({
                 key={row.student.id}
                 row={row}
                 months={columns}
-                yearLabel={yearLabel}
                 pendingMonths={columns
                   .filter((month) => handlers.isPending({ row, month }))
                   .join(' ')}

@@ -2546,7 +2546,7 @@
       "region": "Paiements par mois",
       "months": "Mois",
       "before": "Avant",
-      "beforeYear": "Avant {year}",
+      "beforeYear": "Dettes d’avant",
       "withoutClass": "Sans classe",
       "pupils": "{n, plural, one {# élève} other {# élèves}}",
       "settled": "{a} / {n} réglés en {month}",
@@ -2690,7 +2690,7 @@
       "toCome": "À venir",
       "guardian": "Tuteur principal",
       "nDays": "{n, plural, one {# jour} other {# jours}}",
-      "earlier": "dont {amount} d’une année passée",
+      "earlier": "dont {amount} d’avant (année passée ou solde d’ouverture)",
       "credit": "Avoir {amount}",
       "call": "Appeler",
       "callNamed": "Appeler {name} : {phone}",
@@ -2806,7 +2806,7 @@
       "covered": "Couvert par chèque ou traite",
       "lateYear": "En retard",
       "toCome": "À venir",
-      "earlier": "Années passées, encore en retard : {amount}",
+      "earlier": "Dettes d’avant (années passées et soldes d’ouverture), encore en retard : {amount}",
       "planOff": "Les tarifs ne sont pas activés : MySchool ne sait pas encore ce que les familles doivent.",
       "failed": "Les paiements n’ont pas pu être chargés. Rechargez la page."
     }

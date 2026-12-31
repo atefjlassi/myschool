@@ -20,8 +20,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The payments received in MySchool ({@code origin = 'RECEIVED'}, F-110) by establishment and filter, and those that look like a new one (F-105 AC-14, AC-40). Plain SQL: every
- * statement filters {@code tenant_id} itself, besides RLS. User input is always a parameter, never logged.
+ * The payments received in MySchool ({@code origin = 'RECEIVED'}, F-110) by establishment and filter, and those that
+ * look like a new one (F-105 AC-14, AC-40). Plain SQL: every statement filters {@code tenant_id} itself, besides RLS.
+ * User input is always a parameter, never logged.
  */
 @Repository
 @RequiredArgsConstructor

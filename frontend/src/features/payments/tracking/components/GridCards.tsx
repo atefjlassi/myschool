@@ -20,7 +20,6 @@ export function GridCards({
   currentMonth,
   month,
   onMonth,
-  yearLabel,
   hasBefore,
   handlers,
 }: {
@@ -30,13 +29,12 @@ export function GridCards({
   /** The month chosen. */
   month: string;
   onMonth: (month: string) => void;
-  yearLabel: string;
   hasBefore: boolean;
   handlers: BoxHandlers;
 }) {
   const t = useTranslations('tracking');
   const locale = useLocale();
-  const what = useWhat(yearLabel);
+  const what = useWhat();
   const choices = hasBefore ? [BEFORE, ...months] : months;
   const three = threeMonths(choices, month);
   const nameOf = (m: string, short = false) =>

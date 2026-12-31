@@ -123,8 +123,7 @@ export function MonthWindow({
     reload();
   };
 
-  const title =
-    month === BEFORE ? t('grid.beforeYear', { year: ltr(yearLabel) }) : monthName(month, locale);
+  const title = month === BEFORE ? t('grid.beforeYear') : monthName(month, locale);
   const open = !!data && !isZero(data.box.cell.left);
   const view = chosen ?? { panel: open ? ('pay' as const) : ('means' as const) };
   const payments = data?.box.payments ?? [];

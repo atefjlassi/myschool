@@ -28,8 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reads and writes installments in batches. What calculates prices reads and writes the rows of the plan only
- * ({@code origin = 'PLAN'}); an opening balance has its own methods (F-110, ADR-0030). Plain SQL: Hibernate's tenant filter does not apply, so every
- * statement filters {@code tenant_id} itself, besides RLS. Runs in the caller's transaction (required).
+ * ({@code origin = 'PLAN'}); an opening balance has its own methods (F-110, ADR-0030). Plain SQL: Hibernate's tenant
+ * filter does not apply, so every statement filters {@code tenant_id} itself, besides RLS. Runs in the caller's
+ * transaction (required).
  */
 @Repository
 @RequiredArgsConstructor

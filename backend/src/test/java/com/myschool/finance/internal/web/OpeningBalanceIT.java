@@ -577,7 +577,81 @@ class OpeningBalanceIT {
                 .isZero();
     }
 
+    // AC-17: an import made by mistake
+    @Test
+    void importedStudent_undoRefusedUntilTheBalanceIsRemoved() {
+        JsonNode item = ok(school.api.post(
+                BASE + "/student-imports",
+                Map.of(
+                        "fileName",
+                        "x.xlsx",
+                        "placement",
+                        Map.of("offeredLevelId", school.level),
+                        "families",
+                        List.of(Map.of(
+                                "guardian",
+                                Map.of("firstNameAr", "سامي", "lastNameAr", "الزواري"),
+                                "students",
+                                List.of(Map.of("firstNameAr", "لينا", "lastNameAr", "الزواري"))))),
+                OWNER_A,
+                ORG_A));
+        UUID child = fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT id FROM student WHERE import_id IS NOT NULL")
+                .query(UUID.class)
+                .single());
+        String undo = BASE + "/student-imports/" + item.get("id").asString() + "/undo";
+        // all of it is credit: nothing is on the months of the plan
+        ok(opening.save(OWNER_A, ahead(child, "5000.000")));
+        assertThat(school.api.post(undo, null, OWNER_A, ORG_A).getResponse().getStatus())
+                .isEqualTo(409);
+        ok(opening.change(child, null, null));
+
+        ok(school.api.post(undo, null, OWNER_A, ORG_A));
+        assertThat(school.count("SELECT count(*) FROM student WHERE id = ?", child))
+                .isZero();
+    }
+
+    // AC-12: money paid ahead follows the rules of any money when the student leaves
+    @ParameterizedTest
+    @CsvSource({"KEEP, 0.000, 840.000", "RELEASE, 560.000, 280.000"})
+    void paidAhead_studentLeaves_keptOrReleased(String choice, String credit, String paid) {
+        ok(opening.save(OWNER_A, ahead(opening.child1, "840.000")));
+        ok(school.api.post(
+                "/api/v1/students/" + opening.child1 + "/archive",
+                Map.of(
+                        "version",
+                        school.get("/api/v1/students/" + opening.child1, OWNER_A)
+                                .get("version")
+                                .asLong(),
+                        "archivedOn",
+                        OpeningSchool.DAY,
+                        "reason",
+                        "TRANSFERRED",
+                        "paidInstallmentsChoice",
+                        choice),
+                OWNER_A,
+                ORG_A));
+
+        assertThat(credit()).isEqualTo(credit);
+        assertThat(fees(opening.child1).get("paid").asString()).isEqualTo(paid);
+        if (choice.equals("RELEASE")) {
+            ok(school.refund(school.refundRequest("560.000", "CASH"), OWNER_A));
+        }
+    }
+
     // ------------------------------------------------------------------------------------- access and audit
+
+    // AC-21: a suspended organization changes nothing
+    @Test
+    void suspendedOrganization_changesNothing() {
+        fixture.setOrganizationStatus(ORG_A, "SUSPENDED");
+
+        assertThat(opening.save(OWNER_A, owed(opening.child1, "1.000"))
+                        .getResponse()
+                        .getStatus())
+                .isEqualTo(403);
+        assertThat(school.count("SELECT count(*) FROM opening_balance")).isZero();
+    }
 
     // AC-18: those who receive money see the result, and cannot write it
     @Test
