@@ -1,7 +1,7 @@
 # F-110 — Opening balances for mid-year onboarding
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-31), with the five decisions at the end · next: screens (Gate 1b)
+- **Status:** approved (Gate 1, 2026-12-31), with the seven decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/95EMYxGJoiaW3eHxRRckU3), waiting for approval (Gate 1b)
 - **Modules:** `finance`; `student` (names and classes, read only); `shared` (Excel)
 - **Roles:** OWNER, DIRECTOR (write); SECRETARY, ACCOUNTANT (see the result on the existing pages); TEACHER, PARENT, STUDENT none
 - **Builds on:** F-103 (classes), F-104 (prices, first month billed), F-105 (payments, credit), F-106 (payment table, "Impayés"), F-109 (reading of Excel files)
