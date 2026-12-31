@@ -18,7 +18,7 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Guardian | Tuteur / Parent | الولي | |
 | Family | Famille / Foyer | العائلة | Billing account; groups siblings and guardians (ADR-0005) |
 | Membership | Rôle / Affectation | الصلاحية | User × role × establishment (or all) within a tenant |
-| Staff (page) | Personnel | الموظفون | People of the office with an access: owner, director, secretary, accountant (F-107). Arabic **[VERIFY]** |
+| Staff (page) | Personnel | الموظفون | People with an access: owner, director, secretary, accountant (F-107), teacher (F-111). Arabic **[VERIFY]** |
 | Access | Accès | الصلاحيات | One role in one place: one school, or "Toutes les écoles" (كل المدارس). In the code: one `membership` row. Arabic **[VERIFY]** |
 | Stop an access | Arrêter l'accès | إيقاف الدخول | The person can no longer sign in to the school; their name stays on payments and in the history. Arabic **[VERIFY]** |
 | Staff role | Rôle du personnel | دور الإطار | `OWNER`, `DIRECTOR`, `SECRETARY`, `ACCOUNTANT`, `TEACHER`; an account with one belongs to a single organization (ADR-0013) |
@@ -28,6 +28,8 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Role `SECRETARY` | Secrétaire | الكاتب | |
 | Role `ACCOUNTANT` | Comptable | المحاسب | |
 | Role `TEACHER` | Enseignant | المدرّس | |
+| My classes | Mes classes | أقسامي | Page of a teacher: the classes they have in the current school year (F-111). Arabic **[VERIFY]** |
+| Class of a teacher | Classe d'un enseignant | قسم المدرّس | One teacher in one class, from one date to another (F-111). Arabic **[VERIFY]** |
 | Role `PARENT` | Parent | الولي | Same term as Guardian |
 | Role `STUDENT` | Élève | التلميذ | |
 | Nav: Payments | Paiements | الدفوعات | Sidebar placeholder (F-105) |

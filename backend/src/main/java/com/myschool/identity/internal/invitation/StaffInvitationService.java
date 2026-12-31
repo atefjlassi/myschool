@@ -33,7 +33,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
- * Invitations sent by a school to its staff (F-107 AC-7 to AC-15). The e-mail leaves after the commit.
+ * Invitations sent by a school to its staff (F-107 AC-7 to AC-15, F-111 AC-1 to AC-5). The e-mail leaves after the commit.
  *
  * <p>Keycloak is never asked and nothing says that the e-mail belongs to another organization: an owner could
  * otherwise test who works in another school (ADR-0013 §3.4).
@@ -42,7 +42,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class StaffInvitationService {
 
-    static final int EMAILS_PER_HOUR = 30;
+    /** F-111 AC-5: a school invites all its teachers in one morning. */
+    static final int EMAILS_PER_HOUR = 100;
+
     private static final Duration WINDOW = Duration.ofHours(1);
 
     private final InvitationIssuer issuer;

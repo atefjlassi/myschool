@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { choose } from '../../../test/choose';
+import { choose, openChoices } from '../../../test/choose';
 import { renderWithIntl } from '../../../test/intl';
 import { StaffHistory } from './components/StaffHistory';
 import { StaffMemberView } from './components/StaffMemberView';
@@ -105,7 +105,7 @@ const STAFF: Staff = {
 };
 const OWNER: StaffScope = {
   isOwner: true,
-  roles: ['DIRECTOR', 'SECRETARY', 'ACCOUNTANT'],
+  roles: ['DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'TEACHER'],
   schools: [
     { id: S1.id, label: 'Primaire' },
     { id: S2.id, label: 'Collège' },
@@ -117,7 +117,7 @@ const OWNER: StaffScope = {
 const DIRECTOR: StaffScope = {
   ...OWNER,
   isOwner: false,
-  roles: ['SECRETARY', 'ACCOUNTANT'],
+  roles: ['SECRETARY', 'ACCOUNTANT', 'TEACHER'],
   schools: [{ id: S1.id, label: 'Primaire' }],
   allSchools: false,
 };
@@ -130,6 +130,7 @@ const actions = {
   change: vi.fn(),
   stop: vi.fn(),
   remove: vi.fn(),
+  classesOf: vi.fn(),
 };
 const show = (scope = OWNER, staff = STAFF, locale: 'fr' | 'ar' = 'fr') =>
   renderWithIntl(
@@ -181,6 +182,15 @@ describe('schemas', () => {
     expect(codes).toContain('email validation.required');
     expect(codes).toContain('role validation.required');
     expect(codes).toContain('place validation.required');
+  });
+
+  it('a teacher is always in one school (F-111 AC-2)', () => {
+    const all = { role: 'TEACHER', place: 'all' };
+    expect(accessSchema.safeParse(all).error?.issues[0].path).toEqual(['place']);
+    expect(
+      invitationSchema.safeParse({ ...all, email: 'x@y.tn', language: 'fr' }).error?.issues,
+    ).toHaveLength(1);
+    expect(accessSchema.parse({ role: 'TEACHER', place: S1.id }).place).toBe(S1.id);
   });
 });
 
@@ -318,6 +328,21 @@ describe('InviteDialog', () => {
       'aria-checked',
       'true',
     );
+  });
+
+  it('a teacher: one school, and always the same text about another organization (F-111)', async () => {
+    const { user, dialog } = await open();
+    expect(dialog.queryByTestId('invite-other-organization')).not.toBeInTheDocument();
+    await choose(dialog.getByTestId('staff-place'), 'all');
+    await user.click(dialog.getByTestId('staff-role-TEACHER'));
+    expect(dialog.getByTestId('invite-other-organization')).toHaveTextContent(
+      'une deuxième adresse e-mail',
+    );
+    // "Toutes les écoles" is no longer chosen, nor offered.
+    expect(dialog.getByTestId('staff-place')).toHaveTextContent('Choisir une école');
+    await user.click(dialog.getByTestId('staff-place'));
+    const values = (await openChoices()).map((o) => o.dataset.value);
+    expect(values).toEqual(['', S1.id, S2.id]); // the first one is "Choisir une école"
   });
 
   it('a director is not offered DIRECTOR, and their only school is written (AC-8)', async () => {

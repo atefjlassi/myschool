@@ -28,7 +28,7 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 | 3 | Start the backend with the `local` profile | Starts without Flyway errors |
 | 4 | `cd frontend; npm run dev` | http://localhost:3000 answers |
 
-**Dev users** (local only, password `Dev-only-2026!`): `admin@`, `owner.a@` (Les Oliviers, fully set up), `secretary.b@` (El Amal), `teacher.a@` (Les Oliviers), `teacher.b@` (El Amal), `parent@` (both schools); domain `@myschool.local`.
+**Dev users** (local only, password `Dev-only-2026!`): `admin@`, `owner.a@` (Les Oliviers, fully set up), `secretary.b@` (El Amal), `teacher.a@` (Les Oliviers, classes 5B1 and 7B1), `teacher.b@` (El Amal, no class), `parent@` (both schools); domain `@myschool.local`.
 **Tools:** Mailpit http://localhost:8025 (all emails) · Keycloak admin http://localhost:8180 · one **private window per user**.
 **Dev invitation:** http://localhost:3000/fr/invitations/dev-only-invitation-token-el-amal-owner-b00 (owner of El Amal for `owner.b@myschool.local`; usable once per database reset).
 
@@ -70,7 +70,7 @@ Hand-run checks of what is built, to reproduce after each merge or before a demo
 | 4 | Click the round handle on the sidebar edge, then reload | Icons only, with a tooltip on each; still collapsed after the reload |
 | 5 | Click the handle again, switch to العربية | Full sidebar on the right; arrows point the other way |
 | 6 | Reduce the window under 768 px, open the menu button | Same menu in a panel; choosing a page closes it |
-| 7 | Log in as `teacher.a@` | Only "Tableau de bord" |
+| 7 | Log in as `teacher.a@` | Only "Mes classes" (F-111) |
 
 **Result:** ☐ pass ☐ fail —
 
@@ -413,7 +413,7 @@ Local seed: Les Oliviers (one establishment) has 10 families and 12 students `00
 | 4 | "À faire" → "Compléter" | The student list on "À compléter" |
 | 5 | Switch to العربية, then phone width | RTL, Arabic names first; no horizontal scroll |
 | 6 | As the accountant | Same page for their establishment, with "Nouveau paiement" but without "Nouvelle inscription"; the classes can be opened, not filled |
-| 7 | As the teacher | The board with the date and the greeting only, then the organization and the role, no figures |
+| 7 | As the teacher | The board with the date and the greeting only, then "Mes classes" (F-111), no figures of the school |
 
 **Result:** ☐ pass ☐ fail —
 
@@ -1027,8 +1027,8 @@ Start with an active fee plan, a class with some students, and at least one mont
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | "Paramètres → Personnel" | The owner is alone: "Aucune personne invitée pour le moment" |
-| 2 | "Inviter une personne" | No role and no school is chosen. Each role has one line that explains it |
+| 1 | "Paramètres → Personnel" | The owner ("Vous") and Karim Haddad, Enseignant (local data of F-111) |
+| 2 | "Inviter" | No role and no school is chosen. Each role has one line that explains it |
 | 3 | Send without filling anything | A message under the e-mail, the role and the school |
 | 4 | `secretaire@test.tn`, Secrétaire, the first school, Français, "Envoyer l'invitation" | "Invitation envoyée", with a link to copy. In Mailpit: an e-mail in French with "secrétaire" |
 | 5 | "Terminer" | The person is in the list with "Invité" and the end date. The link is nowhere |
@@ -1058,8 +1058,8 @@ Start with an active fee plan, a class with some students, and at least one mont
 | # | Action | Expected result |
 |---|---|---|
 | 1 | Invite `directeur@test.tn`, Directeur, the first school; accept in a private window | The director has "Paramètres" with "Établissements" and "Personnel" |
-| 2 | As the director, open "Personnel" | The secretary of the first school. No owner, no director, nobody of the second school |
-| 3 | "Inviter" | Only Secrétaire and Comptable. The school is written, not chosen |
+| 2 | As the director, open "Personnel" | The secretary and the teacher of the first school. No owner, no director, nobody of the second school |
+| 3 | "Inviter" | Only Secrétaire, Comptable and Enseignant. The school is written, not chosen |
 | 4 | As the owner, give the secretary "Comptable" in the second school | As the director, after a reload: only "Secrétaire" is shown, nothing says more |
 | 5 | As the director, open the page of the secretary | Accesses, no "Historique" |
 | 6 | As the owner: search by name without accents, by e-mail; filter by school and by role | The list follows; "Toutes les écoles" people stay with each school |
@@ -1109,10 +1109,71 @@ Start with an active fee plan, a class with some students, and at least one mont
 
 **Result:** ☐ pass ☐ fail —
 
+## F-111 — Teachers and their classes
+
+**Before:** the local data gives `teacher.a@` the classes 5B1 and 7B1. As `owner.a@`, put three students in 7B1: one with names in French only, one without "Fille / Garçon". Use one private window per person.
+
+### MT-F111-01 — "Mes classes" on a phone
+**Covers:** AC-11, AC-12, AC-13, AC-15, AC-16 · **As:** `teacher.a@`, phone width (360 px)
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Sign in | The board with the greeting, then "Mes classes" with 5B1 and 7B1: level and number of students. No menu button |
+| 2 | Open 7B1 | Number of students, girls and boys; the list by last name, with both names, the matricule and "Fille" or "Garçon". No phone, no age, no money |
+| 3 | Look at the two incomplete students | The French name alone, without a second line; "—" in place of "Fille / Garçon", and "1 non renseigné" above |
+| 4 | Switch to العربية | Right to left, Arabic names first, sorted in Arabic, nothing goes past the edge |
+| 5 | As the owner, move one student to 7B2; as the teacher, reload | The student is gone. Nothing says where |
+| 6 | Sign in as `teacher.b@` | "Aucune classe pour le moment. Votre école doit vous indiquer vos classes." |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F111-02 — Invite a teacher, then choose the classes
+**Covers:** AC-1 to AC-4, AC-6, AC-8 · **As:** `owner.a@`; the second school of F-107 exists
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Paramètres → Personnel → Inviter", on a small window | The title and the buttons stay visible, the middle scrolls |
+| 2 | School "Toutes les écoles", then the role Enseignant | The school is asked again, without "Toutes les écoles". A blue text says when a second e-mail address is needed |
+| 3 | `prof@test.tn`, the first school, send; accept in a private window | In the e-mail: "enseignant". The teacher sees "Aucune classe pour le moment" |
+| 4 | As the owner, open the page of this person → "Ajouter des classes" → "Ajouter" without a choice | "Choisissez au moins une classe." |
+| 5 | Choose 7B1 and 7B2 | "Les 2 classes sont ajoutées." The teacher sees them after a reload |
+| 6 | "Ajouter des classes" again | 7B1 and 7B2 are grey and ticked |
+| 7 | "Retirer" on 7B2 | The window names the class and what is left. The teacher no longer has it after a reload |
+| 8 | Filter "Personnel" by "Enseignant" | The two teachers |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F111-03 — The end of an access or of a class
+**Covers:** AC-14, AC-17, AC-18 · **As:** `owner.a@`, with the teacher of MT-F111-02 signed in on 7B1
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | As the teacher, change the address to a class that is not theirs, then to `/fr/students` | "Page introuvable", then "Accès refusé" |
+| 2 | As the owner, page of this teacher → "Arrêter l'accès" | The window says how many classes go, and which |
+| 3 | Confirm; as the teacher, reload 7B1 | "Votre accès est arrêté" |
+| 4 | "Redonner un accès": Enseignant, first school | The access is back, without any class |
+| 5 | "Paramètres → Établissements → Classes": delete 5B1 | Refused: the class is used. "Désactiver" works, and `teacher.a@` no longer sees 5B1 |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F111-04 — The page of a class; two roles; suspended organization
+**Covers:** AC-10, AC-11, AC-21 · **As:** `owner.a@`, `secretaire@test.tn`, `admin@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | As the owner, "Classes" → 7B1 | "Enseignants" with the names; a click opens the page of the person |
+| 2 | As the secretary, the same page | The names, without a link |
+| 3 | As the owner, give the secretary the access Enseignant in the first school and the class 6B1 | The secretary keeps the home page and the menu, with "Mes classes" under "Classes" |
+| 4 | As `admin@`, suspend Les Oliviers | The teacher still reads "Mes classes". On the page of a teacher the owner has no button. Reactivate it after |
+
+**Result:** ☐ pass ☐ fail —
+
 ---
 
 ## Not testable by hand yet
-- **F-107 AC-11 for a director who does not see the other invitation, AC-15 (30 e-mails per hour), AC-28 (two people at the same moment), AC-34 (another organization):** covered by `StaffInvitationIT`, `StaffAccessIT` and `StaffListIT`.
+- **F-111 AC-7 (year that has ended), AC-8 (two people at the same moment), AC-19 (audit), AC-20 (another organization):** covered by `TeacherClassIT` and `MyClassesIT`.
+- **F-111 Arabic texts of the screens:** proofreading by a native speaker.
+- **F-107 AC-11 for a director who does not see the other invitation, AC-15 (100 e-mails per hour since F-111), AC-28 (two people at the same moment), AC-34 (another organization):** covered by `StaffInvitationIT`, `StaffAccessIT` and `StaffListIT`.
 - **F-107 Arabic texts of the screens and of the e-mail (role names):** proofreading by a native speaker.
 - **F-106 as DIRECTOR, ACCOUNTANT or SECRETARY, and with several establishments (AC-8, AC-9, AC-16, AC-31, AC-33, AC-37):** the local seed has one establishment and no such account (create them with F-107); covered by the backend tests and the stub e2e `tracking.spec.ts`.
 - **F-106 undo after 10 minutes (AC-52), two users on the same box (AC-55), 1,500 students (AC-44, AC-61):** covered by `PaymentGridIT` and `TrackingLoadIT`.

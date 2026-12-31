@@ -60,6 +60,18 @@ class StaffInvitationAcceptIT {
                 api.get(ApiCalls.years(ESTABLISHMENT_A2), INVITEE, ORG_A), HttpStatus.FORBIDDEN, "auth.forbidden");
     }
 
+    // F-111 AC-1, AC-14: a teacher gets one school, and none of the pages of the office
+    @Test
+    void accept_teacher_oneSchoolAndNoOfficePage() {
+        String token = token(school.invite(DIRECTOR_A1, INVITEE.email(), "TEACHER", ESTABLISHMENT_A1));
+
+        assertThat(Json.body(accept(token, INVITEE)).get("role").asString()).isEqualTo("TEACHER");
+
+        assertThat(school.activeAccesses(inviteeId())).containsExactly("TEACHER@" + ESTABLISHMENT_A1);
+        assertProblem(
+                api.get(ApiCalls.years(ESTABLISHMENT_A1), INVITEE, ORG_A), HttpStatus.FORBIDDEN, "auth.forbidden");
+    }
+
     // AC-16
     @Test
     void accept_allSchools_opensEverySchool() {

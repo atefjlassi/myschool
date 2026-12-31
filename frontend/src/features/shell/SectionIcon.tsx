@@ -1,5 +1,6 @@
 import {
   BanknoteIcon,
+  BookOpenIcon,
   GraduationCapIcon,
   LayoutGridIcon,
   type LucideIcon,
@@ -19,6 +20,7 @@ const ICONS: Record<SectionKey, LucideIcon> = {
   families: UsersIcon,
   payments: BanknoteIcon,
   classes: SchoolIcon,
+  myClasses: BookOpenIcon,
   services: UtensilsIcon,
   feePlan: WalletIcon,
   settings: Settings2Icon,

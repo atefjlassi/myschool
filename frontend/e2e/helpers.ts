@@ -47,7 +47,7 @@ export async function seedInvitation(input: {
   language?: 'fr' | 'ar';
   state?: 'VALID' | 'EXPIRED' | 'ACCEPTED' | 'REVOKED';
   /** F-107: a staff invitation, sent by this user. */
-  role?: 'OWNER' | 'DIRECTOR' | 'SECRETARY' | 'ACCOUNTANT';
+  role?: 'OWNER' | 'DIRECTOR' | 'SECRETARY' | 'ACCOUNTANT' | 'TEACHER';
   establishmentId?: string | null;
   sentBy?: string;
 }): Promise<string> {

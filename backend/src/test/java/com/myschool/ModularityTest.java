@@ -28,6 +28,7 @@ class ModularityTest {
                         "finance",
                         "attendance",
                         "grading",
+                        "teaching",
                         "communication",
                         "shared");
         assertThat(MODULES.getModuleByName("shared"))

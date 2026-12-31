@@ -3,7 +3,9 @@ import { ALL_SCHOOLS } from './place';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const role = z.enum(['DIRECTOR', 'SECRETARY', 'ACCOUNTANT'], { error: 'validation.required' });
+const role = z.enum(['DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'TEACHER'], {
+  error: 'validation.required',
+});
 
 /** A school, or all of them (`null` for the API). */
 const place = z
@@ -11,7 +13,12 @@ const place = z
   .refine((value) => value === ALL_SCHOOLS || UUID.test(value), 'validation.required')
   .transform((value) => (value === ALL_SCHOOLS ? null : value));
 
-export const invitationSchema = z.object({
+/** F-111 AC-2: a teacher is always in one school. */
+const hasSchool = ({ role, place }: { role: string; place: string | null }) =>
+  role !== 'TEACHER' || place !== null;
+const NO_SCHOOL = { path: ['place'], message: 'validation.required' };
+
+const invitationFields = z.object({
   email: z
     .string({ error: 'validation.required' })
     .trim()
@@ -23,7 +30,9 @@ export const invitationSchema = z.object({
   language: z.enum(['fr', 'ar'], { error: 'validation.required' }),
 });
 
-export const accessSchema = z.object({ role, place });
+export const invitationSchema = invitationFields.refine(hasSchool, NO_SCHOOL);
+
+export const accessSchema = z.object({ role, place }).refine(hasSchool, NO_SCHOOL);
 
 export const idSchema = z.string().regex(UUID);
 export const versionSchema = z.number().int().min(0);

@@ -12,6 +12,7 @@ import { Section } from '@/components/Section';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
+import type { teacherClassNames } from '@/features/teaching/actions';
 import { formatDay } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import type { addAccess, changeAccess, removeAccess, stopStaff } from '../actions';
@@ -25,6 +26,7 @@ export type StaffMemberActions = {
   change: typeof changeAccess;
   remove: typeof removeAccess;
   stop: typeof stopStaff;
+  classesOf: typeof teacherClassNames;
 };
 
 type Window =
@@ -39,12 +41,15 @@ export function StaffMemberView({
   member,
   scope,
   actions,
+  classes,
   history,
 }: {
   tenantId: string;
   member: StaffMember;
   scope: StaffScope;
   actions: StaffMemberActions;
+  /** The classes of a teacher (F-111). */
+  classes?: ReactNode;
   /** Owners only. */
   history?: ReactNode;
 }) {
@@ -107,69 +112,72 @@ export function StaffMemberView({
       />
 
       <div className={cn('grid items-start gap-x-14 gap-y-8', history && 'lg:grid-cols-2')}>
-        <Section
-          title={t('member.accesses')}
-          testId="member-accesses"
-          actions={
-            canAdd && (
-              <Button
-                variant="outline"
-                disabled={!hydrated}
-                onClick={() => setOpen({ kind: 'add' })}
-                data-testid="member-add"
-              >
-                <PlusIcon data-icon="inline-start" aria-hidden />
-                {stopped ? t('menu.again') : t('member.add')}
-              </Button>
-            )
-          }
-        >
-          {stopped ? (
-            <Stopped member={member} showPlaces={scope.severalSchools} />
-          ) : (
-            <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-              {member.accesses.map((access) => (
-                <li
-                  key={access.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                  data-testid="member-access"
+        <div className="flex min-w-0 flex-col gap-9">
+          <Section
+            title={t('member.accesses')}
+            testId="member-accesses"
+            actions={
+              canAdd && (
+                <Button
+                  variant="outline"
+                  disabled={!hydrated}
+                  onClick={() => setOpen({ kind: 'add' })}
+                  data-testid="member-add"
                 >
-                  <AccessLine access={access} showPlace={scope.severalSchools} />
-                  {access.manageable && !scope.readOnly && !isOwner && (
-                    <span className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
-                      <Button
-                        variant="outline"
-                        disabled={!hydrated}
-                        onClick={() => setOpen({ kind: 'change', access })}
-                        data-testid="access-change"
-                      >
-                        <PencilIcon data-icon="inline-start" aria-hidden />
-                        {t('member.change')}
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        disabled={!hydrated}
-                        onClick={() => setOpen({ kind: 'remove', access })}
-                        data-testid="access-remove"
-                      >
-                        {t('member.remove')}
-                      </Button>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {canStop && (
-            <p className="text-muted-foreground">
-              {member.accesses.length > 1 && `${t('member.sum')} `}
-              {t('member.atOnce')}
-            </p>
-          )}
-          {isOwner && !member.self && (
-            <p className="text-muted-foreground">{t('member.ownerNote')}</p>
-          )}
-        </Section>
+                  <PlusIcon data-icon="inline-start" aria-hidden />
+                  {stopped ? t('menu.again') : t('member.add')}
+                </Button>
+              )
+            }
+          >
+            {stopped ? (
+              <Stopped member={member} showPlaces={scope.severalSchools} />
+            ) : (
+              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+                {member.accesses.map((access) => (
+                  <li
+                    key={access.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    data-testid="member-access"
+                  >
+                    <AccessLine access={access} showPlace={scope.severalSchools} />
+                    {access.manageable && !scope.readOnly && !isOwner && (
+                      <span className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+                        <Button
+                          variant="outline"
+                          disabled={!hydrated}
+                          onClick={() => setOpen({ kind: 'change', access })}
+                          data-testid="access-change"
+                        >
+                          <PencilIcon data-icon="inline-start" aria-hidden />
+                          {t('member.change')}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          disabled={!hydrated}
+                          onClick={() => setOpen({ kind: 'remove', access })}
+                          data-testid="access-remove"
+                        >
+                          {t('member.remove')}
+                        </Button>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canStop && (
+              <p className="text-muted-foreground">
+                {member.accesses.length > 1 && `${t('member.sum')} `}
+                {t('member.atOnce')}
+              </p>
+            )}
+            {isOwner && !member.self && (
+              <p className="text-muted-foreground">{t('member.ownerNote')}</p>
+            )}
+          </Section>
+          {classes}
+        </div>
         {history}
       </div>
 
@@ -181,6 +189,7 @@ export function StaffMemberView({
           scope={scope}
           add={actions.add}
           change={actions.change}
+          classesOf={actions.classesOf}
           onDone={finish(
             open.kind === 'change' ? t('done.changed', { name }) : t('done.added', { name }),
           )}
@@ -194,6 +203,7 @@ export function StaffMemberView({
           access={open.access}
           showPlaces={scope.severalSchools}
           remove={actions.remove}
+          classesOf={actions.classesOf}
           onDone={finish(t('done.removed', { name }))}
           onClose={close}
         />
@@ -204,6 +214,7 @@ export function StaffMemberView({
           member={member}
           showPlaces={scope.severalSchools}
           stop={actions.stop}
+          classesOf={actions.classesOf}
           onDone={finish(t('done.stopped', { name }))}
           onClose={close}
         />

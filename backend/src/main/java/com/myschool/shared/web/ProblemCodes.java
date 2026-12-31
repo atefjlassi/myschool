@@ -48,6 +48,9 @@ public final class ProblemCodes {
     // F-107 staff accounts
     public static final String INVITATION_NO_LONGER_VALID = "invitation.noLongerValid";
     public static final String STAFF_MEMBER_NOT_FOUND = "staff.memberNotFound";
+    /** F-111: the person has no active TEACHER access in this establishment. */
+    public static final String TEACHER_NO_ACCESS = "teacher.noAccess";
+
     public static final String STAFF_ACCESS_NOT_ALLOWED = "staff.accessNotAllowed";
     public static final String STAFF_ACCESS_EXISTS = "staff.accessExists";
     public static final String STAFF_ACCESS_STOPPED = "staff.accessStopped";

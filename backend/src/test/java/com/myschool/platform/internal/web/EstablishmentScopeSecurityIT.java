@@ -173,6 +173,8 @@ class EstablishmentScopeSecurityIT {
             Map.entry("depositCheques", Map.of("cheques", List.of(CHEQUE), "date", "2026-10-01")),
             Map.entry("clearCheques", Map.of("cheques", List.of(CHEQUE), "date", "2026-10-01")),
             Map.entry("undoChequeDeposits", Map.of("cheques", List.of(CHEQUE))),
+            // F-111
+            Map.entry("addTeacherClasses", Map.of("schoolClassIds", List.of(UUID.randomUUID()))),
             // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
             Map.entry(
                     "changeStudentEstablishment",
@@ -198,10 +200,10 @@ class EstablishmentScopeSecurityIT {
     }
 
     // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7, the 2 of F-103, the 4 of
-    // F-109, the 21 of F-104, the 19 of F-105 and the 12 of F-106
+    // F-109, the 21 of F-104, the 19 of F-105, the 12 of F-106 and the 4 of F-111
     @Test
     void contract_flaggedOperations_all() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(78);
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(82);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",

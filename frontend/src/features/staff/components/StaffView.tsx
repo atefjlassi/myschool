@@ -36,6 +36,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useHydrated } from '@/components/use-hydrated';
+import type { teacherClassNames } from '@/features/teaching/actions';
 import { Link, useRouter } from '@/i18n/navigation';
 import { formatDay } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -63,6 +64,7 @@ export type StaffActions = {
   add: typeof addAccess;
   change: typeof changeAccess;
   stop: typeof stopStaff;
+  classesOf: typeof teacherClassNames;
 };
 
 type Tab = 'active' | 'stopped';
@@ -237,6 +239,7 @@ export function StaffView({
           member={open.member}
           showPlaces={scope.severalSchools}
           stop={actions.stop}
+          classesOf={actions.classesOf}
           onDone={() => finish(t('done.stopped', { name: shownName(open.member) }))}
           onClose={close}
         />
@@ -248,6 +251,7 @@ export function StaffView({
           scope={scope}
           add={actions.add}
           change={actions.change}
+          classesOf={actions.classesOf}
           onDone={() => finish(t('done.added', { name: shownName(open.member) }))}
           onClose={close}
         />

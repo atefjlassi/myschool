@@ -22,6 +22,8 @@ import { ClickableRow } from '@/features/students/components/ClickableRow';
 import { ListPager, pageHref } from '@/features/students/components/ListPager';
 import { ListPanel } from '@/features/students/components/ListTabs';
 import type { StudentPage } from '@/features/students/types';
+import { ClassTeachers } from '@/features/teaching/components/ClassTeachers';
+import type { ClassTeacher } from '@/features/teaching/types';
 import { Link } from '@/i18n/navigation';
 import { placesOf } from '../places';
 import type { ClassOverviewClass, EnrollmentLevel } from '../types';
@@ -42,6 +44,7 @@ export function ClassView({
   href,
   q,
   data,
+  teachers = null,
   add,
   change,
 }: {
@@ -55,6 +58,8 @@ export function ClassView({
   q?: string;
   /** `null`: the list failed to load. */
   data: StudentPage | null;
+  /** F-111. `null`: failed to load, so nothing is said. */
+  teachers?: readonly ClassTeacher[] | null;
   add?: ReactNode;
   /** Writers only, in a year that is not over. */
   change: Omit<RowChangeClassProps, 'student'> | null;
@@ -92,6 +97,15 @@ export function ClassView({
       value: <bdi dir="ltr">{yearLabel}</bdi>,
       plain: true,
     },
+    ...(teachers
+      ? [
+          {
+            key: 'teachers',
+            label: t('class.teachers'),
+            value: <ClassTeachers teachers={teachers} />,
+          },
+        ]
+      : []),
   ];
   return (
     <div className="flex flex-col gap-6" data-testid="class-page">

@@ -249,3 +249,24 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO student_numbering (tenant_id, next_number) VALUES ('0193b1c2-7a00-7000-8000-00000000000a', 13)
 ON CONFLICT DO NOTHING;
+
+-- F-111: a teacher is always in one school. teacher.a@ teaches 5B1 and 7B1 at Les Oliviers. teacher.b@ keeps an access
+-- without a school (El Amal has none yet): it opens nothing, so they see the page without a class. Only what still
+-- exists is used: a database changed by hand must not stop the application from starting.
+UPDATE membership m
+   SET establishment_id = e.id
+  FROM establishment e
+ WHERE m.id = '0193b1c2-7a00-7000-8000-000000000303'
+   AND m.establishment_id IS NULL
+   AND m.status = 'ACTIVE'
+   AND e.id = '0193b1c2-7a00-7000-8000-000000000501';
+
+INSERT INTO teacher_class (id, tenant_id, user_id, establishment_id, academic_year_id, school_class_id, from_date)
+SELECT v.id::uuid, c.tenant_id, m.user_id, c.establishment_id, c.academic_year_id, c.id, DATE '2026-09-15'
+  FROM (VALUES ('0193b1c2-7a00-7000-8000-000000000f01', '0193b1c2-7a00-7000-8001-000000000808'),
+               ('0193b1c2-7a00-7000-8000-000000000f02', '0193b1c2-7a00-7000-8001-000000000810')) AS v(id, class_id)
+  JOIN school_class c ON c.id = v.class_id::uuid AND c.active
+  JOIN membership m ON m.id = '0193b1c2-7a00-7000-8000-000000000303'
+                   AND m.status = 'ACTIVE'
+                   AND m.establishment_id = c.establishment_id
+ON CONFLICT DO NOTHING;

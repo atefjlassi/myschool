@@ -8,6 +8,7 @@ import {
 } from '@/features/staff/actions';
 import { StaffView } from '@/features/staff/components/StaffView';
 import { requireStaffAccess } from '@/features/staff/data';
+import { teacherClassNames } from '@/features/teaching/actions';
 
 /** Paramètres → Personnel (F-107): the people a user may see, and the pending invitations. */
 export default async function StaffPage({ params }: PageProps<'/[locale]/settings/staff'>) {
@@ -25,6 +26,7 @@ export default async function StaffPage({ params }: PageProps<'/[locale]/setting
         add: addAccess,
         change: changeAccess,
         stop: stopStaff,
+        classesOf: teacherClassNames,
       }}
     />
   );

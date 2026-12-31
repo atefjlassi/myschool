@@ -3,6 +3,7 @@ import { unstable_rethrow } from 'next/navigation';
 import { getFeeTodo } from '@/features/fees/student-data';
 import { BOARD_COOKIE } from '@/features/home/board-cookie';
 import { getHomeData } from '@/features/home/data';
+import { HomeBoard } from '@/features/home/HomeBoard';
 import { HomeDashboard } from '@/features/home/HomeDashboard';
 import { loadHomeMoney } from '@/features/payments/tracking/data';
 import { getMe } from '@/features/me/data';
@@ -11,14 +12,18 @@ import { ResumeSetupCard } from '@/features/setup/ResumeSetupCard';
 import { resumeStep } from '@/features/setup/steps';
 import type { SetupProgress } from '@/features/setup/types';
 import { HomeContent } from '@/features/shell/HomeContent';
+import { onlyTeaches } from '@/features/shell/nav-items';
 import { READ_ROLES, requireStudentsAccess } from '@/features/students/data';
 import { getSystemInfo, type SystemInfo } from '@/features/system/data';
 import { SystemInfoCard } from '@/features/system/SystemInfoCard';
+import { MyClassesView } from '@/features/teaching/components/MyClassesView';
+import { loadMyClasses } from '@/features/teaching/data';
 import { requireSession } from '@/lib/auth/get-session';
 import { todayInTunis } from '@/lib/dates';
 
 /**
- * Home: the staff dashboard (F-102 AC-37) or, for the other users, the welcome of F-002 AC-22; then
+ * Home: the staff dashboard (F-102 AC-37), "Mes classes" for a teacher (F-111 AC-11) or, for the
+ * other users, the welcome of F-002 AC-22; then
  * the backend version footer line (F-001). While the setup is unfinished, an OWNER or DIRECTOR gets
  * a card to resume it; nobody is forced back to the wizard (F-101 AC-1a).
  */
@@ -62,6 +67,14 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
         today={today}
         boardWrites={boardWrites}
       />
+    );
+  }
+  if (me.activeTenant && onlyTeaches(me.roles)) {
+    dashboard = (
+      <>
+        <HomeBoard name={me.user.displayName} today={today} writes={boardWrites} />
+        <MyClassesView data={await loadMyClasses(await requireSession())} onHome />
+      </>
     );
   }
   let info: SystemInfo | undefined;

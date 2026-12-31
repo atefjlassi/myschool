@@ -96,6 +96,10 @@ tags:
     description: |
       Staff accounts of the active organization (F-107): who has access, invitations, changes, stop,
       history. A `DIRECTOR` sees and manages only what their schools allow (ADR-0028).
+  - name: teachers
+    description: |
+      Classes of the teachers (F-111, ADR-0029): given by an `OWNER` or `DIRECTOR`; `/my-classes` is all a
+      `TEACHER` can read.
   - name: students
     description: |
       Students (F-102): list and search, detail, edit, archive/restore, move to another family,
@@ -1495,7 +1499,7 @@ paths:
         class (`active: true`) whose offered level is inactive answers `400` with field `active` and
         code `class.offeredLevelInvalid`. An explicit `null` on `name` or `active` is
         `validation.required`. Deactivating is refused with `409 class.hasStudents` (`studentCount`)
-        while active students are in it (F-103 AC-17).
+        while active students are in it (F-103 AC-17); otherwise its teachers are removed from it (F-111 AC-18).
       tags: [school-classes]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -1525,7 +1529,7 @@ paths:
     delete:
       operationId: deleteSchoolClass
       summary: Delete a class that nothing references
-      description: Refused with `409 class.inUse` once enrollments reference it (F-103).
+      description: Refused with `409 class.inUse` once an enrollment (F-103) or a teacher (F-111), past ones included, references it.
       tags: [school-classes]
       x-roles: [OWNER, DIRECTOR]
       x-establishment-scoped: true
@@ -1731,11 +1735,11 @@ paths:
       operationId: getStaff
       summary: Staff of the organization and their pending invitations (AC-1 to AC-6)
       description: |
-        Everything the caller may see, in one answer without pages: a group of schools has few office
-        staff, and the client filters and searches the list itself, so no name or e-mail is ever in a
-        URL. `OWNER`: owners, directors, secretaries, accountants. `DIRECTOR`: secretaries and
-        accountants who work in their schools; an access outside their schools is left out, and
-        nothing says so. Teachers, parents and students are never listed. Members by name, then
+        Everything the caller may see, in one answer without pages: a group of schools has at most some
+        hundred staff, and the client filters and searches the list itself, so no name or e-mail is ever in a
+        URL. `OWNER`: everybody. `DIRECTOR`: secretaries,
+        accountants and teachers (F-111) who work in their schools; an access outside their schools is left out, and
+        nothing says so. Parents and students are never listed. Members by name, then
         invitations, newest first.
       tags: [staff]
       x-roles: [OWNER, DIRECTOR]
@@ -1948,6 +1952,173 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  # ---------------------------------------------------------------- F-111 teachers
+  /api/v1/establishments/{establishmentId}/teachers/{userId}/classes:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/StaffUserId'
+    get:
+      operationId: listTeacherClasses
+      summary: Classes of a teacher in the current school year of the establishment (F-111 AC-6)
+      description: |
+        `409 teacher.noAccess` when the person has no active `TEACHER` access in this establishment.
+        The classes to choose from come from `getClassOverview`.
+      tags: [teachers]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The classes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherClasses'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    post:
+      operationId: addTeacherClasses
+      summary: Give classes to a teacher, from today (F-111 AC-6 to AC-9)
+      description: |
+        All or none. A class the teacher already has is left as it is. `404 class.notFound` for a class
+        that is unknown, inactive, or not in the current school year of the establishment;
+        `409 teacher.noAccess`; `409 academicYear.closed` when that year has ended.
+        Audited as `teacherClass.added`, one event per class.
+      tags: [teachers]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherClassesRequest'
+      responses:
+        '200':
+          description: The classes after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherClasses'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/teachers/{userId}/classes/{schoolClassId}/remove:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/StaffUserId'
+      - $ref: '#/components/parameters/SchoolClassId'
+    post:
+      operationId: removeTeacherClass
+      summary: Take a class from a teacher, from now on (F-111 AC-6)
+      description: |
+        In effect on the next request of the teacher. `404 class.notFound` when they do not have it.
+        Audited as `teacherClass.removed`.
+      tags: [teachers]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The classes after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherClasses'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-classes/{schoolClassId}/teachers:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/SchoolClassId'
+    get:
+      operationId: listClassTeachers
+      summary: Teachers who have this class today, by name (F-111 AC-10)
+      tags: [teachers]
+      x-roles: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The teachers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassTeacherList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/my-classes:
+    get:
+      operationId: getMyClasses
+      summary: Classes of the calling teacher in the current school year of each school (F-111 AC-12)
+      description: |
+        Only the classes they have now, in the schools where they have a `TEACHER` access. A school
+        without a class is left out. Classes by level, then name.
+      tags: [teachers]
+      x-roles: [TEACHER]
+      responses:
+        '200':
+          description: The classes, by school
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyClasses'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/my-classes/{schoolClassId}:
+    parameters:
+      - $ref: '#/components/parameters/SchoolClassId'
+    get:
+      operationId: getMyClass
+      summary: One class of the calling teacher with its pupils of today (F-111 AC-13 to AC-15)
+      description: |
+        `404 class.notFound` for any class that is not theirs now. Names, matricule and gender only:
+        never a birth date, a phone, a family or an amount. Bounded, not paged; the client sorts by
+        name in its language. Each call is audited as `teacherClass.viewed`.
+      tags: [teachers]
+      x-roles: [TEACHER]
+      responses:
+        '200':
+          description: The class and its pupils
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyClass'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+
   /api/v1/staff-invitations:
     post:
       operationId: createStaffInvitation
@@ -1957,7 +2128,7 @@ paths:
         failure does not fail the request: `emailDelivery` is `FAILED`. Errors:
         `403 staff.accessNotAllowed`, `404 establishment.notFound`, `409 invitation.alreadyMember` (a
         member who has the role in this place or in all schools), `409 invitation.alreadyPending` (same
-        e-mail and role, any school), `429 request.rateLimited` (30 e-mails per hour and
+        e-mail and role, any school), `429 request.rateLimited` (100 e-mails per hour and
         organization). It never says that the e-mail belongs to another organization (ADR-0013 §3.4).
         Audited as `invitation.sent`.
       tags: [staff]
@@ -5530,7 +5701,7 @@ components:
         `invitation.accountInOtherOrganization` (ADR-0013: the account, or the Keycloak account of the
         invited email, already belongs to another organization in a way the staff/family rule forbids).
         `invitation.alreadyMember` (the invited account already has this role in the organization).
-        F-107: `staff.accessExists`, `staff.ownAccess`, `staff.accessStopped`,
+        F-111: `teacher.noAccess`; F-107: `staff.accessExists`, `staff.ownAccess`, `staff.accessStopped`,
         `staff.accountUnavailable`, `invitation.noLongerValid`.
         F-101: `establishment.duplicateName`, `establishment.inUse`, `academicYear.duplicateLabel`,
         `academicYear.overlap`, `academicYear.inUse`, `offeredLevel.inUse`, `class.duplicateName`,
@@ -6137,8 +6308,8 @@ components:
 
     InvitationRole:
       type: string
-      description: Role granted on acceptance. `OWNER` from the platform console (F-004), the others from the school (F-107).
-      enum: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      description: Role granted on acceptance. `OWNER` from the platform console (F-004), the others from the school (F-107, F-111).
+      enum: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT, TEACHER]
       example: OWNER
 
     OwnerInvitationRole:
@@ -8759,10 +8930,169 @@ components:
         page:
           $ref: '#/components/schemas/PageMetadata'
 
+    TeacherClass:
+      type: object
+      required: [schoolClassId, name, level, since]
+      properties:
+        schoolClassId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: 7B1
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        since:
+          type: string
+          format: date
+
+    TeacherClasses:
+      type: object
+      required: [open, classes]
+      properties:
+        academicYearId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Current school year; null when the establishment has none.
+        academicYearLabel:
+          type: string
+          nullable: true
+          example: 2026-2027
+        open:
+          type: boolean
+          description: Classes can be added and removed; false without a year, or once it has ended.
+        classes:
+          type: array
+          description: By level, then name.
+          items:
+            $ref: '#/components/schemas/TeacherClass'
+
+    TeacherClassesRequest:
+      type: object
+      required: [schoolClassIds]
+      properties:
+        schoolClassIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    ClassTeacher:
+      type: object
+      properties:
+        displayName:
+          type: string
+          nullable: true
+          description: Name typed at activation; null when it is empty.
+        userId:
+          type: string
+          format: uuid
+          nullable: true
+          description: For `OWNER` and `DIRECTOR` only, else null.
+        email:
+          type: string
+          nullable: true
+          description: For `OWNER` and `DIRECTOR` only, else null. Personal data; never logged.
+
+    ClassTeacherList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassTeacher'
+
+    MyClassSummary:
+      type: object
+      required: [schoolClassId, name, level, pupilCount]
+      properties:
+        schoolClassId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: 7B1
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        pupilCount:
+          type: integer
+          format: int64
+          example: 24
+
+    MySchoolClasses:
+      type: object
+      required: [establishment, academicYearLabel, classes]
+      properties:
+        establishment:
+          $ref: '#/components/schemas/EstablishmentRef'
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyClassSummary'
+
+    MyClasses:
+      type: object
+      required: [severalSchools, schools]
+      properties:
+        severalSchools:
+          type: boolean
+          description: The caller teaches in more than one school, so its name is shown.
+        schools:
+          type: array
+          items:
+            $ref: '#/components/schemas/MySchoolClasses'
+
+    MyPupil:
+      type: object
+      description: The only data of a pupil that a teacher receives (F-111). Adding a field needs an approved spec.
+      required: [names, matricule]
+      properties:
+        names:
+          $ref: '#/components/schemas/PersonNames'
+        matricule:
+          type: string
+          example: '00214'
+        gender:
+          type: string
+          nullable: true
+          description: Null when it is not entered.
+          allOf:
+            - $ref: '#/components/schemas/Gender'
+
+    MyClass:
+      type: object
+      required: [schoolClassId, name, level, establishment, academicYearLabel, pupils]
+      properties:
+        schoolClassId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: 7B1
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        establishment:
+          $ref: '#/components/schemas/EstablishmentRef'
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        pupils:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyPupil'
+
     StaffRole:
       type: string
-      description: Roles that a school gives itself (F-107). `OWNER` stays with the platform console; `TEACHER` comes with F-111.
-      enum: [DIRECTOR, SECRETARY, ACCOUNTANT]
+      description: Roles that a school gives itself (F-107, F-111). `OWNER` stays with the platform console. `TEACHER` always needs a school; without one, `403 staff.accessNotAllowed`.
+      enum: [DIRECTOR, SECRETARY, ACCOUNTANT, TEACHER]
       example: SECRETARY
 
     StaffAccess:

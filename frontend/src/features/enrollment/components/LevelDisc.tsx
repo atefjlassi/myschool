@@ -7,11 +7,13 @@ export function LevelDisc({
   level,
   children,
   large = false,
+  className,
 }: {
   /** Short code of the level. */
   level?: string | null;
   children: string;
   large?: boolean;
+  className?: string;
 }) {
   const hue = levelHue(level);
   return (
@@ -25,6 +27,7 @@ export function LevelDisc({
         hue === null
           ? 'border-[1.5px] border-input text-muted-foreground'
           : 'bg-tint text-tint-foreground',
+        className,
       )}
     >
       {children}

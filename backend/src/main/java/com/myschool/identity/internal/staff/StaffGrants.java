@@ -1,5 +1,6 @@
 package com.myschool.identity.internal.staff;
 
+import com.myschool.identity.StaffAccessEnded;
 import com.myschool.identity.internal.domain.Invitation;
 import com.myschool.identity.internal.domain.InvitationRepository;
 import com.myschool.identity.internal.domain.InvitationStatus;
@@ -21,6 +22,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +49,7 @@ public class StaffGrants {
     private final StaffAccessEvents events;
     private final AuditLog auditLog;
     private final TenantContext tenantContext;
+    private final ApplicationEventPublisher publisher;
 
     /** Locks the person, then reads all their memberships here, stopped ones included. */
     public List<Membership> lock(UUID userId) {
@@ -83,9 +86,11 @@ public class StaffGrants {
         return membershipRepository.saveAndFlush(access);
     }
 
+    /** The only place where an access ends: what depends on it ends in the same transaction (ADR-0029 §6). */
     void stop(Membership access) {
         access.setStatus(MembershipStatus.REVOKED);
         membershipRepository.saveAndFlush(access);
+        publisher.publishEvent(new StaffAccessEnded(access.getUserId(), access.getRole(), access.getEstablishmentId()));
     }
 
     AuditEntry stopped(Membership access, @Nullable String reason) {

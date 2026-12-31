@@ -4,11 +4,12 @@
 import { randomUUID } from 'node:crypto';
 import { computedStatus, newToken, seedInvitation } from './api.mjs';
 import { bindingAllows, sha256, state } from './data.mjs';
+import { dropTeacherClasses } from './teaching.mjs';
 
 const APP_URL = process.env.STUB_APP_URL ?? 'http://localhost:3100';
-const MANAGED = ['DIRECTOR', 'SECRETARY', 'ACCOUNTANT'];
+const MANAGED = ['DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'TEACHER'];
 const LISTED = ['OWNER', ...MANAGED];
-const EMAILS_PER_HOUR = 30;
+const EMAILS_PER_HOUR = 100;
 const HOUR = 3_600_000;
 const SEEDED_AT = '2026-09-02T08:00:00Z';
 
@@ -41,6 +42,8 @@ const isOwner = (grants) => grants.some((g) => g.role === 'OWNER');
 
 function mayGive(grants, role, school) {
   if (!MANAGED.includes(role)) return false;
+  // F-111 AC-2: a teacher is always in one school.
+  if (role === 'TEACHER' && school === null) return false;
   if (isOwner(grants)) return true;
   return (
     role !== 'DIRECTOR' &&
@@ -55,6 +58,7 @@ function maySee(grants, role, school) {
     school === null &&
     MANAGED.includes(role) &&
     role !== 'DIRECTOR' &&
+    role !== 'TEACHER' &&
     grants.some((g) => g.role === 'DIRECTOR')
   );
 }
@@ -187,6 +191,7 @@ function give(user, tenantId, role, school) {
 
 function drop(user, m) {
   user.memberships = user.memberships.filter((x) => x !== m);
+  if (m.role === 'TEACHER') dropTeacherClasses(user.id, m.establishmentId);
   user.hadAccess = true;
 }
 

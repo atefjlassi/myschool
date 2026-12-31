@@ -163,6 +163,22 @@ class LocalSeedIT {
         }
     }
 
+    // F-111: teacher.a teaches two classes of Les Oliviers; teacher.b has a TEACHER access without a school
+    @Test
+    void seed_f111_teacherWithTwoClasses() {
+        assertThat(fixture.asOwner(() -> fixture.owner()
+                        .sql("SELECT u.email || ':' || c.name FROM teacher_class t"
+                                + " JOIN app_user u ON u.id = t.user_id"
+                                + " JOIN school_class c ON c.id = t.school_class_id"
+                                + " JOIN membership m ON m.user_id = t.user_id AND m.role = 'TEACHER'"
+                                + " AND m.establishment_id = t.establishment_id"
+                                + " WHERE t.to_date IS NULL ORDER BY 1")
+                        .query(String.class)
+                        .list()))
+                .containsExactly("teacher.a@myschool.local:5B1", "teacher.a@myschool.local:7B1");
+        assertThat(countFor("teacher_class", ORG_B)).isZero();
+    }
+
     // F-102 design 3.6 (Gate 2 Q9): prototype sample in Les Oliviers (10 families, 12 guardians, 12 students
     // 00001..00012 with 2 archived, next matricule 00013); El Amal has none
     @Test

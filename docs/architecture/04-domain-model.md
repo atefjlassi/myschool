@@ -184,6 +184,10 @@ classDiagram
         String shortCode
         String sectionMode
     }
+    class TeacherClass {
+        LocalDate fromDate
+        LocalDate toDate
+    }
     class CatalogSection {
         «global, read-only»
         String code
@@ -201,6 +205,8 @@ classDiagram
     StaffAccessEvent "0..*" --> "0..1" AppUser : about
     StaffAccessEvent "0..*" --> "0..1" Invitation : about
     Membership "0..*" --> "0..1" Establishment : scoped to (null = all)
+    TeacherClass "0..*" --> "1" AppUser : who teaches (F-111)
+    TeacherClass "0..*" --> "1" SchoolClass : from a day to a day
     Establishment "1" *-- "0..*" AcademicYear
     Establishment "1" *-- "0..*" SchoolService
     Establishment "1" -- "0..*" SetupProgress : per-establishment steps
@@ -287,6 +293,8 @@ classDiagram
 - An account with a staff role has memberships in **one** organization only; family-only accounts may have several (ADR-0013, enforced by the `AccountBinding` triggers).
 - Class names are unique per academic year (case-insensitive); establishment names per organization; offered level per (year, catalog level, section).
 - Offered levels are **copies** of catalog entries (labels can be edited per school); the catalog itself is versioned (`catalog_release`) and never written by the app. Its national school calendars (`catalog_school_year`, one per school year) only pre-fill a new academic year; nothing references them.
+- A `TeacherClass` links a **person** to a class, not a membership, which is replaced when an access changes. It is open at most once per person and class, closed with a date when the access or the class stops, and never deleted (F-111, ADR-0029).
+- A `TEACHER` membership always has an establishment; one without opens nothing (F-111).
 - An offered level or class that is referenced cannot be deleted: deactivate it instead (F-101 AC-8).
 - Fees (F-104, ADR-0017): an installment copies its price, discount and due date; a change rewrites only the periods it names, never a paid one unless OWNER or DIRECTOR releases it (F-105). It keeps the establishment where it was charged when the student moves.
 - Payments (F-105, ADR-0019): an allocation never changes its amount, it is released. The live allocations of an installment never exceed its amount, and those of a means, with its refunds, never exceed the means; triggers check both at commit. Credit is calculated, never stored. A payment is never edited or deleted. The receipt is a frozen copy, numbered without gap per establishment and school year.

@@ -1,5 +1,6 @@
 package com.myschool.academic.internal.service;
 
+import com.myschool.academic.SchoolClassDeactivated;
 import com.myschool.academic.internal.domain.AcademicYear;
 import com.myschool.academic.internal.domain.OfferedLevel;
 import com.myschool.academic.internal.domain.OfferedLevelRepository;
@@ -27,6 +28,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +52,7 @@ public class SchoolClassService {
     private final OfferedLevelRepository offeredLevelRepository;
     private final YearLookup yearLookup;
     private final ClassOccupancy occupancy;
+    private final ApplicationEventPublisher publisher;
 
     /** One class of a batch. */
     public record NewClass(
@@ -189,11 +192,12 @@ public class SchoolClassService {
         flushMappingDuplicates();
         if (Boolean.FALSE.equals(patch.getActive())) {
             occupancy.requireEmptyClass(schoolClassId);
+            publisher.publishEvent(new SchoolClassDeactivated(schoolClassId));
         }
         return schoolClass;
     }
 
-    /** {@code 409 class.inUse} once something (F-103 enrollment) references the class. */
+    /** {@code 409 class.inUse} once something (F-103 enrollment, F-111 teacher) references the class. */
     @Transactional
     public void delete(UUID establishmentId, UUID academicYearId, UUID schoolClassId, Long version) {
         SchoolClass schoolClass = find(establishmentId, academicYearId, schoolClassId);

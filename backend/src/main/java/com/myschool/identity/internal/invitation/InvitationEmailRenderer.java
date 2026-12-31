@@ -38,14 +38,16 @@ class InvitationEmailRenderer {
                     Role.OWNER, "propriétaire",
                     Role.DIRECTOR, "directeur",
                     Role.SECRETARY, "secrétaire",
-                    Role.ACCOUNTANT, "comptable"),
+                    Role.ACCOUNTANT, "comptable",
+                    Role.TEACHER, "enseignant"),
             // [VERIFY] with a native speaker (words of the glossary)
             "ar",
             Map.of(
                     Role.OWNER, "المالك",
                     Role.DIRECTOR, "المدير",
                     Role.SECRETARY, "الكاتب",
-                    Role.ACCOUNTANT, "المحاسب"));
+                    Role.ACCOUNTANT, "المحاسب",
+                    Role.TEACHER, "المدرّس"));
 
     private final SpringTemplateEngine engine = new SpringTemplateEngine();
 

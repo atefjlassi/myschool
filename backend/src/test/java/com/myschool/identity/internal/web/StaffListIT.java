@@ -202,8 +202,25 @@ class StaffListIT {
         assertThat(school.staff(DIRECTOR_A1).get("severalSchools").asBoolean()).isTrue();
     }
 
+    // F-111 AC-3: teachers are in the list, for their school only
     @Test
-    void member_teacherParentOrUnknown_404() {
+    void staff_teacher_listedForTheirSchool() {
+        TestUser teacher = StaffSchool.person("teacher.a2", "Teacher A2");
+        school.create(teacher);
+        school.access(ORG_A, teacher, "TEACHER", ESTABLISHMENT_A2);
+        school.invited(OWNER_A, "t@example.tn", "TEACHER", ESTABLISHMENT_A2);
+
+        assertThat(accesses(find(school.staff(OWNER_A), teacher))).containsExactly("TEACHER@" + ESTABLISHMENT_A2);
+        assertThat(school.staff(OWNER_A).get("invitations")).hasSize(1);
+        assertThat(find(school.staff(DIRECTOR_ALL), teacher)).isNotNull();
+        assertThat(find(school.staff(DIRECTOR_A1), teacher)).isNull();
+        assertThat(school.staff(DIRECTOR_A1).get("invitations")).isEmpty();
+        assertProblem(school.member(DIRECTOR_A1, teacher.id()), HttpStatus.NOT_FOUND, "staff.memberNotFound");
+    }
+
+    // TEACHER_A has no school (data older than F-111): the access opens nothing and is not shown
+    @Test
+    void member_teacherWithoutSchoolParentOrUnknown_404() {
         for (UUID id : List.of(TEACHER_A.id(), PARENT_AB.id(), UUID.randomUUID())) {
             assertProblem(school.member(OWNER_A, id), HttpStatus.NOT_FOUND, "staff.memberNotFound");
         }

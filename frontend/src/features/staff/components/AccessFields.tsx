@@ -50,7 +50,11 @@ export function AccessFields({
         <RadioGroup
           name="role"
           value={role}
-          onValueChange={(value) => onRoleChange(String(value))}
+          onValueChange={(value) => {
+            onRoleChange(String(value));
+            // F-111 AC-2: a teacher is always in one school.
+            if (value === 'TEACHER' && place === ALL_SCHOOLS) onPlaceChange(NO_PLACE);
+          }}
           aria-describedby={errors.role ? 'staff-role-error' : undefined}
           aria-label={t('form.role')}
         >
@@ -85,7 +89,9 @@ export function AccessFields({
           error={errors.place}
           errorMessage={t('form.schoolMissing')}
           options={[
-            ...(scope.allSchools ? [{ value: ALL_SCHOOLS, label: t('allSchools') }] : []),
+            ...(scope.allSchools && role !== 'TEACHER'
+              ? [{ value: ALL_SCHOOLS, label: t('allSchools') }]
+              : []),
             ...scope.schools.map((s) => ({ value: s.id, label: s.label })),
           ]}
           data-testid="staff-place"

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { isItemActive, isNavItemActive, navItemsFor } from './nav-items';
+import { isItemActive, isNavItemActive, navItemsFor, onlyTeaches } from './nav-items';
 
 const keys = (roles: Parameters<typeof navItemsFor>[0]) => navItemsFor(roles).map((i) => i.key);
 const settings = (roles: Parameters<typeof navItemsFor>[0]) =>
@@ -46,9 +46,20 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
       'services',
       'feePlan',
     ]);
-    for (const role of ['TEACHER', 'PARENT', 'STUDENT'] as const) {
+    for (const role of ['PARENT', 'STUDENT'] as const) {
       expect(keys([role])).toEqual(['home']);
     }
+  });
+
+  it('a teacher has "Mes classes" as home page and nothing else (F-111 AC-11)', () => {
+    const [mine, ...others] = navItemsFor(['TEACHER']);
+    expect(others).toEqual([]);
+    expect(mine).toMatchObject({ key: 'myClasses', href: '/' });
+    expect(isItemActive(mine, '/')).toBe(true);
+    expect(isItemActive(mine, '/my-classes/abc')).toBe(true);
+    expect(onlyTeaches(['TEACHER', 'PARENT'])).toBe(true);
+    expect(onlyTeaches(['TEACHER', 'SECRETARY'])).toBe(false);
+    expect(onlyTeaches([])).toBe(false);
   });
 
   it('unions the items of several roles without duplicates', () => {
@@ -57,6 +68,7 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
       'students',
       'payments',
       'classes',
+      'myClasses',
       'services',
       'feePlan',
     ]);

@@ -5,8 +5,8 @@ import { DIRECTOR_A1, EST_A1, EST_A2 } from './setup-helpers';
 import { openDialog } from './students-helpers';
 
 // F-107 staff accounts on the stub. Les Oliviers has two schools, an owner (Sami Trabelsi), a director
-// of the first one (Ridha Jaziri), a secretary (Amel Chebbi), an accountant (Hatem Ayadi) and somebody
-// with two accesses (Rim Belhaj).
+// of the first one (Ridha Jaziri), a secretary (Amel Chebbi), an accountant (Hatem Ayadi), a teacher
+// (Karim Haddad, F-111) and somebody with two accesses (Rim Belhaj).
 const OWNER = 'owner.a@myschool.local';
 const OWNER_ID = '0193b1c2-7a00-7000-8000-000000000102';
 const DIRECTOR_ID = '0193b1c2-7a00-7000-8000-0000000001d2';
@@ -54,7 +54,7 @@ test('AC-7, AC-16, AC-17: the owner invites a secretary, who works in one school
   await sidebar.getByTestId('nav-settings').click();
   await sidebar.getByTestId('nav-settings-staff').click();
   await expect(page).toHaveURL('/fr/settings/staff');
-  await expect(table(page).getByTestId('staff-row')).toHaveCount(5);
+  await expect(table(page).getByTestId('staff-row')).toHaveCount(6);
 
   const dialog = await fillInvitation(page, NEWCOMER, 'SECRETARY', EST_A1);
   await dialog.getByTestId('invite-submit').click();
@@ -225,7 +225,7 @@ test('AC-4, AC-5, AC-8: a director sees and gives only what is theirs; a secreta
   const sidebar = page.getByTestId('app-sidebar');
   await sidebar.getByTestId('nav-settings').click();
   await sidebar.getByTestId('nav-settings-staff').click();
-  await expect(table(page).getByTestId('staff-row')).toHaveCount(3);
+  await expect(table(page).getByTestId('staff-row')).toHaveCount(4);
   await expect(page.getByTestId('staff-page')).not.toContainText('Sami Trabelsi');
   // Rim Belhaj is also the accountant of the other school: not shown
   await expect(row(page, 'Rim Belhaj')).toContainText('Secrétaire');
@@ -254,7 +254,7 @@ test('AC-4, AC-5, AC-8: a director sees and gives only what is theirs; a secreta
 test('AC-33: a suspended organization reads the staff and changes nothing', async ({ page }) => {
   await stub('/__stub/organizations/status', { organizationId: ORG_A, status: 'SUSPENDED' });
   await login(page, OWNER, '/fr/settings/staff');
-  await expect(table(page).getByTestId('staff-row')).toHaveCount(5);
+  await expect(table(page).getByTestId('staff-row')).toHaveCount(6);
   await expect(page.getByTestId('staff-invite')).toHaveCount(0);
   await expect(page.getByTestId('staff-menu')).toHaveCount(0);
 });
@@ -288,7 +288,7 @@ test.describe('375 px', () => {
     const width = () => page.evaluate(() => document.documentElement.scrollWidth);
     await login(page, OWNER, '/ar/settings/staff');
     await expect(page.getByTestId('staff-table')).toBeHidden();
-    await expect(page.getByTestId('staff-card')).toHaveCount(5);
+    await expect(page.getByTestId('staff-card')).toHaveCount(6);
     expect(await width()).toBeLessThanOrEqual(375);
     await page.getByTestId('staff-filters-toggle').click();
     await choose(page.getByTestId('staff-filter-role'), 'DIRECTOR');

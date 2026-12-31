@@ -14,6 +14,7 @@ Base package `com.myschool`. One top-level package per module; other modules acc
 | `finance` | Fee plans, invoices, payments (cash/cheque/transfer), receipts |
 | `attendance` | Absences, lateness, justifications |
 | `grading` | Evaluations, marks, averages, report cards (bulletins) |
+| `teaching` | Link between teachers and classes, "Mes classes" (ADR-0029). Above `identity`, `academic` and `student`: none of them depends on it |
 | `communication` | Announcements, notifications (email/SMS) |
 | `shared` | Base entity, tenant plumbing, errors, audit — no business logic |
 

@@ -184,6 +184,29 @@ class StaffAccessIT {
         assertThat(school.activeAccesses(SECRETARY)).containsExactly("ACCOUNTANT@all", "SECRETARY" + AT_1);
     }
 
+    // F-111 AC-2
+    @Test
+    void addAndChange_teacherForAllSchools_403() {
+        assertRefused(school.add(OWNER_A, SECRETARY_A1.id(), "TEACHER", null));
+        assertRefused(school.change(OWNER_A, SECRETARY_A1.id(), MEMBERSHIP_SECRETARY_A1, 0, "TEACHER", null));
+
+        assertThat(school.activeAccesses(SECRETARY_A1.id())).containsExactly("SECRETARY@" + ESTABLISHMENT_A1);
+    }
+
+    // F-111 AC-1, AC-2: two schools are two accesses; both are stopped together
+    @Test
+    void add_teacherInTwoSchools_thenStop() {
+        assertThat(school.add(OWNER_A, SECRETARY_A1.id(), "TEACHER", ESTABLISHMENT_A1))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(school.add(OWNER_A, SECRETARY_A1.id(), "TEACHER", ESTABLISHMENT_A2))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(school.activeAccesses(SECRETARY_A1.id())).hasSize(3);
+
+        assertThat(school.stop(OWNER_A, SECRETARY_A1.id())).hasStatus(HttpStatus.OK);
+
+        assertThat(school.activeAccesses(SECRETARY_A1.id())).isEmpty();
+    }
+
     // AC-20: from all the schools to one
     @Test
     void change_allSchoolsToOne_ok() {
