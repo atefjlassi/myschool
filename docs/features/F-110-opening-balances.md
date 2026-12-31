@@ -1,7 +1,7 @@
 # F-110 — Opening balances for mid-year onboarding
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-31), with the seven decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/95EMYxGJoiaW3eHxRRckU3), waiting for approval (Gate 1b)
+- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/95EMYxGJoiaW3eHxRRckU3), waiting for approval (Gate 1b)
 - **Modules:** `finance`; `student` (names and classes, read only); `shared` (Excel)
 - **Roles:** OWNER, DIRECTOR (write); SECRETARY, ACCOUNTANT (see the result on the existing pages); TEACHER, PARENT, STUDENT none
 - **Builds on:** F-103 (classes), F-104 (prices, first month billed), F-105 (payments, credit), F-106 (payment table, "Impayés"), F-109 (reading of Excel files)
@@ -30,7 +30,7 @@ Checked in the code on 2026-12-31.
 
 So three things are missing: **a debt from before**, **money paid ahead**, and **a file** to enter them for many students.
 
-**A trap that exists today:** the first month billed is September by default, and it cannot be changed once the prices are active. A school that starts in January and forgets it sees September to December late for everybody. AC-14 adds a warning.
+**A trap that exists today:** the first month billed is September by default, and it cannot be changed once the prices are active. A school that starts in January and forgets it sees September to December late for everybody. AC-14 asks the question before activation.
 
 ## Approaches
 
@@ -114,8 +114,9 @@ Billing starts in **January 2027**. Tuition is 280.000 per month, due on the 5th
 ### Correct a mistake
 - **AC-13** OWNER or DIRECTOR can change or remove a balance on the same page. The first amount stays in the history, with who and when. For a "Reste dû" already paid in part, the rules of F-105 AC-33 apply. A "Payé d'avance" cannot go below what was refunded (`409 payment.refunded`).
 
-### Avoid the trap
-- **AC-14** Given the prices are a draft with months already past in the first month billed, when the user opens the page before activation, then it says from which month families are charged and how many past months will be late, with a link to change the month. It is not blocked.
+### Two questions that make the choice clear
+- **AC-14** Given the prices are a draft and at least one month of the school year has passed, when the user opens the page before activation, then it asks "Depuis quand MySchool doit-il facturer ?": from a chosen month, or from the first month of the year. Each answer says what happens to the past months. No answer is chosen in advance, and activation asks for one. The page says that this cannot change after activation. The figures follow the answer. When no month has passed, the question is not shown.
+- **AC-33** Given the prices were just activated with a first month billed later than the first month of the year, then the page "La grille est active" asks "Et avant janvier ?" with three choices: "Ne rien saisir", "Saisir à la main", "Fichier Excel". It says that without this MySchool does not know the old debts and the months paid ahead. "Ne rien saisir" saves nothing and goes to "Tarifs". The button "Soldes d'ouverture" stays on "Tarifs", so the user can do it later.
 
 ### The student changes
 - **AC-15** A change of price, discount, level or class never changes an opening balance. An archive or a move to another establishment leaves the debt due where it was entered.
@@ -173,7 +174,7 @@ Tenant-owned, RLS, composite tenant keys, audit columns, module `finance`, `NUME
 |---|---|---|
 | **Soldes d'ouverture** (new, opened from "Tarifs") | Class, months concerned, one row per student, months paid by the amount, "Enregistrer" | prices not active, empty class, nothing typed, refused, saved |
 | **Excel file** (new, opened from "Soldes d'ouverture") | Download, send, check, save | wrong file, lines to check, balance already there, saved |
-| **Activation of the prices** (changes) | The warning of AC-14 | no past month |
+| **Activation of the prices** (changes) | The question of AC-14, then the one of AC-33 | no past month, no answer yet |
 | **Existing pages** (small change) | The name "Solde d'ouverture" and the mark "Payé avant MySchool" | — |
 
 Rules added by the design review (user, 2026-12-31):
@@ -181,8 +182,8 @@ Rules added by the design review (user, 2026-12-31):
 - Leaving the page or changing class with unsaved amounts asks first.
 - An error is written on the row of the student. The typed values stay.
 - After an Excel save, the students left out are listed by name, each with an action.
-- When past months would be late (AC-14), "Changer le mois" is the main button and "Activer quand même" the second one.
-- The list of classes shows the number of balances of each class. The message on "Tarifs" disappears after the first balance.
+- Entering the past is a choice, never an obligation: the two questions of AC-14 and AC-33 replace a warning and a message on "Tarifs".
+- The list of classes shows the number of balances of each class.
 
 ## Out of scope
 - Showing the old months in MySchool. The school's own Excel file, with its own columns (decision 5).
@@ -203,3 +204,4 @@ Rules added by the design review (user, 2026-12-31):
 5. **The Excel file is downloaded from MySchool,** with the students and their price already filled in (AC-23 to AC-32). *Not chosen:* the school's own file, sent as it is.
 6. **Review before the screens:** in the file, "paid" means money really received, and a cheque in the drawer is recorded after (AC-25). *Not chosen:* a column for these cheques. An empty line asks for an answer (AC-29).
 7. **Built in two parts, one pull request:** by hand first, then the Excel file.
+8. **The choice is asked in two simple questions** (AC-14, AC-33): since when to charge, then what to do with the months before. *Not chosen:* a warning before activation and a message on "Tarifs".
