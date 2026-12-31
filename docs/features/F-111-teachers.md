@@ -1,7 +1,7 @@
 # F-111 — Teachers and their classes ("Mes classes")
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/KMqGvfz6sJJypLB6hUHZYN), approved (Gate 1b, 2026-12-31) · design approved (Gate 2, 2026-12-31)
+- **Status:** done, merged 2026-12-31 ([#51](https://github.com/atefjlassi/myschool/pull/51)) · approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/KMqGvfz6sJJypLB6hUHZYN), approved (Gate 1b, 2026-12-31) · design approved (Gate 2, 2026-12-31)
 - **Modules:** `identity` (accesses, invitations); `academic` (classes, school years); `student` (pupils of a class). new module `teaching` for the link between them (ADR-0029)
 - **Roles:** OWNER and DIRECTOR (invite teachers, choose their classes); SECRETARY and ACCOUNTANT (see who teaches a class); TEACHER (sees their classes)
 - **Builds on:** F-107 (staff accesses), F-103 (classes and enrollment), F-102 (students), F-101 (school years), F-006 (one staff account per organization)
