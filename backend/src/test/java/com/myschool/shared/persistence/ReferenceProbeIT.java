@@ -78,6 +78,7 @@ class ReferenceProbeIT {
                         // F-104: a student with fees cannot be deleted
                         org.assertj.core.groups.Tuple.tuple("fee_review", "student_id"),
                         org.assertj.core.groups.Tuple.tuple("installment", "student_id"),
+                        org.assertj.core.groups.Tuple.tuple("opening_balance", "student_id"),
                         org.assertj.core.groups.Tuple.tuple("student_fee_file", "student_id"),
                         org.assertj.core.groups.Tuple.tuple("subscription", "student_id"),
                         org.assertj.core.groups.Tuple.tuple("test_enrollment", "student_id"));
