@@ -1,7 +1,7 @@
 # F-110 — Opening balances for mid-year onboarding
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/95EMYxGJoiaW3eHxRRckU3), waiting for approval (Gate 1b)
+- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/95EMYxGJoiaW3eHxRRckU3), approved (Gate 1b, 2026-12-31) · technical design proposed, waiting for approval (Gate 2)
 - **Modules:** `finance`; `student` (names and classes, read only); `shared` (Excel)
 - **Roles:** OWNER, DIRECTOR (write); SECRETARY, ACCOUNTANT (see the result on the existing pages); TEACHER, PARENT, STUDENT none
 - **Builds on:** F-103 (classes), F-104 (prices, first month billed), F-105 (payments, credit), F-106 (payment table, "Impayés"), F-109 (reading of Excel files)
@@ -184,6 +184,134 @@ Rules added by the design review (user, 2026-12-31):
 - After an Excel save, the students left out are listed by name, each with an action.
 - Entering the past is a choice, never an obligation: the two questions of AC-14 and AC-33 replace a warning and a message on "Tarifs".
 - The list of classes shows the number of balances of each class.
+
+## Design (Gate 2, proposed 2026-12-31)
+
+Decision record: [ADR-0030](../adr/0030-opening-balances.md). Contract: `docs/api/openapi.yaml`, tag `opening-balances`; the 6 new operations are marked `x-planned` until they are built.
+
+### Tables (one new migration, module `finance`)
+| Table | Change | Rules in the database |
+|---|---|---|
+| `installment` | `origin` (`PLAN`, `OPENING`), default `PLAN`; `fee_id` and `offered_level_id` may be empty; new cancel reason `OPENING_REMOVED` | fee and level required for `PLAN`, empty for `OPENING`; no discount on `OPENING`; one `OPENING` per student and establishment |
+| `payment` | `origin` (`RECEIVED`, `OPENING`), default `RECEIVED` | written once: no `UPDATE` right for the application |
+| `opening_balance` (new) | student, establishment, `kind` (`OWED`, `PAID_AHEAD`, empty = removed), `installment_id?`, `payment_id?`, `version` | one per student and establishment; the link fits the kind |
+| `opening_balance_change` (new) | balance, `kind_before?`, `amount_before?`, `kind_after?`, `amount_after?`, `source` (`MANUAL`, `EXCEL`), `changed_at`; who = `created_by` | insert only |
+
+- The new tables have `tenant_id`, RLS `ENABLE` + `FORCE`, audit columns and composite tenant keys.
+- The function behind the trigger `payment_complete` is replaced: a `RECEIVED` payment has exactly one receipt, an `OPENING` payment has none.
+- **Existing rows:** none changes. **PII:** link between a minor and an amount; never in logs or audit rows.
+
+### The first month billed
+The balances belong to the **first** active plan of the establishment: the one with the earliest first month billed. Its school year gives the classes of the page. So the answer does not change when a second year starts.
+
+### A debt
+| Field | Value |
+|---|---|
+| Name | "Solde d'ouverture" / "الرصيد الافتتاحي", from one constant |
+| Period | `OPENING`; the month rule of F-106 answers `before`, on both sides (`docs/testing/fee-months.json`) |
+| Due date | the day before the first month billed, or yesterday if that is earlier (gap 1) |
+| Sharing | nothing to do: the oldest due date is first |
+
+- **Change:** the amount changes. Below what is paid, the money leaves as in F-105 AC-33 and becomes credit.
+- **Remove:** the installment is cancelled, its money becomes credit. Entered again later: the same row comes back.
+
+### Money paid ahead
+1. Lock, then read the open installments of **this student** in this establishment.
+2. `SharingPlanner.propose` shares the amount, oldest due date first. The rest is credit of the family.
+3. One `OPENING` payment: payer = primary guardian, date = the due date rule above, one cash means, no receipt.
+
+A change cancels it and writes a new one for the **same family** as before, also when the student has moved to another family (AC-16).
+
+### Who leaves opening rows out
+| Reads | Origin used |
+|---|---|
+| Prices, level, departure, first month, corrections, "À vérifier" (`ofStudents`, `find`, both `delete`) | `PLAN` only |
+| Balance, sharing, late lists, students owing | all |
+| Year totals of the home page and of the table | `PLAN` only; late opening balances are added to "earlier years" |
+| "Paiements", person filter, duplicate check, cash desk, cancellations, payment by id | `RECEIVED` only |
+| Credit, refund, "family has a payment" | all |
+
+One test lists every SQL query on these two tables with its choice. A new query without a choice fails it.
+
+### Save
+`saveOpeningBalances` takes 1 to 3 000 rows, all or none.
+1. Rows already as asked change nothing. So a double click, or a request sent again after a lost answer, saves once.
+2. Locks in the order of F-105: money of the families by id, students by id, plan (shared), installments by id, means by id. No receipt counter.
+3. Everything is read again. Another `version`: `409 resource.conflict`, with `rows[i]`.
+4. A balance paid ahead whose money was refunded: `409 payment.refunded`.
+5. Batches, then one audit event per student.
+
+Only students with a running enrollment in the year of the first plan can get a balance. A student who left keeps theirs, and it can still be changed.
+
+### Excel file
+- **Written and read by one class,** `OpeningBalanceSheet`, so the columns cannot differ. Line 1: the help sentence. Line 2: the titles. Then one line per student, matricule as text.
+- **"À payer par mois":** the monthly installments of the student for the first month billed, services and discounts included. No monthly fee: 0.
+- **Months:** from the first month of the school year to the one before the first month billed. The title has the month and the year, so a file made for another start is recognized.
+- **Fees per term or once** are not calculated: "Autre reste dû".
+- **Reading:** titles in French or Arabic; an amount with a comma or a point, spaces allowed; `-` = not concerned; the name is compared without accents, in both scripts.
+- **Calculation:** a pure class. The browser has the same one, because the user corrects amounts on the page. Both are tested with one table of cases, `docs/testing/opening-balances.json`, like the months of F-106. No decimal number is used in the browser, only whole millimes.
+- What is saved is the result the user saw. The server does not see the months again.
+
+### The two questions (AC-14, AC-33)
+No new operation. The answer to the first one is saved with `updateFeePlan` (first month billed) while the plan is a draft; then the preview is read again, with the new `alreadyLate`. The second one is three links on the page after activation.
+
+### Rights and audit
+OWNER and DIRECTOR on the six operations, with `@establishmentAccess.can(...)`. Audit: `openingBalance.saved`, `openingBalance.removed` (target = the student, context = the family) and `openingBalance.fileCreated` (target = the establishment). The two first appear in the Historique of the student.
+
+### Screens
+- New route `…/fee-plan/opening-balances`, and `…/opening-balances/file` with its three steps. The draft of the Excel check stays in `sessionStorage`, as in F-109, and is removed after saving and at sign out.
+- The totals in TND of the Excel check are calculated in the page for the OWNER only (AC-22). No answer of the server has a total.
+- Changed pages: activation, "La grille est active", "Tarifs", student page, family page, box window of "Suivi par classe".
+
+### Changes to what exists
+- **Contract, additions only:** optional fields in `StudentFees`, `FamilyFeeChild`, `PaymentGridMonth`, `PaymentReversal`, `FeePlanActivationPreview`; the kind `OPENING_BALANCE` in `AccountInstallment`. No required field changes. Only our frontend reads these answers, and both are delivered together.
+- **Behaviour:** nothing changes for a school without opening balances.
+- **Dependency, to approve:** `fastexcel` 0.20.4 moves from tests to the application. It has the same author, version and licence as the reader we already use.
+
+### Tests per criterion
+IT = integration test with PostgreSQL. UT = unit test. FE = component test. E2E = Playwright with the stub.
+
+| AC | Test |
+|---|---|
+| 1, 5 | IT: class, without a class, no active plan. FE: page and its closed state |
+| 2, 3 | IT: one wrong row refuses all; both amounts, 0, 4 decimals. FE: message on the row, values kept |
+| 4 | IT: same request twice; two users on one student |
+| 6, 9 | IT: the example of this spec, to the millime, in the student page, family page, "Impayés", table and totals |
+| 7 | UT: due date with a start in the past, today and in the future |
+| 8 | IT: 840.000 in cash pays 560.000 then January; the receipt has the line, in both languages; cheque, then rejected |
+| 10 | IT: months paid, part of a month, more than the year (credit), a month already covered by a cheque. Preview = saved |
+| 11 | IT: no receipt number used, cash desk empty, not in "Paiements"; the box says it |
+| 12 | IT: departure with keep and release, then refund |
+| 13 | IT: up, down below what is paid, removed, debt to paid ahead and back, refused after a refund; history complete |
+| 14, 33 | IT: `alreadyLate`. FE: no answer, each answer, no past month. E2E: from the draft to a saved balance |
+| 15 | IT: price, discount, level, class, archive, move: the balance does not change |
+| 16 | IT: family changed, then the balance is changed |
+| 17 | IT: cancel an enrollment and undo an import, before and after removing the balance, also when all of it is credit |
+| 18, 19 | `EstablishmentScopeSecurityIT` with 6 more operations; isolation of each one; one foreign student in 100 rows; new tables in `RlsCoverageIT` and `CompositeTenantFkIT` |
+| 20 | IT: audit rows and logs without name or amount |
+| 21 | FE in both languages; E2E in Arabic and on a phone; suspended organization |
+| 22 | Contract test: no total in the six operations. FE: totals for OWNER only |
+| 23, 24 | IT: columns, months, price with canteen and sibling discount; file opened again by the reader |
+| 25, 26, 29 | UT and FE with the shared table of cases |
+| 27, 28, 30 | IT: each problem; same file twice. FE: summary with links, nothing saved before all is answered |
+| 31 | IT: not a zip, too large, 3 001 lines, columns missing, other start |
+| 32 | IT: 1 500 students, less than 10 s to calculate and 30 s to save |
+
+Beyond them: the 1 000 random sequences of F-105 and the 500 of F-106 also create, change and remove opening balances, and the sums stay equal everywhere. Every existing test of F-103 to F-106 stays as it is.
+
+### Build in parts, one branch
+| Part | Content |
+|---|---|
+| A | Migration, debt and money paid ahead, list, save, effect, history; what F-103 to F-106 read |
+| B | Screens by hand, the two questions, student page, family page, table |
+| C | Excel file: write, read, calculate |
+| D | Excel screens, manual scenarios, diagrams (`docs/architecture` 03, 04, 05), full checks |
+
+### Gaps found, and what is proposed
+1. **Late at once (AC-7).** A school that activates on 20 December for January would have a debt due on 31 December, so not late yet. **Proposal:** the due date is never later than the day before the entry.
+2. **Refund (AC-13).** The spec allowed a smaller amount down to what was refunded. **Proposal:** simpler, as in F-105 AC-39: while a refund used this money, the balance cannot change; the refund is cancelled first.
+3. **Excel check and "À corriger".** A wrong matricule cannot be repaired on the page: the line is left out, and the student is entered by hand (as drawn).
+4. **"Suivi par classe" hides a debt once it is paid.** The column "Avant" shows late amounts only (F-106). The receipt and the student page still show it.
 
 ## Out of scope
 - Showing the old months in MySchool. The school's own Excel file, with its own columns (decision 5).

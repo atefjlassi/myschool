@@ -136,6 +136,10 @@ tags:
     description: |
       What a family owes to one establishment, its credit and refunds, and the effect of a money
       action before confirming (F-105).
+  - name: opening-balances
+    description: |
+      What students still owed, or had paid ahead, before the first month billed (F-110): by hand or with an
+      Excel file.
   - name: payment-grid
     description: |
       Payment table by class, with one-click payment (F-106).
@@ -4861,6 +4865,233 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   # ---------------------------------------------------------------- F-106 payment table, late families, cheques
+  /api/v1/establishments/{establishmentId}/opening-balances:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listOpeningBalances
+      summary: Students of a class with their opening balance (F-110 AC-1, AC-5)
+      description: |
+        Of the school year whose fee plan was the first one to charge here. Exactly one of `schoolClassId` and
+        `withoutClass=true`; with neither, `students` is empty and `classes` still says how many balances each
+        class has. With no active plan: `planActive` is false and the lists are empty. Holds no total.
+      tags: [opening-balances]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      x-planned: true
+      parameters:
+        - $ref: '#/components/parameters/SchoolClassFilter'
+        - $ref: '#/components/parameters/WithoutClassFilter'
+      responses:
+        '200':
+          description: The students
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpeningBalanceList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: saveOpeningBalances
+      summary: Create, change or remove opening balances, all or none (F-110 AC-2..AC-4, AC-13, AC-27, AC-30)
+      description: |
+        For both ways of entering them: typed by hand, or checked from an Excel file. A row that is already what
+        is asked changes nothing, so a request sent twice saves once. `version` is the one the user saw, null for
+        a student without a balance; another one answers `409 resource.conflict` with `errors[]` on
+        `rows[i]`. A balance of money paid ahead pays the open installments of the student, oldest due first; the
+        rest is credit. No receipt, nothing in the cash desk (AC-10, AC-11). Audited, one event per student.
+      tags: [opening-balances]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      x-planned: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpeningBalanceSaveRequest'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpeningBalanceSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OpeningBalanceConflict'
+
+  /api/v1/establishments/{establishmentId}/opening-balance-effects:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    post:
+      operationId: previewOpeningBalances
+      summary: What these amounts give, without saving (F-110 AC-10)
+      description: Same calculation as `saveOpeningBalances`, in a read-only transaction.
+      tags: [opening-balances]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      x-planned: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpeningBalanceEffectRequest'
+      responses:
+        '200':
+          description: One effect per row, in the order given
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OpeningBalanceEffect'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OpeningBalanceConflict'
+
+  /api/v1/establishments/{establishmentId}/opening-balance-changes:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listOpeningBalanceChanges
+      summary: Who entered or changed the opening balances (F-110 AC-13)
+      description: Most recent first.
+      tags: [opening-balances]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      x-planned: true
+      parameters:
+        - $ref: '#/components/parameters/SchoolClassFilter'
+        - $ref: '#/components/parameters/WithoutClassFilter'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/ListSize'
+      responses:
+        '200':
+          description: The changes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpeningBalanceChangePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/opening-balance-files:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    post:
+      operationId: createOpeningBalanceFile
+      summary: The Excel file to fill in, with the students and their price (F-110 AC-23, AC-24, AC-31)
+      description: |
+        A `POST` because it writes an audit event (`openingBalance.fileCreated`): the file holds names of
+        minors. One line per student with a running enrollment, by class, then by name. Never stored, never
+        cached (`Cache-Control: no-store`).
+      tags: [opening-balances]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      x-planned: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpeningBalanceFileRequest'
+      responses:
+        '200':
+          description: The file
+          headers:
+            Content-Disposition:
+              description: Attachment. The name of the file holds no personal name.
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OpeningBalanceConflict'
+
+  /api/v1/establishments/{establishmentId}/opening-balance-file-previews:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    post:
+      operationId: previewOpeningBalanceFile
+      summary: Read a filled in file and calculate the balances, without storing anything (F-110 AC-25..AC-32)
+      description: |
+        The file and its rows are neither stored nor logged. The client keeps the rows and their corrections,
+        then sends the chosen ones to `saveOpeningBalances` with `source: EXCEL`. `400` with field `file`:
+        `import.notXlsx`, `import.empty`, `import.tooManyRows` (3000), `import.tooLarge` (5 MB, 50 MB
+        unzipped), `openingBalance.notTheFile` (columns missing), `openingBalance.otherStart` (made for another
+        first month billed).
+      tags: [opening-balances]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      x-planned: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The rows found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpeningBalanceFilePreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OpeningBalanceConflict'
+
   /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/payment-grid:
     parameters:
       - $ref: '#/components/parameters/EstablishmentId'
@@ -5544,6 +5775,13 @@ components:
       schema:
         type: string
         format: uuid
+    WithoutClassFilter:
+      name: withoutClass
+      in: query
+      description: Only students enrolled without a class.
+      schema:
+        type: boolean
+        default: false
     LateDaysFilter:
       name: lateDays
       in: query
@@ -5747,6 +5985,14 @@ components:
             errors:
               - field: levels[0193b1c2-7a00-7000-8000-000000000701]
                 code: fee.priceMissing
+    OpeningBalanceConflict:
+      description: |
+        `resource.conflict` (a balance changed since it was read), `feePlan.notActive` (no price is active),
+        `payment.refunded` (the money paid ahead was refunded: cancel the refund first).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
     PaymentConflict:
       description: |
         F-105: `resource.conflict` (stale `version`, or an installment changed since it was read),
@@ -9889,6 +10135,10 @@ components:
           $ref: '#/components/schemas/TotalMoney'
         toPay:
           $ref: '#/components/schemas/TotalMoney'
+        alreadyLate:
+          description: Part of `toPay` whose due date has passed today (F-110 AC-14).
+          allOf:
+            - $ref: '#/components/schemas/TotalMoney'
         canActivate:
           type: boolean
           description: False while a price is missing.
@@ -10059,6 +10309,34 @@ components:
           allOf:
             - $ref: '#/components/schemas/PaidInstallmentsChoice'
 
+    StudentOpeningBalance:
+      type: object
+      required: [kind, amount, left, recordedAt, recordedBy]
+      properties:
+        kind:
+          $ref: '#/components/schemas/OpeningBalanceKind'
+        amount:
+          $ref: '#/components/schemas/Money'
+        left:
+          description: Still to pay of a debt. 0.000 for money paid ahead.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          description: Of a debt.
+        label:
+          type: string
+          nullable: true
+          description: Of a debt.
+          allOf:
+            - $ref: '#/components/schemas/InstallmentLabel'
+        recordedAt:
+          type: string
+          format: date-time
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
     StudentFees:
       type: object
       required: [student, academicYearId, academicYearLabel, establishment, state, total, installments, subscriptions, discounts, canManage]
@@ -10110,6 +10388,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Installment'
+        openingBalance:
+          type: object
+          nullable: true
+          description: From before the first month billed (F-110). A debt is not in `total`, `left` or `installments`.
+          allOf:
+            - $ref: '#/components/schemas/StudentOpeningBalance'
         subscriptions:
           type: array
           items:
@@ -10438,6 +10722,12 @@ components:
               description: Left of `total` (F-105 AC-17).
               allOf:
                 - $ref: '#/components/schemas/TotalMoney'
+            openingBalance:
+              type: object
+              nullable: true
+              description: As in `StudentFees`. A debt is not in `total` or `left`; it is in `balances` of the family.
+              allOf:
+                - $ref: '#/components/schemas/StudentOpeningBalance'
             discount:
               type: object
               nullable: true
@@ -10949,6 +11239,10 @@ components:
         page:
           $ref: '#/components/schemas/PageMetadata'
 
+    InstallmentKind:
+      type: string
+      description: '`FeeKind`, and `OPENING_BALANCE` for a debt from before the first month billed (F-110).'
+      enum: [TUITION, REGISTRATION, SERVICE, OTHER, OPENING_BALANCE]
     AccountInstallment:
       type: object
       required: [id, studentId, academicYearId, academicYearLabel, feeNameFr, kind, periodKey, dueDate, amount, paid, covered, left]
@@ -10971,7 +11265,7 @@ components:
           type: string
           nullable: true
         kind:
-          $ref: '#/components/schemas/FeeKind'
+          $ref: '#/components/schemas/InstallmentKind'
         periodKey:
           type: string
           example: 2026-10
@@ -11728,6 +12022,9 @@ components:
         samePerson:
           type: boolean
           description: Recorded and cancelled by the same person (AC-40).
+        fromOpeningBalance:
+          type: boolean
+          description: A refund that took only money paid before MySchool (F-110). `paymentId` cannot be opened then.
         refundCancelled:
           type: boolean
           description: The refund was cancelled later.
@@ -12029,6 +12326,362 @@ components:
       description: Cheque or traite.
       enum: [CHEQUE, BILL_OF_EXCHANGE]
 
+    OpeningBalanceKind:
+      type: string
+      description: '`OWED`: from before the first month billed. `PAID_AHEAD`: for the months billed (F-110).'
+      enum: [OWED, PAID_AHEAD]
+    OpeningBalanceSource:
+      type: string
+      enum: [MANUAL, EXCEL]
+    OpeningBalance:
+      type: object
+      description: The opening balance of a student in an establishment.
+      required: [kind, amount, recordedAt, recordedBy]
+      properties:
+        kind:
+          $ref: '#/components/schemas/OpeningBalanceKind'
+        amount:
+          $ref: '#/components/schemas/Money'
+        recordedAt:
+          type: string
+          format: date-time
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
+    OpeningBalanceClass:
+      type: object
+      required: [balances]
+      properties:
+        schoolClassId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null for the students without a class.
+        name:
+          type: string
+          nullable: true
+        students:
+          type: integer
+          format: int32
+        balances:
+          type: integer
+          format: int32
+          description: Students of this class with a balance.
+    OpeningBalanceStudent:
+      type: object
+      required: [student]
+      properties:
+        student:
+          $ref: '#/components/schemas/FeeStudentRef'
+        version:
+          type: integer
+          format: int64
+          nullable: true
+          description: Null without a balance until now.
+        balance:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OpeningBalance'
+        effect:
+          type: object
+          nullable: true
+          description: What the saved balance gives today.
+          allOf:
+            - $ref: '#/components/schemas/OpeningBalanceEffect'
+    OpeningBalanceList:
+      type: object
+      required: [planActive, classes, students]
+      properties:
+        planActive:
+          type: boolean
+          description: False while no price is active here (AC-5).
+        academicYearId:
+          type: string
+          format: uuid
+          nullable: true
+        firstMonth:
+          type: string
+          nullable: true
+          description: First month billed. The balances are about the time before it, or paid ahead for it and later.
+          allOf:
+            - $ref: '#/components/schemas/Month'
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningBalanceClass'
+        students:
+          type: array
+          description: By name.
+          items:
+            $ref: '#/components/schemas/OpeningBalanceStudent'
+    OpeningBalanceRow:
+      type: object
+      required: [studentId]
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+          nullable: true
+          description: Null without a balance until now.
+        kind:
+          type: string
+          nullable: true
+          description: Null removes the balance.
+          allOf:
+            - $ref: '#/components/schemas/OpeningBalanceKind'
+        amount:
+          type: string
+          nullable: true
+          description: Above 0.000. Required with `kind`.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+    OpeningBalanceSaveRequest:
+      type: object
+      required: [source, rows]
+      properties:
+        source:
+          $ref: '#/components/schemas/OpeningBalanceSource'
+        rows:
+          type: array
+          description: Each student once.
+          minItems: 1
+          maxItems: 3000
+          items:
+            $ref: '#/components/schemas/OpeningBalanceRow'
+    OpeningBalanceSaved:
+      type: object
+      description: Number of students.
+      required: [owed, paidAhead, removed, unchanged]
+      properties:
+        owed:
+          type: integer
+          format: int32
+        paidAhead:
+          type: integer
+          format: int32
+        removed:
+          type: integer
+          format: int32
+        unchanged:
+          type: integer
+          format: int32
+    OpeningBalanceEffectRequest:
+      type: object
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/OpeningBalanceRow'
+    OpeningBalanceEffect:
+      type: object
+      required: [studentId, late, months, credit]
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        late:
+          description: What becomes late.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        months:
+          type: array
+          description: Months that the money paid ahead pays, oldest first.
+          items:
+            $ref: '#/components/schemas/OpeningBalanceMonth'
+        credit:
+          description: Left over, credit of the family.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+    OpeningBalanceMonth:
+      type: object
+      required: [month, amount, settled]
+      properties:
+        month:
+          $ref: '#/components/schemas/Month'
+        amount:
+          $ref: '#/components/schemas/Money'
+        settled:
+          type: boolean
+          description: Nothing is left on this month.
+    OpeningBalanceChange:
+      type: object
+      required: [student, at, by, source]
+      properties:
+        student:
+          $ref: '#/components/schemas/FeeStudentRef'
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: '#/components/schemas/MoneyPerson'
+        source:
+          $ref: '#/components/schemas/OpeningBalanceSource'
+        kindBefore:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OpeningBalanceKind'
+        amountBefore:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        kindAfter:
+          type: string
+          nullable: true
+          description: Null = removed.
+          allOf:
+            - $ref: '#/components/schemas/OpeningBalanceKind'
+        amountAfter:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+    OpeningBalanceChangePage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningBalanceChange'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+    OpeningBalanceFileRequest:
+      type: object
+      required: [language]
+      properties:
+        language:
+          type: string
+          enum: [FR, AR]
+        schoolClassId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null = the whole school.
+    OpeningBalanceFileProblem:
+      type: string
+      enum: [UNKNOWN_STUDENT, STUDENT_TWICE, OTHER_NAME, AMOUNT]
+    OpeningBalanceFileMonth:
+      type: object
+      required: [month, counts]
+      properties:
+        month:
+          $ref: '#/components/schemas/Month'
+        counts:
+          type: boolean
+          description: 'False for a dash: the month is not for this student.'
+        received:
+          type: string
+          nullable: true
+          description: Null = empty.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        unreadable:
+          type: string
+          nullable: true
+          maxLength: 50
+          description: What the cell holds when it is not an amount.
+    OpeningBalanceFileRow:
+      type: object
+      required: [line, matricule, name, problems, empty, months]
+      properties:
+        line:
+          type: integer
+          format: int32
+          description: Row number in the file.
+        matricule:
+          type: string
+        name:
+          type: string
+          description: As written in the file.
+        student:
+          type: object
+          nullable: true
+          description: Null when the matricule is not known here.
+          allOf:
+            - $ref: '#/components/schemas/FeeStudentRef'
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningBalanceFileProblem'
+        empty:
+          type: boolean
+          description: 'Nothing was filled in: the user says if the student is up to date or paid nothing (AC-29).'
+        monthly:
+          type: string
+          nullable: true
+          description: To pay per month. Null when it cannot be read.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningBalanceFileMonth'
+        otherOwed:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        paidAhead:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        kind:
+          type: string
+          nullable: true
+          description: Result. Null = up to date, or not known yet.
+          allOf:
+            - $ref: '#/components/schemas/OpeningBalanceKind'
+        amount:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        version:
+          type: integer
+          format: int64
+          nullable: true
+          description: Null without a balance until now.
+        current:
+          type: object
+          nullable: true
+          description: Already saved; replaced only if the user says so (AC-30).
+          allOf:
+            - $ref: '#/components/schemas/OpeningBalance'
+    OpeningBalanceFilePreview:
+      type: object
+      required: [fileName, firstMonth, rows]
+      properties:
+        fileName:
+          type: string
+        firstMonth:
+          $ref: '#/components/schemas/Month'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningBalanceFileRow'
+    OpeningPayment:
+      type: object
+      description: 'Money received before MySchool: no receipt, no method (F-110 AC-11).'
+      required: [amountHere, recordedAt, recordedBy]
+      properties:
+        amountHere:
+          description: What it gives to this month.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        recordedAt:
+          type: string
+          format: date-time
+        recordedBy:
+          $ref: '#/components/schemas/MoneyPerson'
     PaymentGridCell:
       type: object
       description: One box of the table (F-106 AC-46). A month where nothing is charged has no box.
@@ -12193,7 +12846,12 @@ components:
           description: Oldest first, with rejected and returned cheques. Cancelled payments are left out.
           items:
             $ref: '#/components/schemas/PaymentGridPayment'
-
+        openingPayment:
+          type: object
+          nullable: true
+          description: Money paid before MySchool on this month (F-110). Not in `payments`.
+          allOf:
+            - $ref: '#/components/schemas/OpeningPayment'
     PaymentGridClickRequest:
       type: object
       required: [idempotencyKey, left, paymentDate]
@@ -12310,7 +12968,7 @@ components:
           type: integer
           format: int32
         lateOfEarlierYears:
-          description: Part of `late` (AC-3).
+          description: Part of `late` (AC-3), opening balances included (F-110).
           allOf:
             - $ref: '#/components/schemas/TotalMoney'
         toCome:
@@ -12549,7 +13207,7 @@ components:
           type: integer
           format: int32
         lateOfEarlierYears:
-          description: Part of `late` that is before the current school year.
+          description: Part of `late` that is before the current school year, or an opening balance (F-110 AC-9).
           allOf:
             - $ref: '#/components/schemas/TotalMoney'
         toCome:
