@@ -16,7 +16,8 @@ public record CurrentUserView(
         List<OrganizationSummary> organizations,
         boolean platformAdmin,
         @Nullable OrganizationPlan activeTenantPlan,
-        List<UserEstablishment> establishments) {
+        List<UserEstablishment> establishments,
+        boolean accessStopped) {
 
     /** An establishment the user may work in, with their staff roles there (never empty). */
     public record UserEstablishment(EstablishmentSummary establishment, List<Role> roles) {

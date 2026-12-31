@@ -19,6 +19,9 @@ const LOGOUT_CODES: ReadonlySet<string> = new Set([
   'invitation.accountInOtherOrganization',
 ]);
 
+/** Nothing to try again: the school has to send another invitation (F-107 AC-19). */
+const FINAL_CODES: ReadonlySet<string> = new Set(['invitation.noLongerValid']);
+
 /**
  * Accept step (AC-3/AC-4): one confirmation click. A `LOGOUT_CODES` error offers a logout so the
  * invitee can sign in with another account (no email is echoed back).
@@ -65,7 +68,7 @@ export function AcceptInvitationButton({
             {t('switchAccount')}
           </Button>
         </form>
-      ) : (
+      ) : code && FINAL_CODES.has(code) ? null : (
         <Button onClick={accept} disabled={pending || !hydrated} data-testid="accept-invitation">
           {pending ? t('accepting') : t('confirm')}
         </Button>

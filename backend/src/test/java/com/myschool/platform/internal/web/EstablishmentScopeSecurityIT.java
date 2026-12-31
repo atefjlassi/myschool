@@ -214,7 +214,9 @@ class EstablishmentScopeSecurityIT {
                         "updateStudentNumbering",
                         // F-106 AC-31
                         "getMoneyTotals",
-                        "getPaymentGridTotals");
+                        "getPaymentGridTotals",
+                        // F-107 AC-30
+                        "listStaffHistory");
     }
 
     // AC-10: DIRECTOR of A1 on A2 -> 403 auth.forbidden

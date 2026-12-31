@@ -33,8 +33,19 @@ class InvitationEmailRenderer {
             "fr", "Invitation à rejoindre %s sur MySchool",
             "ar", "دعوة للانضمام إلى %s على MySchool");
     private static final Map<String, Map<Role, String>> ROLE_LABEL = Map.of(
-            "fr", Map.of(Role.OWNER, "propriétaire"),
-            "ar", Map.of(Role.OWNER, "المالك"));
+            "fr",
+            Map.of(
+                    Role.OWNER, "propriétaire",
+                    Role.DIRECTOR, "directeur",
+                    Role.SECRETARY, "secrétaire",
+                    Role.ACCOUNTANT, "comptable"),
+            // [VERIFY] with a native speaker (words of the glossary)
+            "ar",
+            Map.of(
+                    Role.OWNER, "المالك",
+                    Role.DIRECTOR, "المدير",
+                    Role.SECRETARY, "الكاتب",
+                    Role.ACCOUNTANT, "المحاسب"));
 
     private final SpringTemplateEngine engine = new SpringTemplateEngine();
 

@@ -2,6 +2,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { getMe } from '@/features/me/data';
 import { DraftScopeProvider } from '@/components/use-form-draft';
+import { AccessStopped } from '@/features/shell/AccessStopped';
 import { AppShell } from '@/features/shell/AppShell';
 import { isSidebarCollapsed, SIDEBAR_COOKIE } from '@/features/shell/sidebar-state';
 import { TenantBanners } from '@/features/shell/TenantBanners';
@@ -14,6 +15,8 @@ export default async function AppLayout({ children, params }: LayoutProps<'/[loc
   setRequestLocale(locale);
   const session = await requireSession();
   const [me, jar] = await Promise.all([getMe(), cookies()]);
+  // F-107 AC-23: nothing is left to open, only to sign out.
+  if (me.accessStopped) return <AccessStopped />;
   return (
     <AppShell
       me={me}

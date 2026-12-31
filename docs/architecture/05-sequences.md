@@ -108,6 +108,12 @@ sequenceDiagram
     N-->>I: redirect /{lang}/setup (wizard, 5.4)
 ```
 
+**A staff invitation (F-107)** follows the same steps, with these differences:
+- It is sent by the owner or a director (`POST /staff-invitations`), for one school or for all. Keycloak is not asked and the sender never learns that the e-mail belongs to another organization (ADR-0013 §3.4).
+- At most 30 e-mails per hour and organization.
+- When it is accepted, the **current** rights of the sender are checked again (`409 invitation.noLongerValid`), and the membership is created for the school of the invitation.
+- The person arrives on the home page, not in the wizard.
+
 ## 5.4 Setup wizard step (resume and completion)
 F-101.
 

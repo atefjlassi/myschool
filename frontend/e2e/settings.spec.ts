@@ -137,6 +137,7 @@ test('AC-10: a DIRECTOR sees only their establishment, no organization page, no 
   await login(page, DIRECTOR_A1);
   await expect(page).toHaveURL('/fr');
   await page.getByTestId('app-sidebar').getByTestId('nav-settings').click();
+  await page.getByTestId('app-sidebar').getByTestId('nav-settings-establishments').click();
   await expect(page).toHaveURL('/fr/settings/establishments');
   await expect(page.getByTestId('nav-settings-organization')).toHaveCount(0);
   await expect(page.getByTestId('establishment-card')).toHaveCount(1);

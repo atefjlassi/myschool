@@ -9,7 +9,8 @@ export type NavKey =
   'home' | 'students' | 'payments' | 'classes' | 'services' | 'feePlan' | 'settings';
 /** Sections with their own colour and icon: the menu, and Familles inside Élèves (IMP-007). */
 export type SectionKey = NavKey | 'families';
-export type NavChildKey = 'settingsOrganization' | 'settingsEstablishments' | 'settingsMatricules';
+export type NavChildKey =
+  'settingsOrganization' | 'settingsEstablishments' | 'settingsStaff' | 'settingsMatricules';
 
 /** Page of a submenu. */
 export type NavChild = {
@@ -68,6 +69,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
         key: 'settingsEstablishments',
         href: '/settings/establishments',
         testId: 'nav-settings-establishments',
+        roles: ['OWNER', 'DIRECTOR'],
+      },
+      // F-107: the second page of a director, who gets the submenu with it.
+      {
+        key: 'settingsStaff',
+        href: '/settings/staff',
+        testId: 'nav-settings-staff',
         roles: ['OWNER', 'DIRECTOR'],
       },
       {

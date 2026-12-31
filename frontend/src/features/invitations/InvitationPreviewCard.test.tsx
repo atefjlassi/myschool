@@ -69,13 +69,30 @@ describe('InvitationPreviewCard (AC-5)', () => {
         kind: 'preview',
         preview: { state: 'EXPIRED', role: 'OWNER', language: 'ar' },
       }),
-    ).toEqual({ state: 'EXPIRED' });
+    ).toEqual({ state: 'EXPIRED', fromSchool: false });
     expect(
       previewViewOf({
         kind: 'preview',
         preview: { state: 'VALID', role: 'OWNER', language: 'fr' },
       }),
-    ).toEqual({ state: 'ERROR' });
+    ).toEqual({ state: 'ERROR', fromSchool: false });
+  });
+
+  it.each([
+    ['EXPIRED', 'Demandez à votre école', 'اطلب من مدرستك'],
+    ['REVOKED', 'Contactez votre école', 'اتصل بمدرستك'],
+    ['ORGANIZATION_UNAVAILABLE', 'Contactez votre école', 'اتصل بمدرستك'],
+  ] as const)('%s of a staff invitation: the school helps (F-107 AC-18)', (state, fr, ar) => {
+    const view = previewViewOf({
+      kind: 'preview',
+      preview: { state, role: 'SECRETARY', language: 'fr' },
+    });
+    const { unmount } = renderWithIntl(<InvitationPreviewCard view={view} />);
+    expect(screen.getByTestId('invitation-state-message')).toHaveTextContent(fr);
+    expect(screen.getByTestId('invitation-state-message')).not.toHaveTextContent('MySchool');
+    unmount();
+    renderWithIntl(<InvitationPreviewCard view={view} />, 'ar');
+    expect(screen.getByTestId('invitation-state-message')).toHaveTextContent(ar);
   });
 
   it('login link returns to the accept page (AC-4)', () => {
@@ -177,6 +194,21 @@ describe('AcceptInvitationButton (AC-3, AC-4)', () => {
       if (locale === 'ar') expect(screen.getByTestId('root')).toHaveAttribute('dir', 'rtl');
     },
   );
+
+  it('noLongerValid (F-107 AC-19) → ask the school again, nothing to retry', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <AcceptInvitationButton
+        token={TOKEN}
+        action={vi.fn().mockResolvedValue({ code: 'invitation.noLongerValid' })}
+      />,
+    );
+    await user.click(screen.getByTestId('accept-invitation'));
+    expect(await screen.findByTestId('accept-error')).toHaveTextContent(
+      'Demandez une nouvelle invitation à votre école.',
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 
   it('other codes keep the button for a retry', async () => {
     const user = userEvent.setup();

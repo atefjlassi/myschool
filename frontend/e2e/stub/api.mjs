@@ -9,6 +9,7 @@ import { handleFeePlans } from './fee-plans.mjs';
 import { handlePayments } from './payments.mjs';
 import { handleTracking } from './payment-tracking.mjs';
 import { handleSetup } from './setup.mjs';
+import { acceptStaffInvitation, handleStaff } from './staff.mjs';
 import { handleStudentFees } from './student-fees.mjs';
 import { handleStudentImports } from './student-imports.mjs';
 import { handleStudents, myEstablishments } from './students.mjs';
@@ -100,6 +101,8 @@ function currentUser({ user, tenantId }) {
       : null,
     // F-102: establishments covered by the caller's staff grants, oldest first.
     establishments: roles.length > 0 ? myEstablishments(user, tenantId) : [],
+    // F-107 AC-23: the last access was stopped
+    accessStopped: user.memberships.length === 0 && !!user.hadAccess,
   };
 }
 
@@ -162,7 +165,7 @@ function slugify(name) {
   for (let i = 2; ; i++) if (!taken.has(`${base}-${i}`)) return `${base}-${i}`;
 }
 
-function computedStatus(inv) {
+export function computedStatus(inv) {
   return inv.status === 'PENDING' && Date.parse(inv.expiresAt) <= Date.now()
     ? 'EXPIRED'
     : inv.status;
@@ -185,7 +188,7 @@ function invitationSummary(inv) {
   };
 }
 
-function newToken() {
+export function newToken() {
   return randomBytes(32).toString('base64url');
 }
 
@@ -201,6 +204,9 @@ export function seedInvitation({
   email,
   language = 'fr',
   state: wanted = 'VALID',
+  role = 'OWNER',
+  establishmentId = null,
+  sentBy = null,
 }) {
   const token = newToken();
   const now = Date.now();
@@ -208,7 +214,9 @@ export function seedInvitation({
     id: randomUUID(),
     organizationId,
     email: email.toLowerCase(),
-    role: 'OWNER',
+    role,
+    establishmentId,
+    sentBy,
     language,
     status: wanted === 'ACCEPTED' ? 'ACCEPTED' : wanted === 'REVOKED' ? 'REVOKED' : 'PENDING',
     tokenHash: sha256(token),
@@ -473,7 +481,8 @@ async function handlePlatform(req, res, url, auth) {
   if (parts[2] === 'invitations') {
     if (parts.length === 3 && method === 'GET') {
       const items = [...state.invitations.values()]
-        .filter((i) => i.organizationId === org.id)
+        // F-107: the console sees the invitations of owners only
+        .filter((i) => i.organizationId === org.id && i.role === 'OWNER')
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map(invitationSummary);
       return json(res, 200, page(items, url));
@@ -507,7 +516,11 @@ async function handlePlatform(req, res, url, auth) {
         return problem(res, 409, 'invitation.alreadyMember', 'Conflict');
       if (
         [...state.invitations.values()].some(
-          (i) => i.organizationId === org.id && i.email === email && i.status === 'PENDING',
+          (i) =>
+            i.organizationId === org.id &&
+            i.email === email &&
+            i.role === body.role &&
+            i.status === 'PENDING',
         )
       )
         return problem(res, 409, 'invitation.alreadyPending', 'Conflict');
@@ -527,7 +540,7 @@ async function handlePlatform(req, res, url, auth) {
       return json(res, 201, issue(inv, token));
     }
     const inv = state.invitations.get(parts[3] ?? '');
-    if (!inv || inv.organizationId !== org.id)
+    if (!inv || inv.organizationId !== org.id || inv.role !== 'OWNER')
       return problem(res, 404, 'invitation.notFound', 'Not Found');
     if (
       parts.length === 5 &&
@@ -671,10 +684,16 @@ function acceptInvitation(req, res, token, { user }) {
     return fail(409, 'invitation.organizationUnavailable');
   if (user.username.toLowerCase() !== inv.email)
     return fail(403, 'invitation.emailMismatch', 'denied');
+  // F-107 AC-19: the sender may no longer give this access.
+  if (inv.role !== 'OWNER' && !acceptStaffInvitation.allowed(inv))
+    return fail(409, 'invitation.noLongerValid', 'denied');
   // F-006 AC-6: nothing written, the invitation stays PENDING.
   if (!bindingAllows(user, inv.organizationId, inv.role))
     return fail(409, ACCOUNT_IN_OTHER_ORGANIZATION, 'denied');
-  if (!user.memberships.some((m) => m.tenantId === inv.organizationId && m.role === inv.role)) {
+  if (inv.role !== 'OWNER') acceptStaffInvitation(user, inv);
+  else if (
+    !user.memberships.some((m) => m.tenantId === inv.organizationId && m.role === inv.role)
+  ) {
     user.memberships.push({ tenantId: inv.organizationId, role: inv.role });
   }
   inv.status = 'ACCEPTED';
@@ -737,6 +756,7 @@ export async function handleApi(req, res, url) {
   }
 
   // F-101: organization profile, catalog, establishments, academic structure, setup progress.
+  if (await handleStaff(req, res, url, auth)) return true;
   if (await handleEnrollments(req, res, url, auth)) return true;
   if (await handleFeePlans(req, res, url, auth)) return true;
   if (await handleStudentFees(req, res, url, auth)) return true;

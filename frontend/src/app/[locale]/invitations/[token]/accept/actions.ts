@@ -15,7 +15,7 @@ export type AcceptResult = { code: string } | null;
 
 /**
  * AC-3/AC-4 (F-004 §6.5): accept as the signed-in user, then the existing tenant switch
- * (`POST /me/active-tenant` → refresh → claim check) and the setup wizard placeholder.
+ * (`POST /me/active-tenant` → refresh → claim check) and the setup wizard, or the home page.
  * Errors come back as codes (`invitation.emailMismatch`, `invitation.expired`, …).
  */
 export async function acceptInvitation(token: unknown): Promise<AcceptResult> {
@@ -23,6 +23,7 @@ export async function acceptInvitation(token: unknown): Promise<AcceptResult> {
   const session = await requireSession();
 
   let organizationId: string;
+  let owner: boolean;
   try {
     const { data, error, response } = await apiFor(session, {
       handledForbiddenCodes: ['invitation.emailMismatch'],
@@ -37,6 +38,7 @@ export async function acceptInvitation(token: unknown): Promise<AcceptResult> {
       };
     }
     organizationId = data.organizationId;
+    owner = data.role === 'OWNER';
   } catch (e) {
     unstable_rethrow(e);
     console.error('Invitation accept failed', e instanceof Error ? e.name : 'unknown');
@@ -55,5 +57,6 @@ export async function acceptInvitation(token: unknown): Promise<AcceptResult> {
     return { code: 'tenant.switchFailed' };
   }
   await (await cookieSessionStore()).set(next);
-  redirect(`/${await getLocale()}/setup`);
+  // The owner sets the school up; the staff arrives on the home page (F-107 AC-17).
+  redirect(`/${await getLocale()}${owner ? '/setup' : ''}`);
 }

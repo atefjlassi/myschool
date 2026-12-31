@@ -9,6 +9,7 @@ import { reset, state } from './data.mjs';
 import { seedPlan } from './fee-plans.mjs';
 import { handleOidc } from './oidc.mjs';
 import { addPayment } from './payments.mjs';
+import { stopEverywhere } from './staff.mjs';
 import { addReview, subscribeCanteen } from './student-fees.mjs';
 
 const port = Number(process.env.STUB_PORT ?? 4010);
@@ -49,6 +50,11 @@ async function handleControl(req, res, url) {
     case 'POST /__stub/invitations': {
       // F-004: { organizationId, email, language?, state: VALID|EXPIRED|ACCEPTED|REVOKED } → { token, id }
       return send(seedInvitation(await readJson(req)));
+    }
+    case 'POST /__stub/staff/stop': {
+      // F-107: { username }: every access of this person is stopped, by the owner of the organization.
+      stopEverywhere((await readJson(req)).username);
+      return send();
     }
     case 'POST /__stub/organizations/status': {
       // F-004: { organizationId, status } — e.g. suspend organization A for the banner specs.

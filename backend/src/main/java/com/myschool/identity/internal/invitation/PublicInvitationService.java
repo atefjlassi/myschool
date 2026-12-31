@@ -8,16 +8,19 @@ import com.myschool.identity.internal.domain.AccountBindings;
 import com.myschool.identity.internal.domain.Invitation;
 import com.myschool.identity.internal.domain.InvitationRepository;
 import com.myschool.identity.internal.domain.InvitationStatus;
-import com.myschool.identity.internal.domain.Membership;
-import com.myschool.identity.internal.domain.MembershipRepository;
-import com.myschool.identity.internal.domain.MembershipStatus;
+import com.myschool.identity.internal.domain.MembershipQueries;
 import com.myschool.identity.internal.invitation.InvitationTokenLookup.TokenMatch;
 import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
+import com.myschool.identity.internal.staff.StaffAccessEvent.Action;
+import com.myschool.identity.internal.staff.StaffAccessEvents;
+import com.myschool.identity.internal.staff.StaffAccessRules;
+import com.myschool.identity.internal.staff.StaffGrants;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationStatus;
 import com.myschool.platform.OrganizationSummary;
 import com.myschool.shared.audit.AuditEntry;
 import com.myschool.shared.audit.AuditLog;
+import com.myschool.shared.security.AccessGrant;
 import com.myschool.shared.security.Role;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.web.ApiProblemException;
@@ -31,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,8 +46,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Invitation links opened by invitees (F-004 AC-3..AC-5, design 6.3..6.5, ADR-0011): public preview,
- * public account setup (Keycloak user + execute-actions email) and authenticated acceptance (OWNER
- * membership in the invitation's tenant via {@code runInTenant}, after the token hash matched).
+ * public account setup (Keycloak user + execute-actions email) and authenticated acceptance
+ * (membership in the invitation's tenant via {@code runInTenant}, after the token hash matched).
  */
 @Slf4j
 @Service
@@ -55,7 +59,9 @@ public class PublicInvitationService {
 
     private final InvitationTokenLookup lookup;
     private final InvitationRepository invitationRepository;
-    private final MembershipRepository membershipRepository;
+    private final MembershipQueries membershipQueries;
+    private final StaffGrants staffGrants;
+    private final StaffAccessEvents staffEvents;
     private final AccountBindings accountBindings;
     private final OrganizationApi organizationApi;
     private final KeycloakUserAdminClient keycloak;
@@ -187,7 +193,7 @@ public class PublicInvitationService {
     }
 
     /**
-     * AC-3 / AC-4: adds (or reactivates, or keeps) the OWNER membership and marks the invitation used,
+     * AC-3 / AC-4: adds (or reactivates, or keeps) the membership of the invitation and marks the invitation used,
      * in one transaction with the audit event. Repeating by the same user after success is a no-op.
      */
     public Acceptance accept(String token, AcceptingUser user) {
@@ -222,44 +228,47 @@ public class PublicInvitationService {
                                 ProblemCodes.INVITATION_EMAIL_MISMATCH,
                                 "Signed-in email is not the invited one or is not verified");
                     }
+                    requireSenderMayStillGive(invitation);
                     // F-006 AC-6 (ADR-0013): only the owner of the invited mailbox learns the binding bit.
                     if (!accountBindings.allows(user.userId(), invitation.getTenantId(), invitation.getRole())) {
                         throw accountInOtherOrganization();
                     }
-                    grantMembership(user.userId(), invitation.getRole());
+                    grantMembership(user.userId(), invitation);
                     invitation.setStatus(InvitationStatus.ACCEPTED);
                     invitation.setAcceptedAt(now);
                     invitation.setAcceptedBy(user.userId());
                     invitationRepository.saveAndFlush(invitation);
                     auditLog.record(template);
+                    if (invitation.getRole().isStaff()) {
+                        staffEvents.record(Action.INVITATION_ACCEPTED, invitation, user.userId(), user.userId(), now);
+                    }
                     events.publishEvent(new MembershipChanged(invitation.getTenantId(), user.userId()));
                     return new Acceptance(invitation.getTenantId(), invitation.getRole());
                 }));
     }
 
-    private void grantMembership(UUID userId, Role role) {
-        Optional<Membership> existing = membershipRepository.findByUserIdAndRoleAndEstablishmentIdIsNull(userId, role);
-        if (existing.isPresent()) {
-            Membership membership = existing.get();
-            if (membership.getStatus() != MembershipStatus.ACTIVE) {
-                membership.setStatus(MembershipStatus.ACTIVE);
-                saveMembership(membership);
-            }
+    /**
+     * AC-19 (F-107): the person who sent a staff invitation must still be allowed to give this access. Their grants are
+     * read from the database, not from the cache. An owner invitation comes from the platform.
+     */
+    private void requireSenderMayStillGive(Invitation invitation) {
+        if (!StaffAccessRules.isManaged(invitation.getRole())) {
             return;
         }
-        saveMembership(Membership.builder()
-                .userId(userId)
-                .role(role)
-                .establishmentId(null)
-                .status(MembershipStatus.ACTIVE)
-                .build());
+        Set<AccessGrant> sender = invitation.getSentBy() == null
+                ? Set.of()
+                : membershipQueries.activeGrants(invitation.getSentBy(), invitation.getTenantId());
+        if (!StaffAccessRules.mayGive(sender, invitation.getRole(), invitation.getEstablishmentId())) {
+            throw ApiProblemException.conflict(ProblemCodes.INVITATION_NO_LONGER_VALID);
+        }
     }
 
-    /** F-006 race net: the database guard refused the membership after the pre-check passed. */
-    private void saveMembership(Membership membership) {
+    /** AC-16 (F-107): for the place of the invitation. */
+    private void grantMembership(UUID userId, Invitation invitation) {
         try {
-            membershipRepository.saveAndFlush(membership);
+            staffGrants.give(staffGrants.lock(userId), userId, invitation.getRole(), invitation.getEstablishmentId());
         } catch (DataIntegrityViolationException e) {
+            // F-006 race net: the database guard refused the membership after the pre-check passed
             if (AccountBindingViolation.matches(e)) {
                 throw accountInOtherOrganization();
             }

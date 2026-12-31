@@ -1018,18 +1018,113 @@ Start with an active fee plan, a class with some students, and at least one mont
 
 ---
 
+## F-107 — Staff accounts
+
+**Before:** in "Paramètres → Établissements", `owner.a@` adds a second establishment, for example "Collège Les Oliviers". Use one private window per person. New people can be `directeur@test.tn`, `secretaire@test.tn`…: all their e-mails arrive in Mailpit.
+
+### MT-F107-01 — Invite a secretary, who works the same day
+**Covers:** AC-1, AC-2, AC-7, AC-8, AC-13, AC-16, AC-17 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Paramètres → Personnel" | The owner is alone: "Aucune personne invitée pour le moment" |
+| 2 | "Inviter une personne" | No role and no school is chosen. Each role has one line that explains it |
+| 3 | Send without filling anything | A message under the e-mail, the role and the school |
+| 4 | `secretaire@test.tn`, Secrétaire, the first school, Français, "Envoyer l'invitation" | "Invitation envoyée", with a link to copy. In Mailpit: an e-mail in French with "secrétaire" |
+| 5 | "Terminer" | The person is in the list with "Invité" and the end date. The link is nowhere |
+| 6 | In a private window, open the link of the e-mail → "Créer mon compte", choose a name and a password, sign in, accept | The home page opens, not the wizard. The menu has no "Paramètres" |
+| 7 | As this secretary: "Élèves", "Paiements" | Only the first school is there. Record a payment: it works |
+| 8 | As the owner, reload "Personnel" | The name typed by the person, "depuis le" today, no "Invité" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F107-02 — Invitation: refusals, send again, cancel
+**Covers:** AC-10, AC-11, AC-12, AC-14, AC-18 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Invite `secretaire@test.tn` again, same role and school | Under the e-mail: this person is already "secrétaire" there. Nothing is sent |
+| 2 | Invite `comptable@test.tn`, Comptable, "Toutes les écoles", العربية | The e-mail is in Arabic, right to left |
+| 3 | Invite the same address and role for one school | "Une invitation attend déjà une réponse" |
+| 4 | Invite `secretary.b@myschool.local` (she works for El Amal) | Sent like any other: nothing says that she works elsewhere |
+| 5 | "⋮" of `comptable@test.tn` → "Envoyer à nouveau l'e-mail" | A new link. The link of the first e-mail says that it is not valid |
+| 6 | "⋮" → "Annuler l'invitation", confirm | The person leaves the list. The link says "Invitation annulée" and to contact **the school**, not MySchool |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F107-03 — A director manages their school
+**Covers:** AC-4, AC-5, AC-6, AC-8 · **As:** `owner.a@`, then the new director
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Invite `directeur@test.tn`, Directeur, the first school; accept in a private window | The director has "Paramètres" with "Établissements" and "Personnel" |
+| 2 | As the director, open "Personnel" | The secretary of the first school. No owner, no director, nobody of the second school |
+| 3 | "Inviter" | Only Secrétaire and Comptable. The school is written, not chosen |
+| 4 | As the owner, give the secretary "Comptable" in the second school | As the director, after a reload: only "Secrétaire" is shown, nothing says more |
+| 5 | As the director, open the page of the secretary | Accesses, no "Historique" |
+| 6 | As the owner: search by name without accents, by e-mail; filter by school and by role | The list follows; "Toutes les écoles" people stay with each school |
+| 7 | As the secretary, open `/fr/settings/staff` | Access refused |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F107-04 — Add, change, remove; Historique
+**Covers:** AC-20, AC-21, AC-24, AC-30 · **As:** `owner.a@`, page of the secretary
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Ajouter un accès": Comptable, second school | A message at the top; two lines. No e-mail |
+| 2 | "Changer" on Comptable → "Toutes les écoles" | One line "Comptable, Toutes les écoles" |
+| 3 | "Ajouter un accès": Comptable, first school | Refused: this person has this access already |
+| 4 | "Retirer" on Secrétaire | The window says what goes and what is left |
+| 5 | "Historique" | Every step, newest first, with who, and "Collège… → Toutes les écoles" |
+| 6 | In the list, look at your own line | "Vous", no link and no "⋮" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F107-05 — Stop an access, and give it back
+**Covers:** AC-3, AC-19, AC-22, AC-23, AC-25, AC-26, AC-27 · **As:** `owner.a@`, with the secretary signed in in another window
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "⋮" of the secretary → "Arrêter l'accès" | The window names the person and the schools |
+| 2 | Confirm; in the window of the secretary click on any menu | "Votre accès est arrêté", with only "Se déconnecter" |
+| 3 | Open a payment recorded by the secretary, and its receipt | Their name is still there |
+| 4 | Tab "Accès arrêté" | The person, the access of before, the date and who stopped it |
+| 5 | "Redonner un accès", choose a role and a school | The secretary signs in and works again, without an invitation |
+| 6 | As the director, invite `autre@test.tn`. As the owner, stop the director | The window says that 1 invitation will be cancelled. Its link then says "Invitation annulée" |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F107-06 — Wizard, suspended organization, Arabic, phone
+**Covers:** AC-32, AC-33 · **As:** `owner.a@`, `admin@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | `/fr/setup/done` → "Inviter le personnel" | Opens "Personnel" |
+| 2 | As `admin@`, suspend Les Oliviers; as the owner reload "Personnel" | The list is there; no "Inviter", no "⋮", no button on the page of a person. Reactivate it after |
+| 3 | As `admin@`, page of the organization, invitations | Only the invitations of owners |
+| 4 | "Personnel" in Arabic | Right to left; names in Latin letters and e-mails read correctly |
+| 5 | On a phone (375 px) | Cards, "Filtres" opens the lists, windows come from the bottom |
+| 6 | Dark theme | Roles and states can be read |
+
+**Result:** ☐ pass ☐ fail —
+
+---
+
 ## Not testable by hand yet
-- **F-106 as DIRECTOR, ACCOUNTANT or SECRETARY, and with several establishments (AC-8, AC-9, AC-16, AC-31, AC-33, AC-37):** the local seed has one establishment and no such account until F-107; covered by the backend tests and the stub e2e `tracking.spec.ts`.
+- **F-107 AC-11 for a director who does not see the other invitation, AC-15 (30 e-mails per hour), AC-28 (two people at the same moment), AC-34 (another organization):** covered by `StaffInvitationIT`, `StaffAccessIT` and `StaffListIT`.
+- **F-107 Arabic texts of the screens and of the e-mail (role names):** proofreading by a native speaker.
+- **F-106 as DIRECTOR, ACCOUNTANT or SECRETARY, and with several establishments (AC-8, AC-9, AC-16, AC-31, AC-33, AC-37):** the local seed has one establishment and no such account (create them with F-107); covered by the backend tests and the stub e2e `tracking.spec.ts`.
 - **F-106 undo after 10 minutes (AC-52), two users on the same box (AC-55), 1,500 students (AC-44, AC-61):** covered by `PaymentGridIT` and `TrackingLoadIT`.
 - **F-106 Arabic texts of the screens:** proofreading by a native speaker.
-- **F-105 as DIRECTOR, SECRETARY or ACCOUNTANT, and with several establishments (AC-2, AC-31, AC-32, AC-56, AC-57):** the local seed has one establishment and no such account until F-107; covered by the backend tests and the stub e2e.
+- **F-105 as DIRECTOR, SECRETARY or ACCOUNTANT, and with several establishments (AC-2, AC-31, AC-32, AC-56, AC-57):** the local seed has one establishment and no such account (create them with F-107); covered by the backend tests and the stub e2e.
 - **F-105 Arabic texts of the screens:** proofreading by a native speaker before the first sale. The Arabic receipt was read and accepted by the user on 2026-12-25.
-- **F-104 with several establishments or as DIRECTOR, SECRETARY, ACCOUNTANT (AC-35, AC-41, AC-42, and "Donner la remise" for a mark set by another school):** the local seed has one establishment and no such account until F-107; covered by the stub e2e `student-fees.spec.ts` and the backend tests.
+- **F-104 with several establishments or as DIRECTOR, SECRETARY, ACCOUNTANT (AC-35, AC-41, AC-42, and "Donner la remise" for a mark set by another school):** the local seed has one establishment and no such account (create them with F-107); covered by the stub e2e `student-fees.spec.ts` and the backend tests.
 - **Move to another establishment with a new class (F-103 AC-12), two people taking the last place together (AC-6):** one establishment in the local seed; covered by `EnrollmentLifecycleIT` and `EnrollmentIT`.
-- **Director, secretary and accountant scoped to one establishment (F-102 AC-17, AC-28, AC-30):** the local seed has one establishment and no scoped staff account until F-107; covered by the stub e2e `students-scope.spec.ts` and the backend `RecordScopeSecurityIT`.
+- **Director, secretary and accountant scoped to one establishment (F-102 AC-17, AC-28, AC-30):** the local seed has one establishment and no scoped staff account (create them with F-107); covered by the stub e2e `students-scope.spec.ts` and the backend `RecordScopeSecurityIT`.
 - **Phone lookup rate limit (F-102, 60 per minute):** covered by `FamilyLookupIT` and the BFF route test.
 - **Arabic F-102 copy marked [VERIFY] in the design (نشط, تسجيل جديد, الوصي, …):** proofreading by a native speaker.
-- **Director limited to their own establishment (F-101 AC-10):** no director account can be created until F-107; covered by automated tests.
+- **Director limited to their own establishment (F-101 AC-10):** the local seed has no director (create one with F-107); covered by automated tests.
 - **Accept refused for an account bound elsewhere (F-006 AC-6):** the console now refuses earlier (MT-F006-01); the accept-time refusal is covered by automated tests.
 - **Arabic login-page and e-mail copy (F-007 §5 item 14):** proofreading of the Arabic theme texts by a native speaker before release; not a functional test.
 - **Arabic catalog labels marked [VERIFY] in F-101:** proofreading by someone who knows Tunisian schools, not a functional test.
