@@ -1,7 +1,7 @@
 # F-111 — Teachers and their classes ("Mes classes")
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens to draw on a Claude Design canvas (Gate 1b)
+- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/KMqGvfz6sJJypLB6hUHZYN), approved (Gate 1b, 2026-12-31)
 - **Modules:** `identity` (accesses, invitations); `academic` (classes, school years); `student` (pupils of a class). Where the link teacher–class lives is decided at Gate 2
 - **Roles:** OWNER and DIRECTOR (invite teachers, choose their classes); SECRETARY and ACCOUNTANT (see who teaches a class); TEACHER (sees their classes)
 - **Builds on:** F-107 (staff accesses), F-103 (classes and enrollment), F-102 (students), F-101 (school years), F-006 (one staff account per organization)
@@ -129,7 +129,7 @@ For the architect:
 | My classes; pupils of one of my classes | TEACHER only |
 
 ## UI
-Drawings come after the approval of this specification, on a Claude Design canvas, phone first for the teacher.
+Drawn on a [Claude Design canvas](https://claude.ai/artifact/KMqGvfz6sJJypLB6hUHZYN) (24 drawings), phone first for the teacher. The canvas also shows the special cases: missing information, empty class, page not loaded, nothing ticked, classes already given.
 
 | Screen | Content |
 |---|---|
