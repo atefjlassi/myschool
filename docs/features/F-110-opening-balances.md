@@ -1,12 +1,12 @@
 # F-110 — Opening balances for mid-year onboarding
 
 - **Release:** R1
-- **Status:** spec, draft of 2026-12-31. Waiting for the user's answers to the four questions at the end
-- **Modules:** `finance`; `student` (names and classes, read only)
-- **Roles:** OWNER, DIRECTOR (write, proposed); SECRETARY, ACCOUNTANT (see the result on the existing pages); TEACHER, PARENT, STUDENT none
-- **Builds on:** F-103 (classes), F-104 (prices, first month billed), F-105 (payments, credit), F-106 (payment table, "Impayés")
+- **Status:** spec, draft of 2026-12-31. Questions 1 to 4 answered by the user the same day; the Excel part, added after answer 4, waits for approval (question 5)
+- **Modules:** `finance`; `student` (names and classes, read only); `shared` (Excel)
+- **Roles:** OWNER, DIRECTOR (write); SECRETARY, ACCOUNTANT (see the result on the existing pages); TEACHER, PARENT, STUDENT none
+- **Builds on:** F-103 (classes), F-104 (prices, first month billed), F-105 (payments, credit), F-106 (payment table, "Impayés"), F-109 (reading of Excel files)
 
-Only the need comes from the user: "opening balances", for a school that starts in the middle of the year. Everything else here is a proposal.
+From the user: the need ("opening balances"), the answers to questions 1 to 4, and the content of the Excel file: the previous months, with the amount paid by each student. The rest is a proposal.
 
 ## Why
 A school can start with MySchool in January. Some families still owe money for the months before. Others have already paid months that are still to come. MySchool knows neither, so its lists are wrong from the first day. The owner must be able to enter these amounts once, and then see exactly who owes what.
@@ -26,24 +26,24 @@ Checked in the code on 2026-12-31.
 | Gave cheques that are still in the drawer | "Nouveau paiement" records them, and "Chèques et traites" follows them. A new receipt is created | See question 3 |
 | One student starts later than the others | Works: first month of the student (F-104 AC-14) | Nothing |
 | Registration fee of the year | When billing starts later in the year, it is not charged to students already enrolled (F-104). If it is not paid, it is a debt from before | Covered by the first missing case |
-| Excel import | Reads names, phones, sex, address and birth date. It ignores the payment columns (F-109) | See question 4 |
+| Excel import | Reads names, phones, sex, address and birth date. It ignores the payment columns (F-109) | **Yes:** a file with the amounts paid (question 4) |
 
-So two things are missing: **a debt from before** and **money paid ahead**.
+So three things are missing: **a debt from before**, **money paid ahead**, and **a file** to enter them for many students.
 
 **A trap that exists today:** the first month billed is September by default, and it cannot be changed once the prices are active. A school that starts in January and forgets it sees September to December late for everybody. AC-14 adds a warning.
 
 ## Approaches
 
-| | A. One balance per student (**recommended**) | B. Month by month | C. Excel file |
+| | A. One balance per student (**chosen**) | B. Month by month | C. Excel file |
 |---|---|---|---|
 | How | Billing starts in January. For each student who is not up to date, type one amount: still owed, or paid ahead | Billing starts in September. In the table by class, mark each old month "paid before MySchool" | Same result as A, with the amounts read from the school's file |
-| Typing | Only the students who are not up to date | Every student, for every month since September | Little, but names must be matched and checked |
+| Typing | Only the students who are not up to date | Every student, for every month since September | Little, but the file must be checked |
 | Debts of last year | Yes | No | Yes |
 | Detail of the old months | No, one total | Yes | No |
-| Risk | The school must calculate the total itself | Old prices and discounts must be exactly right in MySchool | A name matched to the wrong child |
-| Size | Small | Medium | A on top of a new import: large |
+| Risk | The school must calculate the total itself | Old prices and discounts must be exactly right in MySchool | A line matched to the wrong child |
+| Size | Small | Medium | A, plus the file: medium |
 
-**Recommendation: A.** It answers "who owes what" with the least typing, and it also covers last year's debts. Its price: the yearly figures on the home page start in January, not in September. C can be added later on top of A, so nothing is lost.
+**Chosen by the user (2026-12-31): A, by hand and with an Excel file (C).** Both give the same result: one balance per student. The file holds the months, and MySchool calculates the balance from them. The price of A: the yearly figures on the home page start in January, not in September.
 
 ## Terms
 | Term (code) | French | Arabic | Meaning |
@@ -63,6 +63,14 @@ Billing starts in **January 2027**. Tuition is 280.000 per month, due on the 5th
 | Child 2 | X | Up to date | nothing |
 | Child 3 | Y | Paid until March | Payé d'avance **840.000** |
 
+**The same with the Excel file.** MySchool fills in the names and "À payer par mois"; the school types the rest.
+
+| Matricule | Élève | À payer par mois | Sept. | Oct. | Nov. | Déc. | Autre reste dû | Payé d'avance | Result |
+|---|---|---|---|---|---|---|---|---|---|
+| 001 | Child 1 | 280 | 280 | 280 | | | | | 4 × 280 − 560 = **reste dû 560.000** |
+| 002 | Child 2 | 280 | 280 | 280 | 280 | 280 | | | **up to date** |
+| 003 | Child 3 | 280 | 280 | 280 | 280 | 280 | | 840 | **payé d'avance 840.000** |
+
 **On 4 January:**
 - "Impayés" shows one family: X, late 560.000.
 - For child 3, January, February and March are paid. April to June are left: 840.000.
@@ -79,6 +87,18 @@ Billing starts in **January 2027**. Tuition is 280.000 per month, due on the 5th
 - **AC-3** A row has one amount at most, "Reste dû" or "Payé d'avance", above 0.000 with 3 decimals at most. When both exist, the school types the difference.
 - **AC-4** Given a double click, or two users on the same student, then one balance exists and the second user is told (`409 resource.conflict`).
 - **AC-5** Given the prices are not active, then the page says why it is closed, with a link to "Tarifs". Without prices, MySchool cannot know which months are paid ahead.
+
+### Excel file
+- **AC-23** Given the prices are active, when OWNER or DIRECTOR downloads the file for the school or for one class, then it has one line per student with matricule, name, class and "À payer par mois" already filled in, one empty column per month before the first month billed, and the columns "Autre reste dû" and "Payé d'avance". The titles are in the language of the screen.
+- **AC-24** "À payer par mois" is what this student pays for the first month billed: monthly fees, services and discounts included. The school can change it in the file, for example when the old price was different.
+- **AC-25** The school types in each month the amount **paid**. Empty means nothing was paid. A dash (`-`) means the month does not count for this student, for example before they arrived. "Autre reste dû" is for the rest: registration fee, term fees, last year.
+- **AC-26** Given the file is sent back, then MySchool calculates for each student: "À payer par mois" × the months that count, plus "Autre reste dû", less everything paid. Above zero it is "Reste dû", below zero it is "Payé d'avance", and zero is up to date.
+- **AC-27** Nothing is saved before the user sees the result: one line per student with the calculation, the balance, and the lines to check. A balance can be changed there, and a line can be left out. "Enregistrer" saves all the chosen lines or none.
+- **AC-28** Students are found by their matricule. A line is "À vérifier" and not saved until it is corrected or left out when: the matricule is unknown in this school or written twice, the name is not the one of this matricule, or an amount cannot be read.
+- **AC-29** A line where no month and no other amount is filled in is left out and counted, so that a forgotten line does not become a debt. A student who paid nothing gets `0` in one month.
+- **AC-30** Given a student already has a balance, then the line shows the old and the new one, and it is left out unless the user ticks it. It then **replaces** the old one. So the same file sent twice never counts twice.
+- **AC-31** The file is an `.xlsx` of 5 MB and 3 000 lines at most. A file without the columns of the model, or made for another first month billed, is refused with a clear message. The file is not stored on the server (ADR-0016). Its download writes an audit event, because it holds names of minors.
+- **AC-32** 1 500 students are calculated in less than 10 seconds and saved in less than 30.
 
 ### Still owed
 - **AC-6** Given a "Reste dû" is saved, then the family owes it like any other amount. It is on the student page and the family page, in "Impayés", in the column "Avant" of the payment table, and in the totals of the OWNER. Everywhere it is named "Solde d'ouverture".
@@ -116,6 +136,7 @@ Billing starts in **January 2027**. Tuition is 280.000 per month, due on the 5th
 4. **One balance per student and establishment.** The page stays open after the first day, because a mistake is often found later. The history shows who changed what.
 5. **Why SECRETARY and ACCOUNTANT cannot write:** they receive money. "Payé d'avance" makes a month paid without a receipt and without cash, so it could hide money taken today. F-104 has the same rule for lowering an amount.
 6. **A school that starts in September** can use the page too, for debts of last year.
+7. **The months of the file are not kept.** They are used to calculate the balance. MySchool keeps the balance only, and the school keeps its file.
 
 ### To check with a professional before the first sale
 - **[VERIFY with an accountant]** Does money received before MySchool need anything more than the old receipt? May a cheque that already has an old receipt get a new one (question 3)?
@@ -134,7 +155,8 @@ Tenant-owned, RLS, composite tenant keys, audit columns, module `finance`, `NUME
 - **Column "Avant".** `DueStore` and `PaymentGridRows` find old debts by their school year. An opening balance must be there even when no earlier school year exists in MySchool.
 - **Money paid ahead.** A payment always creates a receipt, checked by a trigger. "Caisse du jour" and the cancellations of the day read all payments. Both need an exception for this source.
 - **`PaymentDates.earliest`** does not apply to this source.
-- **Same page, both amounts:** keep the lock order of F-105 for up to one class.
+- **Same page, both amounts:** keep the lock order of F-105, for a class typed by hand and for a whole school with the file.
+- **Excel file.** The reader exists (`shared.excel`). The model of F-109 is written by the frontend; here it holds the students of the school, so choose where to write it. The library that writes files (`fastexcel`) is in `backend/pom.xml` for tests only: using it in the application changes its scope, to approve at Gate 2.
 
 ## API (needs; the architect designs paths and schemas in `openapi.yaml`)
 | Need | Roles |
@@ -142,17 +164,19 @@ Tenant-owned, RLS, composite tenant keys, audit columns, module `finance`, `NUME
 | Students of a class with their opening balance | OWNER, DIRECTOR |
 | Effect before saving: months paid by each "Payé d'avance", and the credit | OWNER, DIRECTOR |
 | Save the rows that changed: create, change, remove | OWNER, DIRECTOR |
+| Download the Excel file; send it and get the calculated rows | OWNER, DIRECTOR |
 | Existing answers (student and family fees, payments, table, "Impayés"): say that an amount is an opening balance | as today |
 
 ## UI (needs; drawings on a Claude Design canvas after approval)
 | Screen | Must show | States |
 |---|---|---|
 | **Soldes d'ouverture** (new, opened from "Tarifs") | Class, months concerned, one row per student, months paid by the amount, "Enregistrer" | prices not active, empty class, nothing typed, refused, saved |
+| **Excel file** (new, opened from "Soldes d'ouverture") | Download, send, check, save | wrong file, lines to check, balance already there, saved |
 | **Activation of the prices** (changes) | The warning of AC-14 | no past month |
 | **Existing pages** (small change) | The name "Solde d'ouverture" and the mark "Payé avant MySchool" | — |
 
 ## Out of scope
-- Reading the balances from an Excel file (question 4), and the detail of the old months.
+- Showing the old months in MySchool. The school's own Excel file, with its own columns (question 5).
 - Old payments one by one, old receipts, a statement of the old year.
 - Changing the first month billed for the whole school after activation.
 - A payment plan for an old debt (several dates).
@@ -162,18 +186,13 @@ Tenant-owned, RLS, composite tenant keys, audit columns, module `finance`, `NUME
 - **F-105, "What F-106 and F-110 will use":** it planned the money paid before as credit. Here it pays the months at once and only the rest is credit. With credit only, the months would look unpaid until someone uses it, and the one-click payment of F-106 would be stopped for these families (F-106 AC-54).
 - **F-106:** "debts from before MySchool are not in these lists" ends. The column "Avant" and the home line of earlier years also hold the opening balances.
 
-## Open questions
-Gate 1. The first answer is the recommended one.
+## Decisions (user, 2026-12-31)
+1. **What is entered:** one amount per student, still owed or paid ahead. *Not chosen:* each old month kept in MySchool.
+2. **Who:** OWNER and DIRECTOR only. *Not chosen:* SECRETARY and ACCOUNTANT too.
+3. **Cheques from before, still in the drawer:** "Nouveau paiement", as today, with a new receipt number. *Not chosen:* entered here, without a receipt.
+4. **By hand and with Excel,** in this feature. The file has the previous months and the amount paid by each student.
 
-1. **What do you want to enter for the time before MySchool?**
-   - **One amount per student** (approach A): what is still owed, or what was paid ahead. Quick.
-   - *Each old month, paid or not* (approach B). You see the whole year since September, but you type much more, and last year's debts are not covered.
-2. **Who can enter these amounts?**
-   - **OWNER and DIRECTOR only.** It is safer, because no receipt and no cash is recorded.
-   - *SECRETARY and ACCOUNTANT too.* It is faster for a big school, but a payment of today could be hidden there.
-3. **Cheques received before MySchool and still in the drawer?**
-   - **Record them with "Nouveau paiement", as today.** No new work, but each family gets a second receipt number for these cheques.
-   - *Enter them on the new page, without a receipt.* Cleaner on paper, but the feature becomes bigger.
-4. **Typed by hand, or read from an Excel file?**
-   - **By hand, class by class.** Only the students who are not up to date.
-   - *Excel too, in this feature.* Useful if many families have a balance. We would need a real file from a school to do it well.
+## Open question
+5. **Which Excel file?**
+   - **Recommended: a file downloaded from MySchool,** with the students and their price already filled in (AC-23 to AC-32). The matricule is in each line, so an amount cannot go to the wrong child because of a name.
+   - *The school's own file,* sent as it is. Nothing to copy, but each school has other columns, and names must be matched one by one. We would need a real file first, and the feature becomes large.
