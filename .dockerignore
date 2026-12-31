@@ -24,3 +24,6 @@ frontend/.verify-logs
 frontend/test-results
 frontend/playwright-report
 frontend/coverage
+# next build type-checks every file; tests import fixtures that are not in the image
+frontend/**/*.test.ts
+frontend/**/*.test.tsx
