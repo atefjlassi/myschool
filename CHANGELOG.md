@@ -45,6 +45,11 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - An access can be added, changed, removed or stopped, with effect on the next click of the person, and given back later. Stopping a director cancels the invitations they sent. The owner reads who did what in the "Historique" of each person.
   - An invitation for one school opens that school only. The platform console now shows the invitations of owners only.
   - **FR :** Comptes du personnel : inviter un directeur, un secrétaire ou un comptable par école, changer ou arrêter un accès, historique de chaque personne.
+- **F-111 Teachers and their classes: "Mes classes"** ([#51](https://github.com/atefjlassi/myschool/pull/51); ADR-0029)
+  - The owner or a director invites a teacher for one school, then adds or removes their classes of the current school year on their page in "Personnel". The page of a class names its teachers. When an access or a class stops, the teacher loses the classes at once.
+  - A teacher has "Mes classes" as home page, made for the phone: the students of their own classes with names, matricule, girl or boy. No phone, family, age or money. Each opening of a class is written in the audit log.
+  - Now 100 invitation e-mails per hour in place of 30.
+  - **FR :** Enseignants : les inviter par école, choisir leurs classes ; chaque enseignant voit seulement les élèves de ses classes, sur son téléphone.
 
 ### Changed
 - "Paiements" opens on the table by class, and the list of payments is one of its tabs. A cheque "Reçu, à encaisser" is now "Reçu, à l'école", or "Remis à la banque" once it is deposited ([#43](https://github.com/atefjlassi/myschool/pull/43)).
