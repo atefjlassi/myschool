@@ -6,10 +6,11 @@ import com.myschool.api.model.AccountInstallment;
 import com.myschool.api.model.AccountStudent;
 import com.myschool.api.model.EstablishmentRef;
 import com.myschool.api.model.FamilyBalance;
-import com.myschool.api.model.FeeKind;
 import com.myschool.api.model.GuardianRelationship;
+import com.myschool.api.model.InstallmentKind;
 import com.myschool.api.model.InstallmentLabel;
 import com.myschool.api.model.MoneyPerson;
+import com.myschool.finance.internal.domain.OpeningBalances;
 import com.myschool.finance.internal.service.FamilyAccounts.Account;
 import com.myschool.finance.internal.service.FamilyMoney.Balance;
 import com.myschool.identity.StaffDirectory;
@@ -137,7 +138,8 @@ class AccountViews {
                 .academicYearLabel(row.year().label())
                 .feeNameFr(item.feeNameFr())
                 .feeNameAr(item.feeNameAr())
-                .kind(FeeKind.fromValue(item.kind().name()))
+                .kind(InstallmentKind.fromValue(
+                        item.opening() ? OpeningBalances.KIND : item.kind().name()))
                 .periodKey(item.periodKey())
                 .dueDate(item.dueDate())
                 .amount(FeePlanViews.money(row.amount()))

@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The payments of an establishment by filter, and those that look like a new one (F-105 AC-14, AC-40). Plain SQL: every
+ * The payments received in MySchool ({@code origin = 'RECEIVED'}, F-110) by establishment and filter, and those that look like a new one (F-105 AC-14, AC-40). Plain SQL: every
  * statement filters {@code tenant_id} itself, besides RLS. User input is always a parameter, never logged.
  */
 @Repository
@@ -70,7 +70,7 @@ public class PaymentSearch {
             UUID establishmentId, Filter filter, boolean byPaymentDate, boolean ascending, int page, int size) {
         Map<String, Object> params = params(establishmentId);
         String from = " FROM payment p JOIN payment_means m ON m.tenant_id = p.tenant_id AND m.payment_id = p.id"
-                + " WHERE p.tenant_id = :tenantId AND p.establishment_id = :establishmentId"
+                + " WHERE p.tenant_id = :tenantId AND p.establishment_id = :establishmentId AND p.origin = 'RECEIVED'"
                 + conditions(filter, params) + " GROUP BY p.id";
         if (filter.status() != null) {
             from += " HAVING " + STATUS + " = :status";
@@ -170,7 +170,7 @@ public class PaymentSearch {
     public Set<UUID> people(UUID establishmentId) {
         return new HashSet<>(jdbcClient
                 .sql("SELECT DISTINCT recorded_by FROM payment WHERE tenant_id = :tenantId"
-                        + " AND establishment_id = :establishmentId")
+                        + " AND origin = 'RECEIVED' AND establishment_id = :establishmentId")
                 .params(params(establishmentId))
                 .query(UUID.class)
                 .list());
@@ -178,11 +178,16 @@ public class PaymentSearch {
 
     /** The family that made this payment: it never changes. */
     public Optional<UUID> familyOfPayment(UUID establishmentId, UUID paymentId) {
-        return one("SELECT family_id FROM payment WHERE", establishmentId, paymentId);
+        return one("SELECT family_id FROM payment WHERE origin = 'RECEIVED' AND", establishmentId, paymentId);
     }
 
+    /** Empty for money paid before MySchool. */
     public Optional<UUID> paymentOfMeans(UUID establishmentId, UUID meansId) {
-        return one("SELECT payment_id FROM payment_means WHERE", establishmentId, meansId);
+        return one(
+                "SELECT payment_id FROM payment_means WHERE EXISTS (SELECT 1 FROM payment p WHERE p.tenant_id ="
+                        + " payment_means.tenant_id AND p.id = payment_means.payment_id AND p.origin = 'RECEIVED') AND",
+                establishmentId,
+                meansId);
     }
 
     /** The family that paid, by means; one that is not here is missing. */
@@ -190,7 +195,7 @@ public class PaymentSearch {
         Map<UUID, UUID> families = new HashMap<>();
         jdbcClient
                 .sql("SELECT m.id, p.family_id FROM payment_means m JOIN payment p ON p.tenant_id = m.tenant_id"
-                        + " AND p.id = m.payment_id WHERE m.tenant_id = :tenantId"
+                        + " AND p.id = m.payment_id AND p.origin = 'RECEIVED' WHERE m.tenant_id = :tenantId"
                         + " AND m.establishment_id = :establishmentId AND m.id = ANY (:ids)")
                 .params(params(establishmentId))
                 .param("ids", meansIds.toArray(UUID[]::new))
@@ -209,7 +214,7 @@ public class PaymentSearch {
                 .optional();
     }
 
-    /** The family has a payment here, cancelled ones included. */
+    /** The family has a payment here, cancelled ones included, of any origin. */
     public boolean hasPayment(UUID establishmentId, UUID familyId) {
         return Boolean.TRUE.equals(jdbcClient
                 .sql("SELECT EXISTS (SELECT 1 FROM payment WHERE tenant_id = :tenantId"
@@ -229,6 +234,7 @@ public class PaymentSearch {
                                 + " AND m.method IN ('CHEQUE', 'BILL_OF_EXCHANGE') AND m.method = :method"
                                 + " AND lower(m.bank) = lower(:bank) AND lower(m.number) = lower(:number)"
                                 + " AND m.status IN ('RECEIVED', 'CLEARED') AND p.cancelled_at IS NULL"
+                                + " AND p.origin = 'RECEIVED'"
                                 + " ORDER BY p.recorded_at DESC LIMIT 1")
                 .params(params(establishmentId))
                 .param("method", method.name())
@@ -243,7 +249,7 @@ public class PaymentSearch {
         return jdbcClient
                 .sql("SELECT id FROM payment WHERE tenant_id = :tenantId AND establishment_id = :establishmentId"
                         + " AND family_id = :familyId AND total = :total AND payment_date = :date"
-                        + " AND cancelled_at IS NULL ORDER BY recorded_at DESC LIMIT 1")
+                        + " AND cancelled_at IS NULL AND origin = 'RECEIVED' ORDER BY recorded_at DESC LIMIT 1")
                 .params(params(establishmentId))
                 .param("familyId", familyId)
                 .param("total", total)

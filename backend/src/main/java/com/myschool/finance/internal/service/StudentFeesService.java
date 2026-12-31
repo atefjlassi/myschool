@@ -97,6 +97,7 @@ public class StudentFeesService {
     private final StudentFeeFileRepository fileRepository;
     private final InstallmentStore store;
     private final InstallmentMoney money;
+    private final OpeningBalanceViews openings;
     private final FamilyAccounts accounts;
     private final AcademicStructureApi academic;
     private final StudentApi studentApi;
@@ -154,7 +155,8 @@ public class StudentFeesService {
                 if (child.inScope()) {
                     item.id(student.id())
                             .matricule(student.matricule())
-                            .status(StudentStatus.fromValue(student.status().name()));
+                            .status(StudentStatus.fromValue(student.status().name()))
+                            .openingBalance(openings.ofStudent(student.establishmentId(), student.id()));
                     total = total.add(charged(student, item)).add(chargedElsewhere(student, item));
                 }
                 items.add(item);

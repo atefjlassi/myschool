@@ -4,6 +4,7 @@ import com.myschool.academic.AcademicStructureApi;
 import com.myschool.academic.AcademicYearRef;
 import com.myschool.academic.ClassRef;
 import com.myschool.academic.OfferedLevelRef;
+import com.myschool.api.model.OpeningPayment;
 import com.myschool.api.model.PaymentGrid;
 import com.myschool.api.model.PaymentGridClass;
 import com.myschool.api.model.PaymentGridClick;
@@ -27,6 +28,7 @@ import com.myschool.shared.web.ProblemCodes;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -161,20 +163,15 @@ public class PaymentGridService {
                             .map(item -> AccountViews.installment(item, today))
                             .toList())
                     .payments(paymentsOn(
-                            establishmentId, items.stream().map(AccountRow::id).collect(Collectors.toSet())));
+                            establishmentId, items.stream().map(AccountRow::id).collect(Collectors.toSet())))
+                    .openingPayment(openingOn(items.stream().map(AccountRow::id).collect(Collectors.toSet())));
         });
     }
 
     /** A few payments at most: each is read as on its own page, so that both say the same. */
     private List<PaymentGridPayment> paymentsOn(UUID establishmentId, Set<UUID> installmentIds) {
-        List<UUID> paymentIds = meansRepository.findAllById(allocations.meansOn(installmentIds)).stream()
-                .map(com.myschool.finance.internal.domain.PaymentMeans::getPaymentId)
-                .distinct()
-                .toList();
         boolean manage = access.can(establishmentId, "OWNER", "DIRECTOR");
-        return paymentRepository.findAllById(paymentIds).stream()
-                .filter(payment -> payment.getCancelledAt() == null)
-                .sorted(Comparator.comparing(Payment::getRecordedAt).thenComparing(Payment::getId))
+        return running(allocations.meansOn(installmentIds), Payment.Origin.RECEIVED)
                 .flatMap(payment -> {
                     com.myschool.api.model.Payment view = paymentViews.payment(payment);
                     Receipt receipt =
@@ -201,6 +198,48 @@ public class PaymentGridService {
                                     .canCancel(manage));
                 })
                 .toList();
+    }
+
+    /** Money paid before MySchool: no receipt and no method to show (F-110 AC-11). */
+    private @Nullable OpeningPayment openingOn(Set<UUID> installmentIds) {
+        List<AllocationStore.Line> here = allocations.ofMeans(allocations.meansOn(installmentIds)).stream()
+                .filter(line -> line.live() && installmentIds.contains(line.installmentId()))
+                .toList();
+        List<Payment> opening = running(
+                        here.stream().map(AllocationStore.Line::meansId).collect(Collectors.toSet()),
+                        Payment.Origin.OPENING)
+                .toList();
+        if (opening.isEmpty()) {
+            return null;
+        }
+        Set<UUID> payments = opening.stream().map(Payment::getId).collect(Collectors.toSet());
+        Set<UUID> means =
+                meansRepository
+                        .findAllById(
+                                here.stream().map(AllocationStore.Line::meansId).toList())
+                        .stream()
+                        .filter(item -> payments.contains(item.getPaymentId()))
+                        .map(com.myschool.finance.internal.domain.PaymentMeans::getId)
+                        .collect(Collectors.toSet());
+        // one, except when the credit of a brother or a sister pays here too: then the last one entered
+        Payment last = opening.getLast();
+        return new OpeningPayment()
+                .amountHere(FeePlanViews.money(FamilyMoney.sum(
+                        here.stream().filter(line -> means.contains(line.meansId())), AllocationStore.Line::amount)))
+                .recordedAt(PaymentViews.offset(last.getRecordedAt()))
+                .recordedBy(accountViews.people(List.of(last.getRecordedBy())).apply(last.getRecordedBy()));
+    }
+
+    /** The payments of these means, not cancelled, oldest first. */
+    private Stream<Payment> running(Collection<UUID> meansIds, Payment.Origin origin) {
+        return paymentRepository
+                .findAllById(meansRepository.findAllById(meansIds).stream()
+                        .map(com.myschool.finance.internal.domain.PaymentMeans::getPaymentId)
+                        .distinct()
+                        .toList())
+                .stream()
+                .filter(payment -> payment.getOrigin() == origin && payment.getCancelledAt() == null)
+                .sorted(Comparator.comparing(Payment::getRecordedAt).thenComparing(Payment::getId));
     }
 
     /** With the credit used later. */

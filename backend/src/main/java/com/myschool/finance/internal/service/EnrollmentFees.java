@@ -9,6 +9,7 @@ import com.myschool.finance.internal.domain.Installment;
 import com.myschool.finance.internal.domain.Installment.CancelReason;
 import com.myschool.finance.internal.domain.Installment.DiscountType;
 import com.myschool.finance.internal.domain.InstallmentStore;
+import com.myschool.finance.internal.domain.OpeningBalanceStore;
 import com.myschool.finance.internal.domain.StaffFamily;
 import com.myschool.finance.internal.domain.StudentDiscount;
 import com.myschool.finance.internal.domain.StudentDiscountRepository;
@@ -62,6 +63,8 @@ class EnrollmentFees implements EnrollmentLifecycle {
     private final StudentApi studentApi;
     private final FeePlanViews views;
     private final InstallmentMoney money;
+    private final OpeningStarts openingStarts;
+    private final OpeningBalanceStore openings;
 
     @Override
     public void enrolled(Collection<Arrival> arrivals) {
@@ -313,6 +316,10 @@ class EnrollmentFees implements EnrollmentLifecycle {
                                     throw ApiProblemException.conflict(code);
                                 });
                         remove(studentIds, year.academicYearId());
+                        if (ofOpenings(year.establishmentId(), year.academicYearId())) {
+                            openings.deleteRemoved(studentIds);
+                            store.deleteRemovedOpenings(studentIds);
+                        }
                         return;
                     }
                     lockRanksBeforeMoney(paid);
@@ -395,14 +402,23 @@ class EnrollmentFees implements EnrollmentLifecycle {
         }
     }
 
+    /** The opening balances go with the enrollments of the first year billed (F-110 AC-17). */
+    private boolean ofOpenings(UUID establishmentId, UUID academicYearId) {
+        return openingStarts
+                .find(establishmentId)
+                .filter(start -> start.year().id().equals(academicYearId))
+                .isPresent();
+    }
+
     private static final UUID ANY = new UUID(0, 0);
 
     /**
      * AC-39, F-105 AC-34: why these fees cannot be removed with an enrollment made by mistake. Only a live amount counts
-     * as paid.
+     * as paid. An opening balance too, also one that is all credit (F-110 AC-17).
      */
     Optional<String> refusal(UUID establishmentId, UUID academicYearId, List<UUID> studentIds, List<Installment> rows) {
-        if (!engine.paid(rows).isEmpty()) {
+        if (!engine.paid(rows).isEmpty()
+                || ofOpenings(establishmentId, academicYearId) && openings.any(establishmentId, studentIds)) {
             return Optional.of(ProblemCodes.ENROLLMENT_IN_USE);
         }
         boolean touched = rows.stream().anyMatch(Installment::corrected)

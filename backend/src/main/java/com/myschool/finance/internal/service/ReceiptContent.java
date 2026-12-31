@@ -1,5 +1,6 @@
 package com.myschool.finance.internal.service;
 
+import com.myschool.finance.internal.domain.OpeningBalances;
 import com.myschool.finance.internal.service.SharingPlanner.Line;
 import com.myschool.student.FamilyChild;
 import com.myschool.student.PersonNames;
@@ -87,6 +88,7 @@ record ReceiptContent(
     /**
      * One line of the paper: one installment, or months in a row of the same fee and amount (AC-46).
      *
+     * @param feeId null for an opening balance (F-110)
      * @param firstPeriod period key, equal to {@code lastPeriod} for one installment
      * @param periods how many installments
      * @param amount of one period
@@ -94,7 +96,7 @@ record ReceiptContent(
      * @param installmentAmount what each installment costs when only a part is paid, else null
      */
     record FeeLine(
-            UUID feeId,
+            @Nullable UUID feeId,
             String kind,
             String yearLabel,
             String nameFr,
@@ -159,7 +161,9 @@ record ReceiptContent(
         String paid = FeePlanViews.money(amount);
         return new FeeLine(
                 installment.feeId(),
-                installment.kind().name(),
+                installment.opening()
+                        ? OpeningBalances.KIND
+                        : installment.kind().name(),
                 row.year().label(),
                 installment.feeNameFr(),
                 installment.feeNameAr(),
@@ -178,7 +182,7 @@ record ReceiptContent(
                 && FeePeriods.parse(next.firstPeriod())
                         .filter(last.get().plusMonths(1)::equals)
                         .isPresent()
-                && line.feeId().equals(next.feeId())
+                && java.util.Objects.equals(line.feeId(), next.feeId())
                 && line.amount().equals(next.amount())
                 && java.util.Objects.equals(line.installmentAmount(), next.installmentAmount());
         return joins

@@ -47,8 +47,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class PaymentGridRows {
 
-    /** The column "Avant": late amounts of earlier school years. */
-    static final String BEFORE = "before";
+    static final String BEFORE = MonthSums.BEFORE;
 
     private final DueStore dues;
     private final AllocationStore allocations;
@@ -64,7 +63,7 @@ class PaymentGridRows {
      * A student with the installments of each box.
      *
      * @param months by month, {@link #BEFORE} apart
-     * @param before late ones of earlier years
+     * @param before late ones of earlier years, and an opening balance while it is late (F-110)
      */
     record Row(
             EnrolledStudent student,
@@ -172,12 +171,15 @@ class PaymentGridRows {
                             rejected.contains(id),
                             credits.getOrDefault(child.familyId(), BigDecimal.ZERO.setScale(PlanPrices.MONEY_SCALE)),
                             all.stream()
-                                    .filter(row -> row.year().id().equals(year.id()))
+                                    .filter(row -> row.year().id().equals(year.id())
+                                            && !row.installment().opening())
                                     .sorted(AccountRow.OLDEST_FIRST)
                                     .collect(Collectors.groupingBy(
                                             MonthSums::monthOf, TreeMap::new, Collectors.toList())),
                             all.stream()
-                                    .filter(row -> earlier.contains(row.year().id()) && MonthSums.late(row, today))
+                                    .filter(row -> row.installment().opening()
+                                            || earlier.contains(row.year().id()))
+                                    .filter(row -> MonthSums.late(row, today))
                                     .sorted(AccountRow.OLDEST_FIRST)
                                     .toList());
                 })
@@ -221,7 +223,7 @@ class PaymentGridRows {
                 .toList();
     }
 
-    private static String name(PersonNames names) {
+    static String name(PersonNames names) {
         return Stream.of(
                         Optional.ofNullable(names.lastNameFr()).orElse(names.lastNameAr()),
                         Optional.ofNullable(names.firstNameFr()).orElse(names.firstNameAr()))

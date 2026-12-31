@@ -7,7 +7,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /** Tenant-filtered by Hibernate ({@code @TenantId}) and RLS. */
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
-    Optional<Payment> findByIdAndEstablishmentId(UUID id, UUID establishmentId);
+    /** A payment received in MySchool: money paid before it cannot be opened, cancelled or printed (F-110). */
+    default Optional<Payment> findReceived(UUID id, UUID establishmentId) {
+        return findByIdAndEstablishmentIdAndOrigin(id, establishmentId, Payment.Origin.RECEIVED);
+    }
+
+    Optional<Payment> findByIdAndEstablishmentIdAndOrigin(UUID id, UUID establishmentId, Payment.Origin origin);
 
     Optional<Payment> findByIdempotencyKey(UUID idempotencyKey);
 }

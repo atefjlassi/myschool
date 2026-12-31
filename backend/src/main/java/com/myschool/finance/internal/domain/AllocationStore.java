@@ -28,7 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Which means pays which installment (F-105, ADR-0019): the lines of {@code payment_allocation}, and the sums made from
- * them. Plain SQL: Hibernate's tenant filter does not apply, so every statement filters {@code tenant_id} itself,
+ * them. Installments and payments of any origin: an opening balance is paid, and money paid ahead gives, like the
+ * others (F-110). Plain SQL: Hibernate's tenant filter does not apply, so every statement filters {@code tenant_id} itself,
  * besides RLS. Runs in the caller's transaction (required). Flush the entities before.
  */
 @Repository
@@ -139,10 +140,12 @@ public class AllocationStore {
             + " AND r.id = l.refund_id WHERE l.tenant_id = m.tenant_id AND l.payment_means_id = m.id"
             + " AND r.cancelled_at IS NULL), 0)";
 
+    /** Of any origin: money paid ahead gives credit too. */
     private static final String LIVE_MEANS = " FROM payment p JOIN payment_means m ON m.tenant_id = p.tenant_id"
             + " AND m.payment_id = p.id WHERE p.tenant_id = :tenantId AND p.establishment_id = :establishmentId"
             + " AND p.cancelled_at IS NULL AND (m.status IS NULL OR m.status IN ('RECEIVED', 'CLEARED'))";
 
+    /** On installments of any origin. */
     private static final String LINES = "SELECT a.*, i.amount AS installment_amount FROM payment_allocation a"
             + " LEFT JOIN installment i ON i.tenant_id = a.tenant_id AND i.id = a.installment_id"
             + " WHERE a.tenant_id = :tenantId";
@@ -162,6 +165,11 @@ public class AllocationStore {
                 new MapSqlParameterSource(
                         "key", tenantContext.requireTenant() + ":" + establishmentId + ":" + familyId),
                 rs -> {});
+    }
+
+    /** The same for several families, in the order given: by id. */
+    public void lockMoneyOfFamilies(UUID establishmentId, Collection<UUID> sortedFamilyIds) {
+        sortedFamilyIds.forEach(familyId -> lockMoneyOfFamily(establishmentId, familyId));
     }
 
     /** By id, after the installments. */
@@ -226,7 +234,10 @@ public class AllocationStore {
         }
     }
 
-    /** The payments of these means changed: whoever looks at them must read them again. Locked by id. */
+    /**
+     * The payments of these means changed: whoever looks at them must read them again. Locked by id, of any
+     * origin.
+     */
     public void touchPayments(Collection<UUID> meansIds) {
         jdbc.query(
                 "SELECT id FROM payment WHERE tenant_id = :tenantId AND id IN (SELECT payment_id FROM payment_means"
@@ -321,7 +332,7 @@ public class AllocationStore {
                         UUID.class));
     }
 
-    /** Live lines on these installments, whoever paid. */
+    /** Live lines on these installments, whoever paid; of any origin. */
     public List<Held> heldBy(Collection<UUID> installmentIds) {
         return installmentIds.isEmpty()
                 ? List.of()
@@ -389,6 +400,18 @@ public class AllocationStore {
                 Boolean.class));
     }
 
+    /** Those of these means that a refund took from, unless it was cancelled. */
+    public Set<UUID> refunded(Collection<UUID> meansIds) {
+        return meansIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(jdbc.queryForList(
+                        "SELECT DISTINCT l.payment_means_id FROM refund_line l JOIN refund r"
+                                + " ON r.tenant_id = l.tenant_id AND r.id = l.refund_id WHERE l.tenant_id = :tenantId"
+                                + " AND l.payment_means_id = ANY (:ids) AND r.cancelled_at IS NULL",
+                        tenant().addValue("ids", array(meansIds)),
+                        UUID.class));
+    }
+
     /** Those of these families with credit in the establishment. */
     public Set<UUID> familiesWithCredit(UUID establishmentId, Collection<UUID> familyIds) {
         return familyIds.isEmpty()
@@ -400,7 +423,10 @@ public class AllocationStore {
                         UUID.class));
     }
 
-    /** Those of these students with something left to pay in the establishment, in any school year. */
+    /**
+     * Those of these students with something left to pay in the establishment, in any school year; of any
+     * origin.
+     */
     public Set<UUID> studentsOwing(UUID establishmentId, Collection<UUID> studentIds) {
         return studentIds.isEmpty()
                 ? Set.of()

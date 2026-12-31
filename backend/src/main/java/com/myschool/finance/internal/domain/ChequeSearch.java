@@ -71,6 +71,7 @@ public class ChequeSearch {
             + " WHEN m.deposited_on IS NOT NULL THEN 'DEPOSITED'"
             + " WHEN m.means_date <= :today THEN 'TO_DEPOSIT' ELSE 'UPCOMING' END";
 
+    /** Of any origin: money paid before MySchool never holds a cheque. */
     private static final String FROM = " FROM payment_means m JOIN payment p ON p.tenant_id = m.tenant_id"
             + " AND p.id = m.payment_id WHERE m.tenant_id = :tenantId AND m.establishment_id = :establishmentId"
             + " AND m.method IN ('CHEQUE', 'BILL_OF_EXCHANGE') AND m.status IN ('RECEIVED', 'REJECTED')"

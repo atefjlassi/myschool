@@ -69,6 +69,7 @@ class StudentFeeViews {
     private final StaffDirectory staffDirectory;
     private final EstablishmentAccess access;
     private final FeePlanViews planViews;
+    private final OpeningBalanceViews openings;
 
     private static String name(FeeStudentRef student) {
         return student.getLastNameFr() == null
@@ -156,6 +157,7 @@ class StudentFeeViews {
                                         .filter(item -> shown(item, file, prices))
                                         .map(item -> discount(item, file, prices))
                                         .toList())
+                .openingBalance(openings.ofStudent(year.establishmentId(), student.studentId()))
                 .canManage(access.can(year.establishmentId(), "OWNER", "DIRECTOR"));
     }
 

@@ -185,6 +185,40 @@ class PaymentInvariantsIT {
                         payment));
     }
 
+    // F-110 AC-11: money paid before MySchool has no receipt, any other payment has one
+    @Test
+    void openingPayment_withAReceipt_refused() {
+        assertThat(attempt(() -> insertPayment("10.000", "10.000", "OPENING"))).isNull();
+        assertRefused(CHECK, "ck_payment_receipt", () -> insertPayment("10.000", "10.000", "RECEIVED"));
+        assertRefused(CHECK, "ck_payment_receipt", () -> {
+            UUID id = insertPayment("10.000", "10.000", "OPENING");
+            run(
+                    "INSERT INTO receipt (tenant_id, establishment_id, payment_id, academic_year_id, year_label, number,"
+                            + " content, content_version) SELECT tenant_id, establishment_id, ?, academic_year_id,"
+                            + " year_label, 99, content, content_version FROM receipt WHERE payment_id = ?",
+                    id,
+                    payment);
+        });
+    }
+
+    // F-110: a debt from before has no fee, an installment of the plan has one
+    @Test
+    void opening_withAFeeOrPlanWithoutOne_refused() {
+        String insert = "INSERT INTO installment (tenant_id, student_id, establishment_id, academic_year_id, origin,"
+                + " period_key, start_date, end_date, due_date, list_amount, amount) SELECT tenant_id, student_id,"
+                + " establishment_id, academic_year_id, ?, ?, start_date, end_date, due_date, 5, 5 FROM installment"
+                + " WHERE id = ?";
+        assertRefused(CHECK, "ck_installment_origin", () -> run(insert, "PLAN", "2026-09", october));
+        assertRefused(CHECK, "ck_installment_origin", () -> run(insert, "OPENING", "2026-09", october));
+        assertRefused(
+                CHECK,
+                "ck_installment_origin",
+                () -> run("UPDATE installment SET origin = 'OPENING' WHERE id = ?", october));
+        assertThat(attempt(() -> run(insert, "OPENING", "OPENING", october))).isNull();
+        // AC-4: one for each student and establishment
+        assertRefused("23505", "uq_installment_opening", () -> run(insert, "OPENING", "OPENING", october));
+    }
+
     // Two transactions that forget every lock: the second one is stopped
     @Test
     void installment_twoTransactionsWithoutLocks_oneRefused() {
@@ -232,6 +266,8 @@ class PaymentInvariantsIT {
                 "payment SET recorded_by = NULL",
                 "payment SET request_hash = 'x'",
                 "payment SET one_click = true",
+                "payment SET origin = 'OPENING'",
+                "opening_balance_change SET amount_after = 1",
                 "payment_means SET amount = 1",
                 "payment_means SET number = 'x'",
                 "payment_allocation SET amount = 1",
@@ -332,20 +368,25 @@ class PaymentInvariantsIT {
                 amount);
     }
 
-    private void insertPayment(String total, @Nullable String means) {
+    private UUID insertPayment(String total, @Nullable String means) {
+        return insertPayment(total, means, "RECEIVED");
+    }
+
+    private UUID insertPayment(String total, @Nullable String means, String origin) {
         UUID id = UUID.randomUUID();
         run(
                 "INSERT INTO payment (id, tenant_id, establishment_id, family_id, payer_last_name_fr,"
                         + " payer_first_name_fr, payment_date, total, recorded_at, recorded_on, recorded_by,"
-                        + " idempotency_key, request_hash) VALUES (?, ?, ?, ?, 'A', 'B', DATE '2026-09-20', ?::numeric,"
-                        + " now(), DATE '2026-09-20', ?, ?, 'x')",
+                        + " idempotency_key, request_hash, origin) VALUES (?, ?, ?, ?, 'A', 'B', DATE '2026-09-20',"
+                        + " ?::numeric, now(), DATE '2026-09-20', ?, ?, 'x', ?)",
                 id,
                 ORG_A,
                 ESTABLISHMENT_A1,
                 school.family,
                 total,
                 OWNER_A.id(),
-                UUID.randomUUID());
+                UUID.randomUUID(),
+                origin);
         if (means != null) {
             run(
                     "INSERT INTO payment_means (tenant_id, establishment_id, payment_id, line_no, method, amount)"
@@ -355,6 +396,7 @@ class PaymentInvariantsIT {
                     id,
                     means);
         }
+        return id;
     }
 
     private void run(String sql, Object... params) {

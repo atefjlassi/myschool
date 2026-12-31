@@ -282,7 +282,7 @@ public class MoneyService {
                 familyId -> {
                     String reason = reason(request.getReason());
                     allowed.accept(paymentRepository
-                            .findByIdAndEstablishmentId(paymentId, establishmentId)
+                            .findReceived(paymentId, establishmentId)
                             .orElseThrow());
                     Payment payment = payment(establishmentId, paymentId, request.getVersion());
                     if (payment.getCancelledAt() != null) {
@@ -548,7 +548,7 @@ public class MoneyService {
 
     private Preview cancelEffect(UUID establishmentId, PaymentEffectRequest request) {
         Payment payment = paymentRepository
-                .findByIdAndEstablishmentId(required(request.getPaymentId(), "paymentId"), establishmentId)
+                .findReceived(required(request.getPaymentId(), "paymentId"), establishmentId)
                 .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.PAYMENT_NOT_FOUND));
         List<Means> means = reader.means(payment);
         Snapshot now = reader.snapshot(establishmentId, payment.getFamilyId(), means);
@@ -723,9 +723,8 @@ public class MoneyService {
     }
 
     private Payment payment(UUID establishmentId, UUID paymentId, Long version) {
-        Payment payment = paymentRepository
-                .findByIdAndEstablishmentId(paymentId, establishmentId)
-                .orElseThrow();
+        Payment payment =
+                paymentRepository.findReceived(paymentId, establishmentId).orElseThrow();
         checkVersion(payment.getVersion(), version);
         return payment;
     }

@@ -52,5 +52,10 @@ public final class FinanceAuditActions {
     public static final String CHEQUE_DEPOSITED = "cheque.deposited";
     public static final String CHEQUE_DEPOSIT_REMOVED = "cheque.depositRemoved";
 
+    /** F-110, target {@code STUDENT}, context = the family: shown in the Historique. */
+    public static final String OPENING_BALANCE_SAVED = "openingBalance.saved";
+
+    public static final String OPENING_BALANCE_REMOVED = "openingBalance.removed";
+
     private FinanceAuditActions() {}
 }

@@ -46,7 +46,9 @@ public record Installment(
         NO_PRICE,
         FEE_STOPPED,
         SUBSCRIPTION_ENDED,
-        REVIEW
+        REVIEW,
+        /** Of an opening balance only (F-110): never read here. */
+        OPENING_REMOVED
     }
 
     public boolean active() {

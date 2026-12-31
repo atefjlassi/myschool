@@ -10,6 +10,7 @@ import static com.myschool.testsupport.TenantFixture.OWNER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myschool.testsupport.ApiCalls;
+import com.myschool.testsupport.OpeningSchool;
 import com.myschool.testsupport.PaymentSchool;
 import com.myschool.testsupport.SettableClock;
 import com.myschool.testsupport.TenantFixture;
@@ -31,7 +32,8 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * F-106, "the same sums everywhere" (business rules 1 to 3, AC-4, AC-30): the table, the late list, the totals and the
- * account of the family after 500 random actions. The seed is in the failure message.
+ * account of the family after 500 random actions. Opening balances are among them (F-110): entered, changed, removed,
+ * and what is shown before is what is saved. The seed is in the failure message.
  */
 @TenantIsolationTest
 @Import(SettableClock.Configuration.class)
@@ -78,8 +80,9 @@ class TrackingSumsIT {
     private boolean act(Random random, List<UUID> families, List<JsonNode> payments, int i) {
         UUID family = families.get(random.nextInt(families.size()));
         JsonNode payment = payments.isEmpty() ? null : payments.get(random.nextInt(payments.size()));
-        MvcTestResult result = switch (random.nextInt(10)) {
+        MvcTestResult result = switch (random.nextInt(12)) {
             case 0, 1, 2 -> click(random);
+            case 10, 11 -> openingBalance(random);
             case 3 ->
                 school.record(
                         school.request(ESTABLISHMENT_A1, family, List.of(cash(1 + random.nextInt(400) + ".250"))),
@@ -123,11 +126,41 @@ class TrackingSumsIT {
         return status != 409;
     }
 
+    private MvcTestResult openingBalance(Random random) {
+        String uri = ApiCalls.establishment(ESTABLISHMENT_A1) + "/opening-balance";
+        List<JsonNode> students =
+                elements(school.get(uri + "s?withoutClass=true", OWNER_A).get("students"));
+        JsonNode student = students.get(random.nextInt(students.size()));
+        UUID id = UUID.fromString(student.get("student").get("id").asString());
+        String kind = random.nextInt(4) == 0 ? null : random.nextBoolean() ? "OWED" : "PAID_AHEAD";
+        Map<String, Object> row = OpeningSchool.row(
+                id,
+                student.get("version").isNull() ? null : student.get("version").asLong(),
+                kind,
+                kind == null ? null : 1 + random.nextInt(900) + ".375");
+        JsonNode before = ok(school.api.post(uri + "-effects", Map.of("rows", List.of(row)), OWNER_A, ORG_A));
+        MvcTestResult saved =
+                school.api.put(uri + "s", Map.of("source", "MANUAL", "rows", List.of(row)), OWNER_A, ORG_A);
+        if (saved.getResponse().getStatus() == 200 && "PAID_AHEAD".equals(kind)) {
+            JsonNode after = elements(
+                            school.get(uri + "s?withoutClass=true", OWNER_A).get("students"))
+                    .stream()
+                    .filter(item -> item.get("student").get("id").asString().equals(id.toString()))
+                    .findFirst()
+                    .orElseThrow();
+            // the credit of a debt that ends belongs to the family, not to this money
+            assertThat(after.get("effect").get("months"))
+                    .isEqualTo(before.get(0).get("months"));
+        }
+        return saved;
+    }
+
     private MvcTestResult click(Random random) {
         List<JsonNode> students = elements(grid().get("students"));
         JsonNode student = students.get(random.nextInt(students.size()));
         List<JsonNode> open = elements(student.get("cells")).stream()
                 .filter(cell -> number(cell, "left").signum() > 0)
+                .filter(cell -> !cell.get("month").asString().equals("before"))
                 .toList();
         if (open.isEmpty()) {
             return null;
@@ -167,6 +200,7 @@ class TrackingSumsIT {
     private void assertSameSums(List<UUID> families, String as) {
         JsonNode grid = grid();
         Map<String, BigDecimal> late = new HashMap<>();
+        BigDecimal lateBefore = BigDecimal.ZERO;
         BigDecimal toCome = BigDecimal.ZERO;
         BigDecimal covered = BigDecimal.ZERO;
         BigDecimal paid = BigDecimal.ZERO;
@@ -174,6 +208,10 @@ class TrackingSumsIT {
         for (JsonNode row : grid.get("students")) {
             late.merge(row.get("familyId").asString(), number(row, "late"), BigDecimal::add);
             for (JsonNode cell : row.get("cells")) {
+                if (cell.get("month").asString().equals("before")) {
+                    lateBefore = lateBefore.add(number(cell, "left"));
+                    continue;
+                }
                 covered = covered.add(number(cell, "covered"));
                 paid = paid.add(number(cell, "paid"));
                 charged = charged.add(number(cell, "total"));
@@ -181,7 +219,8 @@ class TrackingSumsIT {
             }
         }
         BigDecimal allLate = late.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        toCome = toCome.subtract(allLate);
+        BigDecimal lateOfYear = allLate.subtract(lateBefore);
+        toCome = toCome.subtract(lateOfYear);
 
         Map<String, JsonNode> lines = new HashMap<>();
         for (JsonNode line : school.get(ApiCalls.establishment(ESTABLISHMENT_A1) + "/late-families", OWNER_A)
@@ -211,17 +250,19 @@ class TrackingSumsIT {
         JsonNode totals = school.get(ApiCalls.establishment(ESTABLISHMENT_A1) + "/money-totals", OWNER_A);
         JsonNode year = totals.get("year");
         JsonNode ofGrid = school.get(gridUri() + "/totals?offeredLevelId=" + school.level, OWNER_A);
-        for (BigDecimal other : List.of(number(totals, "late"), number(year, "late"), number(ofGrid, "late"))) {
+        for (BigDecimal other : List.of(number(totals, "late"), number(ofGrid, "late"))) {
             assertThat(other).as(as).isEqualByComparingTo(allLate);
         }
         for (BigDecimal other : List.of(number(totals, "toCome"), number(year, "toCome"), number(ofGrid, "toCome"))) {
             assertThat(other).as(as).isEqualByComparingTo(toCome);
         }
+        assertThat(number(year, "late")).as(as).isEqualByComparingTo(lateOfYear);
+        assertThat(number(totals, "lateOfEarlierYears")).as(as).isEqualByComparingTo(lateBefore);
         assertThat(number(year, "paid")).as(as).isEqualByComparingTo(paid);
         assertThat(number(year, "covered")).as(as).isEqualByComparingTo(covered);
         assertThat(number(ofGrid, "covered")).as(as).isEqualByComparingTo(covered);
         assertThat(number(year, "charged")).as(as).isEqualByComparingTo(charged);
-        assertThat(paid.add(covered).add(allLate).add(toCome)).as(as).isEqualByComparingTo(charged);
+        assertThat(paid.add(covered).add(lateOfYear).add(toCome)).as(as).isEqualByComparingTo(charged);
     }
 
     private JsonNode grid() {
