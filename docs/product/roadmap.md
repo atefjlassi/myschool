@@ -28,7 +28,7 @@ Onboarding is **assisted** (we create the organization); self-serve signup is "L
 | F-110 | Opening balances for mid-year onboarding | idea |
 | F-106 | Payment table by class, unpaid dashboard & cheque due-date tracking | done |
 | F-107 | Staff accounts: owner and director invite, change and stop directors, secretaries and accountants, per school | done |
-| F-111 | Teachers: invite them, choose their classes for each school year; a teacher sees only the students of these classes ("Mes classes") | approved |
+| F-111 | Teachers: invite them, choose their classes for each school year; a teacher sees only the students of these classes ("Mes classes") | in-progress |
 
 ## R1.1 — before September 2027
 | ID | Feature | Status |

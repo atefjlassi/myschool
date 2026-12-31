@@ -1,8 +1,8 @@
 # F-111 — Teachers and their classes ("Mes classes")
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/KMqGvfz6sJJypLB6hUHZYN), approved (Gate 1b, 2026-12-31)
-- **Modules:** `identity` (accesses, invitations); `academic` (classes, school years); `student` (pupils of a class). Where the link teacher–class lives is decided at Gate 2
+- **Status:** approved (Gate 1, 2026-12-31), with the eight decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/KMqGvfz6sJJypLB6hUHZYN), approved (Gate 1b, 2026-12-31) · design approved (Gate 2, 2026-12-31)
+- **Modules:** `identity` (accesses, invitations); `academic` (classes, school years); `student` (pupils of a class). new module `teaching` for the link between them (ADR-0029)
 - **Roles:** OWNER and DIRECTOR (invite teachers, choose their classes); SECRETARY and ACCOUNTANT (see who teaches a class); TEACHER (sees their classes)
 - **Builds on:** F-107 (staff accesses), F-103 (classes and enrollment), F-102 (students), F-101 (school years), F-006 (one staff account per organization)
 - **Followed by:** F-201 (subject of each teacher), F-202 (absences), F-203 (marks)
@@ -120,7 +120,7 @@ For the architect:
 - The local seed has two TEACHER accesses for all schools. They need a school, and classes, to test by hand.
 - `staff_access_event` does not change: classes are not shown in the "Historique" of a person.
 
-## API (needs; designed at Gate 2 in `openapi.yaml`)
+## API (needs; designed below)
 | Need | Roles |
 |---|---|
 | Existing `staff` endpoints accept and return `TEACHER` | OWNER, DIRECTOR |
@@ -148,6 +148,88 @@ Small changes, without a new screen: the role "Enseignant" in "Inviter" with the
 | Retirer de la classe | إزالة من القسم |
 | Aucune classe pour le moment. Votre école doit vous indiquer vos classes. | لا توجد أقسام حاليا. على مدرستك أن تحدد أقسامك. |
 | Nom non renseigné | الاسم غير مُدخل |
+
+## Design (Gate 2, approved 2026-12-31)
+
+Decision record: [ADR-0029](../adr/0029-teacher-classes-in-their-own-module.md). New module `teaching`.
+
+### Table (one new migration)
+| Table | Content |
+|---|---|
+| `teacher_class` (new) | `user_id`, `establishment_id`, `academic_year_id`, `school_class_id`, `from_date`, `to_date?`, audit columns, `version` · RLS enabled and forced · foreign keys: person to `app_user`; year by `(tenant_id, establishment_id, academic_year_id)`; class by `(tenant_id, academic_year_id, school_class_id)`, so the database refuses a class of another year or school · unique `(tenant_id, school_class_id, user_id) WHERE to_date IS NULL` (AC-8) · index `(tenant_id, user_id) WHERE to_date IS NULL` · check `to_date >= from_date` |
+| `school_class` | one more unique key `(tenant_id, academic_year_id, id)`, target of the foreign key |
+| `membership`, `invitation`, `staff_access_event` | no change; they already accept `TEACHER` |
+
+### Modules
+| Module | Change |
+|---|---|
+| `teaching` (new) | `TeacherClassService` (list, add, remove), `MyClassesService`, `TeacherClasses` (the rule), listeners · public `TeacherClassApi.teaches(userId, schoolClassId)` comes with F-202, not now |
+| `identity` | `TEACHER` in `StaffAccessRules`, `StaffQueries` and the invitation; never "all schools" · event `StaffAccessEnded(userId, role, establishmentId)` published where an access is stopped (`StaffGrants.stop`) · public `TeacherAccesses`: lock and check an active TEACHER access; names and e-mails of teachers |
+| `academic` | event `SchoolClassDeactivated(schoolClassId)`, for a class and for a level with its classes |
+| `student` | `StudentApi.pupilsOfClass(classId)` returns `ClassPupil(names, matricule, gender)`; `StudentApi.pupilCounts(classIds)`. Same definition of "in the class" as F-103 AC-7 |
+
+### Operations
+| Operation | Steps, in one transaction |
+|---|---|
+| Add classes | scope of the caller → lock the accesses of the person, active TEACHER in this school, else `409 teacher.noAccess` → current year not ended, else `409 academicYear.closed` → lock the classes in id order, each active and of this year, else `404 class.notFound` → insert the missing links from today → one audit event per class. All or none |
+| Remove a class | scope → link open, else `404 class.notFound` → close it today → audit |
+| Access stopped, removed, changed | `identity` stops the row → event → close the open links of this person in this school → audit, one per class |
+| Class or level deactivated | `academic` saves → event → close the open links of the class → audit |
+| My classes | TEACHER accesses with a school → current year of each → open links of active classes → counts. No audit |
+| Pupils of my class | the two conditions, else `404 class.notFound` → audit `teacherClass.viewed` → pupils |
+
+- **Two people at the same time:** adding locks the person first, then the classes. Stopping locks the person, deactivating locks the class, so neither can pass an addition. The unique index covers two identical additions.
+- **After a stop:** the rights are cached for at most 60 seconds on another server (F-002), but the links are read from the database at each request, so the classes disappear at once.
+- **Audit codes:** `teacherClass.added`, `teacherClass.removed`, `teacherClass.viewed`; target `SCHOOL_CLASS`, context `APP_USER` (the teacher). Ids only.
+
+### API
+In `docs/api/openapi.yaml`, tag `teachers`.
+
+| Method and path | Roles | Use |
+|---|---|---|
+| `GET /establishments/{e}/teachers/{userId}/classes` | OWNER, DIRECTOR | classes of a teacher in the current year of this school |
+| `POST /establishments/{e}/teachers/{userId}/classes` | OWNER, DIRECTOR | add several |
+| `POST /establishments/{e}/teachers/{userId}/classes/{schoolClassId}/remove` | OWNER, DIRECTOR | remove one |
+| `GET /establishments/{e}/academic-years/{y}/school-classes/{schoolClassId}/teachers` | the four office roles | names; e-mail and id for OWNER and DIRECTOR only |
+| `GET /my-classes` | TEACHER | classes by school, with the number of pupils |
+| `GET /my-classes/{schoolClassId}` | TEACHER | the class and its pupils, in one answer |
+
+- The classes to choose from come from `getClassOverview`, which exists.
+- `StaffRole` and `InvitationRole` get `TEACHER`. This adds a value to two answers; the only client is our frontend.
+- The lists are not paged: a class has some tens of pupils. The page sorts by name in its own language.
+- The pupils have no id in the answer. F-202 will add it when it is needed.
+
+### Frontend
+- `features/teaching`: data, actions, `MyClasses`, `MyClass`, `TeacherClassesCard`, `ChooseClassesDialog`, `ClassTeachers`. Pages `/my-classes` and `/my-classes/[schoolClassId]`.
+- A person with only the TEACHER role gets "Mes classes" at `/`, with the chalkboard. On a phone the menu button disappears when the menu has one entry.
+- "Mes classes" in the menu for TEACHER, under "Classes" for a person who also has an office role.
+- `InviteDialog` and `AccessDialog`: role "Enseignant", no "Toutes les écoles" for it; title and buttons stay visible when the window is too tall.
+- `StopDialog` names the classes that will be removed (AC-17).
+
+### Local test data
+`teacher.a@` gets a school (Les Oliviers) and two classes. `teacher.b@` keeps an access without a school, because El Amal has no school yet: they see the empty page.
+
+### Build in parts, one branch
+1. **Accesses:** TEACHER in the rules, invitation, list, events of `identity` and `academic`.
+2. **Classes:** migration, module `teaching`, all endpoints, isolation and role tests.
+3. **Screens:** the 24 drawings, French and Arabic, local data, `MT-F111` scenarios, diagrams.
+
+### Where each criterion is tested
+| Criteria | Test |
+|---|---|
+| AC-1 to AC-5 | unit table of `StaffAccessRules` with TEACHER (caller × place); `StaffInvitationIT`, `StaffListIT`; component test for the text of AC-4 |
+| AC-6 to AC-9 | `TeacherClassIT`: add, remove, another school, another year, no access, ended year, the same class added twice at the same moment |
+| AC-10 | `ClassTeachersIT`: what each of the four roles receives |
+| AC-12, AC-13, AC-15 | `MyClassesIT`; the JSON of a pupil has exactly the allowed fields |
+| AC-14 | contract test: `TEACHER` in two operations only; the present role tests stay; a secretary of school 1 who teaches in school 2 |
+| AC-17, AC-18 | `TeacherClassEndIT`: stop, change, deactivate a class and a level; stop during an addition; a failure of the listener cancels the stop |
+| AC-19 to AC-21 | audit and log checks, isolation harness with the new table, suspended organization |
+| AC-11, AC-16, screens | component tests; stub browser tests at 360 px, FR and AR, accessibility |
+
+### Points to know
+1. **A `TEACHER` with "all schools" in the database opens nothing.** No real school has one, because nobody could give it before F-111.
+2. **A class with a teacher added by mistake can no longer be deleted,** only deactivated (AC-18). The alternative, deleting a link of the same day, would lose the trace of who could see these pupils.
+3. **`GET /my-classes/{schoolClassId}` writes an audit event,** like the page of a student (F-102).
 
 ## Out of scope
 Removed on 2026-12-31 to keep F-111 small. They can be added later:
