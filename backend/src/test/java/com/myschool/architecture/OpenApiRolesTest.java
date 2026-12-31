@@ -71,6 +71,16 @@ class OpenApiRolesTest {
                 .satisfies(operation -> assertThat(operation.recordScope()).isNull());
     }
 
+    // F-111 AC-14, ADR-0029 §4: all that a teacher can call. Another operation needs an approved spec.
+    @Test
+    void teacher_myClassesOnly() {
+        assertThat(OpenApiOperations.all())
+                .filteredOn(operation -> operation.roles().contains("TEACHER"))
+                .allSatisfy(operation -> assertThat(operation.roles()).containsExactly("TEACHER"))
+                .extracting(Operation::operationId)
+                .containsExactlyInAnyOrder("getMyClasses", "getMyClass");
+    }
+
     // F-102 design 13 (23) F-103 (4 under /students) and F-104 (4 on the fees of a family): membership roles only,
     // never
     // TEACHER/PARENT/STUDENT (AC-30)

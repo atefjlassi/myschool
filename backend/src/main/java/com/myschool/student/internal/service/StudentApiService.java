@@ -2,6 +2,7 @@ package com.myschool.student.internal.service;
 
 import com.myschool.shared.security.EstablishmentScope;
 import com.myschool.shared.text.PhoneNumbers;
+import com.myschool.student.ClassPupil;
 import com.myschool.student.EnrolledStudent;
 import com.myschool.student.FamilyChild;
 import com.myschool.student.FamilyGuardian;
@@ -207,6 +208,21 @@ class StudentApiService implements StudentApi {
     @Override
     public PeopleSearchResult searchPeople(String q) {
         return payers.searchPeople(q);
+    }
+
+    @Override
+    public List<ClassPupil> pupilsOfClass(UUID schoolClassId) {
+        return placementRepository.findActiveInClass(schoolClassId).stream()
+                .map(student -> new ClassPupil(student.getNames(), student.getMatricule(), student.getGender()))
+                .toList();
+    }
+
+    @Override
+    public Map<UUID, Long> pupilCounts(Collection<UUID> schoolClassIds) {
+        return schoolClassIds.isEmpty()
+                ? Map.of()
+                : placementRepository.countActiveInClasses(schoolClassIds).stream()
+                        .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
     }
 
     @Override

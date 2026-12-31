@@ -91,6 +91,14 @@ public interface StudentApi {
     /** Guardians and students by name, students by matricule too, in the whole organization. */
     PeopleSearchResult searchPeople(String q);
 
+    /**
+     * Active students now in the class (F-103 AC-7), in no order (F-111). The caller checks who may see them.
+     */
+    List<ClassPupil> pupilsOfClass(UUID schoolClassId);
+
+    /** Their number; a class without any is missing (F-111). */
+    Map<UUID, Long> pupilCounts(Collection<UUID> schoolClassIds);
+
     /** E.164 form of a raw phone (same rules as the API, design 4.1), empty when invalid. */
     Optional<String> normalizePhone(String raw);
 }
