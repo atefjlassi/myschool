@@ -30,7 +30,7 @@ public class StaffQueries {
               FROM membership m
               JOIN app_user u ON u.id = m.user_id
              WHERE m.tenant_id = :tenantId
-               AND m.role IN ('OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT')
+               AND m.role IN ('OWNER', 'DIRECTOR', 'SECRETARY', 'ACCOUNTANT', 'TEACHER')
             """;
 
     private final JdbcClient jdbcClient;
@@ -54,7 +54,7 @@ public class StaffQueries {
         }
     }
 
-    /** Accesses of the office staff, or of one person. Teachers, parents and students are never read. */
+    /** Accesses of the staff, or of one person. Parents and students are never read. */
     List<Row> rows(@Nullable UUID userId) {
         return jdbcClient
                 .sql(ROWS + (userId == null ? "" : " AND m.user_id = :userId"))

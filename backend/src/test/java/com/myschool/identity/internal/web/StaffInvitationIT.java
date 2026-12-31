@@ -135,11 +135,35 @@ class StaffInvitationIT {
                         .containsEntry("error_code", "staff.accessNotAllowed"));
     }
 
-    // AC-8: OWNER and TEACHER are not roles of this endpoint
+    // AC-8: OWNER is not a role of this endpoint
     @Test
-    void invite_ownerOrTeacher_400() {
+    void invite_owner_400() {
         assertThat(school.invite(OWNER_A, EMAIL, "OWNER", null)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(school.invite(OWNER_A, EMAIL, "TEACHER", null)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    // F-111 AC-1: by an owner or the director of the school, with the name of the role in the e-mail
+    @Test
+    void invite_teacherForOneSchool_sent() {
+        assertThat(school.invite(OWNER_A, "t1@example.tn", "TEACHER", ESTABLISHMENT_A2))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(school.invite(DIRECTOR_A1, "t2@example.tn", "TEACHER", ESTABLISHMENT_A1))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(fixture.emails().last().htmlBody()).contains("enseignant").doesNotContain("TEACHER");
+        // The clock is stopped: both events have the same time
+        assertThat(school.events())
+                .containsExactlyInAnyOrder(
+                        "INVITED TEACHER@" + ESTABLISHMENT_A2, "INVITED TEACHER@" + ESTABLISHMENT_A1);
+    }
+
+    // F-111 AC-2, AC-3: never all the schools, also for an owner; a director only for their school
+    @Test
+    void invite_teacherForAllSchoolsOrAnotherSchool_403NothingStored() {
+        assertRefused(school.invite(OWNER_A, EMAIL, "TEACHER", null));
+        assertRefused(school.invite(StaffSchool.DIRECTOR_ALL, EMAIL, "TEACHER", null));
+        assertRefused(school.invite(DIRECTOR_A1, EMAIL, "TEACHER", null));
+        assertRefused(school.invite(DIRECTOR_A1, EMAIL, "TEACHER", ESTABLISHMENT_A2));
+
+        assertThat(school.count("SELECT count(*) FROM invitation")).isZero();
     }
 
     @Test
@@ -282,12 +306,12 @@ class StaffInvitationIT {
         assertRefused(school.revoke(DIRECTOR_A1, allSchools));
     }
 
-    // AC-15: 30 e-mails an hour, new and repeated together, then the time to wait
+    // AC-15, F-111 AC-5: 100 e-mails an hour, new and repeated together, then the time to wait
     @Test
-    void invite_moreThan30InAnHour_429WithRetryAfter() {
+    void invite_moreThan100InAnHour_429WithRetryAfter() {
         UUID id = null;
-        for (int i = 0; i < 29; i++) {
-            id = school.invited(OWNER_A, "p" + i + "@example.tn", "SECRETARY", ESTABLISHMENT_A1);
+        for (int i = 0; i < 99; i++) {
+            id = school.invited(OWNER_A, "p" + i + "@example.tn", "TEACHER", ESTABLISHMENT_A1);
         }
         assertThat(school.resend(OWNER_A, id)).hasStatus(HttpStatus.OK);
         clock.set(NOW.plus(Duration.ofMinutes(20)));
@@ -297,7 +321,7 @@ class StaffInvitationIT {
         assertThat(Long.parseLong(refused.getResponse().getHeader("Retry-After")))
                 .isBetween(2395L, 2405L);
         assertProblem(school.resend(OWNER_A, id), HttpStatus.TOO_MANY_REQUESTS, "request.rateLimited");
-        assertThat(fixture.emails().messages()).hasSize(30);
+        assertThat(fixture.emails().messages()).hasSize(100);
 
         clock.set(NOW.plus(Duration.ofMinutes(61)));
         assertThat(school.invite(DIRECTOR_A1, EMAIL, "SECRETARY", ESTABLISHMENT_A1))

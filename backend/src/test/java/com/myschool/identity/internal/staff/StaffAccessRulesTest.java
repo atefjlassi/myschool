@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** F-107 "Who can do what", AC-8, AC-20, AC-24: the whole table, caller x role x place. */
+/** F-107 "Who can do what", AC-8, AC-20, AC-24, and F-111 AC-2, AC-3: the whole table, caller x role x place. */
 class StaffAccessRulesTest {
 
     private static final UUID S1 = UUID.randomUUID();
@@ -39,15 +39,19 @@ class StaffAccessRulesTest {
     }
 
     static Stream<Case> table() {
-        List<String> office = List.of(
-                "SECRETARY@all",
-                "SECRETARY@s1",
-                "SECRETARY@s2",
-                "SECRETARY@s3",
-                "ACCOUNTANT@all",
-                "ACCOUNTANT@s1",
-                "ACCOUNTANT@s2",
-                "ACCOUNTANT@s3");
+        // F-111: a teacher always has a school, also for an owner
+        List<String> teachers = List.of("TEACHER@s1", "TEACHER@s2", "TEACHER@s3");
+        List<String> office = concat(
+                teachers,
+                List.of(
+                        "SECRETARY@all",
+                        "SECRETARY@s1",
+                        "SECRETARY@s2",
+                        "SECRETARY@s3",
+                        "ACCOUNTANT@all",
+                        "ACCOUNTANT@s1",
+                        "ACCOUNTANT@s2",
+                        "ACCOUNTANT@s3"));
         List<String> directors = List.of("DIRECTOR@all", "DIRECTOR@s1", "DIRECTOR@s2", "DIRECTOR@s3");
         List<String> ownerGives = concat(directors, office);
         // the place of an owner is always "all"; the rule does not look at it
@@ -58,24 +62,32 @@ class StaffAccessRulesTest {
                 new Case(
                         "director of s1",
                         Set.of(grant(Role.DIRECTOR, S1)),
-                        List.of("SECRETARY@s1", "ACCOUNTANT@s1"),
-                        List.of("SECRETARY@all", "SECRETARY@s1", "ACCOUNTANT@all", "ACCOUNTANT@s1")),
+                        List.of("SECRETARY@s1", "ACCOUNTANT@s1", "TEACHER@s1"),
+                        List.of("SECRETARY@all", "SECRETARY@s1", "ACCOUNTANT@all", "ACCOUNTANT@s1", "TEACHER@s1")),
                 new Case(
                         "director of s1 and s2",
                         Set.of(grant(Role.DIRECTOR, S1), grant(Role.DIRECTOR, S2)),
-                        List.of("SECRETARY@s1", "SECRETARY@s2", "ACCOUNTANT@s1", "ACCOUNTANT@s2"),
+                        List.of(
+                                "SECRETARY@s1",
+                                "SECRETARY@s2",
+                                "ACCOUNTANT@s1",
+                                "ACCOUNTANT@s2",
+                                "TEACHER@s1",
+                                "TEACHER@s2"),
                         List.of(
                                 "SECRETARY@all",
                                 "SECRETARY@s1",
                                 "SECRETARY@s2",
                                 "ACCOUNTANT@all",
                                 "ACCOUNTANT@s1",
-                                "ACCOUNTANT@s2")),
+                                "ACCOUNTANT@s2",
+                                "TEACHER@s1",
+                                "TEACHER@s2")),
                 new Case(
                         "director of s1, secretary of s2",
                         Set.of(grant(Role.DIRECTOR, S1), grant(Role.SECRETARY, S2)),
-                        List.of("SECRETARY@s1", "ACCOUNTANT@s1"),
-                        List.of("SECRETARY@all", "SECRETARY@s1", "ACCOUNTANT@all", "ACCOUNTANT@s1")),
+                        List.of("SECRETARY@s1", "ACCOUNTANT@s1", "TEACHER@s1"),
+                        List.of("SECRETARY@all", "SECRETARY@s1", "ACCOUNTANT@all", "ACCOUNTANT@s1", "TEACHER@s1")),
                 nobody("secretary", Role.SECRETARY),
                 nobody("accountant", Role.ACCOUNTANT),
                 nobody("teacher", Role.TEACHER),

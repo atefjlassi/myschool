@@ -1,5 +1,6 @@
 package com.myschool.academic.internal.service;
 
+import com.myschool.academic.SchoolClassDeactivated;
 import com.myschool.academic.internal.domain.AcademicYear;
 import com.myschool.academic.internal.domain.CatalogLevel;
 import com.myschool.academic.internal.domain.OfferedLevel;
@@ -14,6 +15,7 @@ import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.FieldValidationException;
 import com.myschool.shared.web.ProblemCodes;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -28,6 +30,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +51,7 @@ public class OfferedLevelService {
     private final SchoolClassRepository schoolClassRepository;
     private final YearLookup yearLookup;
     private final ClassOccupancy occupancy;
+    private final ApplicationEventPublisher publisher;
     private final CatalogService catalogService;
 
     /** One selected catalog level with its sections (empty for levels without sections). */
@@ -154,10 +158,13 @@ public class OfferedLevelService {
             if (deactivating) {
                 // the level first: same lock order as an enrollment
                 repository.saveAndFlush(level);
-                for (SchoolClass schoolClass : schoolClassRepository.findByOfferedLevelId(offeredLevelId)) {
-                    schoolClass.setActive(false);
-                }
+                List<SchoolClass> classes = schoolClassRepository.findByOfferedLevelId(offeredLevelId).stream()
+                        .sorted(Comparator.comparing(SchoolClass::getId))
+                        .toList();
+                classes.forEach(schoolClass -> schoolClass.setActive(false));
+                schoolClassRepository.flush();
                 occupancy.requireEmptyLevel(offeredLevelId);
+                classes.forEach(schoolClass -> publisher.publishEvent(new SchoolClassDeactivated(schoolClass.getId())));
             }
         }
         return repository.saveAndFlush(level);
