@@ -13,11 +13,6 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Families (billing account), 1–4 guardians with one primary, students with FR/AR names and a matricule never reissued; phone lookup to link siblings, duplicate warning, archive / restore / move / delete-if-unreferenced.
   - Students scoped by establishment, families visible through their children; every change and detail view of minors' data audited (ids only), per-record history for owners and directors.
   - **FR :** Élèves, familles et tuteurs, avec historique des consultations et des modifications.
-- **F-107 Staff accounts: director, secretary, accountant** (ADR-0028)
-  - "Paramètres → Personnel": the owner invites directors, secretaries and accountants by e-mail, for one school or for all; a director does it for the secretaries and accountants of their own schools. The link can also be copied. At most 30 invitation e-mails per hour.
-  - An access can be added, changed, removed or stopped, with effect on the next click of the person, and given back later. Stopping a director cancels the invitations they sent. The owner reads who did what in the "Historique" of each person.
-  - An invitation for one school opens that school only. The platform console now shows the invitations of owners only.
-  - **FR :** Comptes du personnel : inviter un directeur, un secrétaire ou un comptable par école, changer ou arrêter un accès, historique de chaque personne.
 - **UI redesign of the existing screens** ([#21](https://github.com/atefjlassi/myschool/pull/21), [#22](https://github.com/atefjlassi/myschool/pull/22), [#23](https://github.com/atefjlassi/myschool/pull/23), [#24](https://github.com/atefjlassi/myschool/pull/24))
   - New sidebar and top bar, student page, family page and registration form; student and family lists with tabs, totals and filters; staff home page with figures, search and files to complete; setup wizard and settings with pre-filled school dates.
   - **FR :** Nouvelle présentation : menu, tableau de bord, listes avec onglets et filtres, fiches élève et famille, assistant de démarrage.
@@ -45,6 +40,11 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - "Impayés": families with a late amount, the highest first, with the phone to call, filters and search. "Chèques et traites": to deposit, to come, at the bank, rejected; up to 100 cheques marked deposited or cleared at once.
   - Home page: late amount, cheques to deposit and the school year in four parts for the owner. Only the owner sees totals in dinars for a class or the school; the others see numbers of families and cheques.
   - **FR :** Suivi des paiements par classe en un clic, familles en retard avec leur téléphone, chèques et traites à déposer, résumé des paiements sur le tableau de bord.
+- **F-107 Staff accounts: director, secretary, accountant** ([#47](https://github.com/atefjlassi/myschool/pull/47); ADR-0028)
+  - "Paramètres → Personnel": the owner invites directors, secretaries and accountants by e-mail, for one school or for all; a director does it for the secretaries and accountants of their own schools. The link can also be copied. At most 30 invitation e-mails per hour.
+  - An access can be added, changed, removed or stopped, with effect on the next click of the person, and given back later. Stopping a director cancels the invitations they sent. The owner reads who did what in the "Historique" of each person.
+  - An invitation for one school opens that school only. The platform console now shows the invitations of owners only.
+  - **FR :** Comptes du personnel : inviter un directeur, un secrétaire ou un comptable par école, changer ou arrêter un accès, historique de chaque personne.
 
 ### Changed
 - "Paiements" opens on the table by class, and the list of payments is one of its tabs. A cheque "Reçu, à encaisser" is now "Reçu, à l'école", or "Remis à la banque" once it is deposited ([#43](https://github.com/atefjlassi/myschool/pull/43)).

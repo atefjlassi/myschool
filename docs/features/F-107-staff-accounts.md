@@ -1,7 +1,7 @@
 # F-107 — Staff accounts (director, secretary, accountant)
 
 - **Release:** R1
-- **Status:** approved (Gate 1, 2026-12-30), with the six decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/7aUJRAuu5LXs2gy2W3ndRr), approved (Gate 1b, 2026-12-30) · design approved (Gate 2, 2026-12-30) · built 2026-12-30, in review
+- **Status:** done, merged 2026-12-31 ([#47](https://github.com/atefjlassi/myschool/pull/47)) · approved (Gate 1, 2026-12-30), with the six decisions at the end · screens drawn on a [Claude Design canvas](https://claude.ai/artifact/7aUJRAuu5LXs2gy2W3ndRr), approved (Gate 1b, 2026-12-30) · design approved (Gate 2, 2026-12-30)
 - **Modules:** `identity` (invitations, memberships, staff list); `platform` (establishments, read only)
 - **Roles:** OWNER (all staff), DIRECTOR (secretaries and accountants of their schools); nobody else
 - **Builds on:** F-004 (invitations), F-006 (one staff account per organization), F-101 (establishments), F-102 (Historique)
