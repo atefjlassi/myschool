@@ -50,7 +50,7 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - A teacher has "Mes classes" as home page, made for the phone: the students of their own classes with names, matricule, girl or boy. No phone, family, age or money. Each opening of a class is written in the audit log.
   - Now 100 invitation e-mails per hour in place of 30.
   - **FR :** Enseignants : les inviter par école, choisir leurs classes ; chaque enseignant voit seulement les élèves de ses classes, sur son téléphone.
-- **F-110 Opening balances: starting with MySchool in the middle of the year** (ADR-0030)
+- **F-110 Opening balances: starting with MySchool in the middle of the year** ([#53](https://github.com/atefjlassi/myschool/pull/53); ADR-0030)
   - Before the prices are activated, two simple questions: since when MySchool charges, then what to do with the months before (nothing, by hand, Excel file).
   - For each student, what was still owed or paid ahead. A debt is late at once and is paid like any other amount; money paid ahead pays the next months, without a receipt and outside the daily cash page. Owners and directors only, with the history of each change.
   - Excel file with the students and their price already in it: the school writes what it received each month, MySchool calculates, and everything is checked on the page before saving.
