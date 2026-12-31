@@ -34,6 +34,7 @@ describe.each(['fr', 'ar'] as const)('NavList (%s)', (locale) => {
     ['/classes/e1/y1/c1', 'nav-classes'],
     ['/settings/organization', 'nav-settings-organization'],
     ['/settings/establishments/x/levels', 'nav-settings-establishments'],
+    ['/settings/staff', 'nav-settings-staff'],
   ])('%s → only "%s" is the current page, with the active style', (pathname, testId) => {
     path.current = pathname;
     renderWithIntl(<NavList items={owner} />, locale);
@@ -75,11 +76,15 @@ describe.each(['fr', 'ar'] as const)('NavList (%s)', (locale) => {
     expect(currentLinks()[0]).toHaveAttribute('data-testid', 'nav-settings');
   });
 
-  it('a director gets a plain Settings link', () => {
-    path.current = '/settings/establishments';
+  it('a director gets the schools and the staff (F-107)', () => {
+    path.current = '/settings/staff/u1';
     renderWithIntl(<NavList items={director} />, locale);
-    expect(screen.getByTestId('nav-settings')).toHaveAttribute('aria-current', 'page');
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(currentLinks().map((a) => a.dataset.testid)).toEqual(['nav-settings-staff']);
+    expect(screen.getByTestId('nav-settings-staff')).toHaveTextContent(
+      locale === 'fr' ? 'Personnel' : 'الموظفون',
+    );
+    expect(screen.getByTestId('nav-settings-establishments')).toBeInTheDocument();
+    expect(screen.queryByTestId('nav-settings-organization')).not.toBeInTheDocument();
   });
 });
 

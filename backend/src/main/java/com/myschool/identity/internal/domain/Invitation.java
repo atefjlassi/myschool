@@ -37,8 +37,13 @@ public class Invitation extends TenantAwareEntity {
     @Column(name = "role", nullable = false, length = 20)
     private Role role;
 
+    /** The school of the access; {@code null} = all schools. */
     @Column(name = "establishment_id")
     private UUID establishmentId;
+
+    /** Who sent it last (F-107): must still be allowed to give this access when it is accepted. */
+    @Column(name = "sent_by")
+    private UUID sentBy;
 
     /** {@code fr} or {@code ar}: email language and Keycloak user locale. */
     @Column(name = "language", nullable = false, length = 2)

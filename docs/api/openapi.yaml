@@ -92,6 +92,10 @@ tags:
     description: Services an establishment sells (canteen, transport…), priced later in F-104 (F-101 step 6).
   - name: setup
     description: Setup wizard progress (F-101).
+  - name: staff
+    description: |
+      Staff accounts of the active organization (F-107): who has access, invitations, changes, stop,
+      history. A `DIRECTOR` sees and manages only what their schools allow (ADR-0028).
   - name: students
     description: |
       Students (F-102): list and search, detail, edit, archive/restore, move to another family,
@@ -413,7 +417,10 @@ paths:
       - $ref: '#/components/parameters/OrganizationId'
     get:
       operationId: listOrganizationInvitations
-      summary: Invitations of an organization, newest first
+      summary: Owner invitations of an organization, newest first
+      description: |
+        Only `OWNER` invitations: those a school sends to its staff (F-107) are not shown to the
+        platform, and `resend` and `revoke` answer `404 invitation.notFound` for them.
       tags: [platform-invitations]
       x-roles: [PLATFORM_ADMIN]
       parameters:
@@ -658,6 +665,8 @@ paths:
         Refused with `409 invitation.accountInOtherOrganization` when the signed-in account holds a
         staff role in another organization, or the invited role is a staff role and the account
         belongs to another organization (ADR-0013). Nothing is written; the invitation stays pending.
+        F-107: the access is limited to the school of the invitation. `409 invitation.noLongerValid`
+        when the person who sent it may no longer give this access.
       tags: [invitations]
       x-roles: [AUTHENTICATED]
       responses:
@@ -1716,6 +1725,326 @@ paths:
           $ref: '#/components/responses/Conflict'
 
   # ---------------------------------------------------------------- F-102 students
+  # ---------------------------------------------------------------- F-107 staff accounts
+  /api/v1/staff:
+    get:
+      operationId: getStaff
+      summary: Staff of the organization and their pending invitations (AC-1 to AC-6)
+      description: |
+        Everything the caller may see, in one answer without pages: a group of schools has few office
+        staff, and the client filters and searches the list itself, so no name or e-mail is ever in a
+        URL. `OWNER`: owners, directors, secretaries, accountants. `DIRECTOR`: secretaries and
+        accountants who work in their schools; an access outside their schools is left out, and
+        nothing says so. Teachers, parents and students are never listed. Members by name, then
+        invitations, newest first.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: The staff
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/staff-members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/StaffUserId'
+    get:
+      operationId: getStaffMember
+      summary: One person and their accesses
+      description: |
+        A person or an access outside what the caller may see answers `404 staff.memberNotFound`.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: The person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/staff-members/{userId}/accesses:
+    parameters:
+      - $ref: '#/components/parameters/StaffUserId'
+    post:
+      operationId: addStaffAccess
+      summary: Give one more access, also after a stop (AC-20, AC-21, AC-27)
+      description: |
+        No e-mail and no acceptance. "All schools" replaces the accesses of the same role for single
+        schools. `409 staff.accessExists` when the role already covers the place;
+        `403 staff.accessNotAllowed` for a role or a place the caller may not give, and for `OWNER`;
+        `409 staff.ownAccess` on oneself; `409 staff.accountUnavailable` when the account can no longer
+        be used here (the reason is not given); `404 establishment.notFound`.
+        A person or an access outside what the caller may see answers `404 staff.memberNotFound`. Audited as `staff.accessAdded`.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffAccessRequest'
+      responses:
+        '201':
+          description: The person after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffMember'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/staff-members/{userId}/accesses/{accessId}/change:
+    parameters:
+      - $ref: '#/components/parameters/StaffUserId'
+      - $ref: '#/components/parameters/StaffAccessId'
+    post:
+      operationId: changeStaffAccess
+      summary: Change the role or the place of an access (AC-20)
+      description: |
+        The access is replaced by another one with a new id. The caller must be allowed to give the
+        old access **and** the new one. Same errors as `addStaffAccess`, and `409 resource.conflict` for
+        a stale `version`. When a `DIRECTOR` access is changed, the pending invitations this person sent
+        and may no longer send are cancelled (AC-25). Audited as `staff.accessChanged`.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffAccessChangeRequest'
+      responses:
+        '200':
+          description: The person after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffMember'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/staff-members/{userId}/accesses/{accessId}/remove:
+    parameters:
+      - $ref: '#/components/parameters/StaffUserId'
+      - $ref: '#/components/parameters/StaffAccessId'
+    post:
+      operationId: removeStaffAccess
+      summary: Remove one access (AC-20)
+      description: |
+        `409 resource.conflict` for a stale `version`, `409 staff.ownAccess` on oneself. Removing the last
+        access is a stop. Pending invitations as in `changeStaffAccess`. Audited as
+        `staff.accessStopped`.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffAccessRemoveRequest'
+      responses:
+        '200':
+          description: The person after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffMember'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/staff-members/{userId}/stop:
+    parameters:
+      - $ref: '#/components/parameters/StaffUserId'
+    post:
+      operationId: stopStaffMember
+      summary: Stop every access of a person that the caller may manage (AC-22 to AC-25)
+      description: |
+        In effect on the next request of that person. `409 staff.ownAccess` on oneself,
+        `403 staff.accessNotAllowed` for an `OWNER`, `409 staff.accessStopped` when there is nothing left
+        to stop. Pending invitations as in `changeStaffAccess`. Audited as `staff.accessStopped`, one
+        event per access.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: The person after the stop
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/staff-members/{userId}/history-events:
+    parameters:
+      - $ref: '#/components/parameters/StaffUserId'
+    get:
+      operationId: listStaffHistory
+      summary: History of the accesses of a person, newest first (AC-30, AC-31)
+      description: |
+        From the invitation on, with the role and the place at that time. Never shows a refused
+        acceptance or its reason.
+      tags: [staff]
+      x-roles: [OWNER]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffHistoryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/staff-invitations:
+    post:
+      operationId: createStaffInvitation
+      summary: Invite a person (AC-7 to AC-13)
+      description: |
+        Stored, then e-mailed in `language` after the commit. The link is returned once. An e-mail
+        failure does not fail the request: `emailDelivery` is `FAILED`. Errors:
+        `403 staff.accessNotAllowed`, `404 establishment.notFound`, `409 invitation.alreadyMember` (a
+        member who has the role in this place or in all schools), `409 invitation.alreadyPending` (same
+        e-mail and role, any school), `429 request.rateLimited` (30 e-mails per hour and
+        organization). It never says that the e-mail belongs to another organization (ADR-0013 §3.4).
+        Audited as `invitation.sent`.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffInvitationRequest'
+      responses:
+        '201':
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffInvitationIssued'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/staff-invitations/{invitationId}/resend:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      operationId: resendStaffInvitation
+      summary: Send a pending or expired invitation again (AC-14)
+      description: |
+        New link, 7 new days; the old link stops working. The caller becomes its sender. Errors as in
+        `createStaffInvitation`, and `409 invitation.notPending`. An invitation the caller may not see:
+        `404 invitation.notFound`. Audited as `invitation.resent`.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: Invitation sent again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffInvitationIssued'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/staff-invitations/{invitationId}/revoke:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      operationId: revokeStaffInvitation
+      summary: Cancel a pending or expired invitation (AC-14)
+      description: |
+        `409 invitation.notPending`; an invitation the caller may not see: `404 invitation.notFound`.
+        Audited as `invitation.revoked`.
+      tags: [staff]
+      x-roles: [OWNER, DIRECTOR]
+      responses:
+        '200':
+          description: Invitation cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffInvitation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/v1/students:
     get:
       operationId: listStudents
@@ -4833,6 +5162,22 @@ components:
       schema:
         type: string
         format: uuid
+    StaffUserId:
+      name: userId
+      in: path
+      required: true
+      description: Person of the staff (our user id)
+      schema:
+        type: string
+        format: uuid
+    StaffAccessId:
+      name: accessId
+      in: path
+      required: true
+      description: One role in one place
+      schema:
+        type: string
+        format: uuid
     InvitationId:
       name: invitationId
       in: path
@@ -5147,7 +5492,8 @@ components:
         claim on a tenant-scoped operation), `tenant.forbidden` (no active membership in the tenant),
         `organization.suspended` (write on a suspended organization), `organization.archived`
         (archived organization), `invitation.emailMismatch` (signed-in email is not the invited
-        one, or is not verified).
+        one, or is not verified), `staff.accessNotAllowed` (F-107: a role or a place the caller may
+        not give).
       content:
         application/problem+json:
           schema:
@@ -5163,7 +5509,7 @@ components:
         malformed invitation token), `establishment.notFound`, `academicYear.notFound`,
         `offeredLevel.notFound`, `class.notFound`, `service.notFound`; F-104 `feePlan.notFound`,
         `fee.notFound`, `subscription.notFound`, `installment.notFound`, `studentDiscount.notFound`,
-        `feeReview.notFound`; F-105 `payment.notFound`, `paymentMeans.notFound`, `refund.notFound`,
+        `feeReview.notFound`; F-107 `staff.memberNotFound`; F-105 `payment.notFound`, `paymentMeans.notFound`, `refund.notFound`,
         `creditUse.notFound`; F-102 `student.notFound`,
         `family.notFound`, `guardian.notFound` (also for a record outside the caller's
         establishment scope, ADR-0014 §1b).
@@ -5184,6 +5530,8 @@ components:
         `invitation.accountInOtherOrganization` (ADR-0013: the account, or the Keycloak account of the
         invited email, already belongs to another organization in a way the staff/family rule forbids).
         `invitation.alreadyMember` (the invited account already has this role in the organization).
+        F-107: `staff.accessExists`, `staff.ownAccess`, `staff.accessStopped`,
+        `staff.accountUnavailable`, `invitation.noLongerValid`.
         F-101: `establishment.duplicateName`, `establishment.inUse`, `academicYear.duplicateLabel`,
         `academicYear.overlap`, `academicYear.inUse`, `offeredLevel.inUse`, `class.duplicateName`,
         `class.inUse`, `service.duplicateName`, `service.inUse`, `setup.stepIncomplete`,
@@ -5435,8 +5783,11 @@ components:
 
     CurrentUser:
       type: object
-      required: [user, activeTenant, roles, organizations, establishments]
+      required: [user, activeTenant, roles, organizations, establishments, accessStopped]
       properties:
+        accessStopped:
+          type: boolean
+          description: The user has no active membership left, and had one before (F-107 AC-23).
         user:
           $ref: '#/components/schemas/UserProfile'
         activeTenant:
@@ -5786,7 +6137,13 @@ components:
 
     InvitationRole:
       type: string
-      description: Role granted on acceptance. Only `OWNER` in F-004 (staff roles arrive with F-107).
+      description: Role granted on acceptance. `OWNER` from the platform console (F-004), the others from the school (F-107).
+      enum: [OWNER, DIRECTOR, SECRETARY, ACCOUNTANT]
+      example: OWNER
+
+    OwnerInvitationRole:
+      type: string
+      description: The platform console invites owners only.
       enum: [OWNER]
       example: OWNER
 
@@ -5862,7 +6219,7 @@ components:
         language:
           $ref: '#/components/schemas/Locale'
         role:
-          $ref: '#/components/schemas/InvitationRole'
+          $ref: '#/components/schemas/OwnerInvitationRole'
 
     EmailDeliveryStatus:
       type: string
@@ -8399,6 +8756,263 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/HistoryEvent'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    StaffRole:
+      type: string
+      description: Roles that a school gives itself (F-107). `OWNER` stays with the platform console; `TEACHER` comes with F-111.
+      enum: [DIRECTOR, SECRETARY, ACCOUNTANT]
+      example: SECRETARY
+
+    StaffAccess:
+      type: object
+      description: One role in one place.
+      required: [id, role, since, manageable, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/MembershipRole'
+        establishment:
+          description: The school; null means all the schools.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/EstablishmentRef'
+        since:
+          type: string
+          format: date-time
+        manageable:
+          type: boolean
+          description: The caller may change or remove this access.
+        version:
+          type: integer
+          format: int64
+
+    StaffStop:
+      type: object
+      description: Last stop of a person who has no access left.
+      required: [stoppedAt, accesses]
+      properties:
+        stoppedAt:
+          type: string
+          format: date-time
+        stoppedBy:
+          type: string
+          nullable: true
+          description: Name of the person who stopped it; null when unknown.
+        accesses:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffPastAccess'
+
+    StaffPastAccess:
+      type: object
+      required: [role]
+      properties:
+        role:
+          $ref: '#/components/schemas/MembershipRole'
+        establishment:
+          description: The school; null means all the schools.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/EstablishmentRef'
+
+    StaffMember:
+      type: object
+      required: [userId, self, since, accesses, pendingInvitations, stoppable]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          nullable: true
+          description: Name typed at activation; null when it is empty (show the e-mail).
+        email:
+          type: string
+          nullable: true
+          description: Personal data; never logged.
+        self:
+          type: boolean
+          description: This is the caller.
+        since:
+          type: string
+          format: date-time
+        accesses:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAccess'
+        stopped:
+          description: Present only when `accesses` is empty.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/StaffStop'
+        pendingInvitations:
+          type: integer
+          format: int32
+          description: Invitations this person sent that a stop would cancel (AC-25).
+        stoppable:
+          type: boolean
+          description: The caller may stop at least one access.
+
+    StaffInvitation:
+      type: object
+      required: [id, email, role, language, status, expiresAt, sentAt, manageable]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          example: secretaire@example.tn
+        role:
+          $ref: '#/components/schemas/StaffRole'
+        establishment:
+          description: The school; null means all the schools.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/EstablishmentRef'
+        language:
+          $ref: '#/components/schemas/Locale'
+        status:
+          $ref: '#/components/schemas/InvitationStatus'
+        expiresAt:
+          type: string
+          format: date-time
+        sentAt:
+          type: string
+          format: date-time
+        manageable:
+          type: boolean
+          description: The caller may send it again or cancel it.
+
+    Staff:
+      type: object
+      required: [severalSchools, mayGiveAllSchools, members, invitations]
+      properties:
+        severalSchools:
+          type: boolean
+          description: The organization has more than one school. If not, the place is not asked and not shown.
+        mayGiveAllSchools:
+          type: boolean
+          description: The caller may give an access for all the schools (an owner, or a director of all the schools).
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffMember'
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffInvitation'
+
+    StaffInvitationRequest:
+      type: object
+      required: [email, role, language]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          example: secretaire@example.tn
+        role:
+          $ref: '#/components/schemas/StaffRole'
+        establishmentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The school; null means all the schools.
+        language:
+          $ref: '#/components/schemas/Locale'
+
+    StaffInvitationIssued:
+      type: object
+      required: [invitation, invitationUrl, emailDelivery]
+      properties:
+        invitation:
+          $ref: '#/components/schemas/StaffInvitation'
+        invitationUrl:
+          type: string
+          format: uri
+          description: Link with the secret token. Returned only here; show it once, never log it.
+        emailDelivery:
+          $ref: '#/components/schemas/EmailDeliveryStatus'
+
+    StaffAccessRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          $ref: '#/components/schemas/StaffRole'
+        establishmentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The school; null means all the schools.
+
+    StaffAccessChangeRequest:
+      type: object
+      required: [role, version]
+      properties:
+        role:
+          $ref: '#/components/schemas/StaffRole'
+        establishmentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The school; null means all the schools.
+        version:
+          type: integer
+          format: int64
+
+    StaffAccessRemoveRequest:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+
+    StaffHistoryAction:
+      type: string
+      enum: [INVITED, INVITATION_RESENT, INVITATION_CANCELLED, INVITATION_ACCEPTED, ACCESS_ADDED, ACCESS_CHANGED, ACCESS_STOPPED]
+      example: ACCESS_ADDED
+
+    StaffHistoryEvent:
+      type: object
+      required: [occurredAt, action, actor, access]
+      properties:
+        occurredAt:
+          type: string
+          format: date-time
+        action:
+          $ref: '#/components/schemas/StaffHistoryAction'
+        actor:
+          $ref: '#/components/schemas/HistoryActor'
+        access:
+          $ref: '#/components/schemas/StaffPastAccess'
+        previous:
+          description: Present only for `ACCESS_CHANGED`.
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/StaffPastAccess'
+
+    StaffHistoryPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffHistoryEvent'
         page:
           $ref: '#/components/schemas/PageMetadata'
 

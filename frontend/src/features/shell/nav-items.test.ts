@@ -62,17 +62,26 @@ describe('navItemsFor (AC-21 role-filtered navigation)', () => {
     ]);
   });
 
-  it('Settings: the owner gets the three pages as a submenu', () => {
+  it('Settings: the owner gets the four pages as a submenu', () => {
     expect(settings(['OWNER'])?.children?.map((c) => c.href)).toEqual([
       '/settings/organization',
       '/settings/establishments',
+      '/settings/staff',
       '/settings/matricules',
     ]);
   });
 
-  it('Settings: a director has a single page, so a plain link and no submenu (AC-10)', () => {
-    expect(settings(['DIRECTOR'])?.children).toBeUndefined();
-    expect(settings(['DIRECTOR'])?.href).toBe('/settings');
+  it('Settings: a director gets the schools and the staff (F-101 AC-10, F-107)', () => {
+    expect(settings(['DIRECTOR'])?.children?.map((c) => c.href)).toEqual([
+      '/settings/establishments',
+      '/settings/staff',
+    ]);
+  });
+
+  it('Settings: nobody else sees it (F-107 AC-5)', () => {
+    for (const role of ['SECRETARY', 'ACCOUNTANT', 'TEACHER', 'PARENT', 'STUDENT'] as const) {
+      expect(settings([role]), role).toBeUndefined();
+    }
   });
 });
 

@@ -66,6 +66,11 @@ class CompositeTenantFkIT {
                 .extracting(row -> row.get("conname"))
                 .contains(
                         "fk_membership_establishment",
+                        // F-107
+                        "fk_invitation_establishment",
+                        "fk_staff_access_event_establishment",
+                        "fk_staff_access_event_previous_establishment",
+                        "fk_staff_access_event_invitation",
                         "fk_academic_year_establishment",
                         "fk_term_academic_year",
                         "fk_offered_level_academic_year",
@@ -111,6 +116,11 @@ class CompositeTenantFkIT {
         assertForeignKeyViolation(
                 "INSERT INTO membership (tenant_id, user_id, role, establishment_id) VALUES (?, '" + TEACHER_A.id()
                         + "', 'DIRECTOR', ?)",
+                ORG_A,
+                ESTABLISHMENT_B1);
+        assertForeignKeyViolation(
+                "INSERT INTO invitation (tenant_id, establishment_id, email, role, language, token_hash, expires_at,"
+                        + " last_sent_at) VALUES (?, ?, 'x@example.tn', 'SECRETARY', 'fr', repeat('a', 64), now(), now())",
                 ORG_A,
                 ESTABLISHMENT_B1);
         assertForeignKeyViolation(

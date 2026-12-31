@@ -24,7 +24,7 @@ stateDiagram-v2
 ```
 
 ## 6.2 Invitation
-F-004 AC-2…6. "Expired" is not stored: it is `PENDING` with `expiresAt` in the past.
+F-004 AC-2…6, F-107. "Expired" is not stored: it is `PENDING` with `expiresAt` in the past.
 
 ```mermaid
 stateDiagram-v2
@@ -32,7 +32,7 @@ stateDiagram-v2
     PENDING --> PENDING : resend (new token, old link dies, sentCount + 1)
     PENDING --> PENDING : account setup requested (cooldown 5 min)
     PENDING --> ACCEPTED : accept (membership created)
-    PENDING --> REVOKED : revoke
+    PENDING --> REVOKED : revoke, or the director who sent it lost the right (F-107)
     PENDING --> Expired : expiresAt passed
     Expired --> PENDING : resend
     ACCEPTED --> [*]
@@ -42,6 +42,7 @@ stateDiagram-v2
         Accept refused, invitation stays PENDING:
         email mismatch (403),
         account bound elsewhere (409, ADR-0013),
+        sender may no longer give it (409, F-107),
         organization not open (409)
     end note
 ```
@@ -49,12 +50,13 @@ stateDiagram-v2
 ## 6.3 Membership
 ```mermaid
 stateDiagram-v2
-    [*] --> ACTIVE : invitation accepted (later: staff management F-107)
-    ACTIVE --> REVOKED : removed (F-107)
-    REVOKED --> ACTIVE : reactivated
+    [*] --> ACTIVE : invitation accepted, or access added (F-107)
+    ACTIVE --> REVOKED : removed, stopped or replaced (F-107)
+    REVOKED --> ACTIVE : same role and school given again
     note right of ACTIVE
         Only ACTIVE memberships count in the
-        account binding guard (ADR-0013)
+        account binding guard (ADR-0013).
+        Role and school never change (ADR-0028)
     end note
 ```
 

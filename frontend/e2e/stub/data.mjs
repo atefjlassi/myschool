@@ -246,6 +246,8 @@ export const state = {
   lastArchive: null,
   /** F-109: saved imports (student-imports.mjs) */
   imports: [],
+  /** F-107: history of the staff accesses, oldest first (staff.mjs) */
+  staffEvents: [],
 };
 
 export function reset() {
@@ -264,6 +266,7 @@ export function reset() {
   state.students = seedStudents();
   state.enrollments = seedEnrollments(state.setup);
   state.imports = [];
+  state.staffEvents = [];
   state.feePlans = new Map();
   state.lastActivation = null;
   state.studentFees = seedFees();

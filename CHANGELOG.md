@@ -13,6 +13,11 @@ All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangel
   - Families (billing account), 1–4 guardians with one primary, students with FR/AR names and a matricule never reissued; phone lookup to link siblings, duplicate warning, archive / restore / move / delete-if-unreferenced.
   - Students scoped by establishment, families visible through their children; every change and detail view of minors' data audited (ids only), per-record history for owners and directors.
   - **FR :** Élèves, familles et tuteurs, avec historique des consultations et des modifications.
+- **F-107 Staff accounts: director, secretary, accountant** (ADR-0028)
+  - "Paramètres → Personnel": the owner invites directors, secretaries and accountants by e-mail, for one school or for all; a director does it for the secretaries and accountants of their own schools. The link can also be copied. At most 30 invitation e-mails per hour.
+  - An access can be added, changed, removed or stopped, with effect on the next click of the person, and given back later. Stopping a director cancels the invitations they sent. The owner reads who did what in the "Historique" of each person.
+  - An invitation for one school opens that school only. The platform console now shows the invitations of owners only.
+  - **FR :** Comptes du personnel : inviter un directeur, un secrétaire ou un comptable par école, changer ou arrêter un accès, historique de chaque personne.
 - **UI redesign of the existing screens** ([#21](https://github.com/atefjlassi/myschool/pull/21), [#22](https://github.com/atefjlassi/myschool/pull/22), [#23](https://github.com/atefjlassi/myschool/pull/23), [#24](https://github.com/atefjlassi/myschool/pull/24))
   - New sidebar and top bar, student page, family page and registration form; student and family lists with tabs, totals and filters; staff home page with figures, search and files to complete; setup wizard and settings with pre-filled school dates.
   - **FR :** Nouvelle présentation : menu, tableau de bord, listes avec onglets et filtres, fiches élève et famille, assistant de démarrage.

@@ -46,6 +46,10 @@ export async function seedInvitation(input: {
   email: string;
   language?: 'fr' | 'ar';
   state?: 'VALID' | 'EXPIRED' | 'ACCEPTED' | 'REVOKED';
+  /** F-107: a staff invitation, sent by this user. */
+  role?: 'OWNER' | 'DIRECTOR' | 'SECRETARY' | 'ACCOUNTANT';
+  establishmentId?: string | null;
+  sentBy?: string;
 }): Promise<string> {
   const { token } = (await stub('/__stub/invitations', input)) as { token: string };
   return token;

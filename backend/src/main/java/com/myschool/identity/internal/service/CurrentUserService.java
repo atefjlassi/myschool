@@ -53,7 +53,15 @@ public class CurrentUserService {
         List<CurrentUserView.UserEstablishment> establishments =
                 activeTenant == null ? List.of() : staffEstablishments(principal.grants());
         return new CurrentUserView(
-                user, activeTenant, roles, organizations, principal.platformAdmin(), plan, establishments);
+                user,
+                activeTenant,
+                roles,
+                organizations,
+                principal.platformAdmin(),
+                plan,
+                establishments,
+                // F-107 AC-23: every access was stopped (nothing to say to an account that never had one)
+                tenantIds.isEmpty() && membershipQueries.hasAnyMembership(principal.userId()));
     }
 
     /**

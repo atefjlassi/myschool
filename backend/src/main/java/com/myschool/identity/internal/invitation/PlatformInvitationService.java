@@ -7,9 +7,9 @@ import com.myschool.identity.internal.domain.AppUser;
 import com.myschool.identity.internal.domain.AppUserRepository;
 import com.myschool.identity.internal.domain.Invitation;
 import com.myschool.identity.internal.domain.InvitationRepository;
-import com.myschool.identity.internal.domain.InvitationStatus;
 import com.myschool.identity.internal.domain.MembershipRepository;
 import com.myschool.identity.internal.domain.MembershipStatus;
+import com.myschool.identity.internal.invitation.InvitationIssuer.Issued;
 import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationStatus;
@@ -19,14 +19,9 @@ import com.myschool.shared.security.Role;
 import com.myschool.shared.tenant.TenantContext;
 import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.ProblemCodes;
-import java.sql.SQLException;
-import java.time.Clock;
-import java.time.Instant;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -43,6 +38,8 @@ import org.springframework.stereotype.Service;
  *
  * <p>AC-22: both also refuse an account that already has the role here. Its active membership counts, not an
  * earlier accepted invitation: a person whose access was removed can be invited again.
+ *
+ * <p>F-107: owner invitations only; the others belong to the school ({@link StaffInvitationService}).
  */
 @Service
 @RequiredArgsConstructor
@@ -53,8 +50,6 @@ public class PlatformInvitationService {
     static final String REASON_RESEND = "platform console: resend invitation";
     static final String REASON_REVOKE = "platform console: revoke invitation";
 
-    private static final String UNIQUE_VIOLATION = "23505";
-
     private final InvitationRepository invitationRepository;
     private final AppUserRepository appUserRepository;
     private final AccountBindings accountBindings;
@@ -63,19 +58,7 @@ public class PlatformInvitationService {
     private final OrganizationApi organizationApi;
     private final TenantContext tenantContext;
     private final AuditLog auditLog;
-    private final InvitationMailer mailer;
-    private final InvitationLinks links;
-    private final InvitationProperties properties;
-    private final Clock clock;
-
-    /** The raw {@code token} is a secret: not in {@link #toString()}. */
-    private record Issued(Invitation invitation, String token) {
-
-        @Override
-        public String toString() {
-            return "Issued[invitationId=" + invitation.getId() + "]";
-        }
-    }
+    private final InvitationIssuer issuer;
 
     /** AC-2: single-use link valid 7 days, emailed in {@code language}, returned once. */
     public InvitationIssue create(UUID organizationId, String email, String language, Role role) {
@@ -87,40 +70,26 @@ public class PlatformInvitationService {
             requireOrganization(organizationId);
             // F-006 review: unlocked status check first, so a closed organization never calls Keycloak
             requireOpen(organizationId);
-            String normalized = email.strip().toLowerCase(Locale.ROOT);
+            String normalized = InvitationIssuer.normalize(email);
             Optional<UUID> account = accountOf(normalized);
             return tenantContext.runAsPlatformInTenant(organizationId, REASON_INVITE, () -> {
                 requireOpen(organizationId);
                 requireBindable(account, organizationId, role);
                 requireNotMember(account, role);
-                if (invitationRepository.existsByEmailAndRoleAndStatus(normalized, role, InvitationStatus.PENDING)) {
-                    throw alreadyPending();
-                }
-                Instant now = Instant.now(clock);
-                String token = InvitationTokens.generate();
-                Invitation invitation = Invitation.builder()
-                        .email(normalized)
-                        .role(role)
-                        .language(language)
-                        .tokenHash(InvitationTokens.hash(token))
-                        .status(InvitationStatus.PENDING)
-                        .expiresAt(now.plus(properties.validity()))
-                        .sentCount(1)
-                        .lastSentAt(now)
-                        .build();
-                Invitation saved = saveAndFlush(invitation);
-                auditLog.record(template.withTargetId(saved.getId()));
-                return new Issued(saved, token);
+                issuer.requireNonePending(normalized, role);
+                Issued sent = issuer.issue(normalized, role, null, language);
+                auditLog.record(template.withTargetId(sent.invitation().getId()));
+                return sent;
             });
         });
-        return deliver(issued);
+        return issuer.deliver(issued);
     }
 
     /** Newest first, any status (EXPIRED is computed by the web layer). */
     public Page<Invitation> list(UUID organizationId, int page, int size) {
         requireOrganization(organizationId);
         return tenantContext.runAsPlatformInTenant(
-                organizationId, REASON_LIST, () -> invitationRepository.findPage(PageRequest.of(page, size)));
+                organizationId, REASON_LIST, () -> invitationRepository.findOwnerPage(PageRequest.of(page, size)));
     }
 
     /** AC-6: new token (the old link dies), new validity, {@code sentCount + 1}, email again. */
@@ -144,19 +113,12 @@ public class PlatformInvitationService {
                 requireOpen(organizationId);
                 requireBindable(account, organizationId, invitee.role());
                 requireNotMember(account, invitee.role());
-                Instant now = Instant.now(clock);
-                String token = InvitationTokens.generate();
-                invitation.setTokenHash(InvitationTokens.hash(token));
-                invitation.setExpiresAt(now.plus(properties.validity()));
-                invitation.setSentCount(invitation.getSentCount() + 1);
-                invitation.setLastSentAt(now);
-                invitation.setAccountEmailSentAt(null);
-                Invitation saved = invitationRepository.saveAndFlush(invitation);
+                Issued sent = issuer.reissue(invitation);
                 auditLog.record(template);
-                return new Issued(saved, token);
+                return sent;
             });
         });
-        return deliver(issued);
+        return issuer.deliver(issued);
     }
 
     /** AC-6: a pending (possibly expired) invitation becomes {@code REVOKED}. */
@@ -168,22 +130,11 @@ public class PlatformInvitationService {
         return auditLog.guard(template, () -> {
             requireOrganization(organizationId);
             return tenantContext.runAsPlatformInTenant(organizationId, REASON_REVOKE, () -> {
-                Invitation invitation = findPending(invitationId, true);
-                invitation.setStatus(InvitationStatus.REVOKED);
-                invitation.setRevokedAt(Instant.now(clock));
-                invitation.setRevokedBy(tenantContext.currentUserId().orElse(null));
-                Invitation saved = invitationRepository.saveAndFlush(invitation);
+                Invitation revoked = issuer.revoke(findPending(invitationId, true));
                 auditLog.record(template);
-                return saved;
+                return revoked;
             });
         });
-    }
-
-    private InvitationIssue deliver(Issued issued) {
-        Invitation invitation = issued.invitation();
-        String link = links.invitation(invitation.getLanguage(), issued.token());
-        boolean sent = mailer.send(invitation, link);
-        return new InvitationIssue(invitation, link, sent);
     }
 
     /** Email and role of a pending invitation (immutable once created); never logged. */
@@ -234,12 +185,10 @@ public class PlatformInvitationService {
         Optional<Invitation> found = lock
                 ? invitationRepository.findByIdForUpdate(invitationId)
                 : invitationRepository.findById(invitationId);
-        Invitation invitation = found.orElseThrow(() -> new ApiProblemException(
-                HttpStatus.NOT_FOUND, ProblemCodes.INVITATION_NOT_FOUND, "Invitation not found"));
-        if (invitation.getStatus() != InvitationStatus.PENDING) {
-            throw new ApiProblemException(
-                    HttpStatus.CONFLICT, ProblemCodes.INVITATION_NOT_PENDING, "Invitation is not pending");
-        }
+        // F-107: what a school sends to its staff is not the platform's business
+        Invitation invitation = found.filter(owner -> owner.getRole() == Role.OWNER)
+                .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.INVITATION_NOT_FOUND));
+        InvitationIssuer.requirePending(invitation);
         return invitation;
     }
 
@@ -262,21 +211,5 @@ public class PlatformInvitationService {
                     ProblemCodes.INVITATION_ORGANIZATION_UNAVAILABLE,
                     "Organization is not TRIAL or ACTIVE");
         }
-    }
-
-    private Invitation saveAndFlush(Invitation invitation) {
-        try {
-            return invitationRepository.saveAndFlush(invitation);
-        } catch (DataIntegrityViolationException e) {
-            if (e.getMostSpecificCause() instanceof SQLException sql && UNIQUE_VIOLATION.equals(sql.getSQLState())) {
-                throw alreadyPending();
-            }
-            throw e;
-        }
-    }
-
-    private static ApiProblemException alreadyPending() {
-        return new ApiProblemException(
-                HttpStatus.CONFLICT, ProblemCodes.INVITATION_ALREADY_PENDING, "A pending invitation exists");
     }
 }

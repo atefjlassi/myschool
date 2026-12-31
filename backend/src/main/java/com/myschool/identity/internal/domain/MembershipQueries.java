@@ -46,6 +46,15 @@ public class MembershipQueries {
         return ids.stream().collect(Collectors.toUnmodifiableSet());
     }
 
+    /** Had this user a membership somewhere, active or stopped? (F-107 AC-23) */
+    public boolean hasAnyMembership(UUID userId) {
+        return jdbcClient
+                .sql("SELECT EXISTS (SELECT 1 FROM membership WHERE user_id = :userId)")
+                .param("userId", userId)
+                .query(Boolean.class)
+                .single();
+    }
+
     public boolean hasActiveMembership(UUID userId, UUID tenantId) {
         return !activeGrants(userId, tenantId).isEmpty();
     }

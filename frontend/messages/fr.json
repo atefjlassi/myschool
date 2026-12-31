@@ -49,6 +49,7 @@
     "settings": "Paramètres",
     "settingsOrganization": "Organisation",
     "settingsEstablishments": "Établissements",
+    "settingsStaff": "Personnel",
     "settingsMatricules": "Matricules",
     "services": "Services"
   },
@@ -170,7 +171,8 @@
         "notPending": "Cette invitation n'est plus en attente.",
         "emailMismatch": "Vous êtes connecté avec un autre compte que celui invité. Connectez-vous avec le compte invité.",
         "accountInOtherOrganization": "Ce compte appartient déjà à une autre organisation. Demandez une invitation avec une autre adresse e-mail.",
-        "alreadyMember": "Cette personne est déjà membre de cette organisation."
+        "alreadyMember": "Cette personne est déjà membre de cette organisation.",
+        "noLongerValid": "Cette invitation n'est plus valable. Demandez une nouvelle invitation à votre école."
       },
       "establishment": {
         "notFound": "Établissement introuvable.",
@@ -304,6 +306,14 @@
       },
       "receipt": {
         "arabicNameMissing": "Le nom arabe de l’établissement manque."
+      },
+      "staff": {
+        "memberNotFound": "Cette personne est introuvable.",
+        "accessNotAllowed": "Vous ne pouvez pas donner ou changer cet accès.",
+        "accessExists": "Cette personne a déjà cet accès.",
+        "accessStopped": "L'accès de cette personne est déjà arrêté.",
+        "ownAccess": "Vous ne pouvez pas changer votre propre accès.",
+        "accountUnavailable": "Ce compte ne peut plus être utilisé. Invitez une autre adresse e-mail."
       }
     },
     "fields": {
@@ -444,7 +454,8 @@
     "states": {
       "expired": {
         "title": "Invitation expirée",
-        "description": "Ce lien d'invitation a expiré. Demandez à MySchool de vous renvoyer une invitation."
+        "description": "Ce lien d'invitation a expiré. Demandez à MySchool de vous renvoyer une invitation.",
+        "descriptionSchool": "Ce lien d'invitation a expiré. Demandez à votre école de vous renvoyer une invitation."
       },
       "accepted": {
         "title": "Invitation déjà utilisée",
@@ -452,11 +463,13 @@
       },
       "revoked": {
         "title": "Invitation annulée",
-        "description": "Cette invitation a été annulée. Contactez MySchool si vous pensez qu'il s'agit d'une erreur."
+        "description": "Cette invitation a été annulée. Contactez MySchool si vous pensez qu'il s'agit d'une erreur.",
+        "descriptionSchool": "Cette invitation a été annulée. Contactez votre école si vous pensez qu'il s'agit d'une erreur."
       },
       "organizationUnavailable": {
         "title": "Organisation indisponible",
-        "description": "L'organisation de cette invitation n'est pas disponible pour le moment. Contactez MySchool."
+        "description": "L'organisation de cette invitation n'est pas disponible pour le moment. Contactez MySchool.",
+        "descriptionSchool": "L'organisation de cette invitation n'est pas disponible pour le moment. Contactez votre école."
       },
       "notFound": {
         "title": "Lien d'invitation invalide",
@@ -536,7 +549,6 @@
       "inactive": "Désactivé",
       "activate": "Réactiver",
       "deactivate": "Désactiver",
-      "soon": "Bientôt",
       "fixErrors": "Corrigez les champs signalés puis recommencez.",
       "status": "Statut",
       "actions": "Actions",
@@ -2755,6 +2767,182 @@
       "earlier": "Années passées, encore en retard : {amount}",
       "planOff": "Les tarifs ne sont pas activés : MySchool ne sait pas encore ce que les familles doivent.",
       "failed": "Les paiements n’ont pas pu être chargés. Rechargez la page."
+    }
+  },
+  "staff": {
+    "title": "Personnel",
+    "inviteShort": "Inviter",
+    "allSchools": "Toutes les écoles",
+    "you": "Vous",
+    "close": "Fermer",
+    "saving": "Enregistrement…",
+    "sending": "Envoi en cours…",
+    "tabs": "Personnel actuel ou accès arrêtés",
+    "tab": {
+      "active": "Personnel actuel",
+      "stopped": "Accès arrêté"
+    },
+    "filter": {
+      "search": "Chercher",
+      "placeholder": "Nom ou e-mail",
+      "school": "École",
+      "allSchools": "Toutes",
+      "role": "Rôle",
+      "allRoles": "Tous",
+      "toggle": "Filtres"
+    },
+    "table": {
+      "name": "Nom",
+      "accesses": "Accès",
+      "accessesBefore": "Accès avant",
+      "state": "État",
+      "stopped": "Arrêté",
+      "actions": "Actions"
+    },
+    "state": {
+      "since": "depuis le <ltr>{date}</ltr>",
+      "invited": "Invité",
+      "until": "jusqu’au <ltr>{date}</ltr>",
+      "expired": "Invitation expirée",
+      "sentOn": "envoyée le <ltr>{date}</ltr>",
+      "stoppedOn": "le <ltr>{date}</ltr>",
+      "stoppedBy": "par <b>{name}</b>"
+    },
+    "menu": {
+      "label": "Actions pour {name}",
+      "open": "Voir et changer les accès",
+      "stop": "Arrêter l'accès",
+      "resend": "Envoyer à nouveau l'e-mail",
+      "cancel": "Annuler l'invitation",
+      "again": "Redonner un accès"
+    },
+    "empty": {
+      "title": "Aucune personne invitée pour le moment",
+      "text": "Invitez votre première personne. Elle reçoit un e-mail, choisit son mot de passe et travaille avec son propre compte.",
+      "stopped": "Aucun accès arrêté",
+      "noResult": "Personne ne correspond à cette recherche"
+    },
+    "stoppedNote": "Ces personnes ne peuvent plus se connecter à vos écoles. Leur nom reste sur les paiements.",
+    "ownerNote": "Le personnel de « Toutes les écoles » est géré par le promoteur.",
+    "form": {
+      "role": "Rôle",
+      "roleMissing": "Choisissez un rôle.",
+      "roleHelp": {
+        "DIRECTOR": "Tout dans son école : élèves, classes, tarifs, paiements et leur annulation, personnel.",
+        "SECRETARY": "Inscrit les élèves et encaisse. Ne peut pas annuler un paiement.",
+        "ACCOUNTANT": "Encaisse et suit les chèques. Lit les élèves, sans les modifier."
+      },
+      "school": "École",
+      "chooseSchool": "Choisir une école",
+      "schoolMissing": "Choisissez une école."
+    },
+    "invite": {
+      "title": "Inviter une personne",
+      "email": "Adresse e-mail",
+      "language": "Langue de l'e-mail",
+      "submit": "Envoyer l'invitation",
+      "roleWord": {
+        "DIRECTOR": "directeur",
+        "SECRETARY": "secrétaire",
+        "ACCOUNTANT": "comptable"
+      },
+      "alreadyMemberAt": "Cette personne est déjà {role} à {school}. Aucune invitation n'a été envoyée.",
+      "alreadyMember": "Cette personne est déjà {role}. Aucune invitation n'a été envoyée.",
+      "alreadyPending": "Une invitation attend déjà une réponse pour cette adresse et ce rôle. Vous pouvez l'envoyer à nouveau depuis la liste.",
+      "alreadyPendingDirector": "Une invitation attend déjà une réponse pour cette adresse et ce rôle. Si vous ne la voyez pas dans la liste, demandez au promoteur.",
+      "ownEmail": "C'est votre propre adresse. Vous ne pouvez pas changer votre accès.",
+      "tooMany": "Trop d'invitations en une heure. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}."
+    },
+    "link": {
+      "sentTitle": "Invitation envoyée",
+      "createdTitle": "Invitation créée",
+      "sent": "Un e-mail est parti à <email></email>. L'invitation est valable jusqu'au <ltr>{date}</ltr>.",
+      "failed": "L'e-mail n'a pas pu être envoyé. Copiez le lien et envoyez-le vous-même, ou recommencez plus tard.",
+      "also": "Vous pouvez aussi envoyer ce lien",
+      "label": "Lien d'invitation",
+      "copy": "Copier",
+      "copied": "Copié",
+      "copyFailed": "Le lien n'a pas pu être copié. Sélectionnez-le et copiez-le vous-même.",
+      "once": "Il marche seulement avec cette adresse e-mail. Il ne sera plus affiché après la fermeture.",
+      "another": "Inviter une autre personne",
+      "done": "Terminer"
+    },
+    "access": {
+      "addTitle": "Ajouter un accès à <b>{name}</b>",
+      "changeTitle": "Changer l'accès de <b>{name}</b>",
+      "today": "Aujourd'hui",
+      "before": "Avant",
+      "addHelp": "L'accès s'ajoute à celui d'aujourd'hui. Il compte tout de suite, sans nouvel e-mail.",
+      "againHelp": "L'accès compte tout de suite, sans nouvel e-mail.",
+      "add": "Ajouter",
+      "save": "Enregistrer",
+      "someInvitations": "{count, plural, one {# invitation envoyée} other {# invitations envoyées}} par <b>{name}</b> {count, plural, one {attend encore une réponse. Elle sera annulée si cette personne ne peut plus donner cet accès.} other {attendent encore une réponse. Celles que cette personne ne peut plus donner seront annulées.}}"
+    },
+    "stop": {
+      "title": "Arrêter l'accès de <b>{name}</b> ?",
+      "textAt": "<b>{name}</b> n'aura plus accès à {places}, dès maintenant.",
+      "textAll": "<b>{name}</b> n'aura plus accès à vos écoles, dès maintenant.",
+      "keeps": "Ses paiements et son historique gardent son nom. Vous pourrez lui redonner un accès plus tard.",
+      "invitations": "{count, plural, one {# invitation envoyée} other {# invitations envoyées}} par <b>{name}</b> {count, plural, one {attend encore une réponse. Elle sera annulée.} other {attendent encore une réponse. Elles seront annulées.}}",
+      "confirm": "Arrêter l'accès"
+    },
+    "remove": {
+      "title": "Retirer cet accès de <b>{name}</b> ?",
+      "goes": "À retirer",
+      "left": "Il reste",
+      "nothing": "Aucun accès",
+      "confirm": "Retirer"
+    },
+    "cancel": {
+      "title": "Annuler cette invitation ?",
+      "text": "Le lien envoyé à <email></email> ne marchera plus, dès maintenant."
+    },
+    "member": {
+      "email": "E-mail",
+      "since": "Depuis le",
+      "accesses": "Accès",
+      "add": "Ajouter un accès",
+      "change": "Changer",
+      "remove": "Retirer",
+      "sum": "Les droits des rôles s'additionnent.",
+      "atOnce": "Un changement compte tout de suite, sans nouvel e-mail.",
+      "ownerNote": "L'accès d'un promoteur est géré par MySchool.",
+      "none": "Aucun accès.",
+      "stopped": "Accès arrêté le <ltr>{date}</ltr>.",
+      "stoppedBy": "Accès arrêté le <ltr>{date}</ltr> par <b>{name}</b>.",
+      "notFoundTitle": "Personne introuvable",
+      "notFoundText": "Cette personne n'existe pas, ou vous n'avez pas accès à sa page.",
+      "back": "Retour au personnel"
+    },
+    "history": {
+      "title": "Historique",
+      "empty": "Rien pour le moment. Les changements d'accès s'affichent ici.",
+      "loadError": "L'historique n'a pas pu être chargé. Rechargez la page.",
+      "former": "Ancien membre du personnel",
+      "action": {
+        "INVITED": "<b>{who}</b> a envoyé l'invitation",
+        "INVITATION_RESENT": "<b>{who}</b> a envoyé à nouveau l'invitation",
+        "INVITATION_CANCELLED": "<b>{who}</b> a annulé l'invitation",
+        "INVITATION_ACCEPTED": "<b>{who}</b> a accepté l'invitation",
+        "ACCESS_ADDED": "<b>{who}</b> a ajouté l'accès",
+        "ACCESS_CHANGED": "<b>{who}</b> a changé l'accès",
+        "ACCESS_STOPPED": "<b>{who}</b> a arrêté l'accès"
+      },
+      "changedSchool": "<b>{who}</b> a changé l'école : <i>{from}</i> → <i>{to}</i>",
+      "changedRole": "<b>{who}</b> a changé le rôle : <i>{from}</i> → <i>{to}</i>",
+      "changedBoth": "<b>{who}</b> a changé l'accès : <i>{from}</i> → <i>{to}</i>"
+    },
+    "done": {
+      "cancelled": "L'invitation est annulée.",
+      "stopped": "L'accès de {name} est arrêté.",
+      "added": "{name} a un nouvel accès.",
+      "changed": "L'accès de {name} est changé.",
+      "removed": "L'accès de {name} est retiré."
+    },
+    "accessStopped": {
+      "title": "Votre accès est arrêté",
+      "text": "Si c'est une erreur, contactez la direction de l'école.",
+      "logout": "Se déconnecter"
     }
   }
 }

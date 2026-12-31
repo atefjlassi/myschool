@@ -18,6 +18,9 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | Guardian | Tuteur / Parent | الولي | |
 | Family | Famille / Foyer | العائلة | Billing account; groups siblings and guardians (ADR-0005) |
 | Membership | Rôle / Affectation | الصلاحية | User × role × establishment (or all) within a tenant |
+| Staff (page) | Personnel | الموظفون | People of the office with an access: owner, director, secretary, accountant (F-107). Arabic **[VERIFY]** |
+| Access | Accès | الصلاحيات | One role in one place: one school, or "Toutes les écoles" (كل المدارس). In the code: one `membership` row. Arabic **[VERIFY]** |
+| Stop an access | Arrêter l'accès | إيقاف الدخول | The person can no longer sign in to the school; their name stays on payments and in the history. Arabic **[VERIFY]** |
 | Staff role | Rôle du personnel | دور الإطار | `OWNER`, `DIRECTOR`, `SECRETARY`, `ACCOUNTANT`, `TEACHER`; an account with one belongs to a single organization (ADR-0013) |
 | Family role | Rôle familial | دور عائلي | `PARENT`, `STUDENT`; an account with only these may belong to several organizations |
 | Role `OWNER` | Promoteur | الباعث | Organization-wide |

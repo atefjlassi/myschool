@@ -127,7 +127,8 @@ test('AC-1…AC-7: a fresh owner completes the wizard, home stops proposing it',
   await expect(page.getByTestId('step-title')).toHaveText('Tout est prêt');
   await expect(page.getByTestId('summary-row')).toHaveCount(2);
   await expect(page.getByTestId('summary-row').first()).toContainText('2026-2027');
-  await expect(page.getByTestId('next-invite-staff')).toHaveAttribute('aria-disabled', 'true');
+  // F-107 AC-32
+  await expect(page.getByTestId('next-invite-staff')).toHaveAttribute('href', '/fr/settings/staff');
   await expect(page.getByTestId('wizard-next')).toHaveText(/Terminer la configuration/);
   await next(page);
   await expect(page).toHaveURL('/fr');

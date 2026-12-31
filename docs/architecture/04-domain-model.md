@@ -42,10 +42,22 @@ classDiagram
         Role role
         String language
         String tokenHash
+        UUID establishmentId [0..1]
+        UUID sentBy
         InvitationStatus status
         Instant expiresAt
         int sentCount
         Instant accountEmailSentAt
+    }
+    class StaffAccessEvent {
+        «tenant, insert-only»
+        Instant occurredAt
+        UUID actorUserId
+        Action action
+        Role role
+        UUID establishmentId [0..1]
+        Role previousRole [0..1]
+        UUID previousEstablishmentId [0..1]
     }
     class AccountBinding {
         «guard»
@@ -185,6 +197,9 @@ classDiagram
     AppUser "1" -- "0..*" Membership : holds
     AppUser "1" -- "0..1" AccountBinding : guarded by
     Invitation "0..*" --> "0..1" AppUser : acceptedBy
+    Invitation "0..*" --> "0..1" Establishment : for (null = all)
+    StaffAccessEvent "0..*" --> "0..1" AppUser : about
+    StaffAccessEvent "0..*" --> "0..1" Invitation : about
     Membership "0..*" --> "0..1" Establishment : scoped to (null = all)
     Establishment "1" *-- "0..*" AcademicYear
     Establishment "1" *-- "0..*" SchoolService
@@ -249,6 +264,7 @@ classDiagram
 | `OrganizationStatus` | `TRIAL`, `ACTIVE`, `SUSPENDED`, `ARCHIVED` (see diagram 6) |
 | `InvitationStatus` | `PENDING`, `ACCEPTED`, `REVOKED` (+ expired, derived from `expiresAt`) |
 | `MembershipStatus` | `ACTIVE`, `REVOKED` |
+| `StaffAccessEvent.Action` | `INVITED`, `INVITATION_RESENT`, `INVITATION_CANCELLED`, `INVITATION_ACCEPTED`, `ACCESS_ADDED`, `ACCESS_CHANGED`, `ACCESS_STOPPED` |
 | `Cycle` | `PRESCHOOL`, `PRIMARY`, `PREPARATORY`, `SECONDARY` |
 | `SetupStep` | organization-level: `ORGANIZATION`, `ESTABLISHMENTS`, `DONE`; per establishment: `ACADEMIC_YEAR`, `LEVELS`, `CLASSES`, `SERVICES` |
 | `SchoolServiceType` | `CANTEEN`, `TRANSPORT`, `DAYCARE`, `STUDY`, `CLUB`, `OTHER` |
@@ -267,6 +283,7 @@ classDiagram
 
 **Invariants worth knowing**
 - `OWNER` memberships and invitations are organization-wide (`establishmentId` null).
+- The role and the place of a membership never change: a change stops one row and activates another (ADR-0028). `StaffAccessEvent` keeps what was true at that time.
 - An account with a staff role has memberships in **one** organization only; family-only accounts may have several (ADR-0013, enforced by the `AccountBinding` triggers).
 - Class names are unique per academic year (case-insensitive); establishment names per organization; offered level per (year, catalog level, section).
 - Offered levels are **copies** of catalog entries (labels can be edited per school); the catalog itself is versioned (`catalog_release`) and never written by the app. Its national school calendars (`catalog_school_year`, one per school year) only pre-fill a new academic year; nothing references them.

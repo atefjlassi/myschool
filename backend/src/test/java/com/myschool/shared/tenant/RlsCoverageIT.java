@@ -48,6 +48,12 @@ class RlsCoverageIT {
      */
     private static final String USED_MATRICULE = "used_matricule";
 
+    /**
+     * F-107 / ADR-0028: {@code staff_access_event} is tenant-isolated but insert-only, written with JdbcClient by
+     * {@code StaffAccessEvents}: no entity, no updated_at/updated_by/version, like audit_event.
+     */
+    private static final String STAFF_ACCESS_EVENT = "staff_access_event";
+
     // AC-3
     @Test
     void tenantTables_all_haveRlsEnabledForcedAndTenantIsolationPolicy() {
@@ -73,7 +79,9 @@ class RlsCoverageIT {
                         "refund",
                         "refund_line",
                         "receipt_counter",
-                        "receipt");
+                        "receipt",
+                        // F-107
+                        STAFF_ACCESS_EVENT);
 
         for (String table : tenantTables) {
             if (table.equals(ACCOUNT_BINDING_TENANT)) {
@@ -203,6 +211,9 @@ class RlsCoverageIT {
             }
             if (table.equals(USED_MATRICULE)) {
                 continue; // insert-only registry written with JdbcClient (F-102 design 3.4)
+            }
+            if (table.equals(STAFF_ACCESS_EVENT)) {
+                continue; // insert-only history written with JdbcClient (ADR-0028)
             }
             if (table.equals("installment")) {
                 continue; // written in batches by InstallmentStore, which filters tenant_id itself (ADR-0017)

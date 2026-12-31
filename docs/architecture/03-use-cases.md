@@ -101,8 +101,31 @@ flowchart LR
 
 The totals are separate operations for the OWNER: the answers to the others do not hold them.
 
+## Staff accounts (F-107)
+
+```mermaid
+flowchart LR
+    owner(["👤 Owner"])
+    director(["👤 Director"])
+    invitee(["👤 Invited person"])
+
+    subgraph staff["Staff of the organization"]
+        s1(["Invite, send again, cancel"])
+        s2(["Add, change, remove an access"])
+        s3(["Stop every access of a person,<br/>give one back"])
+        s4(["See who has access to what"])
+        s5(["Read the Historique of a person"])
+        s6(["Accept: one role in one school,<br/>or in all of them"])
+    end
+
+    owner --- s1 & s2 & s3 & s4 & s5
+    director --- s1 & s2 & s3 & s4
+    invitee --- s6
+```
+
+The owner gives directors, secretaries and accountants, for any school. A director gives secretaries and accountants of their own schools only. Nobody changes their own access, and owners are managed from the platform console (ADR-0028).
+
 **Notes**
 - Owner and director share steps 3–6 of the wizard; a director only for **their own** establishment(s) (ADR-0014). Only the owner creates establishments and edits the organization profile (`legalNameFr`, plan, status and slug stay platform-only).
 - Accepting is refused (`409 invitation.accountInOtherOrganization`) when it would give a staff role to an account bound to another organization (ADR-0013).
 - Owner and director are also "any staff user" (login, language, banners); the generalisation arrows are left out to keep the diagram readable.
-- No director account can be created from the UI yet: staff invitations come with F-107.

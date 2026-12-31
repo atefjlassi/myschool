@@ -37,6 +37,14 @@ export const KNOWN_CODES = [
   'invitation.emailMismatch',
   'invitation.accountInOtherOrganization',
   'invitation.alreadyMember',
+  // F-107 staff accounts
+  'invitation.noLongerValid',
+  'staff.memberNotFound',
+  'staff.accessNotAllowed',
+  'staff.accessExists',
+  'staff.accessStopped',
+  'staff.ownAccess',
+  'staff.accountUnavailable',
   // F-101 establishments & academic structure (design §7)
   'establishment.notFound',
   'academicYear.notFound',

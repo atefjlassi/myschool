@@ -25,7 +25,8 @@ flowchart TB
     subgraph identity["identity"]
         direction LR
         user["AppUser, Membership,<br/>CurrentUser (implements AccessGrants)"]
-        inv["Invitations<br/>(console + public)"]
+        inv["Invitations<br/>(console, school, public)"]
+        staff["Staff accesses and their history<br/>StaffAccessRules (ADR-0028)"]
         kcclient["Keycloak admin client"]
         binding["AccountBindings<br/>(ADR-0013 guard)"]
     end

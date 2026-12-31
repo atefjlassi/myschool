@@ -26,6 +26,7 @@ final class IdentityWebMapper {
                         view.platformAdmin())
                 .email(user.getEmail());
         CurrentUser dto = new CurrentUser()
+                .accessStopped(view.accessStopped())
                 .user(profile)
                 .activeTenant(view.activeTenant() == null ? null : toDto(view.activeTenant()))
                 .roles(new LinkedHashSet<>(view.roles().stream()

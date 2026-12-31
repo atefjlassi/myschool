@@ -45,11 +45,24 @@ public final class ProblemCodes {
     // F-006 / ADR-0013: the account is bound to another organization (staff/family rule)
     public static final String INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION = "invitation.accountInOtherOrganization";
 
+    // F-107 staff accounts
+    public static final String INVITATION_NO_LONGER_VALID = "invitation.noLongerValid";
+    public static final String STAFF_MEMBER_NOT_FOUND = "staff.memberNotFound";
+    public static final String STAFF_ACCESS_NOT_ALLOWED = "staff.accessNotAllowed";
+    public static final String STAFF_ACCESS_EXISTS = "staff.accessExists";
+    public static final String STAFF_ACCESS_STOPPED = "staff.accessStopped";
+    public static final String STAFF_OWN_ACCESS = "staff.ownAccess";
+    public static final String STAFF_ACCOUNT_UNAVAILABLE = "staff.accountUnavailable";
+
     /**
      * Non-403 codes audited with outcome {@code denied} rather than {@code error} (F-006 design 5.4): a
      * business rule refused the action, nothing failed.
      */
-    public static final Set<String> DENIED_CODES = Set.of(INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION);
+    public static final Set<String> DENIED_CODES = Set.of(
+            INVITATION_ACCOUNT_IN_OTHER_ORGANIZATION,
+            INVITATION_NO_LONGER_VALID,
+            STAFF_OWN_ACCESS,
+            STAFF_ACCOUNT_UNAVAILABLE);
 
     // F-101 establishments and academic structure
     public static final String COLLECTION_LIMIT_EXCEEDED = "collection.limitExceeded";

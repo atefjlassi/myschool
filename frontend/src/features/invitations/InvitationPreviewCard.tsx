@@ -19,6 +19,8 @@ export type PreviewView =
         | 'NOT_FOUND'
         | 'RATE_LIMITED'
         | 'ERROR';
+      /** Sent by a school to its staff (F-107 AC-18): the school helps, not MySchool. */
+      fromSchool?: boolean;
     };
 
 /** Message key per state (AC-5: clear FR/AR text, nothing about the organization if not VALID). */
@@ -45,6 +47,7 @@ export function previewViewOf(
         ? { state: 'VALID', preview: result.preview }
         : {
             state: result.preview.state === 'VALID' ? 'ERROR' : result.preview.state,
+            fromSchool: result.preview.role !== 'OWNER',
           };
     case 'notFound':
       return { state: 'NOT_FOUND' };
@@ -70,10 +73,11 @@ export function InvitationPreviewCard({
 
   if (view.state !== 'VALID') {
     const key = STATE_KEY[view.state];
+    const bySchool = `states.${key}.descriptionSchool` as 'states.expired.descriptionSchool';
     return (
       <Layout state={view.state} title={t(`states.${key}.title`)}>
         <Notice tone="warning" testId="invitation-state-message">
-          {t(`states.${key}.description`)}
+          {view.fromSchool && t.has(bySchool) ? t(bySchool) : t(`states.${key}.description`)}
         </Notice>
       </Layout>
     );

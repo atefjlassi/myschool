@@ -6,7 +6,6 @@ import { FormFeedback } from '@/components/FormFeedback';
 import { Notice } from '@/components/Notice';
 import { Section } from '@/components/Section';
 import { TableFrame } from '@/components/TableFrame';
-import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Table,
@@ -181,7 +180,7 @@ export function SetupSummary({
             icon={<UserPlusIcon aria-hidden className="size-5 shrink-0" />}
             title={t('done.inviteStaff')}
             text={t('done.inviteStaffHelp')}
-            soon={t('common.soon')}
+            href="/settings/staff"
             testId="next-invite-staff"
           />
         </ul>
@@ -222,43 +221,27 @@ function NextAction({
   title,
   text,
   href,
-  soon,
   testId,
 }: {
   icon: React.ReactNode;
   title: string;
   text: string;
-  href?: string;
-  /** Not built yet: shown with this label and not clickable. */
-  soon?: string;
+  href: string;
   testId: string;
 }) {
-  const body = (
-    <>
-      {icon}
-      <span className="flex min-w-0 flex-col">
-        <span className="font-medium">{title}</span>
-        <span className="text-muted-foreground">{text}</span>
-      </span>
-    </>
-  );
-  const shape = 'flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors';
   return (
     <li>
-      {href ? (
-        <Link href={href} data-testid={testId} className={`${shape} hover:border-ring`}>
-          {body}
-        </Link>
-      ) : (
-        <div
-          aria-disabled="true"
-          data-testid={testId}
-          className={`${shape} flex-wrap text-muted-foreground`}
-        >
-          {body}
-          <Badge variant="outline">{soon}</Badge>
-        </div>
-      )}
+      <Link
+        href={href}
+        data-testid={testId}
+        className="flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-ring"
+      >
+        {icon}
+        <span className="flex min-w-0 flex-col">
+          <span className="font-medium">{title}</span>
+          <span className="text-muted-foreground">{text}</span>
+        </span>
+      </Link>
     </li>
   );
 }

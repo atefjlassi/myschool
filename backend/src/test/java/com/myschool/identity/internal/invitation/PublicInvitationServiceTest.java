@@ -14,10 +14,12 @@ import com.myschool.identity.internal.domain.AccountBindings;
 import com.myschool.identity.internal.domain.Invitation;
 import com.myschool.identity.internal.domain.InvitationRepository;
 import com.myschool.identity.internal.domain.InvitationStatus;
-import com.myschool.identity.internal.domain.MembershipRepository;
+import com.myschool.identity.internal.domain.MembershipQueries;
 import com.myschool.identity.internal.invitation.InvitationTokenLookup.TokenMatch;
 import com.myschool.identity.internal.invitation.PublicInvitationService.AcceptingUser;
 import com.myschool.identity.internal.keycloak.KeycloakUserAdminClient;
+import com.myschool.identity.internal.staff.StaffAccessEvents;
+import com.myschool.identity.internal.staff.StaffGrants;
 import com.myschool.platform.OrganizationApi;
 import com.myschool.platform.OrganizationStatus;
 import com.myschool.shared.audit.AuditLog;
@@ -55,7 +57,9 @@ class PublicInvitationServiceTest {
 
     private final InvitationTokenLookup lookup = mock(InvitationTokenLookup.class);
     private final InvitationRepository invitations = mock(InvitationRepository.class);
-    private final MembershipRepository memberships = mock(MembershipRepository.class);
+    private final MembershipQueries memberships = mock(MembershipQueries.class);
+    private final StaffGrants staffGrants = mock(StaffGrants.class);
+    private final StaffAccessEvents staffEvents = mock(StaffAccessEvents.class);
     private final AccountBindings accountBindings = mock(AccountBindings.class);
     private final OrganizationApi organizations = mock(OrganizationApi.class);
     private final KeycloakUserAdminClient keycloak = mock(KeycloakUserAdminClient.class);
@@ -74,6 +78,8 @@ class PublicInvitationServiceTest {
                 lookup,
                 invitations,
                 memberships,
+                staffGrants,
+                staffEvents,
                 accountBindings,
                 organizations,
                 keycloak,
@@ -143,7 +149,7 @@ class PublicInvitationServiceTest {
         assertThatThrownBy(() -> service.accept(oldToken, new AcceptingUser(USER, EMAIL, true)))
                 .isInstanceOf(ApiProblemException.class)
                 .hasFieldOrPropertyWithValue("code", "invitation.notFound");
-        verifyNoInteractions(memberships, events);
+        verifyNoInteractions(staffGrants, staffEvents, events);
         verify(invitations, never()).saveAndFlush(any());
     }
 
@@ -160,7 +166,7 @@ class PublicInvitationServiceTest {
                 .hasFieldOrPropertyWithValue("status", HttpStatus.CONFLICT)
                 .hasFieldOrPropertyWithValue("code", "invitation.accountInOtherOrganization");
         verify(accountBindings).allows(USER, TENANT, Role.OWNER);
-        verifyNoInteractions(memberships, events);
+        verifyNoInteractions(staffGrants, staffEvents, events);
         verify(invitations, never()).saveAndFlush(any());
     }
 
@@ -183,7 +189,7 @@ class PublicInvitationServiceTest {
         given(lookup.find(token)).willReturn(Optional.of(match(null)));
         given(invitations.findByIdForUpdate(INVITATION)).willReturn(Optional.of(pendingInTenant(token)));
         given(accountBindings.allows(any(), any(), any())).willReturn(true);
-        given(memberships.saveAndFlush(any()))
+        given(staffGrants.give(any(), any(), any(), any()))
                 .willThrow(new DataIntegrityViolationException(
                         "x",
                         new SQLException(
@@ -206,7 +212,7 @@ class PublicInvitationServiceTest {
         given(accountBindings.allows(any(), any(), any())).willReturn(true);
         DataIntegrityViolationException other =
                 new DataIntegrityViolationException("x", new SQLException("unique", "23505"));
-        given(memberships.saveAndFlush(any())).willThrow(other);
+        given(staffGrants.give(any(), any(), any(), any())).willThrow(other);
 
         assertThatThrownBy(() -> service.accept(token, new AcceptingUser(USER, EMAIL, true)))
                 .isSameAs(other);

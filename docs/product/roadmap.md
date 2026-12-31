@@ -27,7 +27,8 @@ Onboarding is **assisted** (we create the organization); self-serve signup is "L
 | F-105 | Payments (cash, cheque incl. post-dated, transfer), family receipts PDF | done |
 | F-110 | Opening balances for mid-year onboarding | idea |
 | F-106 | Payment table by class, unpaid dashboard & cheque due-date tracking | done |
-| F-107 | Staff invitations & memberships | idea |
+| F-107 | Staff accounts: owner and director invite, change and stop directors, secretaries and accountants, per school | in-progress |
+| F-111 | Teachers: invite them, choose their classes for each school year; a teacher sees only the students of these classes ("Mes classes") | idea |
 
 ## R1.1 — before September 2027
 | ID | Feature | Status |
@@ -37,7 +38,7 @@ Onboarding is **assisted** (we create the organization); self-serve signup is "L
 ## R2 — "Pédagogie"
 | ID | Feature | Status |
 |---|---|---|
-| F-201 | Subjects, coefficients per level/section, teacher assignment | idea |
+| F-201 | Subjects, coefficients per level/section, subject of each teacher in their classes (F-111) | idea |
 | F-202 | Attendance (absences, lateness, justifications) | idea |
 | F-203 | Evaluations & marks entry (devoirs de contrôle / synthèse) | idea |
 | F-204 | Averages (trimestrielle, annuelle) with configurable rules | idea |
