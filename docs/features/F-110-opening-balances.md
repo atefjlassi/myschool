@@ -91,11 +91,11 @@ Billing starts in **January 2027**. Tuition is 280.000 per month, due on the 5th
 ### Excel file
 - **AC-23** Given the prices are active, when OWNER or DIRECTOR downloads the file for the school or for one class, then it has one line per student with matricule, name, class and "À payer par mois" already filled in, one empty column per month before the first month billed, and the columns "Autre reste dû" and "Payé d'avance". The titles are in the language of the screen.
 - **AC-24** "À payer par mois" is what this student pays for the first month billed: monthly fees, services and discounts included. The school can change it in the file, for example when the old price was different.
-- **AC-25** The school types in each month the amount **paid**. Empty means nothing was paid. A dash (`-`) means the month does not count for this student, for example before they arrived. "Autre reste dû" is for the rest: registration fee, term fees, last year.
+- **AC-25** The school types in each month the money **really received**: cash, transfers and cheques already cleared. A cheque still in the drawer is not typed: the month stays unpaid, then the cheque is recorded with "Nouveau paiement" and covers it. The file and the page say so, because typing both would count the cheque twice. An empty month means nothing was received. A dash (`-`) means the month does not count for this student, for example before they arrived. "Autre reste dû" is for the rest: registration fee, term fees, last year.
 - **AC-26** Given the file is sent back, then MySchool calculates for each student: "À payer par mois" × the months that count, plus "Autre reste dû", less everything paid. Above zero it is "Reste dû", below zero it is "Payé d'avance", and zero is up to date.
 - **AC-27** Nothing is saved before the user sees the result: one line per student with the calculation, the balance, and the lines to check. A balance can be changed there, and a line can be left out. "Enregistrer" saves all the chosen lines or none.
 - **AC-28** Students are found by their matricule. A line is "À vérifier" and not saved until it is corrected or left out when: the matricule is unknown in this school or written twice, the name is not the one of this matricule, or an amount cannot be read.
-- **AC-29** A line where no month and no other amount is filled in is left out and counted, so that a forgotten line does not become a debt. A student who paid nothing gets `0` in one month.
+- **AC-29** A line where no month and no other amount is filled in is never left out silently, because it can be a family that paid nothing. These students are shown apart, and the user chooses for each one, or for all: "À jour" or "Rien payé". Nothing is saved while one of them has no answer.
 - **AC-30** Given a student already has a balance, then the line shows the old and the new one, and it is left out unless the user ticks it. It then **replaces** the old one. So the same file sent twice never counts twice.
 - **AC-31** The file is an `.xlsx` of 5 MB and 3 000 lines at most. A file without the columns of the model, or made for another first month billed, is refused with a clear message. The file is not stored on the server (ADR-0016). Its download writes an audit event, because it holds names of minors.
 - **AC-32** 1 500 students are calculated in less than 10 seconds and saved in less than 30.
@@ -133,10 +133,11 @@ Billing starts in **January 2027**. Tuition is 280.000 per month, due on the 5th
 1. **Money:** `BigDecimal`, TND, scale 3.
 2. **No month twice.** "Reste dû" is for the time **before** the first month billed. "Payé d'avance" is for the months **after**. The page says so with the name of the month.
 3. **The amount is per student,** because schools keep their list per student. The family still owes the total (ADR-0005). A debt known only for the whole family is typed on one child.
-4. **One balance per student and establishment.** The page stays open after the first day, because a mistake is often found later. The history shows who changed what.
-5. **Why SECRETARY and ACCOUNTANT cannot write:** they receive money. "Payé d'avance" makes a month paid without a receipt and without cash, so it could hide money taken today. F-104 has the same rule for lowering an amount.
-6. **A school that starts in September** can use the page too, for debts of last year.
-7. **The months of the file are not kept.** They are used to calculate the balance. MySchool keeps the balance only, and the school keeps its file.
+4. **Order of work.** Classes, prices, then canteen and transport students, then the file: without the services, "À payer par mois" is too low. The page says so. The cheques still in the drawer are recorded after the balances.
+5. **One balance per student and establishment.** The page stays open after the first day, because a mistake is often found later. The history shows who changed what.
+6. **Why SECRETARY and ACCOUNTANT cannot write:** they receive money. "Payé d'avance" makes a month paid without a receipt and without cash, so it could hide money taken today. F-104 has the same rule for lowering an amount.
+7. **A school that starts in September** can use the page too, for debts of last year.
+8. **The months of the file are not kept.** They are used to calculate the balance. MySchool keeps the balance only, and the school keeps its file.
 
 ### To check with a professional before the first sale
 - **[VERIFY with an accountant]** Does money received before MySchool need anything more than the old receipt? May a cheque that already has an old receipt get a new one (decision 3)?
@@ -192,3 +193,5 @@ Tenant-owned, RLS, composite tenant keys, audit columns, module `finance`, `NUME
 3. **Cheques from before, still in the drawer:** "Nouveau paiement", as today, with a new receipt number. *Not chosen:* entered here, without a receipt.
 4. **By hand and with Excel,** in this feature. The file has the previous months and the amount paid by each student.
 5. **The Excel file is downloaded from MySchool,** with the students and their price already filled in (AC-23 to AC-32). *Not chosen:* the school's own file, sent as it is.
+6. **Review before the screens:** in the file, "paid" means money really received, and a cheque in the drawer is recorded after (AC-25). *Not chosen:* a column for these cheques. An empty line asks for an answer (AC-29).
+7. **Built in two parts, one pull request:** by hand first, then the Excel file.
