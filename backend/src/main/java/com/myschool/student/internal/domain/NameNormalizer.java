@@ -1,9 +1,9 @@
 package com.myschool.student.internal.domain;
 
+import com.myschool.shared.text.TextFolding;
 import com.myschool.shared.web.ApiProblem;
 import com.myschool.shared.web.ProblemCodes;
 import com.myschool.student.PersonNames;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -20,18 +20,8 @@ import org.jspecify.annotations.Nullable;
  * <p><b>Display</b> ({@link #cleanFr}, {@link #cleanAr}): NFC, invisible formatting characters removed,
  * whitespace collapsed, trimmed, empty to null; French is capitalized, Arabic is kept as typed.
  *
- * <p><b>Folding</b> ({@link #fold}) for search, duplicate keys and sort keys (never displayed):
- *
- * <ul>
- *   <li>Latin: accents removed (NFD + combining marks), lower case, {@code œ→oe}, {@code æ→ae},
- *       {@code ß→ss}.
- *   <li>Arabic <b>[VERIFY with an Arabic-speaking reviewer]</b>: harakat and Quranic marks
- *       (U+064B–U+065F, U+0670, U+06D6–U+06ED) and tatweel (U+0640) removed; {@code أ إ آ ٱ → ا};
- *       {@code ة → ه}; {@code ى → ي}; {@code ؤ → و}; {@code ئ → ي}; Persian-keyboard {@code ی → ي},
- *       {@code ک → ك}. Not folded: {@code ء} alone, the article {@code ال}, {@code بن}/{@code ابن}. Each
- *       change is a one-line rule plus a {@link #VERSION} bump and a Java migration (design 4.4).
- *   <li>Both: apostrophes removed, hyphens to spaces, whitespace collapsed.
- * </ul>
+ * <p><b>Folding</b> ({@link #fold}) for search, duplicate keys and sort keys: {@link TextFolding}. A change of its rules
+ * needs a {@link #VERSION} bump and a Java migration (design 4.4).
  */
 public final class NameNormalizer {
 
@@ -43,11 +33,6 @@ public final class NameNormalizer {
     static final int NAME_KEY_LENGTH = 200;
     static final int SORT_KEY_LENGTH = 210;
 
-    /** Zero-width and bidi formatting characters (often pasted with Arabic text); invisible, removed. */
-    private static final Pattern INVISIBLE =
-            Pattern.compile("[\\u200B-\\u200F\\u061C\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]");
-
-    private static final Pattern WHITESPACE = Pattern.compile("[\\p{IsWhite_Space}]+");
     private static final Pattern APOSTROPHES = Pattern.compile("[\\u2019\\u2018\\u02BC\\u0060\\u00B4]");
     private static final Pattern LATIN_NAME = Pattern.compile("^[\\p{IsLatin}' -]+$");
     /**
@@ -58,11 +43,6 @@ public final class NameNormalizer {
             Pattern.compile("^[[\\p{IsArabic}&&[\\p{L}\\p{M}]]\\u064B-\\u065F\\u0670\\u0640 -]+$");
 
     private static final Pattern LETTER = Pattern.compile("\\p{L}");
-
-    // [VERIFY] Arabic folding: marks (incl. hamza above/below and maddah after NFD), Quranic marks, tatweel
-    private static final Pattern FOLD_REMOVED = Pattern.compile("[\\p{M}\\u0640\\u0670\\u06D6-\\u06ED]");
-    private static final Pattern FOLD_APOSTROPHES = Pattern.compile("['\\u2019\\u2018\\u02BC\\u0060\\u00B4]");
-    private static final Pattern FOLD_HYPHENS = Pattern.compile("[-\\u2010\\u2011\\u2012\\u2013\\u2014]");
 
     private NameNormalizer() {}
 
@@ -136,7 +116,7 @@ public final class NameNormalizer {
 
     /** French display form: {@code "  ben  salah "} → {@code "Ben Salah"}; blank → null. */
     public static @Nullable String cleanFr(@Nullable String raw) {
-        String text = cleanCommon(raw);
+        String text = TextFolding.clean(raw);
         if (text == null) {
             return null;
         }
@@ -145,7 +125,7 @@ public final class NameNormalizer {
 
     /** Arabic display form: kept as typed after NFC, trim and whitespace collapse; blank → null. */
     public static @Nullable String cleanAr(@Nullable String raw) {
-        return cleanCommon(raw);
+        return TextFolding.clean(raw);
     }
 
     /** Latin letters, apostrophe, hyphen and space only, with at least one letter (design 4.2). */
@@ -158,21 +138,9 @@ public final class NameNormalizer {
         return ARABIC_NAME.matcher(cleaned).matches() && LETTER.matcher(cleaned).find();
     }
 
-    /** Folded comparison form (see class comment); never displayed. */
+    /** Folded comparison form ({@link TextFolding#fold}); never displayed. */
     public static String fold(@Nullable String text) {
-        if (text == null) {
-            return "";
-        }
-        String folded = Normalizer.normalize(text, Normalizer.Form.NFD);
-        folded = INVISIBLE.matcher(folded).replaceAll("");
-        folded = FOLD_REMOVED.matcher(folded).replaceAll("");
-        StringBuilder out = new StringBuilder(folded.length());
-        folded.codePoints().forEach(codePoint -> out.append(foldCodePoint(codePoint)));
-        folded = out.toString().toLowerCase(Locale.ROOT);
-        folded = folded.replace("œ", "oe").replace("æ", "ae").replace("ß", "ss");
-        folded = FOLD_APOSTROPHES.matcher(folded).replaceAll("");
-        folded = FOLD_HYPHENS.matcher(folded).replaceAll(" ");
-        return WHITESPACE.matcher(folded).replaceAll(" ").strip();
+        return TextFolding.fold(text);
     }
 
     /** Search tokens of a query: folded words, empty ones dropped. */
@@ -219,28 +187,6 @@ public final class NameNormalizer {
             return null;
         }
         return truncate(fold(lastName) + " " + fold(firstName), SORT_KEY_LENGTH);
-    }
-
-    private static String foldCodePoint(int codePoint) {
-        return switch (codePoint) {
-            // [VERIFY] alef variants without a decomposition (hamza/madda forms are handled by NFD + marks)
-            case 0x0671 -> "\u0627"; // ٱ alef wasla -> ا
-            case 0x0629 -> "\u0647"; // ة ta marbuta -> ه
-            case 0x0649 -> "\u064A"; // ى alef maqsura -> ي
-            case 0x06CC -> "\u064A"; // ی Farsi yeh -> ي
-            case 0x06A9 -> "\u0643"; // ک keheh -> ك
-            default -> new String(Character.toChars(codePoint));
-        };
-    }
-
-    private static @Nullable String cleanCommon(@Nullable String raw) {
-        if (raw == null) {
-            return null;
-        }
-        String text = Normalizer.normalize(raw, Normalizer.Form.NFC);
-        text = INVISIBLE.matcher(text).replaceAll("");
-        text = WHITESPACE.matcher(text).replaceAll(" ").strip();
-        return text.isEmpty() ? null : text;
     }
 
     /** Lower case, then upper (title) case after start, space, hyphen or apostrophe. */

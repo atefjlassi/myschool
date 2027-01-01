@@ -32,8 +32,10 @@ import {
   changedKeys,
   defaultShortCode,
   initialLevelsState,
+  type LevelsPlan,
   type LevelsState,
   planLevels,
+  selectedPairKeys,
   selectionOf,
   withLevel,
 } from './levels';
@@ -70,6 +72,7 @@ export function LevelsPicker({
   cycles,
   offered,
   classCounts,
+  subjectCounts = {},
   previousHref,
   action,
 }: {
@@ -82,6 +85,8 @@ export function LevelsPicker({
   offered: OfferedLevel[];
   /** Classes (active or not) by offered level id. */
   classCounts: Record<string, number>;
+  /** Subjects by offered level id (F-201): they go with a level that is removed. */
+  subjectCounts?: Record<string, number>;
   previousHref?: string | null;
   action: typeof saveOfferedLevels;
 }) {
@@ -161,8 +166,16 @@ export function LevelsPicker({
       setFailure({ ok: false, fieldErrors: errors });
       return;
     }
-    if (plan.deactivate.length > 0) setConfirming(scope);
+    if (plan.deactivate.length > 0 || lostSubjects(plan) > 0) setConfirming(scope);
     else save(scope);
+  }
+
+  /** Subjects of the levels without classes that the save removes. */
+  function lostSubjects(plan: LevelsPlan) {
+    const kept = new Set(selectedPairKeys(plan.selection));
+    return offered
+      .filter((o) => !kept.has(pairKey(o.catalogLevelId, o.catalogSectionId)))
+      .reduce((n, o) => n + (subjectCounts[o.id] ?? 0), 0);
   }
 
   function save(scope: Scope) {
@@ -396,6 +409,7 @@ export function LevelsPicker({
   const others = catalog.cycles.filter((c) => !cycles.includes(c.code));
   const deactivated = confirming ? planOf(confirming).plan.deactivate : [];
   const lostClasses = deactivated.reduce((n, o) => n + (classCounts[o.id] ?? 0), 0);
+  const lost = confirming ? lostSubjects(planOf(confirming).plan) : 0;
 
   return (
     <form onSubmit={submit} noValidate data-testid="levels-form" className="flex flex-col gap-6">
@@ -424,8 +438,14 @@ export function LevelsPicker({
 
       <InUseDialog
         open={confirming !== null}
-        title={t('levels.deactivateTitle')}
-        description={t('levels.deactivateDescription', { count: lostClasses })}
+        title={t(deactivated.length > 0 ? 'levels.deactivateTitle' : 'levels.removeTitle')}
+        description={[
+          deactivated.length > 0 && t('levels.deactivateDescription', { count: lostClasses }),
+          lost > 0 && t('levels.subjectsLost', { count: lost }),
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        actionLabel={deactivated.length > 0 ? undefined : t('levels.removeConfirm')}
         names={deactivated.map((o) => label(o, locale))}
         pending={pending}
         onDeactivate={() => confirming && save(confirming)}

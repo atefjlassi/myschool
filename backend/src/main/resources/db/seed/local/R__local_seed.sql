@@ -270,3 +270,42 @@ SELECT v.id::uuid, c.tenant_id, m.user_id, c.establishment_id, c.academic_year_i
                    AND m.status = 'ACTIVE'
                    AND m.establishment_id = c.establishment_id
 ON CONFLICT DO NOTHING;
+
+-- F-201: 7B of Les Oliviers has the usual subjects, the other levels are empty (to try "Remplir"). Only when 7B has
+-- none yet: this file runs again after each change, and must not touch what was typed by hand.
+-- The keys are those of TextFolding (LocalSeedIT compares them).
+INSERT INTO subject (tenant_id, establishment_id, catalog_subject_id, name_fr, name_ar, name_fr_key, name_ar_key)
+SELECT o.tenant_id, o.establishment_id, s.id, s.label_fr, s.label_ar,
+       lower(translate(s.label_fr, 'ÉÈÊÀÂÇÎÔÛéèêàâçîôû', 'EEEAACIOUeeeaaciou')),
+       translate(s.label_ar, 'أإآةىؤئ', 'اااهيوي')
+  FROM offered_level o
+  JOIN catalog_level_subject u ON u.level_id = o.catalog_level_id AND u.section_id IS NOT DISTINCT FROM o.catalog_section_id
+  JOIN catalog_subject s ON s.id = u.subject_id
+ WHERE o.id = '0193b1c2-7a00-7000-8000-000000000710'
+   AND NOT EXISTS (SELECT 1 FROM level_subject l WHERE l.offered_level_id = o.id)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO level_subject (tenant_id, establishment_id, academic_year_id, offered_level_id, subject_id, counted,
+                           coefficient, sort_order)
+SELECT o.tenant_id, o.establishment_id, o.academic_year_id, o.id, s.id, true, u.coefficient, u.sort_order
+  FROM offered_level o
+  JOIN catalog_level_subject u ON u.level_id = o.catalog_level_id AND u.section_id IS NOT DISTINCT FROM o.catalog_section_id
+  JOIN subject s ON s.tenant_id = o.tenant_id AND s.establishment_id = o.establishment_id
+                AND s.catalog_subject_id = u.subject_id
+ WHERE o.id = '0193b1c2-7a00-7000-8000-000000000710'
+   AND NOT EXISTS (SELECT 1 FROM level_subject l WHERE l.offered_level_id = o.id)
+ON CONFLICT DO NOTHING;
+
+-- teacher.a@ gives Mathématiques and Informatique in 7B1; nothing is said yet for 5B1.
+INSERT INTO teacher_class_subject (tenant_id, teacher_class_id, school_class_id, offered_level_id, level_subject_id,
+                                   from_date)
+SELECT t.tenant_id, t.id, t.school_class_id, l.offered_level_id, l.id, t.from_date
+  FROM teacher_class t
+  JOIN school_class c ON c.id = t.school_class_id
+  JOIN level_subject l ON l.offered_level_id = c.offered_level_id AND l.active
+  JOIN subject s ON s.id = l.subject_id
+  JOIN catalog_subject u ON u.id = s.catalog_subject_id AND u.code IN ('MATHEMATICS', 'COMPUTING')
+ WHERE t.id = '0193b1c2-7a00-7000-8000-000000000f02'
+   AND t.to_date IS NULL
+   AND NOT EXISTS (SELECT 1 FROM teacher_class_subject x WHERE x.teacher_class_id = t.id)
+ON CONFLICT DO NOTHING;

@@ -86,6 +86,9 @@ tags:
     description: Academic years and their terms, per establishment (F-101 step 3).
   - name: offered-levels
     description: Levels and sections an establishment offers in an academic year, copied from the catalog (F-101 step 4).
+  - name: subjects
+    description: |
+      Subjects of a school, and their coefficients in each level of a school year (F-201, ADR-0031).
   - name: school-classes
     description: Classes of an academic year (F-101 step 5).
   - name: school-services
@@ -96,6 +99,8 @@ tags:
     description: |
       Staff accounts of the active organization (F-107): who has access, invitations, changes, stop,
       history. A `DIRECTOR` sees and manages only what their schools allow (ADR-0028).
+  - name: teacher-subjects
+    description: Subjects that a teacher gives in their classes (F-201, ADR-0031).
   - name: teachers
     description: |
       Classes of the teachers (F-111, ADR-0029): given by an `OWNER` or `DIRECTOR`; `/my-classes` is all a
@@ -2075,6 +2080,321 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------- Subjects and coefficients (F-201, ADR-0031)
+  /api/v1/establishments/{establishmentId}/subjects:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+    get:
+      operationId: listSubjects
+      summary: Subjects of a school, by French name (F-201 AC-6)
+      description: |
+        For all school years. Bounded, not paged. Includes the subjects that no level uses.
+      tags: [subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The subjects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubjectList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSubject
+      summary: Create a subject of the school (F-201 AC-5)
+      description: |
+        Both names are required: they print on the bulletin. `409 subject.duplicateName` when the school has
+        the same name in either language, ignoring capitals, accents and the variants of Arabic letters;
+        `errors` says which field. Audited as `subject.created`.
+      tags: [subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectRequest'
+      responses:
+        '201':
+          description: The subject
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/subjects/{subjectId}:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/SubjectId'
+    patch:
+      operationId: updateSubject
+      summary: Rename a subject in all the levels of the school (F-201 AC-6)
+      description: |
+        `version` is required. `409 subject.duplicateName`; `409 resource.conflict` for a stale `version`.
+        Audited as `subject.renamed`, without the names.
+      tags: [subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectUpdateRequest'
+      responses:
+        '200':
+          description: The subject
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/level-subjects:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: getLevelSubjectOverview
+      summary: State of the subjects of each level of the year (F-201 AC-1)
+      description: |
+        Active levels, in catalog order, without the preschool ones.
+      tags: [subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The levels
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LevelSubjectOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/usual-subjects:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+    get:
+      operationId: previewUsualSubjects
+      summary: Usual subjects for the levels that have none (F-201 AC-2, AC-9)
+      description: |
+        Reads the catalog and saves nothing. A line without `coefficient` was not checked: the school types it.
+      tags: [subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: One entry per empty level
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsualSubjectList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: fillUsualSubjects
+      summary: Copy the usual subjects into empty levels (F-201 AC-2)
+      description: |
+        All or none. A level that already has subjects: `409 level.hasSubjects`, with `errors` on
+        `offeredLevelIds[i]`. `404 offeredLevel.notFound` for an unknown or inactive level;
+        `409 academicYear.closed` when the year has ended. A subject the school already has under the same
+        name is used again. Audited as `levelSubjects.filled`, one event per level.
+      tags: [subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FillSubjectsRequest'
+      responses:
+        '200':
+          description: The levels after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LevelSubjectOverview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/offered-levels/{offeredLevelId}/subjects:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/OfferedLevelId'
+    get:
+      operationId: getLevelSubjects
+      summary: Subjects of a level, in the order of the bulletin (F-201 AC-4)
+      tags: [subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The level and its subjects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LevelSubjects'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setLevelSubjects
+      summary: Save all the subjects of a level (F-201 AC-4, AC-7 to AC-12)
+      description: |
+        Takes the whole list, in order. A subject that is not in the list is removed from the level: deleted
+        when no teacher ever had it, otherwise hidden. When a teacher has it today, its id must be in
+        `confirmedWithdrawals`, else `409 subject.inUse` with `errors[{field: "subjects[<levelSubjectId>]"}]`
+        and nothing is saved; with it, the teachers no longer have the subject from today. A subject put back
+        in the list keeps its id. `version` is the one of the level and grows at each save:
+        `409 resource.conflict` when it is stale. `409 academicYear.closed` when the year has ended. Field
+        errors on `subjects[i].coefficient`: `coefficient.outOfRange`, `coefficient.notAllowed` (the subject
+        does not count); on `subjects[i].subjectId`: `subject.unknown`, `subject.repeated`. Audited as
+        `levelSubject.added`, `levelSubject.changed` and `levelSubject.removed`, one event per subject with
+        the old and new coefficient, and `levelSubjects.reordered`.
+      tags: [subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LevelSubjectsRequest'
+      responses:
+        '200':
+          description: The level after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LevelSubjects'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/offered-levels/{offeredLevelId}/subjects/{levelSubjectId}/teachers:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/AcademicYearId'
+      - $ref: '#/components/parameters/OfferedLevelId'
+      - $ref: '#/components/parameters/LevelSubjectId'
+    get:
+      operationId: listSubjectTeachers
+      summary: Teachers who have this subject today, with their classes (F-201 AC-11)
+      description: |
+        For the confirmation before removing it. `404 subject.notFound` when it is not in this level.
+      tags: [teacher-subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      responses:
+        '200':
+          description: The teachers, by name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubjectTeacherList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/establishments/{establishmentId}/teachers/{userId}/subjects:
+    parameters:
+      - $ref: '#/components/parameters/EstablishmentId'
+      - $ref: '#/components/parameters/StaffUserId'
+    put:
+      operationId: setTeacherSubjects
+      summary: Set the subjects of a teacher in one or several classes (F-201 AC-13 to AC-18)
+      description: |
+        Each class gets exactly this list, from today; an empty list means "not said yet". All or none.
+        The classes must be of one level. `404 class.notFound` for a class the teacher does not have today;
+        `404 subject.notFound` for a subject that is not active in this level; `400 class.levelsDiffer` on
+        `schoolClassIds`; `409 teacher.noAccess`; `409 academicYear.closed`. Another teacher may have the same
+        subject. Audited as `teacherSubject.added` and `teacherSubject.removed`.
+      tags: [teacher-subjects]
+      x-roles: [OWNER, DIRECTOR]
+      x-establishment-scoped: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherSubjectsRequest'
+      responses:
+        '200':
+          description: The classes of the teacher after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherClasses'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/v1/my-classes:
     get:
@@ -5612,6 +5932,22 @@ components:
       schema:
         type: string
         format: uuid
+    SubjectId:
+      name: subjectId
+      in: path
+      required: true
+      description: Subject of the school
+      schema:
+        type: string
+        format: uuid
+    LevelSubjectId:
+      name: levelSubjectId
+      in: path
+      required: true
+      description: One subject in one level
+      schema:
+        type: string
+        format: uuid
     SchoolClassId:
       name: schoolClassId
       in: path
@@ -5934,6 +6270,7 @@ components:
         `invitation.accountInOtherOrganization` (ADR-0013: the account, or the Keycloak account of the
         invited email, already belongs to another organization in a way the staff/family rule forbids).
         `invitation.alreadyMember` (the invited account already has this role in the organization).
+        F-201: `subject.duplicateName`, `subject.inUse`, `level.hasSubjects`, `academicYear.closed`.
         F-111: `teacher.noAccess`; F-107: `staff.accessExists`, `staff.ownAccess`, `staff.accessStopped`,
         `staff.accountUnavailable`, `invitation.noLongerValid`.
         F-101: `establishment.duplicateName`, `establishment.inUse`, `academicYear.duplicateLabel`,
@@ -9171,6 +9508,347 @@ components:
         page:
           $ref: '#/components/schemas/PageMetadata'
 
+    SubjectNames:
+      type: object
+      required: [nameFr, nameAr]
+      properties:
+        nameFr:
+          type: string
+          example: Mathématiques
+        nameAr:
+          type: string
+          example: الرياضيات
+
+    Subject:
+      type: object
+      required: [id, nameFr, nameAr, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameFr:
+          type: string
+          example: Robotique
+        nameAr:
+          type: string
+          example: الروبوتيك
+        version:
+          type: integer
+          format: int64
+
+    SubjectList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subject'
+
+    SubjectRequest:
+      type: object
+      required: [nameFr, nameAr]
+      properties:
+        nameFr:
+          type: string
+          minLength: 1
+          maxLength: 80
+        nameAr:
+          type: string
+          minLength: 1
+          maxLength: 80
+
+    SubjectUpdateRequest:
+      type: object
+      required: [version, nameFr, nameAr]
+      properties:
+        version:
+          type: integer
+          format: int64
+        nameFr:
+          type: string
+          minLength: 1
+          maxLength: 80
+        nameAr:
+          type: string
+          minLength: 1
+          maxLength: 80
+
+    LevelSubjectState:
+      type: string
+      description: |
+        `EMPTY`: no subject. `INCOMPLETE`: a subject counts and has no coefficient yet. `COMPLETE`: the rest.
+      enum: [EMPTY, INCOMPLETE, COMPLETE]
+
+    LevelSubjectSummary:
+      type: object
+      required: [level, cycle, state, subjectCount, missingCoefficients, coefficientTotal]
+      properties:
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        cycle:
+          type: string
+          enum: [PRIMARY, PREPARATORY, SECONDARY]
+        state:
+          $ref: '#/components/schemas/LevelSubjectState'
+        subjectCount:
+          type: integer
+          format: int32
+          example: 17
+        missingCoefficients:
+          type: integer
+          format: int32
+          example: 0
+        coefficientTotal:
+          type: string
+          description: Sum of the coefficients entered so far.
+          example: '24.5'
+
+    LevelSubjectOverview:
+      type: object
+      required: [academicYearLabel, open, levels]
+      properties:
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        open:
+          type: boolean
+          description: False once the year has ended; nothing can be changed.
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/LevelSubjectSummary'
+
+    UsualSubjectLine:
+      type: object
+      required: [names]
+      properties:
+        names:
+          $ref: '#/components/schemas/SubjectNames'
+        coefficient:
+          type: string
+          nullable: true
+          description: Null when it was not checked.
+          example: '4'
+
+    UsualSubjects:
+      type: object
+      required: [level, checked, coefficientTotal, subjects]
+      properties:
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        checked:
+          type: boolean
+          description: The coefficients are filled in. If false, only the names are.
+        coefficientTotal:
+          type: string
+          nullable: true
+          example: '15'
+        subjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsualSubjectLine'
+
+    UsualSubjectList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsualSubjects'
+
+    FillSubjectsRequest:
+      type: object
+      required: [offeredLevelIds]
+      properties:
+        offeredLevelIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    LevelSubject:
+      type: object
+      required: [id, subjectId, names, counted, teacherCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        names:
+          $ref: '#/components/schemas/SubjectNames'
+        counted:
+          type: boolean
+          description: Counts in the average.
+        coefficient:
+          type: string
+          nullable: true
+          description: Null when the subject does not count, or is still to complete.
+          example: '1.5'
+        teacherCount:
+          type: integer
+          format: int32
+          description: Teachers who have it today; above 0, removing it asks for a confirmation.
+          example: 2
+
+    LevelSubjects:
+      type: object
+      required: [level, version, academicYearLabel, open, classNames, state, coefficientTotal, subjects]
+      properties:
+        level:
+          $ref: '#/components/schemas/EnrollmentLevel'
+        version:
+          type: integer
+          format: int64
+          description: Version of the offered level.
+        academicYearLabel:
+          type: string
+          example: 2026-2027
+        open:
+          type: boolean
+        classNames:
+          type: array
+          description: Active classes of the level.
+          items:
+            type: string
+          example: [7B1, 7B2, 7B3]
+        state:
+          $ref: '#/components/schemas/LevelSubjectState'
+        coefficientTotal:
+          type: string
+          example: '24.5'
+        subjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/LevelSubject'
+
+    LevelSubjectInput:
+      type: object
+      required: [subjectId, counted]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        counted:
+          type: boolean
+        coefficient:
+          type: string
+          nullable: true
+          description: |
+            Weight in the average, above 0 and at most 20, two decimals at most. Text, so no digit is lost.
+            Null when it is still to complete, or when the subject does not count.
+          pattern: '^\d{1,2}(\.\d{1,2})?$'
+          example: '1.5'
+
+    LevelSubjectsRequest:
+      type: object
+      required: [version, subjects]
+      properties:
+        version:
+          type: integer
+          format: int64
+        subjects:
+          type: array
+          description: In the order of the bulletin.
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/LevelSubjectInput'
+        confirmedWithdrawals:
+          type: array
+          description: Ids (`LevelSubject.id`) of the subjects to remove although teachers have them.
+          maxItems: 60
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    SubjectTeacher:
+      type: object
+      required: [userId, classNames]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+          description: Personal data; never logged.
+        classNames:
+          type: array
+          items:
+            type: string
+          example: [7B1, 7B2]
+
+    SubjectTeacherList:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubjectTeacher'
+
+    TeacherSubjectsRequest:
+      type: object
+      required: [schoolClassIds, levelSubjectIds]
+      properties:
+        schoolClassIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        levelSubjectIds:
+          type: array
+          maxItems: 60
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    TeacherClassSubject:
+      type: object
+      required: [levelSubjectId, names]
+      properties:
+        levelSubjectId:
+          type: string
+          format: uuid
+        names:
+          $ref: '#/components/schemas/SubjectNames'
+
+    ClassSubject:
+      type: object
+      description: A subject of a class and its teachers of today.
+      required: [levelSubjectId, names, counted, teachers]
+      properties:
+        levelSubjectId:
+          type: string
+          format: uuid
+        names:
+          $ref: '#/components/schemas/SubjectNames'
+        counted:
+          type: boolean
+        coefficient:
+          type: string
+          nullable: true
+          example: '1.5'
+        teachers:
+          type: array
+          description: Empty when nobody has it yet.
+          items:
+            $ref: '#/components/schemas/ClassTeacher'
+
     TeacherClass:
       type: object
       required: [schoolClassId, name, level, since]
@@ -9183,6 +9861,11 @@ components:
           example: 7B1
         level:
           $ref: '#/components/schemas/EnrollmentLevel'
+        subjects:
+          type: array
+          description: F-201. In the order of the bulletin; empty or absent when the school has not said yet.
+          items:
+            $ref: '#/components/schemas/TeacherClassSubject'
         since:
           type: string
           format: date
@@ -9229,6 +9912,9 @@ components:
           type: string
           nullable: true
           description: Name typed at activation; null when it is empty.
+        hasSubject:
+          type: boolean
+          description: F-201. The school has said what this teacher gives in the class.
         userId:
           type: string
           format: uuid
@@ -9243,6 +9929,11 @@ components:
       type: object
       required: [content]
       properties:
+        subjects:
+          type: array
+          description: F-201. Active subjects of the level of the class, in the order of the bulletin.
+          items:
+            $ref: '#/components/schemas/ClassSubject'
         content:
           type: array
           items:
@@ -9260,6 +9951,11 @@ components:
           example: 7B1
         level:
           $ref: '#/components/schemas/EnrollmentLevel'
+        subjects:
+          type: array
+          description: F-201. What the caller gives in this class; names only.
+          items:
+            $ref: '#/components/schemas/SubjectNames'
         pupilCount:
           type: integer
           format: int64
@@ -9325,6 +10021,11 @@ components:
         academicYearLabel:
           type: string
           example: 2026-2027
+        subjects:
+          type: array
+          description: F-201. What the caller gives in this class; names only.
+          items:
+            $ref: '#/components/schemas/SubjectNames'
         pupils:
           type: array
           items:

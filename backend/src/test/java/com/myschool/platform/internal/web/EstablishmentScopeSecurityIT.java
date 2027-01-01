@@ -181,6 +181,14 @@ class EstablishmentScopeSecurityIT {
             Map.entry("previewOpeningBalances", Map.of("rows", List.of(Map.of("studentId", UUID.randomUUID())))),
             // F-111
             Map.entry("addTeacherClasses", Map.of("schoolClassIds", List.of(UUID.randomUUID()))),
+            // F-201
+            Map.entry("createSubject", Map.of("nameFr", "Robotique", "nameAr", "الروبوتيك")),
+            Map.entry("updateSubject", Map.of("version", 0, "nameFr", "Robotique", "nameAr", "الروبوتيك")),
+            Map.entry("fillUsualSubjects", Map.of("offeredLevelIds", List.of(UUID.randomUUID()))),
+            Map.entry("setLevelSubjects", Map.of("version", 0, "subjects", List.of())),
+            Map.entry(
+                    "setTeacherSubjects",
+                    Map.of("schoolClassIds", List.of(UUID.randomUUID()), "levelSubjectIds", List.of())),
             // F-102 OWNER-only operations (ownerOnlyOperations below): valid bodies, so the role gate answers
             Map.entry(
                     "changeStudentEstablishment",
@@ -206,10 +214,11 @@ class EstablishmentScopeSecurityIT {
     }
 
     // The contract flags exactly the 20 {establishmentId} operations of F-101 design 7, the 2 of F-103, the 4 of
-    // F-109, the 21 of F-104, the 19 of F-105, the 12 of F-106, the 4 of F-111 and the 6 of F-110
+    // F-109, the 21 of F-104, the 19 of F-105, the 12 of F-106, the 4 of F-111, the 6 of F-110
+    // and the 10 of F-201
     @Test
     void contract_flaggedOperations_all() {
-        assertThat(OpenApiOperations.establishmentScoped()).hasSize(88);
+        assertThat(OpenApiOperations.establishmentScoped()).hasSize(98);
         assertThat(ownerOnlyOperations().map(Operation::operationId))
                 .containsExactlyInAnyOrder(
                         "updateOrganizationProfile",

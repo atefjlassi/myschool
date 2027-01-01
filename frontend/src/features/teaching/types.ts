@@ -10,6 +10,11 @@ export type MyPupil = S['MyPupil'];
 export type TeacherClasses = S['TeacherClasses'];
 export type TeacherClass = S['TeacherClass'];
 export type ClassTeacher = S['ClassTeacher'];
+export type ClassTeacherList = S['ClassTeacherList'];
+export type ClassSubject = S['ClassSubject'];
+
+/** One class of a school year. */
+export type ClassPath = { establishmentId: string; academicYearId: string; schoolClassId: string };
 
 /** A teacher in one school. */
 export type TeacherIn = { userId: string; establishmentId: string };

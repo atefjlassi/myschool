@@ -6,9 +6,7 @@ import com.myschool.shared.audit.AuditLog;
 import com.myschool.shared.security.Role;
 import com.myschool.shared.tenant.TenantContext;
 import java.sql.Types;
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -29,8 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.MANDATORY)
 public class TeacherClassLinks {
 
-    static final ZoneId SCHOOL_ZONE = ZoneId.of("Africa/Tunis");
-
     /** Exactly one of the two filters is given with a null, which means "any". */
     private static final String CLOSE = """
             UPDATE teacher_class
@@ -39,15 +35,16 @@ public class TeacherClassLinks {
                AND (:userId::uuid IS NULL OR user_id = :userId::uuid)
                AND (:establishmentId::uuid IS NULL OR establishment_id = :establishmentId::uuid)
                AND (:schoolClassId::uuid IS NULL OR school_class_id = :schoolClassId::uuid)
-            RETURNING user_id, school_class_id
+            RETURNING id, user_id, school_class_id
             """;
 
-    private record Closed(UUID userId, UUID schoolClassId) {}
+    private record Closed(UUID id, UUID userId, UUID schoolClassId) {}
 
     private final JdbcClient jdbcClient;
     private final TenantContext tenantContext;
     private final AuditLog auditLog;
-    private final Clock clock;
+    private final TeacherSubjectLinks subjectLinks;
+    private final SchoolDay schoolDay;
 
     @EventListener
     public void onAccessEnded(StaffAccessEnded event) {
@@ -67,7 +64,7 @@ public class TeacherClassLinks {
     }
 
     LocalDate today() {
-        return LocalDate.now(clock.withZone(SCHOOL_ZONE));
+        return schoolDay.today();
     }
 
     private int close(@Nullable UUID userId, @Nullable UUID establishmentId, @Nullable UUID schoolClassId) {
@@ -83,11 +80,15 @@ public class TeacherClassLinks {
                 .param("userId", userId, Types.OTHER)
                 .param("establishmentId", establishmentId, Types.OTHER)
                 .param("schoolClassId", schoolClassId, Types.OTHER)
-                .query((rs, n) ->
-                        new Closed(rs.getObject("user_id", UUID.class), rs.getObject("school_class_id", UUID.class)))
+                .query((rs, n) -> new Closed(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("user_id", UUID.class),
+                        rs.getObject("school_class_id", UUID.class)))
                 .list();
         closed.forEach(link -> auditLog.record(TeachingAuditActions.entry(
                 TeachingAuditActions.REMOVED, tenantId, link.schoolClassId(), link.userId())));
+        // F-201 AC-18: what they gave there ends with the class
+        subjectLinks.closeOfClasses(closed.stream().map(Closed::id).toList());
         return closed.size();
     }
 }

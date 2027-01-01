@@ -2,6 +2,7 @@ package com.myschool;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myschool.shared.text.TextFolding;
 import com.myschool.student.PersonNames;
 import com.myschool.student.internal.domain.NameNormalizer;
 import com.myschool.testsupport.TenantFixture;
@@ -61,6 +62,24 @@ class LocalSeedIT {
                         "secretary.b@myschool.local:SECRETARY@" + ORG_B,
                         "teacher.a@myschool.local:TEACHER@" + ORG_A,
                         "teacher.b@myschool.local:TEACHER@" + ORG_B);
+    }
+
+    // F-201: one level with the usual subjects, and what teacher.a gives in 7B1; the keys are those of the application
+    @Test
+    void seed_subjects_7BFilledWithTheKeysOfTheApplication() {
+        assertThat(count("SELECT count(*) FROM level_subject")).isEqualTo(16);
+        assertThat(count("SELECT count(*) FROM level_subject WHERE coefficient IS NULL"))
+                .isZero();
+        assertThat(count("SELECT count(*) FROM teacher_class_subject")).isEqualTo(2);
+        List<Map<String, Object>> subjects = fixture.asOwner(() -> fixture.owner()
+                .sql("SELECT name_fr, name_ar, name_fr_key, name_ar_key FROM subject")
+                .query()
+                .listOfRows());
+        assertThat(subjects)
+                .hasSize(16)
+                .allSatisfy(row -> assertThat(row)
+                        .containsEntry("name_fr_key", TextFolding.fold((String) row.get("name_fr")))
+                        .containsEntry("name_ar_key", TextFolding.fold((String) row.get("name_ar"))));
     }
 
     // AC-14: app_user.keycloak_sub = fixed Keycloak user ids of the realm users file; each user's

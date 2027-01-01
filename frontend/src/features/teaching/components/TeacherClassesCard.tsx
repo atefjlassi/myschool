@@ -1,11 +1,12 @@
 'use client';
 
-import { PlusIcon } from 'lucide-react';
+import { PencilIcon, PlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { Notice } from '@/components/Notice';
 import { ResultToast } from '@/components/ResultToast';
 import { Section } from '@/components/Section';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { ClassName } from '@/features/enrollment/components/bits';
@@ -16,24 +17,46 @@ import { StaffFailure } from '@/features/staff/components/StaffFailure';
 import { Confirm } from '@/features/staff/components/StopDialog';
 import type { StaffMember } from '@/features/staff/types';
 import { useStaffAction } from '@/features/staff/use-staff-action';
+import { subjectName } from '@/features/subjects/names';
 import { formatDay } from '@/lib/dates';
-import type { addTeacherClasses, removeTeacherClass } from '../actions';
+import type {
+  addTeacherClasses,
+  classSubjects,
+  removeTeacherClass,
+  setTeacherSubjects,
+} from '../actions';
 import type { TeacherClass, TeacherSchool } from '../types';
 import { ChooseClassesDialog } from './ChooseClassesDialog';
+import { type ClassAsked, ChooseSubjectsDialog } from './ChooseSubjectsDialog';
 import { RetryButton } from './RetryButton';
 
 export type TeacherClassesActions = {
   add: typeof addTeacherClasses;
   remove: typeof removeTeacherClass;
+  subjectsOf: typeof classSubjects;
+  setSubjects: typeof setTeacherSubjects;
 };
 
 type Window =
   | { kind: 'add'; school: TeacherSchool }
-  | { kind: 'remove'; school: TeacherSchool; schoolClass: TeacherClass };
+  | { kind: 'remove'; school: TeacherSchool; schoolClass: TeacherClass }
+  | { kind: 'subjects'; school: TeacherSchool; schoolClass: ClassAsked };
 
 const ltr = (chunks: ReactNode) => <bdi dir="ltr">{chunks}</bdi>;
 
-/** Classes of a teacher on their page in "Personnel" (F-111 AC-6), by school. */
+/** The class that was just given, from the list to choose from: the page is not up to date yet. */
+function givenClass(school: TeacherSchool, id: string): ClassAsked | null {
+  for (const { level, classes } of school.levels) {
+    const found = classes.find((c) => c.id === id);
+    if (found) return { schoolClassId: found.id, name: found.name, level };
+  }
+  return null;
+}
+
+/**
+ * Classes of a teacher on their page in "Personnel" (F-111 AC-6), by school, with what they give in each one (F-201
+ * AC-13).
+ */
 export function TeacherClassesCard({
   tenantId,
   member,
@@ -51,6 +74,7 @@ export function TeacherClassesCard({
   actions: TeacherClassesActions;
 }) {
   const t = useTranslations('teaching.manage');
+  const tSubjects = useTranslations('subjects');
   const [open, setOpen] = useState<Window | null>(null);
   const [done, setDone] = useState<{ text: string } | null>(null);
   const years = [...new Set(schools.flatMap((s) => s.data?.academicYearLabel ?? []))];
@@ -83,6 +107,7 @@ export function TeacherClassesCard({
           canChange={!readOnly && school.data?.open === true}
           onAdd={() => setOpen({ kind: 'add', school })}
           onRemove={(schoolClass) => setOpen({ kind: 'remove', school, schoolClass })}
+          onSubjects={(schoolClass) => setOpen({ kind: 'subjects', school, schoolClass })}
         />
       ))}
       {open?.kind === 'add' && (
@@ -92,7 +117,12 @@ export function TeacherClassesCard({
           school={open.school}
           showSchool={showSchools}
           add={actions.add}
-          onDone={(n) => finish(t('done.added', { n }))}
+          onDone={(ids) => {
+            finish(t('done.added', { n: ids.length }));
+            // One class: what is given in it is the next question.
+            const schoolClass = ids.length === 1 ? givenClass(open.school, ids[0]) : null;
+            if (schoolClass) setOpen({ kind: 'subjects', school: open.school, schoolClass });
+          }}
           onClose={close}
         />
       )}
@@ -104,6 +134,19 @@ export function TeacherClassesCard({
           schoolClass={open.schoolClass}
           remove={actions.remove}
           onDone={() => finish(t('done.removed', { name: open.schoolClass.name }))}
+          onClose={close}
+        />
+      )}
+      {open?.kind === 'subjects' && (
+        <ChooseSubjectsDialog
+          key={open.schoolClass.schoolClassId}
+          tenantId={tenantId}
+          member={member}
+          school={open.school}
+          schoolClass={open.schoolClass}
+          load={actions.subjectsOf}
+          save={actions.setSubjects}
+          onDone={() => finish(tSubjects('teacher.done'))}
           onClose={close}
         />
       )}
@@ -121,6 +164,7 @@ function SchoolClasses({
   canChange,
   onAdd,
   onRemove,
+  onSubjects,
 }: {
   school: TeacherSchool;
   showSchool: boolean;
@@ -128,8 +172,10 @@ function SchoolClasses({
   canChange: boolean;
   onAdd: () => void;
   onRemove: (schoolClass: TeacherClass) => void;
+  onSubjects: (schoolClass: TeacherClass) => void;
 }) {
   const t = useTranslations('teaching.manage');
+  const tSubjects = useTranslations('subjects.teacher');
   const locale = useLocale();
   const hydrated = useHydrated();
   const { data } = school;
@@ -185,11 +231,11 @@ function SchoolClasses({
             {data.classes.map((c) => (
               <li
                 key={c.schoolClassId}
-                className="flex items-center gap-3 px-4 py-2.5"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5"
                 data-testid="teacher-class"
               >
                 <LevelDisc level={c.level.shortCode}>{c.level.shortCode}</LevelDisc>
-                <span className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 flex-1 basis-52 flex-col gap-1">
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <ClassName name={c.name} className="text-base font-semibold break-words" />
                     <span className="text-muted-foreground">{label(c.level, locale)}</span>
@@ -197,18 +243,50 @@ function SchoolClasses({
                   <span className="text-muted-foreground">
                     {t.rich('since', { date: formatDay(c.since), ltr })}
                   </span>
+                  <span className="flex flex-wrap gap-1.5" data-testid="teacher-class-subjects">
+                    {c.subjects?.length ? (
+                      c.subjects.map((s) => (
+                        <Badge key={s.levelSubjectId} variant="secondary">
+                          {subjectName(s.names, locale)}
+                        </Badge>
+                      ))
+                    ) : (
+                      <Badge variant="warning">{tSubjects('toSay')}</Badge>
+                    )}
+                  </span>
                 </span>
                 {canChange && (
-                  <Button
-                    variant="outline"
-                    className="max-sm:min-h-11"
-                    disabled={!hydrated}
-                    onClick={() => onRemove(c)}
-                    aria-label={t('removeOne', { name: c.name })}
-                    data-testid="teacher-class-remove"
-                  >
-                    {t('remove')}
-                  </Button>
+                  <span className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+                    <Button
+                      variant="outline"
+                      className="max-sm:min-h-11"
+                      disabled={!hydrated}
+                      onClick={() => onSubjects(c)}
+                      aria-label={tSubjects(c.subjects?.length ? 'editOne' : 'chooseOne', {
+                        name: c.name,
+                      })}
+                      data-testid="teacher-class-choose"
+                    >
+                      {c.subjects?.length ? (
+                        <>
+                          <PencilIcon data-icon="inline-start" aria-hidden />
+                          {tSubjects('edit')}
+                        </>
+                      ) : (
+                        tSubjects('choose')
+                      )}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="max-sm:min-h-11"
+                      disabled={!hydrated}
+                      onClick={() => onRemove(c)}
+                      aria-label={t('removeOne', { name: c.name })}
+                      data-testid="teacher-class-remove"
+                    >
+                      {t('remove')}
+                    </Button>
+                  </span>
                 )}
               </li>
             ))}

@@ -653,6 +653,9 @@ async function offeredLevels(req, res, who, url, establishmentId, year, levelId)
       );
     }
     for (const o of removed) state.setup.offeredLevels.delete(o.id);
+    state.levelSubjects = state.levelSubjects.filter(
+      (s) => !removed.some((o) => o.id === s.levelId),
+    );
     // Existing pairs keep their `active` flag (reactivation only via PATCH {active: true}).
     for (const [key, { level, section }] of desired) {
       if (existing.some((o) => keyOf(o) === key)) continue;

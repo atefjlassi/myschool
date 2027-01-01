@@ -1,10 +1,12 @@
 package com.myschool.teaching.internal.service;
 
 import com.myschool.academic.AcademicYearRef;
+import com.myschool.academic.LevelSubjectRef;
 import com.myschool.api.model.MyClass;
 import com.myschool.api.model.MyClassSummary;
 import com.myschool.api.model.MyClasses;
 import com.myschool.api.model.MySchoolClasses;
+import com.myschool.api.model.SubjectNames;
 import com.myschool.platform.EstablishmentApi;
 import com.myschool.platform.EstablishmentSummary;
 import com.myschool.shared.audit.AuditLog;
@@ -24,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -36,6 +39,7 @@ import org.springframework.stereotype.Service;
 public class MyClassesService {
 
     private final CurrentTeacherClasses currentClasses;
+    private final TeacherSubjects teacherSubjects;
     private final StudentApi studentApi;
     private final EstablishmentApi establishmentApi;
     private final EstablishmentAccess access;
@@ -53,6 +57,10 @@ public class MyClassesService {
                     .flatMap(school -> school.classes().stream())
                     .map(held -> held.schoolClass().id())
                     .toList());
+            Map<UUID, List<LevelSubjectRef>> given = teacherSubjects.of(schools.stream()
+                    .flatMap(school -> school.classes().stream())
+                    .map(Held::link)
+                    .toList());
             return new MyClasses()
                     .severalSchools(teacherSchools().size() > 1)
                     .schools(schools.stream()
@@ -65,6 +73,8 @@ public class MyClassesService {
                                                             held.schoolClass().id())
                                                     .name(held.schoolClass().name())
                                                     .level(TeachingViews.level(held.level()))
+                                                    .subjects(names(given.get(
+                                                            held.link().getId())))
                                                     .pupilCount(counts.getOrDefault(
                                                             held.schoolClass().id(), 0L)))
                                             .toList()))
@@ -86,6 +96,9 @@ public class MyClassesService {
                                 .level(TeachingViews.level(held.level()))
                                 .establishment(TeachingViews.establishment(school.establishment()))
                                 .academicYearLabel(school.year().label())
+                                .subjects(names(teacherSubjects
+                                        .of(List.of(held.link()))
+                                        .get(held.link().getId())))
                                 .pupils(studentApi.pupilsOfClass(schoolClassId).stream()
                                         .map(TeachingViews::pupil)
                                         .toList());
@@ -94,6 +107,13 @@ public class MyClassesService {
             }
             throw ApiProblemException.notFound(ProblemCodes.CLASS_NOT_FOUND);
         });
+    }
+
+    /** F-201 AC-20: names only, never a coefficient. */
+    private static List<SubjectNames> names(@Nullable List<LevelSubjectRef> subjects) {
+        return subjects == null
+                ? List.of()
+                : subjects.stream().map(TeachingViews::subjectNames).toList();
     }
 
     /** Schools where the caller has at least one class, in the order of the organization. */

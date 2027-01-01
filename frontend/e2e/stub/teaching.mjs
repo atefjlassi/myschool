@@ -2,6 +2,7 @@
 // school, teachers of a class, and "Mes classes". State: `state.teacherClasses`, the open links only.
 import { classStudents, currentYearOf } from './enrollments.mjs';
 import { state, tunisDate } from './data.mjs';
+import { subjectsOfLevel, subjectsOfLink } from './subjects.mjs';
 
 const MANAGE = ['OWNER', 'DIRECTOR'];
 const OFFICE = [...MANAGE, 'SECRETARY', 'ACCOUNTANT'];
@@ -58,7 +59,7 @@ function classesOf(userId, establishmentId) {
     .sort((a, b) => a.level.sortOrder - b.level.sortOrder || a.c.name.localeCompare(b.c.name));
 }
 
-function teacherView(userId, establishmentId) {
+export function teacherView(userId, establishmentId) {
   const year = currentYearOf(establishmentId);
   return {
     academicYearId: year?.id ?? null,
@@ -69,6 +70,7 @@ function teacherView(userId, establishmentId) {
       name: c.name,
       level: levelView(level),
       since: link.since,
+      subjects: subjectsOfLink(link, level.id),
     })),
   };
 }
@@ -126,16 +128,29 @@ export async function handleTeaching(req, res, url, auth) {
 function teachersOf(res, auth, [, establishmentId, , classId]) {
   if (!hasRole(auth, OFFICE, establishmentId)) return problem(res, 403, 'auth.forbidden');
   const manages = hasRole(auth, MANAGE, establishmentId);
-  const content = state.teacherClasses
+  const links = state.teacherClasses
     .filter((l) => l.classId === classId)
-    .map((l) => state.users.get(l.userId))
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-    .map((u) => ({
-      displayName: u.name,
-      userId: manages ? u.id : null,
-      email: manages ? u.username : null,
+    .map((link) => ({ link, u: state.users.get(link.userId) }))
+    .sort((a, b) => a.u.name.localeCompare(b.u.name, 'fr'))
+    .map(({ link, u }) => ({
+      link,
+      teacher: {
+        displayName: u.name,
+        hasSubject: (link.subjects ?? []).length > 0,
+        userId: manages ? u.id : null,
+        email: manages ? u.username : null,
+      },
     }));
-  return send(res, 200, { content });
+  // F-201 AC-19
+  const { offeredLevelId } = state.setup.classes.get(classId);
+  const subjects = subjectsOfLevel(offeredLevelId).map((s) => ({
+    levelSubjectId: s.id,
+    names: s.names,
+    counted: s.counted,
+    coefficient: s.coefficient,
+    teachers: links.filter(({ link }) => link.subjects?.includes(s.id)).map((l) => l.teacher),
+  }));
+  return send(res, 200, { content: links.map((l) => l.teacher), subjects });
 }
 
 function myClasses(res, { user, tenantId }, classId) {
@@ -149,10 +164,11 @@ function myClasses(res, { user, tenantId }, classId) {
         .map((id) => ({
           establishment: establishmentRef(id),
           academicYearLabel: currentYearOf(id)?.label ?? '',
-          classes: classesOf(user.id, id).map(({ c, level }) => ({
+          classes: classesOf(user.id, id).map(({ link, c, level }) => ({
             schoolClassId: c.id,
             name: c.name,
             level: levelView(level),
+            subjects: subjectsOfLink(link, level.id).map((s) => s.names),
             pupilCount: classStudents(c.id).length,
           })),
         }))
@@ -169,6 +185,7 @@ function myClasses(res, { user, tenantId }, classId) {
     level: levelView(found.level),
     establishment: establishmentRef(found.id),
     academicYearLabel: currentYearOf(found.id).label,
+    subjects: subjectsOfLink(found.link, found.level.id).map((s) => s.names),
     pupils: classStudents(classId).map((s) => ({
       names: {
         lastNameFr: s.lastNameFr ?? null,

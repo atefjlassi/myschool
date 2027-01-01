@@ -188,6 +188,31 @@ classDiagram
         LocalDate fromDate
         LocalDate toDate
     }
+    class Subject {
+        «tenant»
+        String nameFr, nameAr
+    }
+    class LevelSubject {
+        «tenant»
+        boolean counted
+        BigDecimal coefficient
+        int sortOrder
+        boolean active
+    }
+    class TeacherClassSubject {
+        «tenant»
+        LocalDate fromDate, toDate
+    }
+    class CatalogSubject {
+        «global, read-only»
+        String code
+        String labelFr, labelAr
+    }
+    class CatalogLevelSubject {
+        «global, read-only»
+        BigDecimal coefficient
+        int sortOrder
+    }
     class CatalogSection {
         «global, read-only»
         String code
@@ -213,6 +238,14 @@ classDiagram
     AcademicYear "1" *-- "1..6" Term : ordinal (3 by default)
     AcademicYear "1" *-- "0..*" OfferedLevel
     OfferedLevel "1" *-- "0..*" SchoolClass
+    Establishment "1" *-- "0..*" Subject : names, for all years (F-201)
+    OfferedLevel "1" *-- "0..*" LevelSubject : coefficient of the year
+    LevelSubject "0..*" --> "1" Subject
+    Subject "0..*" --> "0..1" CatalogSubject : copied from
+    CatalogLevel "1" *-- "0..*" CatalogLevelSubject : usual subjects, by section
+    CatalogLevelSubject "0..*" --> "1" CatalogSubject
+    TeacherClass "1" *-- "0..*" TeacherClassSubject : what is given, from a day to a day
+    TeacherClassSubject "0..*" --> "1" LevelSubject : same level as the class
     OfferedLevel "0..*" --> "1" CatalogLevel : copied from
     OfferedLevel "0..*" --> "0..1" CatalogSection : copied from
     CatalogCycle "1" *-- "1..*" CatalogLevel
@@ -301,6 +334,7 @@ classDiagram
 - Class names are unique per academic year (case-insensitive); establishment names per organization; offered level per (year, catalog level, section).
 - Offered levels are **copies** of catalog entries (labels can be edited per school); the catalog itself is versioned (`catalog_release`) and never written by the app. Its national school calendars (`catalog_school_year`, one per school year) only pre-fill a new academic year; nothing references them.
 - A `TeacherClass` links a **person** to a class, not a membership, which is replaced when an access changes. It is open at most once per person and class, closed with a date when the access or the class stops, and never deleted (F-111, ADR-0029).
+- Subjects (F-201, ADR-0031): a `Subject` holds the names, for all levels and years of one school; a `LevelSubject` holds the coefficient, for one level of one school year. No coefficient on a counted subject means "to complete". A `LevelSubject` that a teacher ever had is hidden, never deleted. The database refuses a `TeacherClassSubject` of another level than the class. A list is saved as a whole under the version of its `OfferedLevel`.
 - A `TEACHER` membership always has an establishment; one without opens nothing (F-111).
 - An offered level or class that is referenced cannot be deleted: deactivate it instead (F-101 AC-8).
 - Fees (F-104, ADR-0017): an installment copies its price, discount and due date; a change rewrites only the periods it names, never a paid one unless OWNER or DIRECTOR releases it (F-105). It keeps the establishment where it was charged when the student moves.

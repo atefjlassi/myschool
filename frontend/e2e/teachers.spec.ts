@@ -201,10 +201,12 @@ test('AC-10: the page of a class names its teachers; only who manages the staff 
 }) => {
   const overview = `/fr/classes/${EST_A1}/0193b1c2-7a00-7000-8000-000000000601/${CLASS_7B1}`;
   await login(page, OWNER, overview);
+  await page.getByTestId('class-tab-subjects').click();
+  await expect(page).toHaveURL(`${overview}?tab=subjects`);
   await expect(page.getByTestId('class-teachers').getByRole('link')).toHaveText('Karim Haddad');
   await noViolations(page);
   await page.context().clearCookies();
-  await login(page, SECRETARY, overview);
+  await login(page, SECRETARY, `${overview}?tab=subjects`);
   await expect(page.getByTestId('class-teachers')).toHaveText('Karim Haddad');
   await expect(page.getByTestId('class-teachers').getByRole('link')).toHaveCount(0);
 });

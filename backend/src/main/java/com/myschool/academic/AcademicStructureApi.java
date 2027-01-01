@@ -49,4 +49,7 @@ public interface AcademicStructureApi {
      * class, so that its number of students is exact (F-103).
      */
     Optional<ClassRef> lockClass(UUID classId);
+
+    /** Active subjects of these levels, in the order of the report card within each level (F-201). */
+    List<LevelSubjectRef> levelSubjects(Collection<UUID> offeredLevelIds);
 }

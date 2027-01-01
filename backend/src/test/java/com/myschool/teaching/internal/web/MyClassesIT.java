@@ -112,7 +112,14 @@ class MyClassesIT {
         JsonNode body = Json.body(result);
         assertThat(body.propertyNames())
                 .containsExactlyInAnyOrder(
-                        "schoolClassId", "name", "level", "establishment", "academicYearLabel", "pupils");
+                        "schoolClassId",
+                        "name",
+                        "level",
+                        "establishment",
+                        "academicYearLabel",
+                        // F-201: names of subjects only
+                        "subjects",
+                        "pupils");
         assertThat(body.get("pupils")).hasSize(2).allSatisfy(pupil -> {
             assertThat(List.of("names", "matricule", "gender")).containsAll(pupil.propertyNames());
             assertThat(List.of("lastNameFr", "firstNameFr", "lastNameAr", "firstNameAr"))

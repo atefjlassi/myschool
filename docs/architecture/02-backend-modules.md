@@ -34,7 +34,7 @@ flowchart TB
     subgraph academic["academic"]
         direction LR
         catalog["Reference catalog<br/>(global, read-only)"]
-        structure["AcademicYear, Term,<br/>OfferedLevel, SchoolClass<br/>AcademicStructureApi"]
+        structure["AcademicYear, Term,<br/>OfferedLevel, SchoolClass,<br/>Subject, LevelSubject (F-201)<br/>AcademicStructureApi"]
         spi["SetupStepRequirement impl<br/>ACADEMIC_YEAR, LEVELS, CLASSES"]
     end
 
@@ -56,7 +56,7 @@ flowchart TB
     end
 
     subgraph teaching["teaching"]
-        tc["TeacherClass<br/>classes of a teacher, « Mes classes »<br/>(F-111, ADR-0029)"]
+        tc["TeacherClass, TeacherClassSubject<br/>classes and subjects of a teacher, « Mes classes »<br/>(F-111, F-201, ADR-0029, ADR-0031)"]
     end
 
     subgraph later["Placeholders (no code yet)"]
@@ -94,6 +94,7 @@ flowchart TB
 - `academic` asks how many active students a class or level has through the `ClassStudents` SPI, implemented by `student` (F-103 AC-17): no `academic → student` edge.
 - `student` tells `finance` about every change of an enrollment through the `EnrollmentLifecycle` SPI, in the same transaction (F-104, ADR-0017): no `student → finance` edge.
 - `teaching` stands above `identity`, `academic` and `student`, because a teacher in a class needs the three (F-111, ADR-0029). When an access or a class stops, `identity` and `academic` publish an event; `teaching` closes the links in the same transaction: no edge back.
+- `academic` asks how many teachers have a subject through the `LevelSubjectUse` SPI, implemented by `teaching`, before a subject leaves a level; it then publishes `LevelSubjectWithdrawn` in the same transaction (F-201, ADR-0031): no `academic → teaching` edge.
 - Payments live in `finance` beside the installments they pay (F-105, ADR-0019), so "is it paid?" needs no public API.
 - Cross-tenant work goes through `TenantContext` only (`runAsPlatform*` for platform admins, `runInTenant` for invitation acceptance; callers restricted by ArchUnit, ADR-0011).
 - Every endpoint with `{establishmentId}` is guarded by `@establishmentAccess.can(...)` (ADR-0014 §1; ArchUnit + contract-driven IT).
@@ -103,7 +104,7 @@ flowchart TB
 | Provider | API | Used by |
 |---|---|---|
 | `platform` | `EstablishmentApi` (`findSummary`, `findAll`, `exists`, `lock`, header of a document), `Cycle`, `SetupStep`, `SetupStepRequirement` | `academic`, `finance`, `identity` |
-| `academic` | `AcademicStructureApi` (years, terms, offered levels, classes, `lockOfferedLevel`, `lockClass`), `ClassStudents` SPI, event `SchoolClassDeactivated` | `student` (F-103 enrollment, F-109 import), `finance` (F-104 fee plan), `teaching` (F-111) |
+| `academic` | `AcademicStructureApi` (years, terms, offered levels, classes, subjects of a level, `lockOfferedLevel`, `lockClass`), `ClassStudents` and `LevelSubjectUse` SPIs, events `SchoolClassDeactivated` and `LevelSubjectWithdrawn` | `student` (F-103 enrollment, F-109 import), `finance` (F-104 fee plan), `teaching` (F-111, F-201) |
 | `identity` | `TeacherAccesses` (active TEACHER access in a school, names of teachers), event `StaffAccessEnded` | `teaching` (F-111) |
 | `student` | `StudentApi` (pupils of a class for a teacher: names, matricule, gender only (F-111); students, enrollments of a year, levels of a student over the year, family members, family visible to the caller; for F-105, names only: children and guardians of a family, search of people; for F-106, phone of the primary guardian of a visible family), `EnrollmentLifecycle` SPI | `finance` (F-104, F-105, F-106), `teaching` (F-111) |
 | `finance` | `SchoolServiceApi.findActive` | nobody yet |

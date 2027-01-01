@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../../test/intl';
 import type { StaffAccess, StaffMember } from '@/features/staff/types';
 import { ClassesGone } from './components/ClassesGone';
+import { ClassSubjects } from './components/ClassSubjects';
 import { ClassTeachers } from './components/ClassTeachers';
 import { MyClassesView } from './components/MyClassesView';
 import { MyClassView } from './components/MyClassView';
@@ -68,7 +69,17 @@ describe('MyClassesView (AC-12)', () => {
       {
         establishment: S1,
         academicYearLabel: '2026-2027',
-        classes: [summary('7B1', 7, 12), summary('8B1', 8, 1), summary('9B1', 9, 0)],
+        classes: [
+          {
+            ...summary('7B1', 7, 12),
+            subjects: [
+              { nameFr: 'Français', nameAr: 'الفرنسية' },
+              { nameFr: 'Anglais', nameAr: 'الإنجليزية' },
+            ],
+          },
+          summary('8B1', 8, 1),
+          summary('9B1', 9, 0),
+        ],
       },
     ],
   };
@@ -77,9 +88,9 @@ describe('MyClassesView (AC-12)', () => {
     renderWithIntl(<MyClassesView data={one} />);
     const cards = screen.getAllByTestId('my-class-card');
     expect(cards.map((c) => c.textContent)).toEqual([
-      '7B7B112 élèves7ème année de base',
-      '8B8B11 élève8ème année de base',
-      '9B9B1Aucun élève9ème année de base',
+      '7B7B112 élèves7ème année de baseFrançais, Anglais',
+      '8B8B11 élève8ème année de baseMatière à préciser par l’école',
+      '9B9B1Aucun élève9ème année de baseMatière à préciser par l’école',
     ]);
     // Opening a class is audited: never before the click.
     expect(cards[0]).toHaveAttribute('data-prefetch', 'false');
@@ -191,6 +202,60 @@ describe('ClassTeachers (AC-10)', () => {
   });
 });
 
+describe('ClassSubjects (F-201 AC-19)', () => {
+  const amine = { displayName: 'Amine G.', userId: 'u1', email: 'a@x.tn', hasSubject: true };
+  const nadia = { displayName: 'Nadia K.', userId: 'u2', email: 'n@x.tn', hasSubject: false };
+  const data = {
+    content: [amine, nadia],
+    subjects: [
+      {
+        levelSubjectId: 's1',
+        names: { nameFr: 'Arabe', nameAr: 'العربية' },
+        counted: true,
+        coefficient: '1.5',
+        teachers: [amine],
+      },
+      {
+        levelSubjectId: 's2',
+        names: { nameFr: 'Robotique', nameAr: 'الروبوتيك' },
+        counted: false,
+        coefficient: null,
+        teachers: [],
+      },
+    ],
+  };
+
+  it('fr: coefficient, teachers, and who has no subject yet', () => {
+    renderWithIntl(<ClassSubjects data={data} levelHref="/level" />);
+    const [arabic, robotics] = screen.getAllByTestId('class-subject');
+    expect(arabic).toHaveTextContent('Arabeالعربية1,5Amine G.');
+    expect(robotics).toHaveTextContent('Ne compte pasSans enseignant');
+    expect(screen.getByText('1 matière n’a pas encore d’enseignant.')).toBeInTheDocument();
+    expect(screen.getByTestId('class-teachers-to-say')).toHaveTextContent('Nadia K.');
+    expect(screen.getByTestId('class-subjects-staff')).toHaveAttribute('href', '/settings/staff');
+  });
+
+  it('ar, for a secretary: no link to the staff', () => {
+    renderWithIntl(<ClassSubjects data={data} levelHref={null} />, 'ar');
+    expect(screen.queryByTestId('class-subjects-staff')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('class-subject')[0]).toHaveTextContent('العربيةArabe1,5');
+  });
+
+  it('no subject in the level, and a list that did not load', () => {
+    const { unmount } = renderWithIntl(
+      <ClassSubjects data={{ content: [nadia], subjects: [] }} levelHref="/level" />,
+    );
+    expect(screen.getByRole('link', { name: 'Ouvrir les matières du niveau' })).toHaveAttribute(
+      'href',
+      '/level',
+    );
+    expect(screen.getByTestId('class-teachers-to-say')).toHaveTextContent('Nadia K.');
+    unmount();
+    renderWithIntl(<ClassSubjects data={null} levelHref={null} />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+});
+
 describe('TeacherClassesCard (AC-6)', () => {
   const access = (id: string, establishment: StaffAccess['establishment']): StaffAccess => ({
     id,
@@ -236,7 +301,12 @@ describe('TeacherClassesCard (AC-6)', () => {
   ] as unknown as TeacherSchool['levels'];
   const PRIMARY: TeacherSchool = { id: S1.id, label: 'Primaire', data: held('6B1', '6B2'), levels };
   const COLLEGE: TeacherSchool = { id: S2.id, label: 'Collège', data: held(), levels: [] };
-  const actions = { add: vi.fn(), remove: vi.fn() };
+  const actions = {
+    add: vi.fn(),
+    remove: vi.fn(),
+    subjectsOf: vi.fn(),
+    setSubjects: vi.fn(),
+  };
   const show = (schools = [PRIMARY, COLLEGE], readOnly = false, locale: 'fr' | 'ar' = 'fr') =>
     renderWithIntl(
       <TeacherClassesCard
@@ -253,7 +323,7 @@ describe('TeacherClassesCard (AC-6)', () => {
   it('the classes of each school, since when; nothing to click when suspended', () => {
     show([PRIMARY, COLLEGE], true);
     expect(screen.getAllByTestId('teacher-class')[0]).toHaveTextContent(
-      '6B6B16ème année de basedepuis le 16/09/2026',
+      '6B6B16ème année de basedepuis le 16/09/2026Matière à préciser',
     );
     expect(screen.getByTestId('teacher-classes-empty')).toHaveTextContent(
       'Aucune classe cette année.',
@@ -277,6 +347,7 @@ describe('TeacherClassesCard (AC-6)', () => {
   it('adds: those already given are ticked and locked, one at least is needed', async () => {
     const user = userEvent.setup();
     actions.add.mockResolvedValue({ ok: true, data: held() });
+    actions.subjectsOf.mockResolvedValue([]);
     show();
     await user.click(screen.getByRole('button', { name: 'Ajouter des classes, Primaire' }));
     const dialog = within(await screen.findByTestId('choose-classes-dialog'));
@@ -295,6 +366,105 @@ describe('TeacherClassesCard (AC-6)', () => {
     expect(await screen.findByTestId('teacher-classes-done')).toHaveTextContent(
       'La classe est ajoutée.',
     );
+    // F-201 AC-13: what is given in this class is the next question.
+    expect(await screen.findByTestId('choose-subjects-dialog')).toHaveTextContent('en 6B3');
+  });
+
+  describe('subjects (F-201 AC-13 to AC-17)', () => {
+    const teacher = (userId: string, displayName: string) => ({ userId, displayName });
+    const subject = (id: string, nameFr: string, nameAr: string, ...teachers: object[]) => ({
+      levelSubjectId: id,
+      names: { nameFr, nameAr },
+      counted: true,
+      coefficient: '1',
+      teachers,
+    });
+    const OF_6B1 = [
+      subject('s-ar', 'Arabe', 'العربية', teacher('u-n', 'Nadia K.')),
+      subject('s-ma', 'Mathématiques', 'الرياضيات', teacher(AMINE.userId, 'Amine G.')),
+      subject('s-in', 'Informatique', 'الإعلامية'),
+    ];
+    const open = async (user: ReturnType<typeof userEvent.setup>, name = '6B1') => {
+      await user.click(screen.getByRole('button', { name: `Choisir les matières en ${name}` }));
+      return within(await screen.findByTestId('choose-subjects-dialog'));
+    };
+
+    it('what is given is shown on the class', () => {
+      const data = held('6B1');
+      data.classes[0].subjects = [
+        { levelSubjectId: 's-ma', names: { nameFr: 'Mathématiques', nameAr: 'الرياضيات' } },
+      ];
+      const { unmount } = show([{ ...PRIMARY, data }]);
+      expect(screen.getByTestId('teacher-class-subjects')).toHaveTextContent('Mathématiques');
+      expect(screen.getByRole('button', { name: 'Matières en 6B1' })).toBeInTheDocument();
+      unmount();
+      show([{ ...PRIMARY, data }], false, 'ar');
+      expect(screen.getByTestId('teacher-class-subjects')).toHaveTextContent('الرياضيات');
+    });
+
+    it('ticks what they have, names the colleagues, and gives the same in another class', async () => {
+      const user = userEvent.setup();
+      actions.subjectsOf.mockResolvedValue(OF_6B1);
+      actions.setSubjects.mockResolvedValue({ ok: true, data: held('6B1') });
+      show();
+      const dialog = await open(user);
+      const lines = await dialog.findAllByTestId('choose-subject');
+      expect(lines[0]).toHaveTextContent('Déjà : Nadia K.');
+      expect(lines[1]).not.toHaveTextContent('Déjà');
+      expect(within(lines[1]).getByRole('checkbox')).toBeChecked();
+      expect(actions.subjectsOf).toHaveBeenCalledWith(TENANT, {
+        establishmentId: S1.id,
+        academicYearId: 'y1',
+        schoolClassId: '6B1',
+      });
+      await user.click(within(lines[2]).getByRole('checkbox'));
+      await user.click(within(dialog.getByTestId('choose-also')).getByRole('checkbox'));
+      expect(dialog.getByTestId('choose-subjects-submit')).toHaveTextContent(
+        'Enregistrer 2 matières',
+      );
+      await user.click(dialog.getByTestId('choose-subjects-submit'));
+      expect(actions.setSubjects).toHaveBeenCalledWith(
+        TENANT,
+        { userId: AMINE.userId, establishmentId: S1.id },
+        { schoolClassIds: ['6B1', '6B2'], levelSubjectIds: ['s-ma', 's-in'] },
+      );
+      expect(await screen.findByTestId('teacher-classes-done')).toHaveTextContent(
+        'Les matières sont enregistrées.',
+      );
+    });
+
+    it('"Toutes les matières", then none: the class stays without a subject', async () => {
+      const user = userEvent.setup();
+      actions.subjectsOf.mockResolvedValue(OF_6B1);
+      show();
+      const dialog = await open(user);
+      const all = await dialog.findByRole('checkbox', { name: /Toutes les matières/ });
+      expect(all).toHaveAttribute('aria-checked', 'mixed');
+      await user.click(all);
+      expect(dialog.getByTestId('choose-subjects-submit')).toHaveTextContent(
+        'Enregistrer 3 matières',
+      );
+      await user.click(all);
+      expect(dialog.getByTestId('choose-subjects-submit')).toHaveTextContent(
+        'Enregistrer sans matière',
+      );
+    });
+
+    it('a level without subjects says where to go; a failure says so', async () => {
+      const user = userEvent.setup();
+      actions.subjectsOf.mockResolvedValueOnce([]);
+      const { unmount } = show();
+      const dialog = await open(user);
+      expect(await dialog.findByTestId('choose-subjects-level')).toHaveAttribute(
+        'href',
+        `/settings/establishments/${S1.id}/subjects/l6?year=y1`,
+      );
+      expect(dialog.queryByTestId('choose-subjects-submit')).not.toBeInTheDocument();
+      unmount();
+      actions.subjectsOf.mockResolvedValueOnce(null);
+      show();
+      expect(await (await open(user)).findByRole('alert')).toBeInTheDocument();
+    });
   });
 
   it('removes after a question that says what is left; a refusal keeps the question', async () => {
