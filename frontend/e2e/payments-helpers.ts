@@ -1,9 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { login, ORG_A, stub } from './helpers';
+import { clockOffset } from './stub/clock.mjs';
 
 // F-105 screens 1 to 7 on the stub (e2e/stub/payments.mjs). The family Ben Salah has the prices of the
 // example of the spec: Yassine (00001) 280 a month, Mariem (00002) 252 with the canteen from October,
-// 150 of registration each: 6 430 a year. Amine is in E2. The stub runs on the day of the machine.
+// 150 of registration each: 6 430 a year. Amine is in E2. The day is fixed in playwright.config.ts.
 export const E1 = '0193b1c2-7a00-7000-8000-000000000501';
 export const E2 = '0193b1c2-7a00-7000-8000-000000000502';
 export const YEAR = '0193b1c2-7a00-7000-8000-000000000601';
@@ -20,7 +21,8 @@ export const prints = async () =>
 export const seed = async (input: Record<string, unknown>) =>
   ((await stub('/__stub/payment', { establishmentId: E1, ...input })) as { id: string }).id;
 export const paymentPage = (id: string, locale = 'fr') => `/${locale}/payments/${E1}/${id}`;
-export const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+export const daysAgo = (n: number) =>
+  new Date(Date.now() + clockOffset - n * 86_400_000).toISOString();
 
 export const text = async (target: Locator) =>
   ((await target.textContent()) ?? '')

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { DEV_INVITATION_TOKEN, ORG_C, seedInvitation, signInOnStub, stub } from './helpers';
 
 // F-004 public invitation pages against the stub (AC-3, AC-4, AC-5).

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { login, ORG_B, stub } from './helpers';
 
 test.beforeEach(async () => {
