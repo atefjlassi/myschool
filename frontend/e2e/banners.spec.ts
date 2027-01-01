@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { login, ORG_A, ORG_B, stub, switchLanguage } from './helpers';
 
 // F-004 tenant shell banners (AC-8, AC-9, AC-11).

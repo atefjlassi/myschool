@@ -10,6 +10,12 @@ const APP_URL = `http://localhost:${APP_PORT}`;
 const CLIENT_SECRET = 'e2e-only-client-secret';
 const SESSION_SECRET = Buffer.from('e2e-only-session-key-0123456789!').toString('base64url');
 const isCI = !!process.env.CI;
+// The stub, Next and the browser all start on this day (school year 2026-2027): the specs expect its
+// months and amounts. Set once here; the workers read this file again and keep the first value.
+const TODAY = '2026-12-22T10:00:00+01:00';
+process.env.E2E_CLOCK_OFFSET ??= String(Date.parse(TODAY) - Date.now());
+const CLOCK = new URL('./e2e/stub/clock-preload.mjs', import.meta.url).href;
+const NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --import=${CLOCK}`.trim();
 
 export default defineConfig({
   testDir: './e2e',
@@ -30,6 +36,7 @@ export default defineConfig({
       command: 'node e2e/stub/server.mjs',
       url: `http://localhost:${STUB_PORT}/health`,
       env: {
+        NODE_OPTIONS,
         STUB_PORT: String(STUB_PORT),
         STUB_APP_URL: APP_URL,
         STUB_CLIENT_SECRET: CLIENT_SECRET,
@@ -44,6 +51,7 @@ export default defineConfig({
         : `npx next build && npx next start -p ${APP_PORT}`,
       url: `${APP_URL}/fr/forbidden`,
       env: {
+        NODE_OPTIONS,
         APP_URL,
         BACKEND_URL: `http://localhost:${STUB_PORT}`,
         KEYCLOAK_ISSUER: `http://localhost:${STUB_PORT}/realms/myschool`,
