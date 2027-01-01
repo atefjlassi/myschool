@@ -793,10 +793,10 @@ Start with a school year that has levels and a few enrolled students, and no pri
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | Scolarité: a new price for level A from March, confirm | The new price, and "avant mars" with the old one |
-| 2 | Scolarité → Modifier: another price for level B from January | Under level A: "Prévu en mars"; only the students of B are counted; after saving, A still changes in March |
-| 3 | Remises → Modifier: 15 % for the 2nd child from March, confirm | The block shows today's discount, then "À partir de mars" |
-| 4 | Register a second child of a family today | Today's discount until February, 15 % from March |
+| 1 | Scolarité: a new price for level A from a later month, at least two months away (here March), confirm | The new price, and "avant mars" with the old one |
+| 2 | Scolarité → Modifier: another price for level B from next month | Under level A: "Prévu en mars"; only the students of B are counted; after saving, A still changes in March |
+| 3 | Remises → Modifier: 15 % for the 2nd child from the same later month, confirm | The block shows today's discount, then "À partir de mars" |
+| 4 | Register a second child of a family today | Today's discount until the month before (February), 15 % from March |
 | 5 | Ajouter un frais: "Assurance", once, no date, 40, from next month | Every student of the level is counted, and has it in "Frais" |
 | 6 | Two browsers: open the same fee, save in the first, then in the second | A message in the second; the effect is calculated again before "Confirmer" works |
 
@@ -1233,6 +1233,21 @@ Start with an active fee plan, a class with some students, and at least one mont
 
 **Result:** ☐ pass ☐ fail —
 
+### MT-F201-05 — Two teachers for one subject; Arabic and phone
+**Covers:** AC-13, AC-15, AC-16, AC-19, AC-20, AC-25 · **As:** `owner.a@`, `teacher.a@` in a private window · **Preconditions:** 7B filled, `teacher.a@` gives Mathématiques in 7B1, a second teacher invited as in MT-F111-02, who does not have 7B1 ("Retirer" when needed)
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Personnel" → the second teacher → "Ajouter des classes" → 7B1 alone; close the window of the subjects without choosing | 7B1 with "Matière à préciser" |
+| 2 | "Classes" → 7B1 → "Matières et enseignants" | Above the table: "Enseignants sans matière précisée :" and the name of the second teacher |
+| 3 | The second teacher → "Choisir les matières" on 7B1 | "Déjà :" and the name of the first teacher under Mathématiques; nothing is refused |
+| 4 | Tick Mathématiques, save, go back to the page of 7B1 | Both names on the line Mathématiques; the line "Enseignants sans matière précisée" is gone |
+| 5 | At 360 px, open the same window again and scroll the list | The title and the buttons stay in sight; only the list scrolls |
+| 6 | The page of 7B1 at 360 px, then in العربية | Nothing goes past the edge; right to left, "دون مدرّس" where there is no teacher |
+| 7 | As the teacher, on a phone in العربية: "أقسامي" → 7B1 | The subjects in Arabic on the card and on the class; no coefficient, nothing about the other teacher |
+
+**Result:** ☐ pass ☐ fail —
+
 ---
 
 ## F-110 — Opening balances
@@ -1248,8 +1263,8 @@ Start with an active fee plan, a class with some students, and at least one mont
 | 2 | "Tarifs" → "Vérifier et activer" | "Depuis quand MySchool doit-il facturer ?", no answer chosen, no figures |
 | 3 | "Activer la grille" at once | "Choisissez une réponse pour activer." Nothing is activated |
 | 4 | Choose "Depuis septembre" | The figures come; "En retard dès le lendemain" is above zero |
-| 5 | Choose "À partir de", then January | The figures change; "En retard dès le lendemain" is 0,000 |
-| 6 | "Activer la grille" | "La grille est active", then "Et avant janvier ?" with three choices |
+| 5 | Choose "À partir de", then next month | The figures change; "En retard dès le lendemain" is 0,000 |
+| 6 | "Activer la grille" | "La grille est active", then "Et avant {month chosen} ?" with three choices |
 | 7 | "Ne rien saisir" | "Tarifs", with the button "Soldes d'ouverture" |
 
 **Result:** ☐ pass ☐ fail —
@@ -1273,11 +1288,11 @@ Start with an active fee plan, a class with some students, and at least one mont
 **Result:** ☐ pass ☐ fail —
 
 ### MT-F110-03 — With the Excel file
-**Covers:** AC-23 to AC-31 · **As:** `owner.a@`; active prices from January
+**Covers:** AC-23 to AC-31 · **As:** `owner.a@`; active prices that start after September (the month chosen in MT-F110-01)
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | "Soldes d'ouverture" → "Utiliser un fichier Excel" → "Télécharger" | A file with the students, their price, one column per month before January |
+| 1 | "Soldes d'ouverture" → "Utiliser un fichier Excel" → "Télécharger" | A file with the students, their price, one column per month before the first month billed |
 | 2 | In Excel: first student all months paid; second one two months empty; third one a dash in September; fourth one `28O` in a month; fifth one nothing. Save | The help line explains the cheques and the dash |
 | 3 | Send the file | "À corriger" has the fourth student, "Rien de rempli" the fifth. Each line shows its calculation |
 | 4 | "Enregistrer" at once | A list of what is missing, with links. Nothing is saved |
@@ -1306,7 +1321,9 @@ Start with an active fee plan, a class with some students, and at least one mont
 - **F-110 two people on the same student (AC-4), 1,500 students (AC-32), another organization (AC-19), roles of one school (AC-18):** covered by `OpeningBalanceIT`, `OpeningBalanceLoadIT`, `OpeningBalanceFileIT` and `EstablishmentScopeSecurityIT`.
 - **F-110 Arabic texts of the screens and of the Excel file:** proofreading by a native speaker.
 - **F-111 AC-7 (year that has ended), AC-8 (two people at the same moment), AC-19 (audit), AC-20 (another organization):** covered by `TeacherClassIT` and `MyClassesIT`.
-- **F-201 AC-21 to AC-23 (roles, audit, another school or organization):** covered by `SubjectIT`, `LevelSubjectIT` and `TeacherSubjectIT`.
+- **F-201 AC-21 to AC-23 (roles, audit, another school or organization):** covered by `SubjectIT`, `LevelSubjectIT` and `TeacherSubjectIT`; a director on the "Matières" of another school also by the stub e2e `subjects.spec.ts`.
+- **F-201 "Matières" that do not load (message and "Réessayer"):** only this one call has to fail; covered by the stub e2e `subjects.spec.ts`.
+- **F-201 Arabic texts of the screens:** proofreading by a native speaker.
 - **F-111 Arabic texts of the screens:** proofreading by a native speaker.
 - **F-107 AC-11 for a director who does not see the other invitation, AC-15 (100 e-mails per hour since F-111), AC-28 (two people at the same moment), AC-34 (another organization):** covered by `StaffInvitationIT`, `StaffAccessIT` and `StaffListIT`.
 - **F-107 Arabic texts of the screens and of the e-mail (role names):** proofreading by a native speaker.
