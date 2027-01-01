@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { login, stub, switchLanguage } from './helpers';
 import { addEstablishment, establishmentIdOf, fillYear, FRESH_OWNER, next } from './setup-helpers';
 

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from './test';
 import { choose, login, ORG_A, seedInvitation, settled, signInOnStub, stub } from './helpers';
 import { DIRECTOR_A1, EST_A1, EST_A2 } from './setup-helpers';
 import { openDialog } from './students-helpers';

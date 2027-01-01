@@ -52,6 +52,7 @@ e2e/                              # Playwright specs; stub OIDC + API in e2e/stu
 - Vitest + Testing Library for components, schemas and utils; render layout-sensitive components in `fr` and `ar`.
 - Async Server Components: test the data functions and the presentational pieces separately.
 - Playwright e2e against the **stub backend** (`e2e/stub/`, mirrors the contract and the business rules the UI relies on) via `BACKEND_URL`; critical flows also in `ar`. Keep the stub in sync when the API changes.
+- The stub e2e run on a fixed day (`TODAY` in `playwright.config.ts`), the same for the stub, Next and the browser. A spec imports `test` and `expect` from `./test`, not from `@playwright/test`; "now" in a spec is `daysAgo(0)` (`e2e/payments-helpers.ts`).
 - Avoid flaky e2e: wait for the URL/element that proves navigation or hydration happened before reading state or clicking (`await expect(page).toHaveURL(...)`); interactive buttons that must not fire before hydration stay disabled until hydrated.
 - Full-stack specs (`e2e/fullstack/`) run against real Keycloak + backend; agents use Next on :3001 and backend on :8081 (see root `CLAUDE.md`).
 - If a UX prototype exists (`docs/design/<feature-id>/`), build to it: layout, states and FR/AR copy. Report any deliberate deviation.

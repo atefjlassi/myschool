@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './test';
 import { choose, expectChoice, login, openFilters, stub } from './helpers';
 import { ACCOUNTANT_E1, OWNER, SECRETARY_E1 } from './students-helpers';
 

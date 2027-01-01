@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { login } from './helpers';
 import { daysAgo, expectText, newPayment, seed, seedSchool } from './payments-helpers';
 import { FAMILY_BEN_SALAH, OWNER, SECRETARY_E1 } from './students-helpers';
