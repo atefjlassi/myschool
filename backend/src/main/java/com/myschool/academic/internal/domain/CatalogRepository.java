@@ -61,4 +61,25 @@ public class CatalogRepository {
                 .createQuery("select ls from CatalogLevelSection ls order by ls.sortOrder", CatalogLevelSection.class)
                 .getResultList();
     }
+
+    /** Usual subjects still proposed (F-201). */
+    public List<CatalogSubject> currentSubjects() {
+        return entityManager
+                .createQuery("select s from CatalogSubject s where s.retiredIn is null", CatalogSubject.class)
+                .getResultList();
+    }
+
+    /** Usual subjects of every level and section, in the order of the report card (F-201). */
+    public List<CatalogLevelSubject> levelSubjects() {
+        return entityManager
+                .createQuery("select ls from CatalogLevelSubject ls order by ls.sortOrder", CatalogLevelSubject.class)
+                .getResultList();
+    }
+
+    /** Every level, retired ones included: a school may still offer one. */
+    public List<CatalogLevel> allLevels() {
+        return entityManager
+                .createQuery("select l from CatalogLevel l", CatalogLevel.class)
+                .getResultList();
+    }
 }

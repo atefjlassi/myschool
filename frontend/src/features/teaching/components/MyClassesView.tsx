@@ -8,6 +8,8 @@ import { ClassName } from '@/features/enrollment/components/bits';
 import { LevelDisc } from '@/features/enrollment/components/LevelDisc';
 import { label } from '@/features/setup/catalog-label';
 import { establishmentName } from '@/features/students/names';
+import { subjectName } from '@/features/subjects/names';
+import type { SubjectNames } from '@/features/subjects/types';
 import { Link } from '@/i18n/navigation';
 import type { MyClasses, MyClassSummary } from '../types';
 import { RetryButton } from './RetryButton';
@@ -71,6 +73,21 @@ export function MyClassesView({
   );
 }
 
+/** What the teacher gives in the class (F-201 AC-20). */
+export function MySubjects({ subjects }: { subjects?: readonly SubjectNames[] }) {
+  const tMine = useTranslations('subjects.mine');
+  const locale = useLocale();
+  return subjects?.length ? (
+    <span className="font-medium text-link" data-testid="my-subjects">
+      {subjects.map((s) => subjectName(s, locale)).join(tMine('separator'))}
+    </span>
+  ) : (
+    <span className="font-medium text-warning" data-testid="my-subjects">
+      {tMine('toSay')}
+    </span>
+  );
+}
+
 function Year({ value }: { value: string }) {
   return (
     <bdi dir="ltr" className="shrink-0 pb-1 text-muted-foreground">
@@ -106,6 +123,7 @@ function ClassCard({ schoolClass }: { schoolClass: MyClassSummary }) {
             </span>
           </span>
           <span className="text-muted-foreground">{label(level, locale)}</span>
+          <MySubjects subjects={schoolClass.subjects} />
         </span>
         <ChevronRightIcon aria-hidden className="size-4.5 shrink-0 rtl:hidden" />
         <ChevronLeftIcon aria-hidden className="size-4.5 shrink-0 ltr:hidden" />

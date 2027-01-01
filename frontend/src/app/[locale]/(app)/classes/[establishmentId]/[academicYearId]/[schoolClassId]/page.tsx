@@ -14,9 +14,11 @@ import { WRITE_ROLES } from '@/features/students/access';
 import { isUuid, listClassStudents, requireStudentsAccess } from '@/features/students/data';
 import { establishmentName } from '@/features/students/names';
 import type { StudentPage } from '@/features/students/types';
+import { levelSubjectsHref } from '@/features/subjects/hrefs';
+import { ClassSubjects } from '@/features/teaching/components/ClassSubjects';
 import { loadClassTeachers } from '@/features/teaching/data';
 
-/** One class (F-103 AC-15). Unknown, deactivated or out-of-scope classes give the 404 page. */
+/** One class (F-103 AC-15), and who teaches what in it (`?tab=subjects`, F-201 AC-19). Unknown, deactivated or out-of-scope classes give the 404 page. */
 export default async function ClassPage({
   params,
   searchParams,
@@ -35,15 +37,17 @@ export default async function ClassPage({
   if (!overview || !level || !schoolClass) notFound();
 
   const sp = await searchParams;
+  const tab = sp.tab === 'subjects' ? 'subjects' : 'students';
   const q = typeof sp.q === 'string' && sp.q.trim().length >= 2 ? sp.q.trim() : undefined;
   const page = Math.max(0, Math.trunc(Number(sp.page ?? 0)) || 0);
   let data: StudentPage | null = null;
   try {
-    data = await listClassStudents(
-      access.session,
-      { schoolClassId, academicYearId, q: q?.slice(0, 100), page },
-      await getLocale(),
-    );
+    if (tab === 'students')
+      data = await listClassStudents(
+        access.session,
+        { schoolClassId, academicYearId, q: q?.slice(0, 100), page },
+        await getLocale(),
+      );
   } catch (e) {
     unstable_rethrow(e);
   }
@@ -52,6 +56,7 @@ export default async function ClassPage({
     academicYearId,
     schoolClassId,
   });
+  const manages = establishment.roles.some((r) => r === 'OWNER' || r === 'DIRECTOR');
   const canWrite =
     overview.open && !access.suspended && establishment.roles.some((r) => WRITE_ROLES.includes(r));
   const ref = { tenantId: access.tenantId, establishmentId, academicYearId };
@@ -65,7 +70,16 @@ export default async function ClassPage({
       href={classHref(establishmentId, academicYearId, schoolClassId)}
       q={q}
       data={data}
-      teachers={teachers}
+      tab={tab}
+      subjectCount={teachers ? (teachers.subjects?.length ?? 0) : undefined}
+      subjects={
+        <ClassSubjects
+          data={teachers}
+          levelHref={
+            manages ? levelSubjectsHref(establishmentId, level.level.id, academicYearId) : null
+          }
+        />
+      }
       add={
         canWrite && (
           <PlaceStudentsButton

@@ -11,6 +11,7 @@ import { handleOidc } from './oidc.mjs';
 import { addPayment } from './payments.mjs';
 import { stopEverywhere } from './staff.mjs';
 import { addReview, subscribeCanteen } from './student-fees.mjs';
+import { seedSubjects } from './subjects.mjs';
 
 const port = Number(process.env.STUB_PORT ?? 4010);
 
@@ -79,6 +80,10 @@ async function handleControl(req, res, url) {
     case 'POST /__stub/fee-plan':
       // F-104: a plan with prices, active unless `status` says otherwise.
       seedPlan(await readJson(req));
+      return send();
+    case 'POST /__stub/subjects':
+      // F-201: { levels: ['7B'], teacher?: { userId, className, subjects } }: the usual list, and who gives what.
+      seedSubjects(await readJson(req));
       return send();
     case 'POST /__stub/fee-review':
       // F-104: { type, studentId, months?, eventDate? }

@@ -43,7 +43,7 @@ class CatalogSeedIT {
     // Design 2.2: 4 cycles, 16 levels, 10 sections, 18 level-section pairs
     @Test
     void seed_release1_counts() {
-        assertThat(count("catalog_release")).isEqualTo(2);
+        assertThat(count("catalog_release")).isEqualTo(3);
         assertThat(count("catalog_cycle")).isEqualTo(4);
         assertThat(count("catalog_level")).isEqualTo(16);
         assertThat(count("catalog_section")).isEqualTo(10);
@@ -53,7 +53,7 @@ class CatalogSeedIT {
     // AC-11: every label is present in FR and AR
     @Test
     void seed_labels_nonBlankInFrAndAr() {
-        for (String table : List.of("catalog_cycle", "catalog_level", "catalog_section")) {
+        for (String table : List.of("catalog_cycle", "catalog_level", "catalog_section", "catalog_subject")) {
             assertThat(fixture.owner()
                             .sql("SELECT count(*) FROM " + table
                                     + " WHERE btrim(label_fr) = '' OR btrim(label_ar) = ''")
@@ -81,12 +81,12 @@ class CatalogSeedIT {
         MvcTestResult result = new ApiCalls(mvc, fixture).get(CATALOG, OWNER_A, ORG_A);
 
         assertThat(result).hasStatusOk();
-        assertThat(result.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"2\"");
+        assertThat(result.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"3\"");
         assertThat(result.getResponse().getHeader(HttpHeaders.CACHE_CONTROL))
                 .contains("private")
                 .contains("max-age=3600");
         JsonNode body = Json.body(result);
-        assertThat(body.get("catalogVersion").asInt()).isEqualTo(2);
+        assertThat(body.get("catalogVersion").asInt()).isEqualTo(3);
         assertThat(body.get("cycles")).hasSize(4);
         JsonNode secondary = body.get("cycles").get(3);
         assertThat(secondary.get("code").asString()).isEqualTo("SECONDARY");
@@ -140,7 +140,7 @@ class CatalogSeedIT {
         MvcTestResult result = mvc.get()
                 .uri(CATALOG)
                 .header(HttpHeaders.AUTHORIZATION, fixture.bearer(OWNER_B, ORG_B))
-                .header(HttpHeaders.IF_NONE_MATCH, "\"2\"")
+                .header(HttpHeaders.IF_NONE_MATCH, "\"3\"")
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.NOT_MODIFIED);
@@ -154,6 +154,47 @@ class CatalogSeedIT {
 
         assertThat(api.get(CATALOG, DIRECTOR_A1, ORG_A)).hasStatusOk();
         assertProblem(api.get(CATALOG, TEACHER_A, ORG_A), HttpStatus.FORBIDDEN, "auth.forbidden");
+    }
+
+    // F-201: every level except preschool has its usual subjects, one list per section
+    @Test
+    void seed_usualSubjects_everyLevelAndSection() {
+        assertThat(count("catalog_subject")).isEqualTo(27);
+        assertThat(count("catalog_level_subject")).isEqualTo(324);
+        assertThat(fixture.owner().sql("""
+                        SELECT l.code || coalesce(' ' || s.code, '')
+                          FROM catalog_level l
+                          LEFT JOIN catalog_level_section ls ON ls.level_id = l.id
+                          LEFT JOIN catalog_section s ON s.id = ls.section_id
+                         WHERE NOT EXISTS (SELECT 1 FROM catalog_level_subject u
+                                            WHERE u.level_id = l.id AND u.section_id IS NOT DISTINCT FROM s.id)
+                         ORDER BY l.sort_order""").query(String.class).list())
+                .containsExactly("PRESCHOOL_PS", "PRESCHOOL_MS", "PRESCHOOL_GS");
+    }
+
+    // F-201 AC-9: coefficients only where two sources agree, with the totals written in the spec
+    @Test
+    void seed_usualCoefficients_onlyForCheckedLevels() {
+        assertThat(fixture.owner().sql("""
+                        SELECT l.code || coalesce(' ' || s.code, '') || ' ' || trim_scale(sum(u.coefficient))
+                          FROM catalog_level_subject u
+                          JOIN catalog_level l ON l.id = u.level_id
+                          LEFT JOIN catalog_section s ON s.id = u.section_id
+                         GROUP BY l.code, l.sort_order, s.code
+                        HAVING count(u.coefficient) > 0
+                         ORDER BY l.sort_order, s.code""").query(String.class).list())
+                .containsExactly(
+                        "PREPARATORY_7 24.5",
+                        "PREPARATORY_8 24.5",
+                        "PREPARATORY_9 24.5",
+                        "SECONDARY_1 22.5",
+                        "SECONDARY_2 SCIENCES 24.5",
+                        "SECONDARY_4 ECONOMICS_MANAGEMENT 19.5",
+                        "SECONDARY_4 MATHEMATICS 15");
+        // a level is checked as a whole
+        assertThat(fixture.owner().sql("""
+                        SELECT count(*) FROM (SELECT 1 FROM catalog_level_subject GROUP BY level_id, section_id
+                        HAVING count(coefficient) NOT IN (0, count(*))) AS mixed""").query(Long.class).single()).isZero();
     }
 
     private long count(String table) {

@@ -173,6 +173,30 @@ flowchart LR
 
 A teacher sees a pupil only with an active access in the school **and** the class today. Each opening of a class is written in the audit log.
 
+## Subjects and coefficients (F-201)
+
+```mermaid
+flowchart LR
+    lead(["👤 Owner, director"])
+    office(["👤 Secretary, accountant"])
+    teacher(["👤 Teacher"])
+
+    subgraph subjects["Subjects of a school year"]
+        s1(["Fill empty levels from the usual list"])
+        s2(["Change the subjects and coefficients of a level"])
+        s3(["Create or rename a subject of the school"])
+        s4(["Say what a teacher gives in their classes"])
+        s5(["See the subjects and teachers of a class"])
+        s6(["See one's own subjects in « Mes classes »"])
+    end
+
+    lead --- s1 & s2 & s3 & s4 & s5
+    office --- s5
+    teacher --- s6
+```
+
+A director works on their own schools only. A teacher never sees a coefficient, nor what a colleague gives.
+
 **Notes**
 - Owner and director share steps 3–6 of the wizard; a director only for **their own** establishment(s) (ADR-0014). Only the owner creates establishments and edits the organization profile (`legalNameFr`, plan, status and slug stay platform-only).
 - Accepting is refused (`409 invitation.accountInOtherOrganization`) when it would give a staff role to an account bound to another organization (ADR-0013).

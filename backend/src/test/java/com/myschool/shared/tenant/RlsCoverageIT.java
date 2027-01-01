@@ -81,7 +81,11 @@ class RlsCoverageIT {
                         "receipt_counter",
                         "receipt",
                         // F-107
-                        STAFF_ACCESS_EVENT);
+                        STAFF_ACCESS_EVENT,
+                        // F-201
+                        "subject",
+                        "level_subject",
+                        "teacher_class_subject");
 
         for (String table : tenantTables) {
             if (table.equals(ACCOUNT_BINDING_TENANT)) {

@@ -2,11 +2,14 @@ package com.myschool.teaching.internal.service;
 
 import com.myschool.academic.AcademicStructureApi;
 import com.myschool.academic.AcademicYearRef;
+import com.myschool.academic.ClassRef;
+import com.myschool.academic.LevelSubjectRef;
+import com.myschool.api.model.ClassSubject;
 import com.myschool.api.model.ClassTeacher;
 import com.myschool.api.model.ClassTeacherList;
+import com.myschool.api.model.TeacherClassSubject;
 import com.myschool.api.model.TeacherClasses;
 import com.myschool.identity.TeacherAccesses;
-import com.myschool.identity.TeacherAccesses.Contact;
 import com.myschool.platform.EstablishmentApi;
 import com.myschool.shared.audit.AuditLog;
 import com.myschool.shared.persistence.Transactions;
@@ -16,11 +19,10 @@ import com.myschool.shared.web.ApiProblemException;
 import com.myschool.shared.web.ProblemCodes;
 import com.myschool.teaching.internal.domain.TeacherClass;
 import com.myschool.teaching.internal.domain.TeacherClassRepository;
-import java.text.Collator;
+import com.myschool.teaching.internal.service.CurrentTeacherClasses.Held;
 import java.util.Collection;
-import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -42,6 +44,7 @@ public class TeacherClassService {
     private final TeacherClassRepository repository;
     private final CurrentTeacherClasses currentClasses;
     private final TeacherClassLinks links;
+    private final TeacherSubjects teacherSubjects;
     private final TeacherAccesses teacherAccesses;
     private final AcademicStructureApi academic;
     private final EstablishmentApi establishmentApi;
@@ -107,33 +110,58 @@ public class TeacherClassService {
                 }));
     }
 
-    /** AC-10: names for the office; e-mail and id for those who manage the staff. */
+    /**
+     * AC-10: names for the office; e-mail and id for those who manage the staff. With the subjects of the class and who
+     * gives them (F-201 AC-19).
+     */
     public ClassTeacherList teachersOf(UUID establishmentId, UUID academicYearId, UUID schoolClassId) {
         return transactions.readOnly(() -> {
             requireEstablishment(establishmentId);
-            academic.findClass(schoolClassId)
+            ClassRef schoolClass = academic.findClass(schoolClassId)
                     .filter(found -> found.establishmentId().equals(establishmentId)
                             && found.academicYearId().equals(academicYearId))
                     .orElseThrow(() -> ApiProblemException.notFound(ProblemCodes.CLASS_NOT_FOUND));
             boolean manages = access.can(establishmentId, "OWNER", "DIRECTOR");
-            Map<UUID, Contact> contacts =
-                    teacherAccesses.contacts(repository.findBySchoolClassIdAndToDateIsNull(schoolClassId).stream()
-                            .map(TeacherClass::getUserId)
-                            .toList());
-            Collator french = Collator.getInstance(Locale.FRENCH);
-            return new ClassTeacherList()
-                    .content(contacts.entrySet().stream()
-                            .sorted(Comparator.comparing(entry -> shownName(entry.getValue()), french))
-                            .map(entry -> new ClassTeacher()
+            List<TeacherClass> links = repository.findBySchoolClassIdAndToDateIsNull(schoolClassId);
+            Map<UUID, List<LevelSubjectRef>> given = teacherSubjects.of(links);
+            Map<UUID, Set<UUID>> subjectsByTeacher = links.stream()
+                    .collect(Collectors.toMap(
+                            TeacherClass::getUserId,
+                            link -> given.getOrDefault(link.getId(), List.of()).stream()
+                                    .map(LevelSubjectRef::id)
+                                    .collect(Collectors.toSet())));
+            Map<UUID, ClassTeacher> teachers = new LinkedHashMap<>();
+            teacherAccesses.contacts(subjectsByTeacher.keySet()).entrySet().stream()
+                    .sorted(TeachingViews.byName())
+                    .forEach(entry -> teachers.put(
+                            entry.getKey(),
+                            new ClassTeacher()
                                     .displayName(entry.getValue().displayName())
+                                    .hasSubject(!subjectsByTeacher
+                                            .get(entry.getKey())
+                                            .isEmpty())
                                     .userId(manages ? entry.getKey() : null)
-                                    .email(manages ? entry.getValue().email() : null))
+                                    .email(manages ? entry.getValue().email() : null)));
+            return new ClassTeacherList()
+                    .content(List.copyOf(teachers.values()))
+                    .subjects(academic.levelSubjects(List.of(schoolClass.offeredLevelId())).stream()
+                            .map(subject -> new ClassSubject()
+                                    .levelSubjectId(subject.id())
+                                    .names(TeachingViews.subjectNames(subject))
+                                    .counted(subject.counted())
+                                    .coefficient(TeachingViews.coefficient(subject))
+                                    .teachers(teachers.entrySet().stream()
+                                            .filter(entry -> subjectsByTeacher
+                                                    .get(entry.getKey())
+                                                    .contains(subject.id()))
+                                            .map(Map.Entry::getValue)
+                                            .toList()))
                             .toList());
         });
     }
 
     /** The current year, for a teacher of this school who cannot be stopped until the end of the transaction. */
-    private AcademicYearRef requireChangeable(UUID establishmentId, UUID userId) {
+    AcademicYearRef requireChangeable(UUID establishmentId, UUID userId) {
         requireEstablishment(establishmentId);
         if (!teacherAccesses.lockTeachesIn(userId, establishmentId)) {
             throw noAccess();
@@ -144,32 +172,40 @@ public class TeacherClassService {
                 .orElseThrow(() -> ApiProblemException.conflict(ProblemCodes.ACADEMIC_YEAR_CLOSED));
     }
 
-    private void requireEstablishment(UUID establishmentId) {
+    void requireEstablishment(UUID establishmentId) {
         if (!establishmentApi.exists(establishmentId)) {
             throw ApiProblemException.notFound(ProblemCodes.ESTABLISHMENT_NOT_FOUND);
         }
     }
 
-    private TeacherClasses view(UUID establishmentId, UUID userId) {
+    /** The caller has checked the access of the teacher in this school. */
+    TeacherClasses view(UUID establishmentId, UUID userId) {
         return currentClasses
                 .currentYear(establishmentId)
-                .map(year -> new TeacherClasses()
-                        .academicYearId(year.id())
-                        .academicYearLabel(year.label())
-                        .open(currentClasses.isOpen(year))
-                        .classes(currentClasses.of(userId, year).stream()
-                                .map(held -> new com.myschool.api.model.TeacherClass()
-                                        .schoolClassId(held.schoolClass().id())
-                                        .name(held.schoolClass().name())
-                                        .level(TeachingViews.level(held.level()))
-                                        .since(held.link().getFromDate()))
-                                .toList()))
+                .map(year -> {
+                    List<Held> held = currentClasses.of(userId, year);
+                    Map<UUID, List<LevelSubjectRef>> given =
+                            teacherSubjects.of(held.stream().map(Held::link).toList());
+                    return new TeacherClasses()
+                            .academicYearId(year.id())
+                            .academicYearLabel(year.label())
+                            .open(currentClasses.isOpen(year))
+                            .classes(held.stream()
+                                    .map(item -> new com.myschool.api.model.TeacherClass()
+                                            .schoolClassId(item.schoolClass().id())
+                                            .name(item.schoolClass().name())
+                                            .level(TeachingViews.level(item.level()))
+                                            .since(item.link().getFromDate())
+                                            .subjects(given
+                                                    .getOrDefault(item.link().getId(), List.of())
+                                                    .stream()
+                                                    .map(subject -> new TeacherClassSubject()
+                                                            .levelSubjectId(subject.id())
+                                                            .names(TeachingViews.subjectNames(subject)))
+                                                    .toList()))
+                                    .toList());
+                })
                 .orElseGet(() -> new TeacherClasses().open(false).classes(List.of()));
-    }
-
-    private static String shownName(Contact contact) {
-        String name = contact.displayName() == null ? contact.email() : contact.displayName();
-        return name == null ? "" : name;
     }
 
     private static ApiProblemException noAccess() {

@@ -283,6 +283,9 @@ export function reset() {
       classId: c.id,
       since: '2026-09-15',
     }));
+  // F-201: nothing filled in; `/__stub/subjects` does it for a spec.
+  state.subjects = [];
+  state.levelSubjects = [];
   state.feePlans = new Map();
   state.lastActivation = null;
   state.studentFees = seedFees();

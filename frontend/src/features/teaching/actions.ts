@@ -8,7 +8,7 @@ import { INVALID, write } from '@/features/staff/write';
 import { apiFor } from '@/lib/api/client';
 import { apiError, isProblemDetail } from '@/lib/api/problem';
 import { requireSession } from '@/lib/auth/get-session';
-import type { TeacherClasses, TeacherIn } from './types';
+import type { ClassPath, ClassSubject, TeacherClasses, TeacherIn } from './types';
 
 const teacherSchema = z.object({ userId: idSchema, establishmentId: idSchema });
 /** The API takes 50 classes at once. */
@@ -44,6 +44,58 @@ export async function removeTeacherClass(
       { params: { path: { ...path.data, schoolClassId } } },
     ),
   );
+}
+
+const subjectsSchema = z.object({
+  schoolClassIds: z.array(idSchema).min(1).max(50),
+  levelSubjectIds: z.array(idSchema).max(60),
+});
+
+/** F-201 AC-13 to AC-17: each class gets exactly these subjects. */
+export async function setTeacherSubjects(
+  tenantId: string,
+  teacher: TeacherIn,
+  input: { schoolClassIds: string[]; levelSubjectIds: string[] },
+): Promise<ActionResult<TeacherClasses>> {
+  const path = teacherSchema.safeParse(teacher);
+  const body = subjectsSchema.safeParse(input);
+  if (!path.success || !body.success) return INVALID;
+  return write(tenantId, 'Set teacher subjects', (api) =>
+    api.PUT('/api/v1/establishments/{establishmentId}/teachers/{userId}/subjects', {
+      params: { path: path.data },
+      body: body.data,
+    }),
+  );
+}
+
+const classSchema = z.object({
+  establishmentId: idSchema,
+  academicYearId: idSchema,
+  schoolClassId: idSchema,
+});
+
+/** F-201 AC-13, AC-16: the subjects of a class and who gives them, read when the window opens. `null`: unknown. */
+export async function classSubjects(
+  tenantId: string,
+  schoolClass: ClassPath,
+): Promise<ClassSubject[] | null> {
+  const session = await requireSession();
+  const path = classSchema.safeParse(schoolClass);
+  if (session.activeTenantId !== tenantId || !path.success) return null;
+  try {
+    const { data, error, response } = await apiFor(session, {
+      handledForbiddenCodes: ['auth.forbidden'],
+    }).GET(
+      '/api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-classes/{schoolClassId}/teachers',
+      { params: { path: path.data }, cache: 'no-store' },
+    );
+    if (!data) throw apiError('GET …/school-classes/{schoolClassId}/teachers', response, error);
+    return data.subjects ?? [];
+  } catch (e) {
+    unstable_rethrow(e);
+    console.error('Failed to load class subjects', e instanceof Error ? e.name : 'error');
+    return null;
+  }
 }
 
 /** AC-17: names of the classes that go with an access, read when the question is asked. `null`: unknown. */

@@ -78,9 +78,21 @@ public final class ProblemCodes {
     public static final String ACADEMIC_YEAR_IN_USE = "academicYear.inUse";
     public static final String OFFERED_LEVEL_NOT_FOUND = "offeredLevel.notFound";
     public static final String OFFERED_LEVEL_IN_USE = "offeredLevel.inUse";
+    // F-201 subjects and coefficients; the last four are field codes
+    public static final String SUBJECT_NOT_FOUND = "subject.notFound";
+    public static final String SUBJECT_DUPLICATE_NAME = "subject.duplicateName";
+    public static final String SUBJECT_IN_USE = "subject.inUse";
+    public static final String LEVEL_HAS_SUBJECTS = "level.hasSubjects";
+    public static final String SUBJECT_UNKNOWN = "subject.unknown";
+    public static final String SUBJECT_REPEATED = "subject.repeated";
+    public static final String COEFFICIENT_OUT_OF_RANGE = "coefficient.outOfRange";
+    public static final String COEFFICIENT_NOT_ALLOWED = "coefficient.notAllowed";
     public static final String CLASS_NOT_FOUND = "class.notFound";
     public static final String CLASS_DUPLICATE_NAME = "class.duplicateName";
     public static final String CLASS_IN_USE = "class.inUse";
+    /** F-201, field code: the classes must be of one level. */
+    public static final String CLASS_LEVELS_DIFFER = "class.levelsDiffer";
+
     public static final String SERVICE_NOT_FOUND = "service.notFound";
     public static final String SERVICE_DUPLICATE_NAME = "service.duplicateName";
     public static final String SERVICE_IN_USE = "service.inUse";

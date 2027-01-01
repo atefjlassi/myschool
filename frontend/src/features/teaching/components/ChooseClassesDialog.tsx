@@ -47,7 +47,7 @@ export function ChooseClassesDialog({
   school: TeacherSchool;
   showSchool: boolean;
   add: typeof addTeacherClasses;
-  onDone: (n: number) => void;
+  onDone: (schoolClassIds: string[]) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('teaching.choose');
@@ -65,7 +65,7 @@ export function ChooseClassesDialog({
     if (chosen.size === 0) return setMissing(true);
     run(
       () => add(tenantId, { userId: member.userId, establishmentId: school.id }, [...chosen]),
-      () => onDone(chosen.size),
+      () => onDone([...chosen]),
     );
   }
 

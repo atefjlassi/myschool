@@ -12,7 +12,14 @@ import { apiFor } from '@/lib/api/client';
 import { apiError } from '@/lib/api/problem';
 import { requireSession } from '@/lib/auth/get-session';
 import type { Session } from '@/lib/auth/session';
-import type { ClassTeacher, MyClass, MyClasses, TeacherClasses, TeacherSchool } from './types';
+import type {
+  ClassPath,
+  ClassTeacherList,
+  MyClass,
+  MyClasses,
+  TeacherClasses,
+  TeacherSchool,
+} from './types';
 
 /** Guard of the pages of a teacher. Hiding them is cosmetic: the API decides. */
 export const requireTeacher = cache(async () => {
@@ -96,18 +103,18 @@ export async function loadTeacherSchools(
   );
 }
 
-/** AC-10. `null` when they could not be loaded: the page of the class stays usable. */
+/** AC-10, and the subjects of the class (F-201 AC-19). `null` when they could not be loaded: the page of the class stays usable. */
 export async function loadClassTeachers(
   session: Session,
-  path: { establishmentId: string; academicYearId: string; schoolClassId: string },
-): Promise<ClassTeacher[] | null> {
+  path: ClassPath,
+): Promise<ClassTeacherList | null> {
   try {
     const { data, error, response } = await apiFor(session).GET(
       '/api/v1/establishments/{establishmentId}/academic-years/{academicYearId}/school-classes/{schoolClassId}/teachers',
       { params: { path }, cache: 'no-store' },
     );
     if (!data) throw apiError('GET …/school-classes/{schoolClassId}/teachers', response, error);
-    return data.content;
+    return data;
   } catch (e) {
     unstable_rethrow(e);
     console.error('Failed to load class teachers', e instanceof Error ? e.name : 'error');

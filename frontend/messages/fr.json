@@ -318,6 +318,14 @@
       },
       "teacher": {
         "noAccess": "Cette personne n'enseigne plus dans cette école. Rechargez la page."
+      },
+      "subject": {
+        "notFound": "Matière introuvable. Rechargez la page.",
+        "duplicateName": "Cette matière existe déjà dans l’école.",
+        "inUse": "Un enseignant vient de recevoir une matière que vous retirez. Vérifiez, puis enregistrez de nouveau."
+      },
+      "level": {
+        "hasSubjects": "Un de ces niveaux a déjà des matières. Rechargez la page."
       }
     },
     "fields": {
@@ -357,7 +365,8 @@
         "patternNoCounter": "Pour plusieurs classes, le modèle doit contenir '{n}' ou '{letter}'.",
         "tooLong": "Nom de classe trop long (30 caractères au plus).",
         "format": "Lettres, chiffres, espace, point, tiret ou barre uniquement.",
-        "count": "Entre 0 et 30 classes."
+        "count": "Entre 0 et 30 classes.",
+        "levelsDiffer": "Choisissez des classes du même niveau."
       },
       "person": {
         "nameMissing": "Saisissez le nom et le prénom, en français ou en arabe.",
@@ -437,6 +446,15 @@
       },
       "resource": {
         "conflict": "Ce solde vient de changer. Vérifiez, puis enregistrez encore."
+      },
+      "subject": {
+        "duplicateName": "Ce nom existe déjà dans l’école.",
+        "unknown": "Matière inconnue.",
+        "repeated": "Cette matière est déjà dans la liste."
+      },
+      "coefficient": {
+        "outOfRange": "Un nombre de 0,01 à 20, deux décimales au plus.",
+        "notAllowed": "Cette matière ne compte pas : pas de coefficient."
       }
     }
   },
@@ -694,7 +712,10 @@
       "unsavedCount": "{count, plural, one {# changement non enregistré} other {# changements non enregistrés}}",
       "saveAll": "Tout enregistrer",
       "saveRow": "Enregistrer : {name}",
-      "undoRow": "Annuler les changements : {name}"
+      "undoRow": "Annuler les changements : {name}",
+      "subjectsLost": "{count, plural, one {Ce niveau n’a pas de classe : il est retiré, avec sa matière et son coefficient.} other {Les niveaux sans classe sont retirés, avec leurs matières et leurs coefficients (#).}}",
+      "removeTitle": "Retirer ce niveau ?",
+      "removeConfirm": "Retirer"
     },
     "classes": {
       "description": "Indiquez combien de classes vous avez par niveau : les noms sont proposés.",
@@ -840,7 +861,8 @@
       "LEVELS": "Niveaux",
       "CLASSES": "Classes",
       "SERVICES": "Services"
-    }
+    },
+    "subjects": "Matières"
   },
   "students": {
     "common": {
@@ -1399,8 +1421,7 @@
       "age": "Âge",
       "gender": "Sexe",
       "matricule": "Matricule",
-      "guardian": "Tuteur principal",
-      "teachers": "Enseignants"
+      "guardian": "Tuteur principal"
     },
     "add": {
       "action": "Ajouter des élèves",
@@ -3273,6 +3294,163 @@
       "due": "À payer depuis le {date}",
       "edit": "Modifier le solde",
       "cancelRefund": "Annuler le remboursement"
+    }
+  },
+  "subjects": {
+    "title": "Matières",
+    "open": "Ouvrir",
+    "openOne": "Ouvrir les matières : {name}",
+    "fillShort": "Remplir",
+    "fillOne": "Remplir avec les matières habituelles : {name}",
+    "intro": "Les matières de chaque niveau et leur coefficient. Elles servent aux notes, aux moyennes et au bulletin.",
+    "noSubject": "Aucune matière",
+    "count": "{n, plural, one {# matière} other {# matières}}",
+    "countAndTotal": "{n, plural, one {# matière} other {# matières}} · total des coefficients {total}",
+    "noLevel": "Aucun niveau ouvert cette année.",
+    "noLevelHelp": "Ouvrez d’abord vos niveaux dans l’onglet « Niveaux ». Les niveaux préscolaires n’ont pas de matières.",
+    "loadError": "Les matières n’ont pas pu être chargées. Vérifiez votre connexion.",
+    "noName": "Nom non renseigné",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "unsaved": "Non enregistré",
+    "unsavedCount": "{n, plural, one {# changement non enregistré} other {# changements non enregistrés}}",
+    "toFix": "À corriger :",
+    "missingHelp": "Il manque des coefficients. Recopiez ceux du bulletin de votre école. Vous pouvez enregistrer et finir plus tard.",
+    "orderHelp": "L’ordre du tableau est celui du bulletin. Les coefficients valent pour toutes les classes du niveau et pour toute l’année.",
+    "emptyHelp": "Ajoutez les matières une par une, ou revenez à « Matières » pour remplir ce niveau avec la liste habituelle.",
+    "state": {
+      "EMPTY": "Vide",
+      "INCOMPLETE": "{n, plural, one {À compléter : # coefficient} other {À compléter : # coefficients}}",
+      "COMPLETE": "Complet"
+    },
+    "cycle": {
+      "PRIMARY": "Primaire",
+      "PREPARATORY": "Préparatoire (collège)",
+      "SECONDARY": "Secondaire"
+    },
+    "readOnly": {
+      "ended": "Cette année scolaire est terminée. Les matières et les coefficients ne changent plus.",
+      "suspended": "Votre organisation est suspendue : consultation seule, les modifications sont bloquées."
+    },
+    "first": {
+      "title": "Vos niveaux n’ont pas encore de matières",
+      "text": "Partez de la liste habituelle des écoles tunisiennes. Vous la vérifiez avant de l’enregistrer, puis vous changez ce qui est différent chez vous."
+    },
+    "fact": {
+      "subjects": "Matières",
+      "total": "Total des coefficients",
+      "soFar": "pour l’instant",
+      "state": "État",
+      "classes": "Classes",
+      "year": "Année scolaire"
+    },
+    "fill": {
+      "open": "Remplir avec les matières habituelles",
+      "title": "Matières habituelles",
+      "onlyEmpty": "Seuls les niveaux vides sont proposés. Les autres ne changent pas.",
+      "checked": "{n, plural, one {# matière} other {# matières}}, total des coefficients {total}",
+      "unchecked": "{n, plural, one {# matière} other {# matières}}, sans coefficient : à saisir par l’école",
+      "toCheck": "Coefficients indicatifs. Comparez-les avec le bulletin de votre école.",
+      "submit": "{n, plural, =0 {Remplir} one {Remplir # niveau} other {Remplir # niveaux}}",
+      "done": "{n, plural, one {Le niveau est rempli.} other {Les # niveaux sont remplis.}}"
+    },
+    "table": {
+      "subject": "Matière",
+      "counted": "Compte dans la moyenne",
+      "countedShort": "Dans la moyenne",
+      "coefficient": "Coefficient",
+      "order": "Ordre",
+      "action": "Action",
+      "notCounted": "Ne compte pas",
+      "missing": "À compléter",
+      "wrong": "Un nombre de 0,01 à 20, deux décimales au plus.",
+      "goes": "Retirée à l’enregistrement",
+      "remove": "Retirer",
+      "removeOne": "Retirer {name}",
+      "putBack": "Remettre",
+      "putBackOne": "Remettre {name}",
+      "up": "Monter {name}",
+      "down": "Descendre {name}",
+      "place": "{name} : place {n} sur {total}",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "names": {
+      "fr": "Nom en français",
+      "ar": "Nom en arabe",
+      "both": "Les deux noms s’impriment sur le bulletin."
+    },
+    "add": {
+      "title": "Ajouter une matière",
+      "search": "Chercher une matière de l’école",
+      "choose": "Ajouter {name}",
+      "none": "Aucune autre matière de l’école ne porte ce nom.",
+      "allThere": "Toutes les matières de l’école sont déjà dans ce niveau.",
+      "create": "Créer « {name} »",
+      "createEmpty": "Créer une matière",
+      "more": "{n, plural, one {Et # autre : précisez le nom.} other {Et # autres : précisez le nom.}}",
+      "notCounted": "Décoché : la matière n’a pas de coefficient.",
+      "submit": "Ajouter"
+    },
+    "rename": {
+      "title": "Changer le nom de la matière",
+      "one": "Changer le nom : {name}",
+      "everywhere": "Le nom change tout de suite dans tous les niveaux de l’école.",
+      "done": "Le nom est changé dans tous les niveaux."
+    },
+    "withdraw": {
+      "title": "Retirer {name} ({level}) ?",
+      "who": "{n, plural, one {Un enseignant a cette matière :} other {# enseignants ont cette matière :}}",
+      "loading": "Recherche des enseignants…",
+      "effect": "À l’enregistrement, cette matière leur sera retirée. Leurs classes ne changent pas. Si vous la remettez plus tard, il faudra choisir de nouveau ses enseignants.",
+      "confirm": "Retirer de ce niveau"
+    },
+    "conflict": {
+      "title": "Ce niveau vient de changer",
+      "text": "Une autre personne a enregistré des changements pendant que vous modifiiez ce niveau.",
+      "saved": "Enregistré",
+      "typed": "Votre saisie",
+      "absent": "Pas dans le niveau",
+      "nothingLost": "Rien n’est perdu : votre saisie reste à l’écran tant que vous n’avez pas choisi.",
+      "keepSaved": "Garder l’enregistré",
+      "mine": "Reprendre ma saisie"
+    },
+    "teacher": {
+      "title": "Matières de <b>{name}</b> en <ltr>{className}</ltr>",
+      "all": "Toutes les matières",
+      "allHelp": "Pour un enseignant qui a la classe pour tout",
+      "already": "Déjà : {names}",
+      "also": "Les mêmes matières aussi dans",
+      "submit": "{n, plural, =0 {Enregistrer sans matière} one {Enregistrer # matière} other {Enregistrer # matières}}",
+      "loading": "Chargement des matières…",
+      "loadError": "Les matières n’ont pas pu être chargées. Fermez, puis recommencez.",
+      "noSubjects": "Ce niveau n’a pas encore de matières. Remplissez-les d’abord, puis revenez ici.",
+      "openLevel": "Ouvrir les matières du niveau",
+      "edit": "Matières",
+      "editOne": "Matières en {name}",
+      "choose": "Choisir les matières",
+      "chooseOne": "Choisir les matières en {name}",
+      "toSay": "Matière à préciser",
+      "done": "Les matières sont enregistrées."
+    },
+    "ofClass": {
+      "tab": "Matières et enseignants",
+      "tabs": "Parties de la classe",
+      "students": "Élèves",
+      "teachers": "Enseignants",
+      "none": "Sans enseignant",
+      "without": "{n, plural, one {# matière n’a pas encore d’enseignant.} other {# matières n’ont pas encore d’enseignant.}}",
+      "how": "On les choisit sur la page de chaque enseignant.",
+      "staff": "Ouvrir le personnel",
+      "toSay": "Enseignants sans matière précisée :",
+      "empty": "Ce niveau n’a pas encore de matières.",
+      "loadError": "Les matières n’ont pas pu être chargées. Vérifiez votre connexion."
+    },
+    "mine": {
+      "toSay": "Matière à préciser par l’école",
+      "separator": ", "
     }
   }
 }

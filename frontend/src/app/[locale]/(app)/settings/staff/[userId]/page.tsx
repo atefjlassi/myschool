@@ -6,7 +6,9 @@ import { getStaffMember, listStaffHistory, requireStaffAccess } from '@/features
 import type { StaffHistoryPage } from '@/features/staff/types';
 import {
   addTeacherClasses,
+  classSubjects,
   removeTeacherClass,
+  setTeacherSubjects,
   teacherClassNames,
 } from '@/features/teaching/actions';
 import { TeacherClassesCard } from '@/features/teaching/components/TeacherClassesCard';
@@ -61,7 +63,12 @@ export default async function StaffMemberPage({
             schools={schools}
             showSchools={scope.severalSchools}
             readOnly={scope.readOnly}
-            actions={{ add: addTeacherClasses, remove: removeTeacherClass }}
+            actions={{
+              add: addTeacherClasses,
+              remove: removeTeacherClass,
+              subjectsOf: classSubjects,
+              setSubjects: setTeacherSubjects,
+            }}
           />
         )
       }

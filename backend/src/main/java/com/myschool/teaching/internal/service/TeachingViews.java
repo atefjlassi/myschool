@@ -1,15 +1,25 @@
 package com.myschool.teaching.internal.service;
 
+import com.myschool.academic.LevelSubjectRef;
 import com.myschool.academic.OfferedLevelRef;
 import com.myschool.api.model.EnrollmentLevel;
 import com.myschool.api.model.EstablishmentRef;
 import com.myschool.api.model.Gender;
 import com.myschool.api.model.MyPupil;
 import com.myschool.api.model.PersonNames;
+import com.myschool.api.model.SubjectNames;
+import com.myschool.identity.TeacherAccesses.Contact;
 import com.myschool.platform.EstablishmentSummary;
 import com.myschool.student.ClassPupil;
+import java.math.BigDecimal;
+import java.text.Collator;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
-/** Parts of the answers of F-111. */
+/** Parts of the answers of F-111 and F-201. */
 final class TeachingViews {
 
     private TeachingViews() {}
@@ -21,6 +31,26 @@ final class TeachingViews {
                 .labelFr(level.labelFr())
                 .labelAr(level.labelAr())
                 .shortCode(level.shortCode());
+    }
+
+    static SubjectNames subjectNames(LevelSubjectRef subject) {
+        return new SubjectNames().nameFr(subject.nameFr()).nameAr(subject.nameAr());
+    }
+
+    static @Nullable String coefficient(LevelSubjectRef subject) {
+        BigDecimal value = subject.coefficient();
+        return value == null ? null : value.stripTrailingZeros().toPlainString();
+    }
+
+    /** By the name shown on the screen: the e-mail when no name was typed. */
+    static Comparator<Map.Entry<UUID, Contact>> byName() {
+        Collator french = Collator.getInstance(Locale.FRENCH);
+        return Comparator.comparing(entry -> shownName(entry.getValue()), french);
+    }
+
+    private static String shownName(Contact contact) {
+        String name = contact.displayName() == null ? contact.email() : contact.displayName();
+        return name == null ? "" : name;
     }
 
     static EstablishmentRef establishment(EstablishmentSummary school) {

@@ -12,6 +12,7 @@ import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { sortPupils } from '../pupils';
 import type { MyClass, MyPupil } from '../types';
+import { MySubjects } from './MyClassesView';
 import { RetryButton } from './RetryButton';
 
 /** One class of a teacher (F-111 AC-13): its pupils, with names, matricule and girl or boy. */
@@ -21,7 +22,7 @@ export function MyClassView({
   backHref,
 }: {
   /** What is known of the class; `null` when nothing could be loaded. */
-  schoolClass: Pick<MyClass, 'name' | 'level'> | null;
+  schoolClass: Pick<MyClass, 'name' | 'level' | 'subjects'> | null;
   /** `null`: failed to load. */
   pupils: readonly MyPupil[] | null;
   backHref: string;
@@ -49,6 +50,7 @@ export function MyClassView({
               <ClassName name={schoolClass.name} />
             </PageTitle>
             <span className="text-muted-foreground">{label(schoolClass.level, locale)}</span>
+            <MySubjects subjects={schoolClass.subjects} />
           </div>
         </div>
       ) : (

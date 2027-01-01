@@ -9,6 +9,7 @@ import { OtherName, RecordHeader } from '@/components/RecordHeader';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { SelectInput } from '@/components/SelectInput';
 import { useHydrated } from '@/components/use-hydrated';
+import { isLevelSubjectsPath, subjectsHref } from '@/features/subjects/hrefs';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { ESTABLISHMENT_STEPS, settingsHref } from './steps';
 
@@ -39,16 +40,26 @@ export function EstablishmentTabs({
   const chosen = useSearchParams().get('year');
   const base = `/settings/establishments/${establishmentId}`;
   const yearId = years.some((y) => y.id === chosen) ? chosen : null;
-  const yearly = YEARLY.some((step) => settingsHref(establishmentId, step) === pathname);
+  const subjects = subjectsHref(establishmentId);
+  const yearly =
+    pathname === subjects ||
+    YEARLY.some((step) => settingsHref(establishmentId, step) === pathname);
   const tabs = [
     { href: base, label: t('overview'), testId: 'est-tab-overview', keepYear: false },
-    ...ESTABLISHMENT_STEPS.map((step) => ({
-      href: settingsHref(establishmentId, step),
-      label: t(`tab.${step}`),
-      testId: `est-tab-${settingsHref(establishmentId, step).split('/').at(-1)}`,
-      keepYear: YEARLY.some((s) => s === step),
-    })),
+    ...ESTABLISHMENT_STEPS.flatMap((step) => [
+      {
+        href: settingsHref(establishmentId, step),
+        label: t(`tab.${step}`),
+        testId: `est-tab-${settingsHref(establishmentId, step).split('/').at(-1)}`,
+        keepYear: YEARLY.some((s) => s === step),
+      },
+      // F-201: not a step of the setup, so it is not in ESTABLISHMENT_STEPS.
+      ...(step === 'LEVELS'
+        ? [{ href: subjects, label: t('subjects'), testId: 'est-tab-subjects', keepYear: true }]
+        : []),
+    ]),
   ];
+  if (isLevelSubjectsPath(pathname)) return null;
   return (
     <div className="flex flex-col gap-6">
       <RecordHeader

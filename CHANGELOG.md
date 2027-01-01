@@ -2,6 +2,15 @@
 
 All notable changes to MySchool. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), grouped by release (see `docs/product/roadmap.md`).
 
+## [Unreleased] — R2 "Pédagogie" (in progress)
+
+### Added
+- **F-201 Subjects, coefficients and the subjects of each teacher** ([#55](https://github.com/atefjlassi/myschool/pull/55); ADR-0031)
+  - "Paramètres → Établissements → Matières": each level gets the usual Tunisian subjects in one action, after a preview, then the school corrects them, sets the order of the report card and adds its own subjects. Coefficients are filled in only where two sources agree; the others are marked "À compléter".
+  - The owner or a director says what each teacher gives, in one or several classes at once. The page of a class has a tab "Matières et enseignants"; a teacher sees their own subjects in "Mes classes".
+  - Coefficients belong to one school year. A subject that a teacher has leaves a level only after a question that names them, and is never deleted.
+  - **FR :** Matières et coefficients par niveau à partir de la liste habituelle, matières de chaque enseignant dans ses classes, qui enseigne quoi dans chaque classe.
+
 ## [Unreleased] — R1 "Inscriptions & Paiements" (in progress)
 
 ### Added

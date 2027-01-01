@@ -14,6 +14,8 @@ Code uses the **English** name. UI uses FR/AR. Add new terms here before using t
 | SchoolClass | Classe | القسم | e.g. 7B1 — `Class` is a Java keyword-ish name, hence `SchoolClass` |
 | Subject | Matière | المادة | |
 | Coefficient | Coefficient | الضارب | Per subject × level × section |
+| Subject of a level | Matière d'un niveau | مادة المستوى | One subject in one offered level, with its coefficient and order (F-201). Arabic **[VERIFY]** |
+| Optional subject | Matière à option | مادة اختيارية | Chosen by each pupil in 3ème and 4ème secondaire (F-203). Arabic **[VERIFY]** |
 | Student | Élève | التلميذ | |
 | Guardian | Tuteur / Parent | الولي | |
 | Family | Famille / Foyer | العائلة | Billing account; groups siblings and guardians (ADR-0005) |

@@ -47,6 +47,11 @@ export const KNOWN_CODES = [
   'staff.accountUnavailable',
   // F-111 teachers
   'teacher.noAccess',
+  // F-201 subjects and coefficients
+  'subject.notFound',
+  'subject.duplicateName',
+  'subject.inUse',
+  'level.hasSubjects',
   // F-101 establishments & academic structure (design §7)
   'establishment.notFound',
   'academicYear.notFound',
@@ -172,6 +177,13 @@ export const FIELD_CODES = [
   'studentNumbering.prefixFormat',
   'guardian.phoneInUse',
   'student.matriculeInUse',
+  // F-201; the first one comes in 409s
+  'subject.duplicateName',
+  'subject.unknown',
+  'subject.repeated',
+  'coefficient.outOfRange',
+  'coefficient.notAllowed',
+  'class.levelsDiffer',
   // F-103
   'enrollment.levelInvalid',
   'enrollment.classInvalid',

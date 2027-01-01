@@ -120,6 +120,8 @@ public final class OpenApiOperations {
                 .replace("{paymentId}", "00000000-0000-7000-8000-000000000984")
                 .replace("{userId}", "00000000-0000-7000-8000-000000000980")
                 .replace("{accessId}", "00000000-0000-7000-8000-000000000979")
+                .replace("{subjectId}", "00000000-0000-7000-8000-000000000978")
+                .replace("{levelSubjectId}", "00000000-0000-7000-8000-000000000977")
                 .replace("{month}", "2026-10")
                 .replace("{enrollmentId}", "00000000-0000-7000-8000-000000000991")
                 .replace("{token}", "a".repeat(43));

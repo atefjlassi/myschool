@@ -281,6 +281,34 @@ describe('LevelsPicker (AC-5, AC-6)', () => {
     });
   });
 
+  it('F-201: a level without classes goes with its subjects, after a question', async () => {
+    const level7 = offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710');
+    const save = vi.fn().mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <LevelsPicker
+        tenantId={TENANT}
+        mode="settings"
+        establishmentId={E1}
+        academicYearId={YEAR}
+        catalog={CATALOG}
+        cycles={['PREPARATORY']}
+        offered={[level7]}
+        classCounts={{}}
+        subjectCounts={{ [level7.id]: 16 }}
+        action={save}
+      />,
+    );
+    await user.click(screen.getByTestId('level-check-PREPARATORY_7'));
+    await user.click(screen.getByTestId('settings-save'));
+    const dialog = await screen.findByTestId('in-use-dialog');
+    expect(dialog).toHaveTextContent('Retirer ce niveau ?');
+    expect(dialog).toHaveTextContent('avec leurs matières et leurs coefficients (16)');
+    expect(save).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByTestId('in-use-deactivate'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  });
+
   describe('save in the row (IMP-003)', () => {
     const level7 = offered(L.PREPARATORY_7, '0193b1c2-7a00-7000-8000-000000000710');
     const level8 = offered(L.PREPARATORY_8, '0193b1c2-7a00-7000-8000-000000000711');

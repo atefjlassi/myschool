@@ -1161,10 +1161,75 @@ Start with an active fee plan, a class with some students, and at least one mont
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | As the owner, "Classes" → 7B1 | "Enseignants" with the names; a click opens the page of the person |
+| 1 | As the owner, "Classes" → 7B1 → "Matières et enseignants" (F-201) | The names of the teachers; a click opens the page of the person |
 | 2 | As the secretary, the same page | The names, without a link |
 | 3 | As the owner, give the secretary the access Enseignant in the first school and the class 6B1 | The secretary keeps the home page and the menu, with "Mes classes" under "Classes" |
 | 4 | As `admin@`, suspend Les Oliviers | The teacher still reads "Mes classes". On the page of a teacher the owner has no button. Reactivate it after |
+
+**Result:** ☐ pass ☐ fail —
+
+---
+
+## F-201 — Subjects, coefficients and the subjects of each teacher
+**Before:** the local data fills 7B with the usual subjects; the other levels of Les Oliviers are empty. `teacher.a@` gives Mathématiques and Informatique in 7B1. Keep a real bulletin of a collège beside you: the coefficients are indicative.
+
+### MT-F201-01 — Fill the levels, then correct one
+**Covers:** AC-1 to AC-9, AC-25 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Paramètres → Établissements → Les Oliviers → Matières" | Primaire and collège, no préscolaire. 7B "Complet", 24,5; the others "Vide" |
+| 2 | "Remplir" on 8B | Only empty levels, 8B first and alone ticked, its 16 subjects with their coefficients, and "Coefficients indicatifs…" |
+| 3 | Tick 1B too, "Remplir 2 niveaux" | 8B "Complet", 1B "À compléter : 9 coefficients" |
+| 4 | Open 7B. Compare each coefficient with the bulletin | Write down every difference: the catalog needs it |
+| 5 | Type 25 for Anglais, scroll to the end of the page | The bar stays at the bottom; "À corriger : Anglais" brings back to the field |
+| 6 | Type 2, move Anglais up, "Enregistrer", reload | "Enregistré."; the order and the coefficient are kept |
+| 7 | "Ajouter une matière" → "Robotique" → create with الإعلامية, then with الروبوتيك, without "Compte dans la moyenne" | First: "Ce nom existe déjà dans l’école." Then the line "Ne compte pas"; the total does not change |
+| 8 | The pencil on Robotique → another name | Changed at once, also in the other levels that have it |
+| 9 | Change something, then click "Élèves" | "Quitter sans enregistrer ?" |
+| 10 | The same pages in العربية, then at 360 px | Right to left, Arabic name first; nothing goes past the edge |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F201-02 — What a teacher gives
+**Covers:** AC-13 to AC-20 · **As:** `owner.a@`, `teacher.a@` in a private window
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | "Personnel" → the teacher | 7B1 with Mathématiques and Informatique; 5B1 "Matière à préciser" |
+| 2 | "Choisir les matières" on 5B1 | The level has no subject: "Ouvrir les matières du niveau" opens it. Fill it from "Matières", come back |
+| 3 | "Toutes les matières", save | All the subjects on 5B1 |
+| 4 | "Ajouter des classes" → 7B2 alone | The window of its subjects opens by itself. Tick Mathématiques, and 7B1 under "Les mêmes matières aussi dans" |
+| 5 | Save | 7B1 and 7B2 have Mathématiques only |
+| 6 | As the teacher, reload "Mes classes" | The subjects on each class, no coefficient anywhere |
+| 7 | As the owner, "Classes" → 7B1 → "Matières et enseignants" | Each subject with its coefficient and teachers; "15 matières n’ont pas encore d’enseignant." |
+| 8 | As a secretary, the same page | The same list, names without links; "Matières" in the settings is refused |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F201-03 — A subject leaves the level
+**Covers:** AC-11, AC-18 · **As:** `owner.a@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | 7B → "Retirer" on Histoire | Crossed out, "Retirée à l’enregistrement"; "Remettre" brings it back |
+| 2 | "Retirer" on Mathématiques | The window names the teacher and the classes |
+| 3 | "Retirer de ce niveau", then "Enregistrer" | The line is gone; the teacher keeps 7B1 and 7B2, "Matière à préciser" |
+| 4 | "Ajouter une matière" → Mathématiques, save | The subject is back, without a teacher |
+| 5 | Take 7B1 from the teacher, give it back | 7B1 without a subject |
+| 6 | "Niveaux": untick a level that has subjects and no class, save | A question says that its subjects go too |
+
+**Result:** ☐ pass ☐ fail —
+
+### MT-F201-04 — Two people, ended year, suspended organization
+**Covers:** AC-10, AC-12, AC-24 · **As:** `owner.a@` in two windows, `admin@`
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open 7B in both windows; save Arabe 5 in the first, then Arabe 3 in the second | The second shows both values. "Reprendre ma saisie" keeps 3 on the screen, and it can then be saved |
+| 2 | The same again, "Garder l’enregistré" | The saved value is shown |
+| 3 | Choose a year that has ended at the top of "Matières" | A message, no field and no button |
+| 4 | As `admin@`, suspend Les Oliviers | The same pages are read only. Reactivate it after |
 
 **Result:** ☐ pass ☐ fail —
 
@@ -1241,6 +1306,7 @@ Start with an active fee plan, a class with some students, and at least one mont
 - **F-110 two people on the same student (AC-4), 1,500 students (AC-32), another organization (AC-19), roles of one school (AC-18):** covered by `OpeningBalanceIT`, `OpeningBalanceLoadIT`, `OpeningBalanceFileIT` and `EstablishmentScopeSecurityIT`.
 - **F-110 Arabic texts of the screens and of the Excel file:** proofreading by a native speaker.
 - **F-111 AC-7 (year that has ended), AC-8 (two people at the same moment), AC-19 (audit), AC-20 (another organization):** covered by `TeacherClassIT` and `MyClassesIT`.
+- **F-201 AC-21 to AC-23 (roles, audit, another school or organization):** covered by `SubjectIT`, `LevelSubjectIT` and `TeacherSubjectIT`.
 - **F-111 Arabic texts of the screens:** proofreading by a native speaker.
 - **F-107 AC-11 for a director who does not see the other invitation, AC-15 (100 e-mails per hour since F-111), AC-28 (two people at the same moment), AC-34 (another organization):** covered by `StaffInvitationIT`, `StaffAccessIT` and `StaffListIT`.
 - **F-107 Arabic texts of the screens and of the e-mail (role names):** proofreading by a native speaker.

@@ -3,22 +3,30 @@ package com.myschool.academic.internal.service;
 import com.myschool.academic.AcademicStructureApi;
 import com.myschool.academic.AcademicYearRef;
 import com.myschool.academic.ClassRef;
+import com.myschool.academic.LevelSubjectRef;
 import com.myschool.academic.OfferedLevelRef;
 import com.myschool.academic.TermRef;
 import com.myschool.academic.internal.domain.AcademicYear;
 import com.myschool.academic.internal.domain.AcademicYearRepository;
+import com.myschool.academic.internal.domain.LevelSubject;
+import com.myschool.academic.internal.domain.LevelSubjectRepository;
 import com.myschool.academic.internal.domain.OfferedLevel;
 import com.myschool.academic.internal.domain.OfferedLevelRepository;
 import com.myschool.academic.internal.domain.SchoolClass;
 import com.myschool.academic.internal.domain.SchoolClassRepository;
+import com.myschool.academic.internal.domain.Subject;
+import com.myschool.academic.internal.domain.SubjectRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -33,6 +41,8 @@ class AcademicStructureService implements AcademicStructureApi {
     private final AcademicYearRepository academicYearRepository;
     private final OfferedLevelRepository offeredLevelRepository;
     private final SchoolClassRepository schoolClassRepository;
+    private final LevelSubjectRepository levelSubjectRepository;
+    private final SubjectRepository subjectRepository;
     private final EntityManager entityManager;
 
     @Override
@@ -107,6 +117,30 @@ class AcademicStructureService implements AcademicStructureApi {
     public Optional<ClassRef> lockClass(UUID classId) {
         return locked(SchoolClass.class, classId, LockModeType.PESSIMISTIC_WRITE)
                 .map(AcademicStructureService::ref);
+    }
+
+    @Override
+    public List<LevelSubjectRef> levelSubjects(Collection<UUID> offeredLevelIds) {
+        List<LevelSubject> rows =
+                levelSubjectRepository.findByOfferedLevelIdInAndActiveTrueOrderBySortOrderAscIdAsc(offeredLevelIds);
+        Map<UUID, Subject> subjects =
+                subjectRepository
+                        .findAllById(
+                                rows.stream().map(LevelSubject::getSubjectId).collect(Collectors.toSet()))
+                        .stream()
+                        .collect(Collectors.toMap(Subject::getId, Function.identity()));
+        return rows.stream()
+                .map(row -> {
+                    Subject subject = subjects.get(row.getSubjectId());
+                    return new LevelSubjectRef(
+                            row.getId(),
+                            row.getOfferedLevelId(),
+                            subject.getNameFr(),
+                            subject.getNameAr(),
+                            row.getCounted(),
+                            row.getCoefficient());
+                })
+                .toList();
     }
 
     /** Locks, then re-reads: the row may already be in the persistence context with an older state. */
